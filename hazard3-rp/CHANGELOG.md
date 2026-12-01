@@ -12,6 +12,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 - Update `hazard3-time` from 0.4 to 0.5. Its ARM CMSDK and WASM drivers and
   their associated features and dependencies have been removed.
+- Update `hazard3-embedded-hal` to 0.5.0.
 
 ### Time dependency
 

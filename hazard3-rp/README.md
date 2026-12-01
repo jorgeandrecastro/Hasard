@@ -33,7 +33,7 @@ complete operations in low power mode and handling interrupts, so that applicati
 
 ## Current release: 0.6.0
 
-`hazard3-rp` 0.6.0 depends on `hazard3-time` 0.5. If your application enables
+`hazard3-rp` 0.6.0 depends on `hazard3-time` 0.5 and `hazard3-embedded-hal` 0.5. If your application enables
 executor integration, use `hazard3-executor` 0.4; its built-in embedded
 platforms support RISC-V 32-bit and 64-bit targets.
 
