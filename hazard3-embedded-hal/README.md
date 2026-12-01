@@ -32,7 +32,7 @@ The Rust library is now `hazard3_embedded_hal` instead of `embassy_embedded_hal`
 
 ```toml
 [dependencies]
-hazard3-embedded-hal = "0.3"
+hazard3-embedded-hal = "0.4"
 ```
 
 Use compatible versions of the other Hazard3 crates together; older releases may use different library names.
