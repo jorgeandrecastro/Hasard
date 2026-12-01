@@ -27,13 +27,16 @@ With `hazard3_net_driver_channel` you get a channel-like interface instead.
 The intended usage is to spawn a driver task in the background, passing
 packets between the hardware and the channels shared with `hazard3-net-async`.
 
-## Migration to 0.3.0
+## Package name migration
 
-The Rust library is now `hazard3_net_driver_channel` instead of `embassy_net_driver_channel`. Update imports and macro paths; this is a source-breaking change. Add the package directly without a `package` alias:
+The Rust library was renamed from `embassy_net_driver_channel` to
+`hazard3_net_driver_channel` in 0.3.0. Update imports and macro paths; this is a
+source-breaking change. For current releases, add the package directly without a
+`package` alias:
 
 ```toml
 [dependencies]
-hazard3-net-driver-channel = "0.3"
+hazard3-net-driver-channel = "0.4"
 ```
 
 Use compatible versions of the other Hazard3 crates together; older releases may use different library names.
@@ -123,8 +126,8 @@ forked network stack directly:
 
 ```toml
 [dependencies]
-hazard3-net-async = { version = "0.7" }
-hazard3-net-driver-channel = { version = "0.3" }
+hazard3-net-async = { version = "0.8" }
+hazard3-net-driver-channel = { version = "0.4" }
 hazard3-sync = { version = "0.3" }
 hazard3-net-driver = { version = "0.3" }
 ```
