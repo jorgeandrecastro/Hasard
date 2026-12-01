@@ -1,7 +1,6 @@
-
 [package]
 name = "hazard3-rp"
-version = "0.6.1"
+version = "0.7.0"
 edition = "2024"
 license = "MIT OR Apache-2.0"
 description = "Async and blocking HAL for RP235x RISC-V cores in embedded Rust systems."
@@ -18,6 +17,7 @@ build = [
     { target = "riscv32imac-unknown-none-elf", features = ["log", "rp235xa", "riscv", "rt", "time-driver"] },
     { target = "riscv32imac-unknown-none-elf", features = ["binary-info", "rp235xa", "riscv", "rt", "time-driver"] },
     { target = "riscv32imac-unknown-none-elf", features = ["rp235xb", "riscv", "rt", "time-driver"] },
+    { target = "riscv32imac-unknown-none-elf", features = ["rp235xa", "riscv", "rt", "time-driver-mtime"] },
 ]
 
 [package.metadata.embassy_docs]
@@ -65,11 +65,19 @@ critical-section-impl = ["critical-section/restore-state-u8"]
 # PAC re-export.
 unstable-pac = []
 
-# Embassy time driver.
+# Embassy time driver (default): uses TIMER0 alarm 0 and its IRQ.
 time-driver = [
     "dep:hazard3-time-driver",
     "hazard3-time-driver?/tick-hz-1_000_000",
     "dep:hazard3-time-queue-utils",
+]
+
+# Alternative time driver: RISC-V machine timer (MTIME / MTIMECMP).
+# Leaves TIMER0 and its IRQs free for the application.
+# Mutually exclusive with `time-driver`. Experimental: use it from a single core.
+time-driver-mtime = [
+    "hazard3-time/driver-riscv",
+    "hazard3-time/tick-hz-1_000_000",
 ]
 
 # Embassy executor.

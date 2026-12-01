@@ -11,6 +11,10 @@
 #[cfg(all(not(target_arch = "riscv32"), not(feature = "_test")))]
 compile_error!("hazard3-rp supports only the RP235x Hazard3 RISC-V cores");
 
+// Only one time driver can be active.
+#[cfg(all(feature = "time-driver", feature = "time-driver-mtime"))]
+compile_error!("features `time-driver` and `time-driver-mtime` are mutually exclusive");
+
 // This mod MUST go first, so that the others see its macros.
 pub(crate) mod fmt;
 
@@ -57,7 +61,12 @@ pub mod spi;
 mod spinlock;
 pub mod spinlock_mutex;
 pub mod time;
+// Default time driver: TIMER0 alarm 0.
 #[cfg(feature = "time-driver")]
+pub mod time_driver;
+// Alternative time driver: RISC-V machine timer (MTIME / MTIMECMP), leaves TIMER0 free.
+#[cfg(feature = "time-driver-mtime")]
+#[path = "time_driver_mtime.rs"]
 pub mod time_driver;
 #[cfg(feature = "_rp235x")]
 pub mod trng;
@@ -146,7 +155,7 @@ hazard3_hal_internal::interrupt_mod!(
 /// );
 /// ```
 ///
-// developer note: this macro can't be in `embassy-hal-internal` due to the use of `$crate`.
+// developer note: this macro can't be in `hazard3-hal-internal` due to the use of `$crate`.
 #[macro_export]
 macro_rules! bind_interrupts {
     ($(#[$attr:meta])* $vis:vis struct $name:ident {
@@ -382,7 +391,7 @@ pub mod config {
     }
 }
 
-/// Initialize the `embassy-rp` HAL with the provided configuration.
+/// Initialize the `hazard3-rp` HAL with the provided configuration.
 ///
 /// This returns the peripheral singletons that can be used for creating drivers.
 ///
@@ -394,7 +403,7 @@ pub fn init(config: config::Config) -> Peripherals {
 
     unsafe {
         clocks::init(config.clocks);
-        #[cfg(feature = "time-driver")]
+        #[cfg(any(feature = "time-driver", feature = "time-driver-mtime"))]
         time_driver::init();
         dma::init();
     }

@@ -5,6 +5,36 @@ All notable changes to this project will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/),  
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## 0.7.0 - 2026-12-01
+
+### Breaking changes
+
+- Add a choice of global time driver. `time-driver` (the `TIMER0` based driver) stays the default,
+  and the new `time-driver-mtime` feature selects the RISC-V machine timer instead.
+- Only one global time driver can be active: `time-driver` and `time-driver-mtime` cannot be
+  combined with each other (compile error), nor with `hazard3-time`'s `driver-riscv`, `std` or
+  `mock-driver` features.
+
+### Added
+
+- `time-driver-mtime` feature: alternative time driver based on the RISC-V machine timer
+  (`MTIME` / `MTIMECMP`, through `hazard3-time`'s `driver-riscv`). It leaves `TIMER0` and its IRQs
+  free for the application, and its 64-bit compare value needs no re-arming for far-away alarms.
+  Experimental: use it from a single core.
+- Start the RISC-V tick generator (1 tick per µs) in `clocks::init`, next to the `TIMER0` and
+  watchdog ones. `MTIME` depends on it.
+
+### Changed
+
+- Split the 1400-line `clocks.rs` into a `clocks/` module directory (`config`, `sources`, `osc`,
+  `pll`, `voltage`, `setup`, `state`, `pins`, `rng`). The public API and paths are unchanged.
+- Remove the commented-out GPIN clock-source code from the clock configuration.
+- Fix remaining `embassy-rp` / `embassy-hal-internal` mentions in the crate documentation.
+
+### Credits
+
+- Thanks to [mschnell1](https://github.com/mschnell1) for the idea of leaving the choice of
+  `TIMER0` to the application instead of always reserving it for the time driver.
 
 ## 0.6.0 - 2026-12-01
 
@@ -126,6 +156,12 @@ cargo check --release \
     --target riscv32imac-unknown-none-elf \
     --no-default-features \
     --features "rp235xa riscv rt time-driver"
+
+# RP2350A, machine timer driver (leaves TIMER0 free)
+cargo check \
+    --target riscv32imac-unknown-none-elf \
+    --no-default-features \
+    --features "rp235xa riscv rt time-driver-mtime"
 ```
 
 ## 0.1.1 - 2026-11-18

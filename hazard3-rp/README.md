@@ -31,11 +31,16 @@ complete operations in low power mode and handling interrupts, so that applicati
 * [Examples](https://github.com/jorgeandrecastro/Hazard3/tree/main/examples/rp/src/bin)
 * [Changelog](./CHANGELOG.md)
 
-## Current release: 0.6.0
+## Version 0.7.0
 
-`hazard3-rp` 0.6.0 depends on `hazard3-time` 0.5 and `hazard3-embedded-hal` 0.5. If your application enables
+`hazard3-rp` 0.7.0 depends on `hazard3-time` 0.5 and `hazard3-embedded-hal` 0.5. If your application enables
 executor integration, use `hazard3-executor` 0.4; its built-in embedded
 platforms support RISC-V 32-bit and 64-bit targets.
+
+Version 0.7.0 adds a choice between the TIMER0 and RISC-V machine-timer global
+time drivers. These features are mutually exclusive; see [`hazard3-time` time driver](#hazard3-time-time-driver).
+Clock initialization now starts the RISC-V tick generator, and the internal clock
+implementation has been split into modules without changing its public API.
 
 The update to `hazard3-time` 0.5 is a breaking dependency change. That release
 removes the ARM CMSDK and WASM time drivers and their features, and adds the
@@ -50,11 +55,11 @@ unimplemented, so calling `is_bootsel_pressed` on RISC-V panics.
 
 The Rust library was renamed from `embassy_rp` to `hazard3_rp` in 0.4.0.
 Update imports and macro paths; this is a source-breaking change. For current
-releases, use the 0.6 package directly without a `package` alias:
+releases, use the 0.7 package directly without a `package` alias:
 
 ```toml
 [dependencies]
-hazard3-rp = "0.6"
+hazard3-rp = "0.7"
 ```
 
 Use compatible versions of the other Hazard3 crates together; older releases may use different library names.
@@ -83,7 +88,8 @@ supports the Arm cores. This fork targets **only** the Hazard3 cores; use upstre
 | `rp235xb` | RP2350B / RP2354B |
 | `riscv` | Hazard3 support (default) |
 | `rt` | Runtime support |
-| `time-driver` | Use the TIMER peripheral as `hazard3-time` driver (1 MHz) |
+| `time-driver` | Use TIMER0 alarm 0 as the `hazard3-time` driver (1 MHz) |
+| `time-driver-mtime` | Use the RISC-V machine timer as the `hazard3-time` driver (1 MHz); experimental, single-core only |
 | `critical-section-impl` | Provide a `critical-section` implementation |
 | `imagedef-none` | Do not embed an image definition (provided by `rp2350-riscv-linker`) |
 | `defmt` | `defmt` logging support |
@@ -97,7 +103,7 @@ Select the chip:
 
 ```toml
 [dependencies]
-hazard3-rp = { version = "0.6", features = ["rp235xa", "time-driver", "critical-section-impl", "imagedef-none"] }
+hazard3-rp = { version = "0.7", features = ["rp235xa", "time-driver", "critical-section-impl", "imagedef-none"] }
 rp2350-riscv-linker = "1.0.0"
 ```
 
@@ -150,6 +156,12 @@ cargo check --release \
     --target riscv32imac-unknown-none-elf \
     --no-default-features \
     --features "rp235xa riscv rt time-driver"
+
+# RP2350A, RISC-V machine timer instead of TIMER0
+cargo check \
+    --target riscv32imac-unknown-none-elf \
+    --no-default-features \
+    --features "rp235xa riscv rt time-driver-mtime"
 ```
 
 To make sure no stale `cfg` (for example a leftover Arm or RP2040 one) remains, treat unexpected `cfg` as errors:
@@ -195,7 +207,6 @@ hazard3-sync = { version = "0.3" }
 * PSRAM support is not implemented yet.
 * The `embassy-crypto-rng` feature of upstream was removed.
 * 0.2.0 is validated with `cargo check` on `riscv32imac-unknown-none-elf` for both `rp235xa` and `rp235xb` (features `riscv`, `rt`, `time-driver`). See [Development](#development).
-* The build still emits 8 compiler warnings (checked with `rp235xb`) that do not prevent compilation: 7 come from the unfinished PSRAM code in `src/psram.rs` (unreachable code, unused variables and constants, unnecessary `mut`) and 1 is a missing doc comment on `div_int` in `src/clocks.rs`.
 * The Hazard3 interrupt code was written from the RP2350 datasheet; report odd behaviour in the [issue tracker](https://github.com/jorgeandrecastro/Hazard3/issues).
 
 ## Credits and license
@@ -206,22 +217,36 @@ for the original HAL work belongs to Embassy and its contributors. The original
 MIT OR Apache-2.0 license terms and copyright notices are retained. Hazard3 is
 not affiliated with or endorsed by Embassy.
 
+Thanks to [mschnell1](https://github.com/mschnell1) for the idea of leaving
+TIMER0 available to the application by offering a choice of time driver.
+
 ## `hazard3-time` time driver
 
-If the `time-driver` feature is enabled, the HAL uses the TIMER peripheral as a global time driver for [hazard3-time](https://crates.io/crates/hazard3-time), with a tick rate of 1MHz.
+Choose at most one HAL time-driver feature:
+
+- `time-driver` uses TIMER0 alarm 0 and its interrupt.
+- `time-driver-mtime` uses the RISC-V machine timer (`MTIME` / `MTIMECMP`),
+  leaving TIMER0 and its interrupts free. It is experimental and must be used
+  from a single core. Its 64-bit compare value needs no re-arming for far-away alarms.
+
+Both use a 1 MHz tick rate. HAL clock initialization starts the RISC-V tick
+generator required by the machine timer. Neither time-driver feature is enabled
+by default.
 
 Only one global time driver may be registered. Do not combine the HAL's
-`time-driver` feature with `hazard3-time`'s `driver-riscv`, `std`, or
-`mock-driver` features. The `driver-riscv` feature instead uses the RP2350 SIO
-machine timer (`MTIME` / `MTIMECMP`) and requires its own initialization.
+`time-driver` and `time-driver-mtime` features; enabling both is a compile error.
+The `time-driver-mtime` feature enables `hazard3-time`'s `driver-riscv` and
+initializes it through the HAL. Do not combine `time-driver` with `driver-riscv`,
+or either HAL driver with the `std` or `mock-driver` time drivers.
 
 ## Embedded-hal
 
-The `embassy-rp` HAL implements the traits from [embedded-hal](https://crates.io/crates/embedded-hal) (v0.2 and 1.0) and [embedded-hal-async](https://crates.io/crates/embedded-hal-async), as well as [embedded-io](https://crates.io/crates/embedded-io) and [embedded-io-async](https://crates.io/crates/embedded-io-async).
+The `hazard3-rp` HAL implements the traits from [embedded-hal](https://crates.io/crates/embedded-hal) (v0.2 and 1.0) and [embedded-hal-async](https://crates.io/crates/embedded-hal-async), as well as [embedded-io](https://crates.io/crates/embedded-io) and [embedded-io-async](https://crates.io/crates/embedded-io-async).
 
 ## Interoperability
 
 This crate can run on any executor.
 
-Optionally, some features requiring [`hazard3-time`](https://crates.io/crates/hazard3-time) can be activated with the `time-driver` feature. If you enable it,
-you must link a `hazard3-time` driver in your project.
+Features requiring [`hazard3-time`](https://crates.io/crates/hazard3-time) need
+one global time driver. Select one HAL driver feature above, or provide another
+compatible driver in your project.
