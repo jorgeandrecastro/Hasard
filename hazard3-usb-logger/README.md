@@ -3,9 +3,10 @@
 USB implementation of the `log` crate for the Hazard3 ecosystem. This logger can be used by any device that implements the compatible `hazard3-usb` stack. When running,
 it will output all logging done through the `log` facade to the USB serial peripheral.
 
-Add `hazard3-usb-logger = "0.2"` to your application's `Cargo.toml` and use the
+Add `hazard3-usb-logger = "0.3"` to your application's `Cargo.toml` and use the
 `hazard3_usb_logger` crate name. Pair it with `hazard3-sync` and `hazard3-futures`
 to use compatible Hazard3 dependencies without duplicate copies.
+Version 0.3 uses `hazard3-usb` 0.3.
 
 ## Usage
 
