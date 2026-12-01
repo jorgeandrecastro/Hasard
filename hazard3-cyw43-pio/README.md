@@ -16,12 +16,12 @@ current releases, add the package directly without a `package` alias:
 
 ```toml
 [dependencies]
-hazard3-cyw43-pio = "0.6"
+hazard3-cyw43-pio = "0.7"
 ```
 
 Use compatible versions of the other Hazard3 crates together; older releases may use different library names.
 The transport now uses `hazard3-futures` rather than `embassy-futures`.
-The 0.6.0 release uses `hazard3-cyw43` 0.6 and `hazard3-rp` 0.5.
+The 0.7.0 release uses `hazard3-cyw43` 0.7 and `hazard3-rp` 0.6.
 
 ## ESP-NOW RISC-V transport
 
@@ -48,9 +48,9 @@ Use the matching forked packages together:
 
 ```toml
 [dependencies]
-hazard3-cyw43 = { version = "0.6" }
-hazard3-cyw43-pio = { version = "0.6" }
-hazard3-rp = { version = "0.5", features = ["rp235xa"] }
+hazard3-cyw43 = { version = "0.7" }
+hazard3-cyw43-pio = { version = "0.7" }
+hazard3-rp = { version = "0.6", features = ["rp235xa"] }
 ```
 
 Select `rp235xb` instead for an RP2350B. The current `PioSpi::new` takes
@@ -86,9 +86,9 @@ cargo doc \
     --document-private-items
 ```
 
-Before packaging, publish `hazard3-time` 0.4.0, `hazard3-executor` 0.4.0,
-`hazard3-embedded-hal` 0.4.0, `hazard3-cyw43` 0.6.0, `hazard3-rp` 0.5.0,
-and the compatibility-test dependency `hazard3-net-async` 0.8.0.
+Before packaging, publish `hazard3-time` 0.5.0, `hazard3-executor` 0.4.0,
+`hazard3-embedded-hal` 0.5.0, `hazard3-cyw43` 0.7.0, `hazard3-rp` 0.6.0,
+and the compatibility-test dependency `hazard3-net-async` 0.9.0.
 Package and publish with the RP2350A target configuration:
 
 ```sh
