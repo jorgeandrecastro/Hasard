@@ -38,53 +38,15 @@ pub fn is_bootsel_pressed(_p: Peri<'_, crate::peripherals::BOOTSEL>) -> bool {
 }
 
 mod ram_helpers {
-
     /// Temporally reconfigures the CS gpio and returns the GpioStatus.
     /// This function runs from RAM so it can disable flash XIP.
     ///
     /// # Safety
     ///
     /// The caller must ensure flash is idle and will remain idle.
-    /// This function must live in ram. It uses inline asm to avoid any
-    /// potential calls to ABI functions that might be in flash.
+    /// This function must live in ram.
     #[inline(never)]
     #[unsafe(link_section = ".data.ram_func")]
-    #[cfg(target_arch = "arm")]
-    pub unsafe fn read_cs_status(cs_gpio: *mut (), cs_ctrl: u32) -> u32 {
-        let cs_status: u32;
-        core::arch::asm!(
-            ".equiv GPIO_STATUS, 0x0",
-            ".equiv GPIO_CTRL,   0x4",
-
-            "ldr {orig_ctrl}, [{cs_gpio}, $GPIO_CTRL]",
-
-            // The BOOTSEL pulls the flash's CS line low though a 1K resistor.
-            // this is weak enough to avoid disrupting normal operation.
-            // But, if we disable CS's output drive and allow it to float...
-            "str {val}, [{cs_gpio}, $GPIO_CTRL]",
-
-            // ...then wait for the state to settle...
-            "2:", // ~4000 cycle delay loop
-            "subs {delay}, #8",
-            "bne 2b",
-
-            // ...we can read the current state of bootsel
-            "ldr {val}, [{cs_gpio}, $GPIO_STATUS]",
-
-            // Finally, restore CS to normal operation so XIP can continue
-            "str {orig_ctrl}, [{cs_gpio}, $GPIO_CTRL]",
-
-            cs_gpio = in(reg) cs_gpio,
-            orig_ctrl = out(reg) _,
-            val = inout(reg) cs_ctrl => cs_status,
-            delay = in(reg) 8192,
-            options(nostack),
-        );
-
-        cs_status
-    }
-
-    #[cfg(not(target_arch = "arm"))]
     #[allow(unused_variables)]
     pub unsafe fn read_cs_status(cs_gpio: *mut (), cs_ctrl: u32) -> u32 {
         unimplemented!()

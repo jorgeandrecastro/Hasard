@@ -31,13 +31,16 @@ complete operations in low power mode and handling interrupts, so that applicati
 * [Examples](https://github.com/jorgeandrecastro/Hazard3/tree/main/examples/rp/src/bin)
 * [Changelog](./CHANGELOG.md)
 
-## Current release: 0.5.0
+## Current release: 0.5.1
 
-`hazard3-rp` itself is version 0.5.0. The `0.4.0` numbers refer only to the
+`hazard3-rp` itself is version 0.5.1. The `0.4.0` numbers refer only to the
 separately versioned `hazard3-executor` and `hazard3-time` crates. If your
 application enables executor integration, use the matching `hazard3-executor`
 0.4 release; its built-in embedded platforms support RISC-V 32-bit and 64-bit
 targets.
+
+The ARM BOOTSEL assembly helper has been removed. The RAM-placed fallback is
+unimplemented, so calling `is_bootsel_pressed` on RISC-V panics.
 
 ## Package name migration (0.4.0)
 
@@ -90,7 +93,7 @@ Select the chip:
 
 ```toml
 [dependencies]
-hazard3-rp = { version = "0.5", features = ["rp235xa", "time-driver", "critical-section-impl", "imagedef-none"] }
+hazard3-rp = { version = "0.5.1", features = ["rp235xa", "time-driver", "critical-section-impl", "imagedef-none"] }
 rp2350-riscv-linker = "0.2"
 ```
 
