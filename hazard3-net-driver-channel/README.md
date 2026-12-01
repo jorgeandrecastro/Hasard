@@ -36,7 +36,7 @@ source-breaking change. For current releases, add the package directly without a
 
 ```toml
 [dependencies]
-hazard3-net-driver-channel = "0.4"
+hazard3-net-driver-channel = "0.5"
 ```
 
 Use compatible versions of the other Hazard3 crates together; older releases may use different library names.
@@ -126,8 +126,8 @@ forked network stack directly:
 
 ```toml
 [dependencies]
-hazard3-net-async = { version = "0.8" }
-hazard3-net-driver-channel = { version = "0.4" }
+hazard3-net-async = { version = "0.9" }
+hazard3-net-driver-channel = { version = "0.5" }
 hazard3-sync = { version = "0.3" }
 hazard3-net-driver = { version = "0.3" }
 ```
