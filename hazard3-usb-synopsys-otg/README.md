@@ -9,12 +9,13 @@ directly, but use it through a HAL that does the initialization for you.
 
 The driver contains the core shared across chips using the Synopsys OTG IP, but does not include chip-specific initialization such as clock setup and GPIO muxing. A HAL integrating it must provide that initialization.
 
-Use it with `hazard3-usb-driver`, `hazard3-sync`, and, for timed remote-wakeup or host support, `hazard3-time`.
+Use it with `hazard3-usb-driver`, `hazard3-sync`, and, for timed remote-wakeup or host support, `hazard3-time` 0.5.
+Updating the optional `hazard3-time` dependency to 0.5 is a breaking change in version 0.3.
 
 When integrating this driver directly into a compatible HAL, use:
 
 ```toml
-hazard3-usb-synopsys-otg = "0.2"
+hazard3-usb-synopsys-otg = "0.3"
 ```
 
 ## Credits and license

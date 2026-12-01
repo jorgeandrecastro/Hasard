@@ -7,6 +7,12 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 <!-- next-header -->
 
+## 0.3.0 - 2026-12-01
+
+### Breaking changes
+
+- Update the optional `hazard3-time` dependency to 0.5.0.
+
 ## 0.2.0 - 2026-12-01
 
 ### Breaking changes
