@@ -31,13 +31,17 @@ complete operations in low power mode and handling interrupts, so that applicati
 * [Examples](https://github.com/jorgeandrecastro/Hazard3/tree/main/examples/rp/src/bin)
 * [Changelog](./CHANGELOG.md)
 
-## Current release: 0.5.2
+## Current release: 0.6.0
 
-`hazard3-rp` itself is version 0.5.2. The `0.4.0` numbers refer only to the
-separately versioned `hazard3-executor` and `hazard3-time` crates. If your
-application enables executor integration, use the matching `hazard3-executor`
-0.4 release; its built-in embedded platforms support RISC-V 32-bit and 64-bit
-targets.
+`hazard3-rp` 0.6.0 depends on `hazard3-time` 0.5. If your application enables
+executor integration, use `hazard3-executor` 0.4; its built-in embedded
+platforms support RISC-V 32-bit and 64-bit targets.
+
+The update to `hazard3-time` 0.5 is a breaking dependency change. That release
+removes the ARM CMSDK and WASM time drivers and their features, and adds the
+optional `driver-riscv` machine-timer driver for RP2350. It requires Rust 1.85,
+uses RISC-V build metadata, and fixes mock and std driver tests. The `std` and
+`mock-driver` features remain available for host environments and testing.
 
 The ARM BOOTSEL assembly helper has been removed. The RAM-placed fallback is
 unimplemented, so calling `is_bootsel_pressed` on RISC-V panics.
@@ -46,11 +50,11 @@ unimplemented, so calling `is_bootsel_pressed` on RISC-V panics.
 
 The Rust library was renamed from `embassy_rp` to `hazard3_rp` in 0.4.0.
 Update imports and macro paths; this is a source-breaking change. For current
-releases, use the 0.5 package directly without a `package` alias:
+releases, use the 0.6 package directly without a `package` alias:
 
 ```toml
 [dependencies]
-hazard3-rp = "0.5"
+hazard3-rp = "0.6"
 ```
 
 Use compatible versions of the other Hazard3 crates together; older releases may use different library names.
@@ -93,7 +97,7 @@ Select the chip:
 
 ```toml
 [dependencies]
-hazard3-rp = { version = "0.5", features = ["rp235xa", "time-driver", "critical-section-impl", "imagedef-none"] }
+hazard3-rp = { version = "0.6", features = ["rp235xa", "time-driver", "critical-section-impl", "imagedef-none"] }
 rp2350-riscv-linker = "1.0.0"
 ```
 
@@ -178,7 +182,7 @@ application to avoid duplicate or incompatible copies of the same crate:
 `hazard3-futures`.
 
 ```toml
-hazard3-time = { version = "0.4" }
+hazard3-time = { version = "0.5" }
 hazard3-executor = { version = "0.4", features = ["platform-riscv32", "executor-thread"] }
 hazard3-sync = { version = "0.3" }
 ```
@@ -205,6 +209,11 @@ not affiliated with or endorsed by Embassy.
 ## `hazard3-time` time driver
 
 If the `time-driver` feature is enabled, the HAL uses the TIMER peripheral as a global time driver for [hazard3-time](https://crates.io/crates/hazard3-time), with a tick rate of 1MHz.
+
+Only one global time driver may be registered. Do not combine the HAL's
+`time-driver` feature with `hazard3-time`'s `driver-riscv`, `std`, or
+`mock-driver` features. The `driver-riscv` feature instead uses the RP2350 SIO
+machine timer (`MTIME` / `MTIMECMP`) and requires its own initialization.
 
 ## Embedded-hal
 

@@ -6,6 +6,20 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 
+## 0.6.0 - 2026-12-01
+
+### Breaking changes
+
+- Update `hazard3-time` from 0.4 to 0.5. Its ARM CMSDK and WASM drivers and
+  their associated features and dependencies have been removed.
+
+### Time dependency
+
+- `hazard3-time` 0.5 adds an optional RISC-V machine-timer driver, requires Rust
+  1.85, updates its build metadata and keywords, and fixes mock and std driver tests.
+- Select only one global time driver: the `hazard3-rp` `time-driver` feature
+  cannot be combined with `hazard3-time`'s `driver-riscv`, `std`, or `mock-driver`.
+
 ## [0.5.2] - 2026-12-01
 
 ### Changed
