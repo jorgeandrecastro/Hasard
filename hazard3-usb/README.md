@@ -63,7 +63,7 @@ class set. For a minimal build, disable default features and select only what yo
 
 ```toml
 [dependencies]
-hazard3-usb = { version = "0.1", default-features = false, features = ["device", "class-cdc-acm"] }
+hazard3-usb = { version = "0.2", default-features = false, features = ["device", "class-cdc-acm"] }
 ```
 
 A class that can be built for both roles needs at least one of `device` or `host`; enabling

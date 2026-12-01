@@ -6,12 +6,7 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 <!-- next-header -->
-## 0.1.0 - 2026-12-01
-
-- Initial unofficial Hazard3 fork of Embassy's `embassy-usb` for RISC-V embedded systems.
-- Credit Embassy contributors and retain the original MIT OR Apache-2.0 notices; clarify the crates.io description and harmonize README/changelog wording.
-
-## Unreleased - 2026-11-18
+## 0.2.0 - 2026-12-01
 
 - Fixed: a control request without a data stage, such as `SET_ADDRESS`, no longer calls the driver's `control_data_out()`. Drivers wait there for a packet the host never sends, so enumeration did not complete.
 - Device: `UsbDevice` handles a control request when the driver's `Bus::poll()` returns `Event::Setup`, instead of selecting between `Bus::poll()` and `ControlPipe::setup()`.
@@ -85,6 +80,12 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - USB host: debounce hub port connections and cleanup addresses after hub removal
 - USB host: call `UsbHostAllocator::device_removed` for each address freed on device removal
 - Generate `config.rs` in a deterministic order, so builds of the same source produce the same crate
+
+## 0.1.0 - 2026-12-01
+
+- Initial unofficial Hazard3 fork of Embassy's `embassy-usb` for RISC-V embedded systems.
+- Credit Embassy contributors and retain the original MIT OR Apache-2.0 notices; clarify the crates.io description and harmonize README/changelog wording.
+- Use `hazard3-time` 0.4.0 for optional time integration and `hazard3-net-driver-channel` 0.4.0 for network classes.
 
 ## 0.6.0 - 2026-03-10
 
