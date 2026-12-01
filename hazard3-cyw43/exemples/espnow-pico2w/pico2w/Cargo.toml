@@ -91,7 +91,7 @@ hazard3-cyw43 = {
 }
 cyw43-setup = "1.0.0"
 hazard3-cyw43-pio = {
-    version = "0.5.0",
+    version = "0.6.0",
     path = "../../../../hazard3-cyw43-pio",
 }
 
