@@ -7,8 +7,8 @@
 > for RISC-V, including the RP2350 Hazard3 cores. Hazard3 is not affiliated with
 > or endorsed by Embassy.
 >
-> The migrated `hazard3-*` packages are published on crates.io. Use their
-> current releases for the Hazard3 package and Rust library names.
+> Published Hazard3 crates use `hazard3-*` package names and `hazard3_*` Rust
+> library names. Check crates.io for each package's availability and current version.
 > Every release of the former `*-riscv` packages is yanked; existing lockfiles may
 > continue to use them, but new dependency resolution should use `hazard3-*`.
 

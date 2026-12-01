@@ -8,7 +8,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 <!-- next-header -->
 ## 0.1.0 - 2026-12-01
 
-- Initial Hazard3-namespaced release; the bootloader library is based on Embassy's `embassy-boot`.
+- Initial unofficial Hazard3 fork of Embassy's `embassy-boot` for RISC-V embedded systems.
+- Credit Embassy contributors and retain the original MIT OR Apache-2.0 notices; clarify the crates.io description and harmonize README/changelog wording.
 
 ## Unreleased - 2026-11-18
 

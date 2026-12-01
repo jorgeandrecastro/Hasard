@@ -1,5 +1,12 @@
 # Changelog
 
+## 0.4.1 - 2026-12-01
+
+### Changed
+
+- Clarify the crates.io description for RISC-V embedded systems, emphasizing async support where relevant.
+- Harmonize README and changelog attribution, credits, and original license notices.
+
 ## 0.4.0 - 2026-11-28
 
 ### Breaking changes

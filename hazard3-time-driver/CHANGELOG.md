@@ -7,6 +7,13 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 <!-- next-header -->
 
+## 0.3.1 - 2026-12-01
+
+### Changed
+
+- Clarify the crates.io description for RISC-V embedded systems, emphasizing async support where relevant.
+- Harmonize README and changelog attribution, credits, and original license notices.
+
 ## 0.3.0 - 2026-11-28
 
 ### Breaking changes

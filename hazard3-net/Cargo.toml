@@ -4,7 +4,7 @@ exclude = ["bench", "xarxa_old"]
 
 [package]
 name = "hazard3-net"
-version = "0.4.0"
+version = "0.4.1"
 edition = "2024"
 rust-version = "1.95"
 description = "No-heap async network stack for RISC-V embedded and real-time systems."

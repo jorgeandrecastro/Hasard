@@ -1,6 +1,6 @@
 [package]
 name = "hazard3-net-async"
-version = "0.7.0"
+version = "0.7.1"
 edition = "2024"
 license = "MIT OR Apache-2.0"
 description = "Async TCP/IP network stack for RISC-V embedded systems."
