@@ -1,10 +1,6 @@
-#![cfg_attr(not(any(feature = "platform-std", feature = "platform-wasm")), no_std)]
+#![cfg_attr(not(feature = "platform-std"), no_std)]
 #![allow(clippy::new_without_default)]
 #![allow(unsafe_op_in_unsafe_fn)]
-#![cfg_attr(
-    all(target_arch = "avr", feature = "executor-thread"),
-    feature(asm_experimental_arch)
-)]
 #![doc = include_str!("../README.md")]
 #![warn(missing_docs)]
 
@@ -44,24 +40,16 @@ macro_rules! check_at_most_one {
     };
 }
 check_at_most_one!(
-    "platform-avr",
-    "platform-cortex-m",
-    "platform-aarch32",
     "platform-riscv32",
     "platform-riscv64",
     "platform-std",
-    "platform-wasm",
     "platform-spin",
 );
 
 #[cfg(feature = "_platform")]
-#[cfg_attr(feature = "platform-avr", path = "platform/avr.rs")]
-#[cfg_attr(feature = "platform-cortex-m", path = "platform/cortex_m.rs")]
-#[cfg_attr(feature = "platform-aarch32", path = "platform/aarch32.rs")]
 #[cfg_attr(feature = "platform-riscv32", path = "platform/riscv.rs")]
 #[cfg_attr(feature = "platform-riscv64", path = "platform/riscv.rs")]
 #[cfg_attr(feature = "platform-std", path = "platform/std.rs")]
-#[cfg_attr(feature = "platform-wasm", path = "platform/wasm.rs")]
 #[cfg_attr(feature = "platform-spin", path = "platform/spin.rs")]
 mod platform;
 
@@ -76,7 +64,7 @@ pub mod raw;
 /// Signal to the tracing system that the current thread/core is about to go idle.
 ///
 /// Thread-mode executor implementations must call this right before putting the
-/// current thread/core to sleep (e.g. `wfe`/`wfi`). Do NOT call it from an
+/// current thread/core to sleep (e.g. `wfi`). Do NOT call it from an
 /// interrupt executor, which returns to a preempted context after polling and
 /// is therefore not idle.
 ///
@@ -96,7 +84,7 @@ pub use spawner::*;
 mod metadata;
 pub use metadata::*;
 
-/// Implementation details for embassy macros.
+/// Implementation details for Hazard3 macros.
 /// Do not use. Used for macros and HALs only. Not covered by semver guarantees.
 #[doc(hidden)]
 #[cfg(not(feature = "nightly"))]
@@ -258,7 +246,7 @@ pub mod _export {
     );
 }
 
-/// Implementation details for embassy macros.
+/// Implementation details for Hazard3 macros.
 /// Do not use. Used for macros and HALs only. Not covered by semver guarantees.
 #[doc(hidden)]
 #[cfg(feature = "nightly")]

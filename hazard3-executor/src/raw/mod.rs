@@ -9,9 +9,8 @@
 
 mod run_queue;
 
-#[cfg_attr(all(cortex_m, target_has_atomic = "32"), path = "state_atomics_arm.rs")]
 #[cfg_attr(
-    all(not(cortex_m), any(target_has_atomic = "8", target_has_atomic = "32")),
+    any(target_has_atomic = "8", target_has_atomic = "32"),
     path = "state_atomics.rs"
 )]
 #[cfg_attr(
@@ -23,7 +22,6 @@ mod state;
 #[cfg(feature = "trace")]
 pub mod trace;
 pub(crate) mod util;
-#[cfg_attr(feature = "turbowakers", path = "waker_turbo.rs")]
 mod waker;
 
 #[cfg(feature = "scheduler-deadline")]
@@ -34,16 +32,12 @@ use core::marker::PhantomData;
 use core::mem;
 use core::pin::Pin;
 use core::ptr::NonNull;
-#[cfg(not(feature = "portable-atomic"))]
-use core::sync::atomic::AtomicPtr;
-use core::sync::atomic::Ordering;
+use core::sync::atomic::{AtomicPtr, Ordering};
 use core::task::{Context, Poll, Waker};
 
 #[cfg(feature = "scheduler-deadline")]
 pub(crate) use deadline::Deadline;
 use hazard3_executor_timer_queue::TimerQueueItem;
-#[cfg(feature = "portable-atomic")]
-use portable_atomic::AtomicPtr;
 
 use self::run_queue::{RunQueue, RunQueueItem};
 use self::state::State;
@@ -416,7 +410,7 @@ impl<F: Future + 'static, const N: usize> TaskPool<F, N> {
     /// Like spawn(), but with `name` as the task's default name (see `MetadataRef::name`).
     ///
     /// Not covered by semver guarantees. DO NOT call this directly. Intended to be used
-    /// by the Embassy macros ONLY.
+    /// by the Hazard3 macros ONLY.
     #[doc(hidden)]
     pub fn _spawn(
         &'static self,
@@ -430,7 +424,7 @@ impl<F: Future + 'static, const N: usize> TaskPool<F, N> {
     /// the future is !Send, and with `name` as the task's default name (see `MetadataRef::name`).
     ///
     /// Not covered by semver guarantees. DO NOT call this directly. Intended to be used
-    /// by the Embassy macros ONLY.
+    /// by the Hazard3 macros ONLY.
     ///
     /// SAFETY: `future` must be a closure of the form `move || my_async_fn(args)`, where `my_async_fn`
     /// is an `async fn`, NOT a hand-written `Future`.
@@ -534,7 +528,7 @@ impl SyncExecutor {
 
 /// Raw executor.
 ///
-/// This is the core of the Embassy executor. It is low-level, requiring manual
+/// This is the core of the Hazard3 executor. It is low-level, requiring manual
 /// handling of wakeups and task polling. If you can, prefer using one of the
 /// [higher level executors](crate::Executor).
 ///

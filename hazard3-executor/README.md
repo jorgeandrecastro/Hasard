@@ -15,7 +15,7 @@
 > Add `hazard3-executor` directly in Cargo.toml and import it as `hazard3_executor`.
 > **Use the `hazard3-*` versions of the forked crates together** (`hazard3-time`, `hazard3-executor`, `hazard3-sync`, ...) to avoid duplicate/incompatible copies in your build.
 
-An async/await executor designed for embedded usage.
+An async/await executor for RISC-V 32-bit and 64-bit embedded systems.
 
 - No `alloc`, no heap needed.
 - Tasks are statically allocated. Each task gets its own `static`, with the exact size to hold the task (or multiple instances of it, if using `pool_size`) calculated automatically at compile time. If tasks don't fit in RAM, this is detected at compile time by the linker. Runtime panics due to running out of memory are not possible.
@@ -26,41 +26,48 @@ An async/await executor designed for embedded usage.
 - Fair: a task can't monopolize CPU time even if it's constantly being woken. All other tasks get a chance to run before a given task gets polled for the second time.
 - Creating multiple executor instances is supported, to run tasks with multiple priority levels. This allows higher-priority tasks to preempt lower-priority tasks.
 
-## Migration to 0.3.0
+## Version 0.4.0
 
-The Rust library is now `hazard3_executor` instead of `embassy_executor`. Update imports and macro paths; this is a source-breaking change. Add the package directly without a `package` alias:
+Built-in embedded platform support is now limited to RISC-V 32-bit and 64-bit.
+Choose `platform-riscv32` or `platform-riscv64`; built-in support for other
+embedded architectures has been removed.
 
 ```toml
 [dependencies]
-hazard3-executor = "0.3"
+hazard3-executor = { version = "0.4", features = ["platform-riscv32", "executor-thread"] }
 ```
 
-Use compatible versions of the other Hazard3 crates together; older releases may use different library names.
-The `embassy-time-driver` feature is now named `hazard3-time-driver`.
+For a 64-bit target, use `platform-riscv64` instead of `platform-riscv32`.
+Use compatible versions of the other Hazard3 crates together.
 
-## Platforms
+## Migration from 0.2.x and earlier
 
-The executor requires a "platform" to be defined to work. A platform defines the following things:
+In 0.3.0, the Rust library was renamed from `embassy_executor` to
+`hazard3_executor`; update imports and macro paths when upgrading from earlier
+releases. The `embassy-time-driver` feature was also renamed to
+`hazard3-time-driver`.
 
-- The main loop, which typically consists of an infinite loop of polling the executor then sleeping the current thread/core in a platform-specific way.
-- A "pender" callback, which must cause the executor's thread/core to exit sleep so the executor gets polled again. This is called when a task running in the executor is woken.
+## Supported embedded targets
 
-The `hazard3-executor` crate ships with support for some commonly used platforms, see the crate's feature documentation.
+Built-in embedded platform support is limited to RISC-V:
 
-Chip-specific executor platform implementations are maintained in their respective HALs:
+- `platform-riscv32` for 32-bit RISC-V targets.
+- `platform-riscv64` for 64-bit RISC-V targets.
 
-- `embassy-rp`: multicore support. Enabled with the `executor-interrupt` or `executor-thread` features.
-- `embassy-stm32`: automatic low-power sleep support. Enabled with the `executor-interrupt` or `executor-thread` features.
-- `embassy-mcxa`: automatic low-power sleep support. Enabled with the `executor-platform` feature.
-- `esp-rtos`: ESP32 RTOS support, multicore support. Enabled with the `embassy` feature.
+Both platforms use `WFI` for the thread-mode executor and currently require
+single-core, bare-metal, privileged-mode execution. No built-in platforms are
+provided for other embedded architectures.
 
-To use the executor, you must provide exactly one platform implementation, either from this crate, a HAL crate, or a custom one.
+`platform-std` is available for host-side testing, and `platform-spin` provides
+busy polling mainly for debugging; neither adds support for another embedded
+architecture. Select exactly one platform implementation.
 
-## Implementing a custom platform
+## Custom platform implementations
 
-To implement your own custom platform, e.g. on top of an RTOS, do the following:
-
-1. define the `__pender` callback.
+The raw executor API can be integrated with a custom runtime, but custom ports
+are not built-in supported targets. For a RISC-V system that needs a custom
+sleep/notification mechanism, define the `__pender` callback and wrap
+`raw::Executor` in a platform-specific executor:
 
 ```rust,ignore
 #[unsafe(export_name = "__pender")]
@@ -70,8 +77,6 @@ fn __pender(context: *mut ()) {
     my_rtos::notify_task(context as _);
 }
 ```
-
-2. Wrap the `raw::Executor` into your own `Executor` struct that defines the main loop.
 
 ```rust,ignore
 pub struct Executor {
