@@ -2,7 +2,7 @@
 name = "hazard3-executor-timer-queue"
 version = "0.3.0"
 edition = "2024"
-description = "Timer queue item and interface between embassy-executor and timer queues"
+description = "Timer queue interface for async executors on RISC-V embedded systems."
 repository = "https://github.com/jorgeandrecastro/Hazard3"
 documentation = "https://docs.rs/hazard3-executor-timer-queue"
 readme = "README.md"

@@ -2,7 +2,7 @@
 name = "hazard3-time-queue-utils"
 version = "0.3.0"
 edition = "2024"
-description = "Timer queue implementations for hazard3-time"
+description = "Timer queue utilities for async time drivers in RISC-V embedded systems."
 repository = "https://github.com/jorgeandrecastro/Hazard3"
 documentation = "https://docs.rs/hazard3-time-queue-utils"
 readme = "README.md"

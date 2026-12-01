@@ -1,0 +1,58 @@
+[package]
+name = "hazard3-usb-synopsys-otg"
+version = "0.1.0"
+edition = "2024"
+license = "MIT OR Apache-2.0"
+description = "Async Synopsys OTG USB driver for RISC-V embedded systems."
+keywords = ["embedded", "async", "usb", "hal", "embedded-hal"]
+categories = ["embedded", "hardware-support", "no-std", "asynchronous"]
+repository = "https://github.com/jorgeandrecastro/Hazard3"
+documentation = "https://docs.rs/hazard3-usb-synopsys-otg"
+readme = "README.md"
+exclude = ["target/", "Cargo.lock"]
+
+[package.metadata.hazard3]
+build = [
+    {target = "thumbv7m-none-eabi", features = ["defmt"]},
+    {target = "thumbv7m-none-eabi", features = ["log"]},
+    {target = "thumbv7m-none-eabi", features = ["defmt", "hazard3-time"]},
+    {target = "thumbv7m-none-eabi", features = ["log", "hazard3-time"]},
+    {target = "thumbv7m-none-eabi", features = ["defmt", "host"]},
+    {target = "thumbv7m-none-eabi", features = ["log", "host"]},
+    # Xtensa builds
+    {group = "xtensa", build-std = ["core", "alloc"], target = "xtensa-esp32s2-none-elf", features = ["portable-atomic/critical-section", "defmt"]},
+    {group = "xtensa", build-std = ["core", "alloc"], target = "xtensa-esp32s2-none-elf", features = ["portable-atomic/critical-section", "log"]},
+    {group = "xtensa", build-std = ["core", "alloc"], target = "xtensa-esp32s2-none-elf", features = ["portable-atomic/critical-section", "defmt", "hazard3-time"]},
+    {group = "xtensa", build-std = ["core", "alloc"], target = "xtensa-esp32s2-none-elf", features = ["portable-atomic/critical-section", "log", "hazard3-time"]},
+    {group = "xtensa", build-std = ["core", "alloc"], target = "xtensa-esp32s2-none-elf", features = ["portable-atomic/critical-section", "defmt", "host"]},
+    {group = "xtensa", build-std = ["core", "alloc"], target = "xtensa-esp32s2-none-elf", features = ["portable-atomic/critical-section", "log", "host"]},
+]
+
+[package.metadata.hazard3_docs]
+src_base = "https://github.com/jorgeandrecastro/Hazard3/blob/main/hazard3-usb-synopsys-otg/src/"
+src_base_git = "https://github.com/jorgeandrecastro/Hazard3/blob/$COMMIT/hazard3-usb-synopsys-otg/src/"
+features = ["defmt"]
+target = "thumbv7em-none-eabi"
+
+[dependencies]
+portable-atomic = { version = "1" }
+
+document-features = "0.2.7"
+
+hazard3-sync = { version = "0.3.0", path = "../hazard3-sync" }
+hazard3-time = { version = "0.3.0", path = "../hazard3-time", optional = true }
+hazard3-usb-driver = { version = "0.3.0", path = "../hazard3-usb-driver" }
+
+defmt = { version = "1.0.1", optional = true }
+log = { version = "0.4.14", optional = true }
+
+[features]
+default = []
+defmt = ["dep:defmt", "hazard3-usb-driver/defmt"]
+log = ["dep:log"]
+
+## Enables USB host mode support.
+host = ["hazard3-time"]
+
+## Enables remote wakeup support in device mode.
+hazard3-time = ["dep:hazard3-time"]

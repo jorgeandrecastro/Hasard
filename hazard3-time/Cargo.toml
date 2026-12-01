@@ -2,7 +2,7 @@
 name = "hazard3-time"
 version = "0.3.0"
 edition = "2024"
-description = "Instant and Duration for embedded no-std systems, with async timer support"
+description = "Instant, Duration, and async timers for no_std RISC-V embedded systems."
 repository = "https://github.com/jorgeandrecastro/Hazard3"
 documentation = "https://docs.rs/hazard3-time"
 readme = "README.md"

@@ -2,7 +2,7 @@
 name = "hazard3-unitrait-macros"
 version = "0.3.0"
 edition = "2024"
-description = "Implementation detail of the `unitrait` crate"
+description = "Procedural macros for global implementation traits in RISC-V embedded Rust."
 repository = "https://github.com/jorgeandrecastro/Hazard3"
 documentation = "https://docs.rs/hazard3-unitrait-macros"
 license = "MIT OR Apache-2.0"

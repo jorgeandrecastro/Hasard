@@ -2,7 +2,7 @@
 name = "hazard3-sync"
 version = "0.3.0"
 edition = "2024"
-description = "no-std, no-alloc synchronization primitives with async support"
+description = "no_std, no-alloc synchronization primitives for async RISC-V embedded systems."
 repository = "https://github.com/jorgeandrecastro/Hazard3"
 documentation = "https://docs.rs/hazard3-sync"
 readme = "README.md"

@@ -1,12 +1,14 @@
 # Hazard3
 
-> **RISC-V fork of Embassy.** Hazard3 is an independent fork of [Embassy](https://github.com/embassy-rs/embassy),
+> **Unofficial, RISC-V-first fork.** Hazard3 is an independent fork of selected
+> [Embassy](https://github.com/embassy-rs/embassy) crates,
 > maintained by [Jorge Andre Castro](https://github.com/jorgeandrecastro) at
-> <https://github.com/jorgeandrecastro/Hazard3>. It adds RISC-V support, for example for the
-> RP2350 Hazard3 cores, which upstream Embassy does not provide.
+> <https://github.com/jorgeandrecastro/Hazard3>. Its focus is async embedded Rust
+> for RISC-V, including the RP2350 Hazard3 cores. Hazard3 is not affiliated with
+> or endorsed by Embassy.
 >
-> The existing `hazard3-*` packages are published on crates.io. The library-name
-> changes described here apply to the next releases.
+> The migrated `hazard3-*` packages are published on crates.io. Use their
+> current releases for the Hazard3 package and Rust library names.
 > Every release of the former `*-riscv` packages is yanked; existing lockfiles may
 > continue to use them, but new dependency resolution should use `hazard3-*`.
 
@@ -62,6 +64,14 @@ dependencies. Check crates.io for each package's availability.
 | [`hazard3-futures`](hazard3-futures/) | `hazard3_futures` | Future combinators and utilities |
 | `hazard3-embedded-hal` | `hazard3_embedded_hal` | `embedded-hal` adapters |
 | `hazard3-usb-driver` | `hazard3_usb_driver` | USB driver traits |
+| [`hazard3-usb`](hazard3-usb/) | `hazard3_usb` | Async USB device and host stack |
+| [`hazard3-usb-dfu`](hazard3-usb-dfu/) | `hazard3_usb_dfu` | USB DFU firmware updates |
+| [`hazard3-usb-logger`](hazard3-usb-logger/) | `hazard3_usb_logger` | USB serial logging |
+| [`hazard3-usb-synopsys-otg`](hazard3-usb-synopsys-otg/) | `hazard3_usb_synopsys_otg` | Synopsys OTG USB driver |
+| [`hazard3-boot`](hazard3-boot/) | `hazard3_boot` | Firmware bootloader and updates |
+| [`hazard3-crypto`](hazard3-crypto/) | `hazard3_crypto` | Embedded cryptography API |
+| [`hazard3-crypto-rand`](hazard3-crypto-rand/) | `hazard3_crypto_rand` | Operating-system random-number driver |
+| [`hazard3-crypto-rustcrypto`](hazard3-crypto-rustcrypto/) | `hazard3_crypto_rustcrypto` | RustCrypto software drivers |
 | `hazard3-hal-internal` | `hazard3_hal_internal` | HAL internals |
 | `hazard3-unitrait`, `hazard3-unitrait-macros` | `hazard3_unitrait`, `hazard3_unitrait_macros` | Global implementation traits |
 
@@ -89,30 +99,45 @@ For linking and flashing on the Pico 2 in RISC-V mode, use
 | `embassy-sync-riscv` | `hazard3-sync` |
 | `embassy-embedded-hal-riscv` | `hazard3-embedded-hal` |
 | `embassy-usb-driver-riscv` | `hazard3-usb-driver` |
+| `embassy-usb` | `hazard3-usb` |
+| `embassy-usb-dfu` | `hazard3-usb-dfu` |
+| `embassy-usb-logger` | `hazard3-usb-logger` |
+| `embassy-usb-synopsys-otg` | `hazard3-usb-synopsys-otg` |
+| `embassy-boot` | `hazard3-boot` |
+| `embassy-crypto` | `hazard3-crypto` |
+| `embassy-crypto-rand` | `hazard3-crypto-rand` |
+| `embassy-crypto-rustcrypto` | `hazard3-crypto-rustcrypto` |
 | `embassy-hal-internal-riscv` | `hazard3-hal-internal` |
 | `unitrait-riscv` | `hazard3-unitrait` |
 | `unitrait-macros-riscv` | `hazard3-unitrait-macros` |
 | `embassy-futures` | `hazard3-futures` |
 
-Replace old dependency keys and Rust imports, for example `embassy-time` and
-`embassy_time`, with `hazard3-time` and `hazard3_time`. This is a source-breaking
-change; previously published releases retain their old library names. See
-the crate changelogs for the version-specific migration details. The executor's
-`embassy-time-driver` feature is now `hazard3-time-driver`; update feature lists
-as well as imports.
+The migration updates package names, Rust library names, internal dependencies,
+macros and examples to the `hazard3-*` namespace. Replace old dependency keys
+and Rust imports, for example `embassy-time` and `embassy_time`, with
+`hazard3-time` and `hazard3_time`. This is a source-breaking change; update
+feature lists as well as imports. The executor's `embassy-time-driver` feature
+is now `hazard3-time-driver`.
+
+`hazard3-futures` is the forked futures crate used by the Hazard3 crates.
+`hazard3-time-queue-utils` also uses Hazard3 metadata and provides
+`from_hazard3_waker`; its historical ABI symbols are unchanged.
+
+`hazard3-usb` and its DFU, logger, and Synopsys OTG integrations use
+Hazard3-namespaced dependencies. The DFU crate uses `hazard3-boot` and
+`hazard3-crypto`; none of these packages depend on corresponding `embassy-*`
+packages.
 
 ## Quick start
 
-After releases containing these changes are published, use the new release
-versions with these dependency names. Existing published versions still use
-the old Rust library names:
+Use the published releases with these dependency names:
 
 ```toml
 [dependencies]
 hazard3-rp = { version = "0.4", features = ["rp235xa", "time-driver", "critical-section-impl", "imagedef-none"] }
-hazard3-time = "0.2"
-hazard3-executor = { version = "0.2", features = ["platform-riscv32", "executor-thread"] }
-hazard3-sync = "0.2"
+hazard3-time = "0.3"
+hazard3-executor = { version = "0.3", features = ["platform-riscv32", "executor-thread"] }
+hazard3-sync = "0.3"
 rp2350-riscv-linker = "1.0.0"
 ```
 
@@ -122,40 +147,6 @@ cargo build --release --target riscv32imac-unknown-none-elf
 ```
 
 See the [`hazard3-rp` README](hazard3-rp/README.md) for the full setup.
-
-## What is new
-
-The following entries describe releases under the former package names.
-
-### CYW43 ESP-NOW support 0.2.1 (2026-11-22)
-
-- `cyw43-riscv` 0.2.1 adds the standalone Pico 2 W / ESP32-C3 example and benchmark references.
-- `cyw43-pio-riscv` 0.2.1 documents and aligns the PIO transport with the ESP-NOW example.
-- Validated bidirectional PING/PONG communication with an ESP32-C3 Mini.
-- Recorded 1,000 successful exchanges, with no TX errors, invalid or unexpected PONGs, or timeouts.
-- Average measured RTT was 13.732 ms; see the [CYW43 benchmark](hazard3-cyw43/README.md#esp-now-benchmark).
-
-### embassy-rp-riscv 0.2.0 (2026-11-21)
-
-- RISC-V only: Cortex-M and RP2040 features, dependencies, CPU primitives and startup code are removed.
-- `riscv` feature enabled by default; RP2040 and non-RISC-V targets are rejected at compile time.
-- Depends on `rp-pac-riscv` 0.2, which no longer ships the Cortex-M interrupt vector table. Trap and
-  interrupt dispatch is delegated to the RISC-V runtime.
-- Multicore now uses the RISC-V `SIO_IRQ_FIFO` interrupt instead of the Arm-only `SIO_IRQ_PROC1`.
-- Checked with `cargo check` for `rp235xa` and `rp235xb` on `riscv32imac-unknown-none-elf`, including
-  with `RUSTFLAGS="-D unexpected-cfgs"`.
-
-### embassy-net-riscv 0.3.0 (2026-11-22)
-
-- Now depends on the in-repository `xarxa-riscv` and `xarxa-driver-riscv` forks through local path
-  dependencies instead of Git dependencies, which allows publication on crates.io.
-- The monolithic `src/tcp.rs` is split into focused modules (`socket`, `socket/io`, `listener`,
-  `client`). The public API and `tcp::` paths are unchanged, so this is not a breaking change.
-- The DNS client now handles unsupported reverse lookups with `dns::Error::Unsupported` instead of
-  panicking. DNS fallback behavior and host-name query handling are also updated.
-- New TCP source files carry an `SPDX-License-Identifier: MIT OR Apache-2.0` header.
-
-The detailed history is in each crate's `CHANGELOG.md`.
 
 ## RISC-V networking
 
@@ -173,20 +164,24 @@ The Rust library names are `hazard3_net_async`, `hazard3_net`, and
 These networking forks are published under the same repository and are not replacements for upstream
 Xarxa or upstream Embassy outside RISC-V projects.
 
-## Test and build scope
+## Tested features
 
-No maintained CI workflow, example build matrix, or hardware integration test suite is provided.
+The following configurations and behaviors have been exercised; this is not an
+exhaustive peripheral or hardware-support matrix.
 
-- `embassy-rp-riscv` is validated manually with `cargo check` on `riscv32imac-unknown-none-elf`
-  (`rp235xa`, `rp235xb`, and a release check on `rp235xa`) and has been tested on a real RP2350 running
-  the Hazard3 cores. Not every peripheral is tested, and PSRAM support is not implemented yet. The
-  commands are listed in its README.
-- [`cyw43-riscv`](hazard3-cyw43/) and [`cyw43-pio-riscv`](hazard3-cyw43-pio/) are available for the Raspberry Pi Pico 2 W
-  and have been tested on hardware. The integration has been exercised for ESP-NOW bidirectional
-  PING/PONG communication with an ESP32-C3 Mini, CYW43 LED blinking and use with an OLED display.
-- The networking crate has been checked for the RISC-V target; this is not a hardware integration test.
-- There is no maintained test suite or hardware integration check for the upstream network examples
-  or target-specific networking configurations in this repository.
+- **RP2350 HAL and PAC:** `rp235xa` and `rp235xb` on
+  `riscv32imac-unknown-none-elf`, including a release check for `rp235xa`.
+  The HAL has also been tested on RP2350 hardware. PSRAM support is not
+  implemented.
+- **CYW43 and PIO:** bidirectional ESP-NOW PING/PONG communication with an
+  ESP32-C3 Mini on Pico 2 W hardware. A 1,000-exchange run completed without
+  transmission errors, invalid or unexpected PONGs, or timeouts. CYW43 LED and
+  OLED use have also been exercised.
+- **Networking:** `hazard3-net-async` with `medium-ethernet,ipv4` has been
+  checked. This is not a hardware network integration test.
+- **Targeted crate tests:** executor and queue-waker behavior, unitrait/UI,
+  time and queues, CYW43, and embedded-HAL checks have been exercised. These
+  do not represent a full test matrix for every crate feature or example.
 
 ## Contributing
 
@@ -196,7 +191,8 @@ Arm or RP2040 support are out of scope for this fork.
 
 ## License
 
-The Hazard3 Embassy-derived sources remain licensed under the upstream MIT OR Apache-2.0 terms:
+The Hazard3 crates forked from Embassy retain the original MIT OR Apache-2.0 license terms and
+copyright notices:
 
 - Apache License, Version 2.0 ([LICENSE-APACHE](LICENSE-APACHE))
 - MIT license ([LICENSE-MIT](LICENSE-MIT))
@@ -207,8 +203,9 @@ from the Pico SDK SVD files and keep their BSD-3-Clause license.
 
 ## Acknowledgements
 
-Hazard3 is derivative work based on the Embassy project and the Xarxa project. All credit for
-the original code goes to their respective authors and contributors:
+Hazard3 is an unofficial, independent project with a RISC-V-first philosophy. It is a fork of
+selected Embassy crates and includes the Xarxa network stack. Credit for the original work goes
+to their respective authors and contributors:
 
 - [Embassy](https://github.com/embassy-rs/embassy)
 - [Xarxa](https://github.com/embassy-rs/xarxa)

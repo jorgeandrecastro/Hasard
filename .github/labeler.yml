@@ -5,6 +5,7 @@ e-boot:
           - embassy-boot-nrf/**
           - embassy-boot-rp/**
           - embassy-boot-stm32/**
+          - hazard3-boot/**
 
 e-crypto:
   - changed-files:
@@ -13,6 +14,10 @@ e-crypto:
           - embassy-crypto-rand/**
           - embassy-crypto-rustcrypto/**
           - embassy-crypto-test/**
+          - hazard3-crypto/**
+          - hazard3-crypto-rand/**
+          - hazard3-crypto-rustcrypto/**
+          - hazard3-crypto-test/**
 
 e-cyw43:
   - changed-files:
@@ -92,10 +97,14 @@ e-usb:
   - changed-files:
       - any-glob-to-any-file:
           - embassy-usb/**
+          - hazard3-usb/**
           - embassy-usb-dfu/**
+          - hazard3-usb-dfu/**
           - hazard3-usb-driver/**
           - embassy-usb-logger/**
+          - hazard3-usb-logger/**
           - embassy-usb-synopsys-otg/**
+          - hazard3-usb-synopsys-otg/**
 
 e-usb-host:
   - changed-files:

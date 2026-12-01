@@ -8,7 +8,7 @@
 [![docs.rs](https://docs.rs/hazard3-unitrait-macros/badge.svg)](https://docs.rs/hazard3-unitrait-macros)
 [![License: MIT OR Apache-2.0](https://img.shields.io/badge/License-MIT%20or%20Apache--2.0-blue.svg)](https://opensource.org/licenses/MIT)
 
-> **Fork for RISC-V.** `hazard3-unitrait-macros` is an independent, fork of `unitrait-macros` (unreleased 2.0.0 revision `bb96601` of [embassy-rs/unitrait](https://github.com/embassy-rs/unitrait)),
+> **Unofficial, RISC-V-first fork.** `hazard3-unitrait-macros` is an independent fork of `unitrait-macros` (unreleased 2.0.0 revision `bb96601` of [embassy-rs/unitrait](https://github.com/embassy-rs/unitrait)),
 > maintained by [Jorge Andre Castro](https://github.com/jorgeandrecastro) at <https://github.com/jorgeandrecastro/Hazard3>.
 > It was originally republished under another name because [`hazard3-rp`](https://crates.io/crates/hazard3-rp) needs these unreleased changes and crates.io does not accept git dependencies.
 > Add `hazard3-unitrait-macros` directly in Cargo.toml and import it as `hazard3_unitrait_macros`.
@@ -29,7 +29,9 @@ Use compatible versions of the other Hazard3 crates together; older releases may
 
 ## Acknowledgements
 
-This crate is a derivative work of the [Embassy](https://embassy.dev) project ([embassy-rs](https://github.com/embassy-rs)),
-Copyright (c) Embassy project contributors, used under the MIT OR Apache-2.0 licenses. The original copyright and license notices are
-kept (see `LICENSE-MIT` and `LICENSE-APACHE`). Embassy and its authors are not affiliated with, and do not endorse, this fork.
+This crate is part of Hazard3, an unofficial, independent RISC-V-first fork of the
+[Embassy project](https://github.com/embassy-rs/embassy). Credit for the original work remains
+with Embassy and its contributors. The original MIT OR Apache-2.0 terms and copyright notices
+are retained (see `LICENSE-MIT` and `LICENSE-APACHE`). Hazard3 is not affiliated with or
+endorsed by Embassy.
 Thank you to the Embassy team and contributors for their work.

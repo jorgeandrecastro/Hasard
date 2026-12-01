@@ -4,7 +4,7 @@
 > See the project repository for the publication status of the Hazard3 packages.
 > Upstream license and attribution notices are retained.
 
-RISC-V fork of Embassy's PIO driver for the CYW43 half-duplex SPI bus on the
+Unofficial, RISC-V-first fork of Embassy's PIO driver for the CYW43 half-duplex SPI bus on the
 RP2350, including the Pico 2 W. It uses `hazard3-rp` and `hazard3-cyw43`;
 it does not support RP2040 or Arm.
 
@@ -99,8 +99,10 @@ cargo publish \
     --features hazard3-rp/rp235xa
 ```
 
-## Credits
+## Credits and license
 
-This crate is derived from [Embassy's `cyw43-pio`](https://github.com/embassy-rs/embassy/tree/main/cyw43-pio).
-All credit for the original work goes to Embassy and its contributors. This
+This is Hazard3's unofficial, independent RISC-V-first fork of
+[Embassy's `cyw43-pio`](https://github.com/embassy-rs/embassy/tree/main/cyw43-pio).
+All credit for the original work goes to Embassy and its contributors. The
+original MIT OR Apache-2.0 terms and copyright notices are retained. This
 independent fork focuses on RISC-V and is not affiliated with or endorsed by Embassy.

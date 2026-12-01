@@ -4,7 +4,8 @@
 > See the project repository for the publication status of the Hazard3 packages.
 > Upstream license and attribution notices are retained.
 
-RISC-V fork of the Embassy CYW43 WiFi and Bluetooth driver, based on [Embassy's `cyw43`](https://github.com/embassy-rs/embassy/tree/main/cyw43).
+Unofficial, RISC-V-first fork of Embassy's CYW43 WiFi and Bluetooth driver,
+[`cyw43`](https://github.com/embassy-rs/embassy/tree/main/cyw43).
 
 The package is named `hazard3-cyw43`, and the Rust library is `hazard3_cyw43`.
 
@@ -269,9 +270,10 @@ cargo publish --dry-run --target riscv32imac-unknown-none-elf
 cargo publish --target riscv32imac-unknown-none-elf
 ```
 
-## Credits
+## Credits and license
 
-This crate is derived from [Embassy's `cyw43`](https://github.com/embassy-rs/embassy/tree/main/cyw43).
+This is Hazard3's unofficial, independent RISC-V-first fork of
+[Embassy's `cyw43`](https://github.com/embassy-rs/embassy/tree/main/cyw43).
 
 All credit for the original driver goes to Embassy and its contributors.
 

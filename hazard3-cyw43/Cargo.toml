@@ -2,7 +2,7 @@
 name = "hazard3-cyw43"
 version = "0.5.2"
 edition = "2024"
-description = "Rust driver for the CYW43439 WiFi chip, used in the Raspberry Pi Pico W."
+description = "Async Rust driver for the CYW43439 Wi-Fi and Bluetooth chip in RISC-V embedded systems."
 keywords = ["embedded", "cyw43", "embassy-net", "embedded-hal-async", "wifi"]
 categories = ["embedded", "hardware-support", "no-std", "network-programming", "asynchronous"]
 license = "MIT OR Apache-2.0"

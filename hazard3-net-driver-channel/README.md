@@ -10,7 +10,8 @@ drivers such as [`hazard3-cyw43`](../hazard3-cyw43/) with
 `hazard3-net-driver-channel`, and the Rust library name is
 `hazard3_net_driver_channel`. The license remains MIT OR Apache-2.0.
 
-This crate is derived from [Embassy's `embassy-net-driver-channel`](https://github.com/embassy-rs/embassy/tree/main/embassy-net-driver-channel).
+This is Hazard3's unofficial, independent RISC-V-first fork of
+[Embassy's `embassy-net-driver-channel`](https://github.com/embassy-rs/embassy/tree/main/embassy-net-driver-channel).
 All credit for the original work goes to Embassy and its contributors. This
 independent fork focuses on RISC-V and is not affiliated with or endorsed by Embassy.
 

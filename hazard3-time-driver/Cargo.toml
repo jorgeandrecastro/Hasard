@@ -2,7 +2,7 @@
 name = "hazard3-time-driver"
 version = "0.3.0"
 edition = "2024"
-description = "Driver trait for embassy-time"
+description = "Time-driver trait for async RISC-V embedded systems using hazard3-time."
 repository = "https://github.com/jorgeandrecastro/Hazard3"
 documentation = "https://docs.rs/hazard3-time-driver"
 readme = "README.md"

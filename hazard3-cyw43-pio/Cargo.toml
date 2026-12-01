@@ -2,7 +2,7 @@
 name = "hazard3-cyw43-pio"
 version = "0.5.0"
 edition = "2024"
-description = "RP2350 RISC-V PIO SPI implementation for cyw43"
+description = "RP2350 RISC-V PIO/SPI transport for the CYW43439 async Wi-Fi driver."
 keywords = ["embedded", "cyw43", "embassy-net", "embedded-hal-async", "wifi"]
 categories = ["embedded", "hardware-support", "no-std", "network-programming", "asynchronous"]
 license = "MIT OR Apache-2.0"

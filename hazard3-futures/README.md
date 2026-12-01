@@ -28,7 +28,9 @@ Futures from this crate can run on any executor.
 
 ## Acknowledgements
 
-Based on the Embassy project, copyright Embassy project contributors, under the
-MIT OR Apache-2.0 licenses. The original license notices are retained in
-`LICENSE-MIT` and `LICENSE-APACHE`. This fork is not affiliated with or
-endorsed by Embassy.
+This is Hazard3's unofficial, independent RISC-V-first fork of
+[`embassy-futures`](https://github.com/embassy-rs/embassy/tree/main/embassy-futures).
+Credit for the original work belongs to Embassy and its contributors. The
+original MIT OR Apache-2.0 license terms and copyright notices are retained in
+`LICENSE-MIT` and `LICENSE-APACHE`. Hazard3 is not affiliated with or endorsed
+by Embassy.

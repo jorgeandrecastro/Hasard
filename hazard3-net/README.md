@@ -7,7 +7,8 @@
 A network stack for embedded and real-time systems, with a packet-pool design,
 zero-copy sockets and first-class support for RISC-V.
 
-> **RISC-V Embassy fork.** `hazard3-net` is a fork of [Xarxa](https://github.com/embassy-rs/xarxa),
+> **Unofficial, RISC-V-first fork of Xarxa.** `hazard3-net` is a fork of
+> [Xarxa](https://github.com/embassy-rs/xarxa),
 > based on upstream commit `8f6f33b131deb9ff3290e0e01079537e1ed7b2ad`, maintained for the
 > [`Hazard3`](https://github.com/jorgeandrecastro/Hazard3) ecosystem. It replaces the formerly
 > published `xarxa-riscv` package.
@@ -400,7 +401,7 @@ notices are retained.
 
 ## Acknowledgements
 
-This project is based on [Xarxa](https://github.com/embassy-rs/xarxa), originally developed by
+This is Hazard3's fork of [Xarxa](https://github.com/embassy-rs/xarxa), originally developed by
 the Embassy contributors. The original implementation and architectural work are credited to
 their respective authors.
 

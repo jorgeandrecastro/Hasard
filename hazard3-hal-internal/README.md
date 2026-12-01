@@ -8,15 +8,15 @@
 [![docs.rs](https://docs.rs/hazard3-hal-internal/badge.svg)](https://docs.rs/hazard3-hal-internal)
 [![License: MIT OR Apache-2.0](https://img.shields.io/badge/License-MIT%20or%20Apache--2.0-blue.svg)](https://opensource.org/licenses/MIT)
 
-> **RISC-V fork of Embassy.** This is an independent fork of [Embassy](https://github.com/embassy-rs/embassy) maintained by
+> **Unofficial, RISC-V-first fork.** This crate is part of Hazard3, an independent
+> fork of selected [Embassy](https://github.com/embassy-rs/embassy) crates, maintained by
 > [Jorge Andre Castro](https://github.com/jorgeandrecastro) at <https://github.com/jorgeandrecastro/Hazard3>.
-> It adds RISC-V support (e.g. RP2350 Hazard3 cores) which is not provided upstream. All credit for Embassy goes to the
-> Embassy team and contributors. Licensed under the same terms as upstream (MIT OR Apache-2.0). Not affiliated with or endorsed by the Embassy project.
+> It focuses on RISC-V support, including RP2350 Hazard3 cores. Credit for the original
+> work belongs to Embassy and its contributors; the MIT OR Apache-2.0 terms and original
+> copyright notices are retained. Hazard3 is not affiliated with or endorsed by Embassy.
 
-An [Embassy](https://embassy.dev) project.
-
-Internal implementation details for Embassy HALs. DO NOT USE DIRECTLY. Embassy HALs (`embassy-nrf`, `embassy-stm32`, `embassy-rp`) already reexport
-everything you need to use them effectively.
+Internal implementation details for Hazard3 HALs. Do not use this crate directly;
+use the relevant public Hazard3 HAL, which reexports the supported internals.
 
 ## Migration to 0.3
 
@@ -50,12 +50,8 @@ To build and flash firmware for the RP2350 RISC-V cores, see [`rp2350-riscv-link
 
 ## Credits and license
 
-Based on [`embassy-hal-internal`](https://github.com/embassy-rs/embassy/tree/main/embassy-hal-internal) from the Embassy project; all credit
-goes to the Embassy team and contributors. Licensed under either of Apache License 2.0 or MIT, at your option, like upstream.
-
-## Acknowledgements
-
-This crate is a derivative work of the [Embassy](https://embassy.dev) project ([embassy-rs/embassy](https://github.com/embassy-rs/embassy)),
-Copyright (c) Embassy project contributors, used under the MIT OR Apache-2.0 licenses. The original copyright and license notices are
-kept (see `LICENSE-MIT` and `LICENSE-APACHE`). Embassy and its authors are not affiliated with, and do not endorse, this fork.
-Thank you to the Embassy team and contributors for their work.
+This is Hazard3's unofficial, independent RISC-V-first fork of
+[`embassy-hal-internal`](https://github.com/embassy-rs/embassy/tree/main/embassy-hal-internal).
+Credit for the original work belongs to Embassy and its contributors. The original
+MIT OR Apache-2.0 license terms and copyright notices are retained. Hazard3 is not
+affiliated with or endorsed by Embassy.

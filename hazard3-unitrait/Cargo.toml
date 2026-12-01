@@ -2,7 +2,7 @@
 name = "hazard3-unitrait"
 version = "0.3.0"
 edition = "2024"
-description = "Traits with a single global implementation, resolved at link time"
+description = "Global implementation traits for RISC-V embedded Rust, resolved at link time."
 repository = "https://github.com/jorgeandrecastro/Hazard3"
 documentation = "https://docs.rs/hazard3-unitrait"
 readme = "README.md"

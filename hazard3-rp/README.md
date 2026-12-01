@@ -9,10 +9,13 @@
 [![docs.rs](https://docs.rs/hazard3-rp/badge.svg)](https://docs.rs/hazard3-rp)
 [![License: MIT OR Apache-2.0](https://img.shields.io/badge/License-MIT%20or%20Apache--2.0-blue.svg)](https://opensource.org/licenses/MIT)
 
-> **RISC-V fork of Embassy.** This is an independent fork of [Embassy](https://github.com/embassy-rs/embassy) maintained by
+> **Unofficial, RISC-V-first fork.** This is an independent fork of selected
+> [Embassy](https://github.com/embassy-rs/embassy) crates, maintained by
 > [Jorge Andre Castro](https://github.com/jorgeandrecastro) at <https://github.com/jorgeandrecastro/Hazard3>.
-> It adds RISC-V support (e.g. RP2350 Hazard3 cores) which is not provided upstream. All credit for Embassy goes to the
-> Embassy team and contributors. Licensed under the same terms as upstream (MIT OR Apache-2.0). Not affiliated with or endorsed by the Embassy project.
+> It focuses on RISC-V support, including the RP2350 Hazard3 cores. Credit for the
+> original work belongs to Embassy and its contributors. The original MIT OR
+> Apache-2.0 license terms and copyright notices are retained. Hazard3 is not
+> affiliated with or endorsed by Embassy.
 
 ![RP2350 running Embassy-RISCV](../embassy-rp-riscv-test.jpeg)
 
@@ -180,8 +183,11 @@ hazard3-sync = { version = "0.3" }
 
 ## Credits and license
 
-This crate is based on [`embassy-rp`](https://github.com/embassy-rs/embassy/tree/main/embassy-rp) from the Embassy project; all credit
-for the HAL goes to the Embassy team and contributors. Licensed under either of Apache License 2.0 or MIT, at your option, like upstream.
+This is Hazard3's unofficial, independent RISC-V-first fork of
+[`embassy-rp`](https://github.com/embassy-rs/embassy/tree/main/embassy-rp). Credit
+for the original HAL work belongs to Embassy and its contributors. The original
+MIT OR Apache-2.0 license terms and copyright notices are retained. Hazard3 is
+not affiliated with or endorsed by Embassy.
 
 ## `hazard3-time` time driver
 
@@ -197,10 +203,3 @@ This crate can run on any executor.
 
 Optionally, some features requiring [`hazard3-time`](https://crates.io/crates/hazard3-time) can be activated with the `time-driver` feature. If you enable it,
 you must link a `hazard3-time` driver in your project.
-
-## Acknowledgements
-
-This crate is a derivative work of the [Embassy](https://embassy.dev) project ([embassy-rs/embassy](https://github.com/embassy-rs/embassy)),
-Copyright (c) Embassy project contributors, used under the MIT OR Apache-2.0 licenses. The original copyright and license notices are
-kept (see `LICENSE-MIT` and `LICENSE-APACHE`). Embassy and its authors are not affiliated with, and do not endorse, this fork.
-Thank you to the Embassy team and contributors for their work.

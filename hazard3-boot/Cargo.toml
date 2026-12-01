@@ -1,0 +1,52 @@
+[package]
+edition = "2024"
+name = "hazard3-boot"
+version = "0.1.0"
+description = "Power-fail-safe bootloader for RISC-V embedded firmware, with trial boots, updates, and rollback."
+license = "MIT OR Apache-2.0"
+repository = "https://github.com/jorgeandrecastro/Hazard3"
+documentation = "https://docs.rs/hazard3-boot"
+readme = "README.md"
+exclude = ["target/", "Cargo.lock"]
+categories = [
+    "embedded",
+    "no-std",
+    "asynchronous",
+]
+
+[package.metadata.hazard3_docs]
+src_base = "https://github.com/jorgeandrecastro/Hazard3/blob/main/hazard3-boot/src/"
+src_base_git = "https://github.com/jorgeandrecastro/Hazard3/blob/$COMMIT/hazard3-boot/src/"
+target = "thumbv7em-none-eabi"
+features = ["defmt"]
+
+[package.metadata.docs.rs]
+features = ["defmt"]
+
+[lib]
+
+[dependencies]
+defmt = { version = "1.0.1", optional = true }
+document-features = "0.2.7"
+log = { version = "0.4", optional = true }
+hazard3-crypto = { version = "0.1.0", path = "../hazard3-crypto" }
+hazard3-embedded-hal = { version = "0.3.0", path = "../hazard3-embedded-hal" }
+hazard3-sync = { version = "0.3.0", path = "../hazard3-sync" }
+embedded-storage = "0.3.1"
+embedded-storage-async = { version = "0.4.1" }
+
+[dev-dependencies]
+log = "0.4"
+hazard3-futures = { version = "0.1.0", path = "../hazard3-futures" }
+critical-section = { version = "1.1.1", features = ["std"] }
+hazard3-crypto-rustcrypto = { version = "0.1.0", path = "../hazard3-crypto-rustcrypto", features = ["hazard3-crypto-sha1", "hazard3-crypto-sha512", "hazard3-crypto-ed25519"] }
+hazard3-crypto-rand = { version = "0.1.0", path = "../hazard3-crypto-rand" }
+
+[features]
+## Use [`defmt`](https://docs.rs/defmt/latest/defmt/) for logging
+defmt = ["dep:defmt", "hazard3-sync/defmt", "hazard3-crypto/defmt"]
+## Use log for logging
+log = ["dep:log"]
+
+## Enable for devices that set erased flash bytes to `0x00` instead of the usual `0xFF`
+flash-erase-zero = []

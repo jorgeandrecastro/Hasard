@@ -7,7 +7,7 @@
 [![Crates.io](https://img.shields.io/crates/v/hazard3-rp-pac.svg)](https://crates.io/crates/hazard3-rp-pac)
 [![docs.rs](https://docs.rs/hazard3-rp-pac/badge.svg)](https://docs.rs/hazard3-rp-pac)
 
-> **Fork of [`rp-pac`](https://github.com/embassy-rs/rp-pac)**, prepared so that [`hazard3-rp`](https://crates.io/crates/hazard3-rp) can be published on crates.io.
+> **Unofficial Hazard3 fork of [`rp-pac`](https://github.com/embassy-rs/rp-pac)**, prepared so that [`hazard3-rp`](https://crates.io/crates/hazard3-rp) can be published on crates.io.
 >
 > This fork provides a RISC-V-compatible Peripheral Access Crate (PAC) for Raspberry Pi RP2350 microcontrollers.
 >

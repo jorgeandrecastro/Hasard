@@ -2,7 +2,7 @@
 name = "hazard3-futures"
 version = "0.1.0"
 edition = "2024"
-description = "no-std, no-alloc utilities for working with futures"
+description = "no_std, no-alloc future utilities for async RISC-V embedded Rust."
 repository = "https://github.com/jorgeandrecastro/Hazard3"
 documentation = "https://docs.rs/hazard3-futures"
 readme = "README.md"

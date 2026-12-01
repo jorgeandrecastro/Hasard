@@ -8,7 +8,7 @@
 [![docs.rs](https://docs.rs/hazard3-net-async/badge.svg)](https://docs.rs/hazard3-net-async)
 [![License: MIT OR Apache-2.0](https://img.shields.io/badge/License-MIT%20or%20Apache--2.0-blue.svg)](https://opensource.org/licenses/MIT)
 
-> **Fork of Embassy for RISC-V.** `hazard3-net-async` is an independent copy of [`embassy-net`](https://github.com/embassy-rs/embassy/tree/main/embassy-net)
+> **Unofficial, RISC-V-first fork.** `hazard3-net-async` is an independent fork of [`embassy-net`](https://github.com/embassy-rs/embassy/tree/main/embassy-net)
 > taken from the Embassy `main` branch and maintained by [Jorge Andre Castro](https://github.com/jorgeandrecastro) at
 > <https://github.com/jorgeandrecastro/Hazard3>.
 > Add `hazard3-net-async` directly in Cargo.toml and import it as `hazard3_net_async`.
@@ -249,7 +249,7 @@ RUSTDOCFLAGS="-D warnings" cargo doc --no-deps --features "dns,embedded-nal,ipv4
 
 ## Examples
 
-- For usage with Embassy HALs and network chip drivers, search [here](https://github.com/embassy-rs/embassy/tree/main/examples) for `eth` or `wifi`.
+- Upstream Embassy examples for `eth` or `wifi` can serve as references; adapt them to Hazard3 crate names and supported RISC-V targets.
 - The [`esp-hal` repo](https://github.com/esp-rs/esp-hal) has examples for use on bare-metal ESP32 chips.
 - For usage on `std` platforms, see [the `std` examples](https://github.com/embassy-rs/embassy/tree/main/examples/std/src/bin)
 
@@ -274,7 +274,9 @@ link an `hazard3-time` driver in your project to use this crate.
 
 ## Acknowledgements
 
-This crate is a derivative work of the [Embassy](https://embassy.dev) project ([embassy-rs/embassy](https://github.com/embassy-rs/embassy)),
-Copyright (c) Embassy project contributors, used under the MIT OR Apache-2.0 licenses. The original copyright and license notices are
-kept (see `LICENSE-MIT` and `LICENSE-APACHE`). Embassy and its authors are not affiliated with, and do not endorse, this fork.
+This crate is part of Hazard3, an unofficial, independent RISC-V-first fork of the
+[Embassy project](https://github.com/embassy-rs/embassy). Credit for the original work remains
+with Embassy and its contributors. The original MIT OR Apache-2.0 terms and copyright notices
+are retained (see `LICENSE-MIT` and `LICENSE-APACHE`). Hazard3 is not affiliated with or
+endorsed by Embassy.
 Thank you to the Embassy team and contributors for their work.

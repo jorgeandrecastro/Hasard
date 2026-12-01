@@ -22,6 +22,7 @@ cargo test --manifest-path ./hazard3-time-driver/Cargo.toml
 cargo test --manifest-path ./embassy-ptp-driver/Cargo.toml --all-features
 
 cargo test --manifest-path ./embassy-boot/Cargo.toml
+cargo test --manifest-path ./hazard3-boot/Cargo.toml
 
 cargo test --manifest-path ./embassy-nrf/Cargo.toml --no-default-features --features nrf52840,time-driver-rtc1
 
@@ -47,6 +48,12 @@ cargo test --manifest-path ./embassy-net-adin1110/Cargo.toml --no-default-featur
 cargo test --manifest-path ./embassy-crypto-rustcrypto/Cargo.toml --features all
 cargo test --manifest-path ./embassy-crypto-rand/Cargo.toml
 cargo test --manifest-path ./embassy-usb-dfu/Cargo.toml --features dfu
+cargo test --manifest-path ./hazard3-usb/Cargo.toml
+cargo test --manifest-path ./hazard3-usb-dfu/Cargo.toml --features dfu
+cargo check --manifest-path ./hazard3-usb-dfu/Cargo.toml --lib --features application
+cargo test --manifest-path ./hazard3-usb-logger/Cargo.toml
+cargo test --manifest-path ./hazard3-usb-synopsys-otg/Cargo.toml
+cargo test --manifest-path ./hazard3-usb-synopsys-otg/Cargo.toml --features host,hazard3-time
 cargo test --manifest-path ./embassy-usb/Cargo.toml --features block-device-driver
 cargo test --manifest-path ./embassy-usb-synopsys-otg/Cargo.toml
 cargo test --manifest-path ./hazard3-net-async/Cargo.toml --features tcp,dhcpv4,medium-ethernet,ipv6
