@@ -5,11 +5,13 @@ Hazard3's unofficial, independent RISC-V-first fork of
 
 A lightweight bootloader supporting firmware updates in a power-fail-safe way, with trial boots and rollbacks.
 
-Add the published crate to your `Cargo.toml`:
+Add the crate to your `Cargo.toml`:
 
 ```toml
-hazard3-boot = "0.2"
+hazard3-boot = "0.3"
 ```
+
+Version 0.3 uses `hazard3-embedded-hal` 0.5.
 
 The bootloader can be used either as a library or be flashed directly with the default configuration derived from linker scripts.
 
