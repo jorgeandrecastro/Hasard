@@ -5,6 +5,12 @@ Hazard3's unofficial, independent RISC-V-first fork of
 
 A lightweight bootloader supporting firmware updates in a power-fail-safe way, with trial boots and rollbacks.
 
+Add the published crate to your `Cargo.toml`:
+
+```toml
+hazard3-boot = "0.2"
+```
+
 The bootloader can be used either as a library or be flashed directly with the default configuration derived from linker scripts.
 
 By design, the bootloader does not provide any network capabilities. Networking capabilities for fetching new firmware can be provided by the user application, using the bootloader as a library for updating the firmware, or by using the bootloader as a library and adding this capability yourself.

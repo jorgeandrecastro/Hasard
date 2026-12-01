@@ -5,7 +5,11 @@ All notable changes to this project will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
-<!-- next-header -->
+
+## 0.2.0 - 2026-12-01
+
+- Update `hazard3-embedded-hal` to 0.4.0; this is a breaking dependency update.
+
 ## 0.1.0 - 2026-12-01
 
 - Initial unofficial Hazard3 fork of Embassy's `embassy-boot` for RISC-V embedded systems.

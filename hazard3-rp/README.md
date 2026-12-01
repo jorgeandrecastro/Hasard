@@ -31,6 +31,12 @@ complete operations in low power mode and handling interrupts, so that applicati
 * [Examples](https://github.com/jorgeandrecastro/Hazard3/tree/main/examples/rp/src/bin)
 * [Changelog](./CHANGELOG.md)
 
+## Migration to 0.5.0
+
+The optional `hazard3-executor` dependency is now 0.4.0. If your application
+enables executor integration, use the matching 0.4 release; its built-in
+embedded platforms support RISC-V 32-bit and 64-bit targets.
+
 ## Migration to 0.4.0
 
 The Rust library is now `hazard3_rp` instead of `embassy_rp`. Update imports and macro paths; this is a source-breaking change. Add the package directly without a `package` alias:
@@ -80,7 +86,7 @@ Select the chip:
 
 ```toml
 [dependencies]
-hazard3-rp = { version = "0.4", features = ["rp235xa", "time-driver", "critical-section-impl", "imagedef-none"] }
+hazard3-rp = { version = "0.5", features = ["rp235xa", "time-driver", "critical-section-impl", "imagedef-none"] }
 rp2350-riscv-linker = "0.2"
 ```
 
@@ -166,7 +172,7 @@ application to avoid duplicate or incompatible copies of the same crate:
 
 ```toml
 hazard3-time = { version = "0.3" }
-hazard3-executor = { version = "0.3", features = ["platform-riscv32", "executor-thread"] }
+hazard3-executor = { version = "0.4", features = ["platform-riscv32", "executor-thread"] }
 hazard3-sync = { version = "0.3" }
 ```
 
