@@ -19,7 +19,7 @@ The Rust library is now `hazard3_cyw43` instead of `cyw43`. Update imports and m
 
 ```toml
 [dependencies]
-hazard3-cyw43 = "0.5"
+hazard3-cyw43 = "0.6"
 ```
 
 Use compatible versions of the other Hazard3 crates together; older releases may use different library names.
@@ -260,7 +260,7 @@ cargo doc \
 
 ## Publishing
 
-Before publishing this crate, make sure its dependencies are available: `hazard3-time` 0.3,
+Before publishing this crate, make sure its dependencies are available: `hazard3-time` 0.4,
 `hazard3-sync` 0.3, and `hazard3-net-driver-channel` 0.3. The channel crate requires
 `hazard3-net-driver` 0.3; `hazard3-futures` 0.1 is already published.
 
