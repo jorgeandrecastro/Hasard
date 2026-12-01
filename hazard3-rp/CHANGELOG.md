@@ -9,9 +9,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Breaking changes
 
-- Update the optional `hazard3-executor` dependency to 0.4.0; applications enabling executor integration must use the matching Hazard3 executor release.
-
-## 0.4.1 - 2026-12-01
+- Update the optional `hazard3-executor` and the `hazard3-time` dependencies to 0.4.0, and `hazard3-embedded-hal` to 0.4.0; applications enabling executor integration must use the matching Hazard3 executor release.
 
 ### Changed
 

@@ -31,19 +31,23 @@ complete operations in low power mode and handling interrupts, so that applicati
 * [Examples](https://github.com/jorgeandrecastro/Hazard3/tree/main/examples/rp/src/bin)
 * [Changelog](./CHANGELOG.md)
 
-## Migration to 0.5.0
+## Current release: 0.5.0
 
-The optional `hazard3-executor` dependency is now 0.4.0. If your application
-enables executor integration, use the matching 0.4 release; its built-in
-embedded platforms support RISC-V 32-bit and 64-bit targets.
+`hazard3-rp` itself is version 0.5.0. The `0.4.0` numbers refer only to the
+separately versioned `hazard3-executor` and `hazard3-time` crates. If your
+application enables executor integration, use the matching `hazard3-executor`
+0.4 release; its built-in embedded platforms support RISC-V 32-bit and 64-bit
+targets.
 
-## Migration to 0.4.0
+## Package name migration (0.4.0)
 
-The Rust library is now `hazard3_rp` instead of `embassy_rp`. Update imports and macro paths; this is a source-breaking change. Add the package directly without a `package` alias:
+The Rust library was renamed from `embassy_rp` to `hazard3_rp` in 0.4.0.
+Update imports and macro paths; this is a source-breaking change. For current
+releases, use the 0.5 package directly without a `package` alias:
 
 ```toml
 [dependencies]
-hazard3-rp = "0.4"
+hazard3-rp = "0.5"
 ```
 
 Use compatible versions of the other Hazard3 crates together; older releases may use different library names.
@@ -171,7 +175,7 @@ application to avoid duplicate or incompatible copies of the same crate:
 `hazard3-futures`.
 
 ```toml
-hazard3-time = { version = "0.3" }
+hazard3-time = { version = "0.4" }
 hazard3-executor = { version = "0.4", features = ["platform-riscv32", "executor-thread"] }
 hazard3-sync = { version = "0.3" }
 ```

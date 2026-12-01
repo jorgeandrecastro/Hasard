@@ -115,7 +115,7 @@ hazard3-time-queue-utils = { version = "0.3.0", path = "../hazard3-time-queue-ut
     optional = true,
 }
 
-hazard3-time = { version = "0.3.0",
+hazard3-time = { version = "0.4.0",
     path = "../hazard3-time",
 }
 
@@ -128,7 +128,7 @@ hazard3-hal-internal = { version = "0.3.1",
     path = "../hazard3-hal-internal",
 }
 
-hazard3-embedded-hal = { version = "0.3.0",
+hazard3-embedded-hal = { version = "0.4.0",
     path = "../hazard3-embedded-hal",
 }
 
