@@ -32,11 +32,12 @@ The Rust library is now `hazard3_embedded_hal` instead of `embassy_embedded_hal`
 
 ```toml
 [dependencies]
-hazard3-embedded-hal = "0.4"
+hazard3-embedded-hal = "0.5"
 ```
 
 Use compatible versions of the other Hazard3 crates together; older releases may use different library names.
 The async adapters now use `hazard3-futures` rather than `embassy-futures`.
+Version 0.5 updates the optional `hazard3-time` dependency to 0.5, a breaking dependency change.
 
 ## Acknowledgements
 
