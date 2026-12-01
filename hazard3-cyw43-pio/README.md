@@ -8,17 +8,20 @@ Unofficial, RISC-V-first fork of Embassy's PIO driver for the CYW43 half-duplex 
 RP2350, including the Pico 2 W. It uses `hazard3-rp` and `hazard3-cyw43`;
 it does not support RP2040 or Arm.
 
-## Migration to 0.5.0
+## Package name migration
 
-The Rust library is now `hazard3_cyw43_pio` instead of `cyw43_pio`. Update imports and macro paths; this is a source-breaking change. Add the package directly without a `package` alias:
+The Rust library was renamed from `cyw43_pio` to `hazard3_cyw43_pio` in
+0.5.0. Update imports and macro paths; this is a source-breaking change. For
+current releases, add the package directly without a `package` alias:
 
 ```toml
 [dependencies]
-hazard3-cyw43-pio = "0.5"
+hazard3-cyw43-pio = "0.6"
 ```
 
 Use compatible versions of the other Hazard3 crates together; older releases may use different library names.
 The transport now uses `hazard3-futures` rather than `embassy-futures`.
+The 0.6.0 release uses `hazard3-cyw43` 0.6 and `hazard3-rp` 0.5.
 
 ## ESP-NOW RISC-V transport
 
@@ -45,9 +48,9 @@ Use the matching forked packages together:
 
 ```toml
 [dependencies]
-hazard3-cyw43 = { version = "0.5" }
-hazard3-cyw43-pio = { version = "0.5" }
-hazard3-rp = { version = "0.4", features = ["rp235xa"] }
+hazard3-cyw43 = { version = "0.6" }
+hazard3-cyw43-pio = { version = "0.6" }
+hazard3-rp = { version = "0.5", features = ["rp235xa"] }
 ```
 
 Select `rp235xb` instead for an RP2350B. The current `PioSpi::new` takes
@@ -83,8 +86,9 @@ cargo doc \
     --document-private-items
 ```
 
-Before packaging, publish `hazard3-cyw43` 0.5.2, `hazard3-rp` 0.4.0, and
-the compatibility-test dependency `hazard3-net-async` 0.7.0.
+Before packaging, publish `hazard3-time` 0.4.0, `hazard3-executor` 0.4.0,
+`hazard3-embedded-hal` 0.4.0, `hazard3-cyw43` 0.6.0, `hazard3-rp` 0.5.0,
+and the compatibility-test dependency `hazard3-net-async` 0.8.0.
 Package and publish with the RP2350A target configuration:
 
 ```sh
