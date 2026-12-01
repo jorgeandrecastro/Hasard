@@ -23,18 +23,24 @@ tick) or chosen by the user with a [tick rate](#tick-rate) feature. The chosen
 tick rate applies to everything in `hazard3-time` and thus determines the maximum
 timing resolution of <code>(1 / tick_rate) seconds</code>.
 
-Tick counts are 64 bits. The default tick rate of 1Mhz supports
+Tick counts are 64 bits. The default tick rate of 1 MHz supports
 representing time spans of up to ~584558 years, which is big enough for all practical
 purposes and allows not having to worry about overflows.
 
-## Version 0.4.0
+## Version 0.5.0
 
-The public time API is unchanged in this release. The package version is aligned
-with the Hazard3 0.4 release set.
+This release makes the crate RISC-V only.
+
+- **Breaking:** the ARM CMSDK driver (`cmsdk` feature, `driver_cmsdk` module), the `cortex-m`
+  feature and the WASM driver (`wasm` feature) were removed.
+- **New:** `driver-riscv` feature, a time driver for the Hazard3 machine timer
+  (`MTIME` / `MTIMECMP` of the RP2350 SIO block).
+- The public time API (`Instant`, `Duration`, `Timer`, `Ticker`, ...) is unchanged.
+- Minimum supported Rust version: 1.85 (edition 2024).
 
 ```toml
 [dependencies]
-hazard3-time = "0.4"
+hazard3-time = { version = "0.5", features = ["driver-riscv"] }
 ```
 
 When upgrading from 0.2.x or earlier, note that 0.3.0 renamed the Rust library
@@ -44,13 +50,32 @@ Hazard3 crates together.
 ## Global time driver
 
 The `hazard3-time` crate is backed by a global "time driver" specified at build time.
-Only one driver can be active in a program.
+Only one driver can be active in a program, so the `std`, `mock-driver` and `driver-riscv`
+features must not be combined.
 
 All methods and structs transparently call into the active driver. This makes it
 possible for libraries to use `hazard3_time` in a driver-agnostic way without
 requiring generic parameters.
 
 For more details, check the [`hazard3_time_driver`](https://crates.io/crates/hazard3-time-driver) crate.
+
+### RISC-V driver
+
+With the `driver-riscv` feature, the driver uses the 64-bit machine timer. There is no overflow
+handling and `now()` does not need a critical section.
+
+```rust,ignore
+// Start the 1 µs tick generator of the RP2350 first, then:
+hazard3_time::driver_riscv::init(1_000_000, false);
+
+// Route the machine timer interrupt to the driver:
+#[unsafe(no_mangle)]
+extern "C" fn MachineTimer() {
+    unsafe { hazard3_time::driver_riscv::on_interrupt() };
+}
+```
+
+Global interrupts (`mstatus.MIE`) are left to the executor or the application.
 
 ## Instants and Durations
 
@@ -67,12 +92,12 @@ with libraries from the ecosystem.
 
 ## Wall-clock time
 
-The `embassy-time` crate deals exclusively with a monotonically increasing tick count.
+The `hazard3-time` crate deals exclusively with a monotonically increasing tick count.
 Therefore it has no direct support for wall-clock time ("real life" datetimes
 like `2021-08-24 13:33:21`).
 
 If persistence across reboots is not needed, support can be built on top of
-`embassy_time` by storing the offset between "seconds elapsed since boot"
+`hazard3_time` by storing the offset between "seconds elapsed since boot"
 and "seconds since unix epoch".
 
 ## Acknowledgements

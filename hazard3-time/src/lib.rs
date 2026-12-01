@@ -1,4 +1,4 @@
-#![cfg_attr(not(any(feature = "std", feature = "wasm", test)), no_std)]
+#![cfg_attr(not(any(feature = "std", test)), no_std)]
 #![allow(async_fn_in_trait)]
 #![allow(unsafe_op_in_unsafe_fn)]
 #![doc = include_str!("../README.md")]
@@ -23,12 +23,29 @@ mod driver_mock;
 #[cfg(feature = "mock-driver")]
 pub use driver_mock::MockDriver;
 
-#[cfg(feature = "cmsdk")]
-pub mod driver_cmsdk;
+#[cfg(feature = "driver-riscv")]
+pub mod driver_riscv;
 #[cfg(feature = "std")]
 mod driver_std;
-#[cfg(feature = "wasm")]
-mod driver_wasm;
+
+#[cfg(test)]
+use hazard3_executor as _;
+
+#[cfg(test)]
+mod test_pender {
+    use core::sync::atomic::{AtomicBool, Ordering};
+
+    struct TestPender;
+
+    impl hazard3_executor::pender::Pender for TestPender {
+        fn pend(context: *mut ()) {
+            let pending = unsafe { &*context.cast::<AtomicBool>() };
+            pending.store(true, Ordering::SeqCst);
+        }
+    }
+
+    hazard3_executor::pender_impl!(TestPender);
+}
 
 pub use delay::{Delay, block_for, try_block_for};
 pub use duration::Duration;

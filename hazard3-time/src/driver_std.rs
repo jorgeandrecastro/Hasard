@@ -115,18 +115,24 @@ mod tests {
     //! The test below would hang indefinitely (and be caught by the watchdog
     //! thread) if the bug were reintroduced.
 
-    use std::sync::Arc;
-    use std::task::Wake;
+    use std::future::poll_fn;
+    use std::sync::atomic::AtomicBool;
+    use std::sync::mpsc::{self, Sender};
+    use std::task::{Poll, Waker};
     use std::time::Duration as StdDuration;
 
+    use hazard3_executor::raw::Executor;
     use hazard3_time_driver::Driver;
 
     use super::DRIVER;
 
-    /// A no-op waker used to drive `schedule_wake` calls.
-    struct NoopWaker;
-    impl Wake for NoopWaker {
-        fn wake(self: Arc<Self>) {}
+    #[hazard3_executor::task(pool_size = 16)]
+    async fn capture_waker(sender: Sender<Waker>) {
+        poll_fn(|cx| {
+            sender.send(cx.waker().clone()).unwrap();
+            Poll::<()>::Pending
+        })
+        .await;
     }
 
     /// Regression test: `schedule_wake()` must never deadlock with the
@@ -153,10 +159,22 @@ mod tests {
         const THREADS: usize = 16;
         const CALLS_PER_THREAD: usize = 1_000;
 
-        let handles: Vec<_> = (0..THREADS)
-            .map(|_| {
-                std::thread::spawn(|| {
-                    let waker: core::task::Waker = Arc::new(NoopWaker).into();
+        static PENDING: AtomicBool = AtomicBool::new(false);
+        let executor = Box::leak(Box::new(Executor::new(
+            (&PENDING as *const AtomicBool).cast_mut().cast(),
+        )));
+        let (sender, receiver) = mpsc::channel();
+        for _ in 0..THREADS {
+            executor.spawner().spawn(capture_waker(sender.clone()).unwrap());
+        }
+        unsafe { executor.poll() };
+        let wakers: Vec<_> = receiver.try_iter().collect();
+        assert_eq!(wakers.len(), THREADS);
+
+        let handles: Vec<_> = wakers
+            .into_iter()
+            .map(|waker| {
+                std::thread::spawn(move || {
                     for _ in 0..CALLS_PER_THREAD {
                         // Schedule a wake far in the future so the alarm thread
                         // keeps churning and re-locking the queue mutex.

@@ -99,13 +99,21 @@ impl InnerMockDriver {
 #[cfg(test)]
 mod tests {
     use core::sync::atomic::{AtomicBool, Ordering};
-    use std::sync::{Arc, Mutex, MutexGuard};
-    use std::task::Wake;
+    use std::sync::{Mutex, MutexGuard};
+
+    use hazard3_executor::raw::Executor;
 
     use super::*;
 
     /// The tests share the global mock driver, so they must not run in parallel.
     static SERIAL: Mutex<()> = Mutex::new(());
+    static COMPLETED: AtomicBool = AtomicBool::new(false);
+
+    #[hazard3_executor::task]
+    async fn wait_for_timer() {
+        crate::Timer::at(Instant::from_ticks(1)).await;
+        COMPLETED.store(true, Ordering::SeqCst);
+    }
 
     fn setup() -> MutexGuard<'static, ()> {
         let guard = SERIAL.lock().unwrap_or_else(|e| e.into_inner());
@@ -127,22 +135,21 @@ mod tests {
     fn test_schedule_wake() {
         let _guard = setup();
 
-        static CALLBACK_CALLED: AtomicBool = AtomicBool::new(false);
-
-        struct MockWaker;
-
-        impl Wake for MockWaker {
-            fn wake(self: Arc<Self>) {
-                CALLBACK_CALLED.store(true, Ordering::Relaxed);
-            }
-        }
-        let waker = Arc::new(MockWaker).into();
-
+        static PENDING: AtomicBool = AtomicBool::new(false);
+        PENDING.store(false, Ordering::SeqCst);
+        COMPLETED.store(false, Ordering::SeqCst);
+        let executor = Box::leak(Box::new(Executor::new(
+            (&PENDING as *const AtomicBool).cast_mut().cast(),
+        )));
+        executor.spawner().spawn(wait_for_timer().unwrap());
+        unsafe { executor.poll() };
+        PENDING.store(false, Ordering::SeqCst);
         let driver = MockDriver::get();
 
-        driver.schedule_wake(driver.now() + 1, &waker);
-        assert_eq!(false, CALLBACK_CALLED.load(Ordering::Relaxed));
-        driver.advance(Duration::from_secs(1));
-        assert_eq!(true, CALLBACK_CALLED.load(Ordering::Relaxed));
+        assert!(!COMPLETED.load(Ordering::SeqCst));
+        driver.advance(Duration::from_ticks(1));
+        assert!(PENDING.load(Ordering::SeqCst));
+        unsafe { executor.poll() };
+        assert!(COMPLETED.load(Ordering::SeqCst));
     }
 }
