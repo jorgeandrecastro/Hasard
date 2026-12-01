@@ -27,16 +27,19 @@ Tick counts are 64 bits. The default tick rate of 1Mhz supports
 representing time spans of up to ~584558 years, which is big enough for all practical
 purposes and allows not having to worry about overflows.
 
-## Migration to 0.3.0
+## Version 0.4.0
 
-The Rust library is now `hazard3_time` instead of `embassy_time`. Update imports and macro paths; this is a source-breaking change. Add the package directly without a `package` alias:
+The public time API is unchanged in this release. The package version is aligned
+with the Hazard3 0.4 release set.
 
 ```toml
 [dependencies]
-hazard3-time = "0.3"
+hazard3-time = "0.4"
 ```
 
-Use compatible versions of the other Hazard3 crates together; older releases may use different library names.
+When upgrading from 0.2.x or earlier, note that 0.3.0 renamed the Rust library
+from `embassy_time` to `hazard3_time`. Use compatible versions of the other
+Hazard3 crates together.
 
 ## Global time driver
 
