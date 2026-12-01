@@ -5,7 +5,7 @@ edition = "2024"
 license = "MIT OR Apache-2.0"
 description = "Known-answer tests for crypto drivers in RISC-V embedded systems, including Wycheproof vectors."
 repository = "https://github.com/jorgeandrecastro/Hazard3"
-publish = false
+publish = true
 
 [package.metadata.hazard3]
 build = [
