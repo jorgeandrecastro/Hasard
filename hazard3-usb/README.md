@@ -2,6 +2,9 @@
 
 Async USB device and host stack for embedded devices in Rust.
 
+Version 0.3 updates the optional `hazard3-time` and `hazard3-net-driver-channel`
+dependencies to 0.5, breaking dependency changes.
+
 ## Features
 
 - Native async.
@@ -63,7 +66,7 @@ class set. For a minimal build, disable default features and select only what yo
 
 ```toml
 [dependencies]
-hazard3-usb = { version = "0.2", default-features = false, features = ["device", "class-cdc-acm"] }
+hazard3-usb = { version = "0.3", default-features = false, features = ["device", "class-cdc-acm"] }
 ```
 
 A class that can be built for both roles needs at least one of `device` or `host`; enabling
