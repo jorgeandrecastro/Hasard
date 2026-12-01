@@ -907,8 +907,6 @@ pub const fn item_last(length: u16) -> u32 {
 }
 
 /// Create a Vector Table item.
-///
-/// This is only allowed on Arm systems.
 pub const fn item_vector_table(table_ptr: u32) -> [u32; 2] {
     [item_generic_1bs(0, 2, ITEM_1BS_VECTOR_TABLE), table_ptr]
 }

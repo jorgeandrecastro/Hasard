@@ -62,14 +62,8 @@ mod thread {
 
     /// Thread mode executor, using the Hazard3 block/unblock instructions.
     ///
-    /// This is the simplest and most common kind of executor. It runs on
-    /// thread mode (at the lowest priority level), and uses the `WFE` ARM instruction
-    /// to sleep when it has no more work to do. When a task is woken, a `SEV` instruction
-    /// is executed, to make the `WFE` exit from sleep and poll the task.
-    ///
-    /// This executor allows for ultra low power consumption for chips where `WFE`
-    /// triggers low-power sleep without extra steps. If your chip requires extra steps,
-    /// you may use [`raw::Executor`] directly to program custom behavior.
+    /// This is the simplest and most common kind of executor. It runs in thread
+    /// mode at the lowest priority level.
     pub struct Executor {
         inner: raw::Executor,
         not_send: PhantomData<*mut ()>,

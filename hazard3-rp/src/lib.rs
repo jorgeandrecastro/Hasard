@@ -399,7 +399,7 @@ pub fn init(config: config::Config) -> Peripherals {
         dma::init();
     }
 
-    // RISC-V: interrupts are off at boot (no-op on ARM).
+    // RISC-V: interrupts are off at boot.
     unsafe { cpu::enable_external_irq() };
 
     peripherals

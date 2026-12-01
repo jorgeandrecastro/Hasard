@@ -31,9 +31,9 @@ complete operations in low power mode and handling interrupts, so that applicati
 * [Examples](https://github.com/jorgeandrecastro/Hazard3/tree/main/examples/rp/src/bin)
 * [Changelog](./CHANGELOG.md)
 
-## Current release: 0.5.1
+## Current release: 0.5.2
 
-`hazard3-rp` itself is version 0.5.1. The `0.4.0` numbers refer only to the
+`hazard3-rp` itself is version 0.5.2. The `0.4.0` numbers refer only to the
 separately versioned `hazard3-executor` and `hazard3-time` crates. If your
 application enables executor integration, use the matching `hazard3-executor`
 0.4 release; its built-in embedded platforms support RISC-V 32-bit and 64-bit
@@ -93,8 +93,8 @@ Select the chip:
 
 ```toml
 [dependencies]
-hazard3-rp = { version = "0.5.1", features = ["rp235xa", "time-driver", "critical-section-impl", "imagedef-none"] }
-rp2350-riscv-linker = "0.2"
+hazard3-rp = { version = "0.5", features = ["rp235xa", "time-driver", "critical-section-impl", "imagedef-none"] }
+rp2350-riscv-linker = "1.0.0"
 ```
 
 Build for the Hazard3 target (`riscv32imac-unknown-none-elf`):

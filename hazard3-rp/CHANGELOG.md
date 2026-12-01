@@ -5,6 +5,32 @@ All notable changes to this project will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/),  
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+
+## [0.5.2] - 2026-12-01
+
+### Changed
+- Removed all ARM / Cortex-M compatibility code.
+- Enforced RISC-V-only ROM lookup functions.
+- Replaced `FUNC_ARM_SEC_RISCV` with `FUNC_RISCV`.
+- Updated RP2350 Boot ROM lookup addresses for RISC-V.
+- Simplified ROM function table selection and lookup logic.
+
+### Removed
+- ARM Secure and Non-Secure ROM lookup flags.
+- ARM-specific ROM functions (`*_ns`).
+- ARM-only security APIs, including `set_ns_api_permission`.
+- Architecture-specific ARM conditional compilation branches.
+
+### Preserved
+- RP2350 Hazard3 RISC-V Boot ROM APIs.
+- Flash operations, OTP access and reboot functions.
+- Partition table and system information APIs.
+- RISC-V-specific `set_bootrom_stack`.
+
+### Compatibility
+- RISC-V only (`riscv32imac-unknown-none-elf`).
+- No ARM / Cortex-M support.
+
 ## 0.5.1 - 2026-12-01
 
 ### Changed

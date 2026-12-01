@@ -247,9 +247,8 @@ impl<'d, M: Mode> Trng<'d, M> {
     /// Soft-reset the TRNG and apply the configuration.
     ///
     /// The reset takes a number of cycles to complete and register writes made
-    /// during that window are lost. Like the Arm CryptoCell reference driver,
-    /// keep writing the sample count until it reads back before configuring the
-    /// rest.
+    /// during that window are lost. Keep writing the sample count until it reads
+    /// back before configuring the rest.
     fn reset_rng(&self) {
         let regs = self.info.regs;
         regs.trng_sw_reset().write(|w| w.set_trng_sw_reset(true));
