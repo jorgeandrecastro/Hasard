@@ -7,31 +7,40 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 <!-- next-header -->
 
+## 0.2.0 - 2026-12-01
+
+### Breaking changes
+
+- `ControlPipe` is no longer public; the control pipe is part of `Bus`, and `Driver::start()` returns just the `Bus`. A control transfer stage also ends when the bus is suspended or VBUS is removed with VBUS detection enabled.
+- Add `tx_fifo_count` to `OtgInstance`. This is the number of TX FIFOs. If there is no free TX FIFO, allocation of an IN endpoint fails. The TX FIFO number is not the endpoint number.
+
+### Changed
+
+- Make `hazard3-time` optional for device mode; remote wakeup is supported via `hazard3-time`.
+- Allow configuration with any `hazard3_sync` raw mutex implementation.
+
+### Fixed
+
+- Control transfers longer than 127 bytes. EP0 now sends one packet per transfer because its size registers are only 7 bits wide.
+- Clearing an endpoint halt now resets the data toggle to DATA0, as does enabling an endpoint for a new configuration or alternate setting.
+- Stalling an IN endpoint with a transfer in flight no longer leaves it permanently unusable.
+- Disabling an endpoint now waits for the core to acknowledge, and OUT endpoints are disabled under global OUT NAK.
+- A suspend latched before a bus reset no longer wedges enumeration.
+- A bus reset now wakes endpoint futures so they observe the endpoint being disabled, and discards data received before the reset.
+- A periodic IN transfer future can no longer park forever.
+- Later events no longer override earlier ones.
+- Correctly work with low-speed devices over high-speed hubs.
+- A driver created after a previous one was dropped no longer panics at start.
+- An isochronous IN packet that the host did not poll for in its frame is now discarded, with the endpoint disabled and its TX FIFO flushed.
+- A bus reset or a new SETUP during a control transfer no longer leaves the device unresponsive.
+- The status stage of a control transfer no longer clears NAK on EP0 OUT while the next SETUP is in the RX FIFO.
+
 ## 0.1.0 - 2026-12-01
 
 - Initial unofficial Hazard3 fork of Embassy's `embassy-usb-synopsys-otg` for RISC-V embedded systems.
 - Credit Embassy contributors and retain the original MIT OR Apache-2.0 notices; clarify the crates.io description and harmonize README/changelog wording.
 - Rename dependencies and the optional time feature to the Hazard3 namespace.
-
-## Unreleased - 2026-11-18
-
-- Fixed: control transfers longer than 127 bytes. The size registers of EP0 are only 7 bits wide, so a 128 byte IN data stage was sent as 0 bytes, and a longer OUT data stage did not complete. EP0 now does one packet per transfer.
-- **Breaking:** `ControlPipe` is no longer public, the control pipe is part of `Bus`, and `Driver::start()` returns just the `Bus`. A control transfer stage now also ends when the bus is suspended, or VBUS is removed with VBUS detection enabled.
-- **Breaking:** Add `tx_fifo_count` to `OtgInstance`. This is the number of TX FIFOs. If there is no free TX FIFO, allocation of an IN endpoint fails. The TX FIFO number is not the endpoint number.
-- Changed: `hazard3-time` is now an optional feature for device mode. Remote wakeup is now supported via `hazard3-time`.
-- Changed: The driver can be configured with any `hazard3_sync` raw mutex implementation.
-- Fixed: Clearing an endpoint halt now resets the data toggle to DATA0, as does enabling an endpoint for a new configuration or alternate setting.
-- Fixed: Stalling an IN endpoint with a transfer in flight no longer leaves it permanently unusable.
-- Fixed: Disabling an endpoint now waits for the core to acknowledge, and OUT endpoints are disabled under global OUT NAK.
-- Fixed: A suspend latched before a bus reset no longer wedges enumeration.
-- Fixed: A bus reset now wakes endpoint futures so they observe the endpoint being disabled, and discards data received before the reset.
-- Fixed: Periodic IN transfer future can no longer park forever.
-- Fixed: Later events no longer override earlier ones.
-- Fixed: Correctly work with low-speed devices over high-speed hubs.
-- Fixed: A driver created after a previous one was dropped no longer panics at start.
-- Fixed: An isochronous IN packet that the host did not poll for in its frame is now discarded, with the endpoint disabled and its TX FIFO flushed. Before, the endpoint was enabled again with the packet still in the FIFO, which left the FIFO and the core out of step, and the writer could wait for room in the FIFO for ever.
-- Fixed: A bus reset or a new SETUP during a control transfer no longer leaves the device unresponsive.
-- Fixed: The status stage of a control transfer no longer clears NAK on EP0 OUT while the next SETUP is in the RX FIFO, which made the interrupt handler panic.
+- Use `hazard3-time` 0.4.0 for optional time integration.
 
 ## 0.4.0 - 2026-05-28
 

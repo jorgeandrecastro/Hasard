@@ -11,6 +11,12 @@ The driver contains the core shared across chips using the Synopsys OTG IP, but 
 
 Use it with `hazard3-usb-driver`, `hazard3-sync`, and, for timed remote-wakeup or host support, `hazard3-time`.
 
+When integrating this driver directly into a compatible HAL, use:
+
+```toml
+hazard3-usb-synopsys-otg = "0.2"
+```
+
 ## Credits and license
 
 This is Hazard3's unofficial, independent RISC-V-first fork of
