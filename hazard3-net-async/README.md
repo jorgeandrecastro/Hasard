@@ -27,7 +27,7 @@ The Rust library remains `hazard3_net_async`; the dependency keys and dependency
 
 ```toml
 [dependencies]
-hazard3-net-async = "0.7"
+hazard3-net-async = "0.8"
 ```
 
 Use compatible versions of the other Hazard3 crates together; older releases may use different library names.
@@ -53,7 +53,7 @@ The Rust library is named `hazard3_net_async`, the package is named `hazard3-net
 
 ```toml
 [dependencies]
-hazard3-net-async = { version = "0.7", features = [
+hazard3-net-async = { version = "0.8", features = [
     "tcp",
     "udp",
     "dns",
