@@ -25,16 +25,30 @@
 //!
 //! # Async behaviour
 //!
-//! Completion is currently detected by polling the controller status. While
-//! waiting, the task yields to the executor on every poll, so other tasks keep
-//! running; the CPU is however not put to sleep. The timeout is expressed in
-//! polls (see [`I2c0::with_timeout_polls`]).
+//! With the `i2c-irq` feature the async implementation is **interrupt-driven**:
+//! the task arms the `I2C_EXT0` interrupt, starts the hardware run and
+//! returns `Poll::Pending`. The interrupt handler only records the event,
+//! masks the interrupt and wakes the task; no busy-waiting is involved and the
+//! CPU can sleep. The FIFO is only touched by the task that owns the
+//! transaction, while the interrupt is masked, so there is no concurrent FIFO
+//! access. Hardware bus timeout (`time_out`) and NACK / arbitration-loss
+//! events are reported through the same path.
 //!
-//! # Cancellation
+//! Without the `i2c-irq` feature the async implementation falls back to
+//! cooperative polling: the task yields to the executor on every poll. The
+//! timeout is then expressed in polls (see [`I2c0::with_timeout_polls`]).
 //!
-//! Dropping a transaction future mid-flight may leave the bus in an undefined
-//! state. The next transaction always starts by resetting the controller state
-//! machine and FIFOs, so the driver recovers by itself.
+//! The blocking [`embedded_hal::i2c::I2c`] implementation never uses
+//! interrupts: it spins on the status registers, so it also works with
+//! interrupts disabled.
+//!
+//! # Error recovery and cancellation
+//!
+//! After any error (NACK, arbitration loss, timeout) the controller is fully
+//! reset and reconfigured, exactly as in [`I2c0::new`], so the next
+//! transaction works as soon as the device is back on the bus. The same
+//! recovery runs at the start of a transaction if the previous future was
+//! dropped mid-flight.
 //!
 //! # Wiring
 //!
@@ -67,6 +81,14 @@ const SIG_SCL: u8 = 53;
 const SIG_SDA: u8 = 54;
 /// Default timeout, in status polls (see [`I2c0::with_timeout_polls`]).
 const DEFAULT_TIMEOUT_POLLS: u32 = 2_000_000;
+/// Interrupt bits used by the driver.
+const INT_END_DETECT: u32 = 1 << 3;
+const INT_ARBITRATION_LOST: u32 = 1 << 5;
+const INT_TRANS_COMPLETE: u32 = 1 << 7;
+const INT_TIME_OUT: u32 = 1 << 8;
+const INT_NACK: u32 = 1 << 10;
+/// Hardware bus timeout: SCL stuck for 2^value source-clock cycles.
+const HW_TIMEOUT_EXP: u8 = 22;
 /// Mask of all I2C interrupt bits (bits 0..=17).
 const INT_ALL: u32 = 0x3_ffff;
 
@@ -187,6 +209,14 @@ fn block_on<F: Future>(fut: F) -> F::Output {
 /// I2C master on the `I2C0` controller.
 pub struct I2c0 {
     timeout_polls: u32,
+    /// Use the interrupt-driven wait (set per transaction, async only).
+    irq: bool,
+    /// A transaction is in flight (set while `run` is executing).
+    /// Still set at the start of the next one if the previous future was dropped.
+    in_flight: bool,
+    config: Config,
+    scl: u8,
+    sda: u8,
 }
 
 impl I2c0 {
@@ -203,6 +233,37 @@ impl I2c0 {
             return Err(Error::InvalidArgument);
         }
 
+        Self::hw_init(scl, sda, config);
+
+        #[cfg(feature = "i2c-irq")]
+        irq::bind();
+
+        Ok(Self {
+            timeout_polls: DEFAULT_TIMEOUT_POLLS,
+            irq: false,
+            in_flight: false,
+            config,
+            scl,
+            sda,
+        })
+    }
+
+    /// Sets the maximum number of status polls per hardware run before
+    /// [`Error::Timeout`] is returned (minimum 1).
+    ///
+    /// In blocking mode one poll is one tight-loop iteration; in async mode
+    /// one poll is one executor turn. Increase it for very low frequencies.
+    #[must_use]
+    pub fn with_timeout_polls(mut self, polls: u32) -> Self {
+        self.timeout_polls = polls.max(1);
+        self
+    }
+
+    /// Full (re)initialisation of the controller: peripheral reset, clock,
+    /// bus timing, filters and pin routing. Used by [`I2c0::new`] and by error
+    /// recovery. A peripheral reset is the only way to bring the controller
+    /// back from a failed transfer: `fsm_rst` only resets the SCL state machine.
+    fn hw_init(scl: u8, sda: u8, config: Config) {
         // Peripheral clock and reset.
         let system = unsafe { pac::SYSTEM::steal() };
         system.perip_clk_en0().modify(|_, w| w.i2c_ext0_clk_en().set_bit());
@@ -250,6 +311,13 @@ impl I2c0 {
             w
         });
 
+        // Hardware bus timeout (SCL stuck low), reported by the `time_out` interrupt.
+        i2c.to().write(|w| unsafe {
+            w.time_out_value().bits(HW_TIMEOUT_EXP);
+            w.time_out_en().set_bit();
+            w
+        });
+
         // Latch the configuration (clock + timings). Required on the C3.
         i2c.ctr().modify(|_, w| w.conf_upgate().set_bit());
 
@@ -286,21 +354,12 @@ impl I2c0 {
             w.oen_sel().clear_bit();
             w
         });
-
-        Ok(Self {
-            timeout_polls: DEFAULT_TIMEOUT_POLLS,
-        })
     }
 
-    /// Sets the maximum number of status polls per hardware run before
-    /// [`Error::Timeout`] is returned (minimum 1).
-    ///
-    /// In blocking mode one poll is one tight-loop iteration; in async mode
-    /// one poll is one executor turn. Increase it for very low frequencies.
-    #[must_use]
-    pub fn with_timeout_polls(mut self, polls: u32) -> Self {
-        self.timeout_polls = polls.max(1);
-        self
+    /// Brings the controller back to a pristine state after an error or after
+    /// a cancelled transaction.
+    fn recover(&mut self) {
+        Self::hw_init(self.scl, self.sda, self.config);
     }
 
     #[inline(always)]
@@ -330,6 +389,7 @@ impl I2c0 {
         i2c.ctr().modify(|_, w| w.fsm_rst().set_bit());
         i2c.ctr().modify(|_, w| w.fsm_rst().clear_bit());
         Self::flush_fifos(&i2c);
+        i2c.int_ena().write(|w| unsafe { w.bits(0) });
         i2c.int_clr().write(|w| unsafe { w.bits(INT_ALL) });
         i2c.ctr().modify(|_, w| w.conf_upgate().set_bit());
     }
@@ -373,6 +433,18 @@ impl I2c0 {
         i2c.ctr().modify(|_, w| w.trans_start().set_bit());
     }
 
+    /// Arms the interrupt (async mode) and starts the programmed run.
+    #[inline]
+    fn launch(&self, i2c: &pac::I2C0, stop: bool) {
+        #[cfg(feature = "i2c-irq")]
+        if self.irq {
+            irq::arm(i2c, stop);
+        }
+        #[cfg(not(feature = "i2c-irq"))]
+        let _ = (self, stop);
+        Self::start(i2c);
+    }
+
     /// Checks the controller status once. Errors are tested before completion.
     fn poll_status(i2c: &pac::I2C0, stop: bool) -> Option<Result<(), Error>> {
         let raw = i2c.int_raw().read();
@@ -404,6 +476,19 @@ impl I2c0 {
     /// Waits for the end of a hardware run: `trans_complete` if it ends with
     /// `STOP`, `end_detect` if it ends with `END`.
     async fn wait(&mut self, stop: bool) -> Result<(), Error> {
+        #[cfg(feature = "i2c-irq")]
+        if self.irq {
+            let result = irq::IrqWait::new(stop).await;
+            if result.is_err() {
+                self.recover();
+            }
+            return result;
+        }
+        self.wait_poll(stop).await
+    }
+
+    /// Polling wait: spins in blocking mode, yields to the executor in async mode.
+    async fn wait_poll(&mut self, stop: bool) -> Result<(), Error> {
         let i2c = Self::regs();
         let mut polls = self.timeout_polls;
         let result = poll_fn(|cx| match Self::poll_status(&i2c, stop) {
@@ -413,14 +498,13 @@ impl I2c0 {
                     return Poll::Ready(Err(Error::Timeout));
                 }
                 polls -= 1;
-                // Yield to the executor; we will be polled again right away.
                 cx.waker().wake_by_ref();
                 Poll::Pending
             }
         })
         .await;
         if result.is_err() {
-            self.reset_state();
+            self.recover();
         }
         result
     }
@@ -467,7 +551,7 @@ impl I2c0 {
             k += 1;
 
             Self::program(&i2c, &cmds[..k]);
-            Self::start(&i2c);
+            self.launch(&i2c, stop_now);
             self.wait(stop_now).await?;
 
             if last {
@@ -524,7 +608,7 @@ impl I2c0 {
             k += 1;
 
             Self::program(&i2c, &cmds[..k]);
-            Self::start(&i2c);
+            self.launch(&i2c, stop_now);
             self.wait(stop_now).await?;
 
             for b in &mut buf[done..done + n] {
@@ -542,12 +626,29 @@ impl I2c0 {
     /// change produces a repeated START, and one STOP ends the transaction.
     /// Empty operations are skipped; a transaction made only of empty writes
     /// is an address probe.
-    async fn run(&mut self, address: u8, ops: &mut [Operation<'_>]) -> Result<(), Error> {
+    async fn run(
+        &mut self,
+        address: u8,
+        ops: &mut [Operation<'_>],
+        irq: bool,
+    ) -> Result<(), Error> {
         if address > 0x7f {
             return Err(Error::InvalidArgument);
         }
-        self.reset_state();
+        self.irq = irq && cfg!(feature = "i2c-irq");
+        if self.in_flight {
+            // The previous transaction future was dropped mid-flight.
+            self.recover();
+        } else {
+            self.reset_state();
+        }
+        self.in_flight = true;
+        let result = self.run_ops(address, ops).await;
+        self.in_flight = false;
+        result
+    }
 
+    async fn run_ops(&mut self, address: u8, ops: &mut [Operation<'_>]) -> Result<(), Error> {
         let total: usize = ops.iter().map(|op| op_info(op).1).sum();
         if total == 0 {
             if ops.iter().any(|op| matches!(op, Operation::Write(_))) {
@@ -604,17 +705,137 @@ impl I2c for I2c0 {
         address: u8,
         operations: &mut [Operation<'_>],
     ) -> Result<(), Error> {
-        block_on(self.run(address, operations))
+        block_on(self.run(address, operations, false))
     }
 }
 
 /// Non-blocking implementation: other tasks run while a transfer is in flight.
+///
+/// Interrupt-driven with the `i2c-irq` feature, cooperative polling otherwise.
 impl AsyncI2c for I2c0 {
     async fn transaction(
         &mut self,
         address: u8,
         operations: &mut [Operation<'_>],
     ) -> Result<(), Error> {
-        self.run(address, operations).await
+        self.run(address, operations, true).await
+    }
+}
+
+/// Interrupt-driven completion (feature `i2c-irq`).
+#[cfg(feature = "i2c-irq")]
+mod irq {
+    use super::*;
+    use core::cell::RefCell;
+    use core::pin::Pin;
+    use critical_section::Mutex;
+
+    /// State shared between the interrupt handler and the transaction future.
+    struct IrqState {
+        /// Interrupt bits seen by the handler since the last `arm()`.
+        event: u32,
+        waker: Option<Waker>,
+    }
+
+    static STATE: Mutex<RefCell<IrqState>> =
+        Mutex::new(RefCell::new(IrqState { event: 0, waker: None }));
+
+    /// Binds the `I2C_EXT0` handler. All I2C interrupt sources stay masked
+    /// until a transaction arms them.
+    pub(super) fn bind() {
+        esp_hal::interrupt::bind_handler(
+            esp_hal::peripherals::Interrupt::I2C_EXT0,
+            esp_hal::interrupt::InterruptHandler::new(
+                i2c0_interrupt_handler,
+                esp_hal::interrupt::Priority::Priority1,
+            ),
+        );
+    }
+
+    /// Enables the interrupts needed for one hardware run.
+    pub(super) fn arm(i2c: &pac::I2C0, stop: bool) {
+        critical_section::with(|cs| STATE.borrow_ref_mut(cs).event = 0);
+        let done = if stop { INT_TRANS_COMPLETE } else { INT_END_DETECT };
+        i2c.int_clr().write(|w| unsafe { w.bits(INT_ALL) });
+        i2c.int_ena().write(|w| unsafe {
+            w.bits(done | INT_NACK | INT_ARBITRATION_LOST | INT_TIME_OUT)
+        });
+    }
+
+    extern "C" fn i2c0_interrupt_handler() {
+        let i2c = I2c0::regs();
+        let st = i2c.int_st().read().bits();
+        if st == 0 {
+            return;
+        }
+        // Acknowledge what we saw and mask everything: the task re-arms for
+        // the next run. No FIFO access here.
+        i2c.int_clr().write(|w| unsafe { w.bits(st) });
+        i2c.int_ena().write(|w| unsafe { w.bits(0) });
+        critical_section::with(|cs| {
+            let mut state = STATE.borrow_ref_mut(cs);
+            state.event |= st;
+            if let Some(waker) = state.waker.take() {
+                waker.wake();
+            }
+        });
+    }
+
+    /// Future that completes when the armed hardware run finishes or fails.
+    pub(super) struct IrqWait {
+        stop: bool,
+    }
+
+    impl IrqWait {
+        pub(super) fn new(stop: bool) -> Self {
+            Self { stop }
+        }
+    }
+
+    impl Future for IrqWait {
+        type Output = Result<(), Error>;
+
+        fn poll(self: Pin<&mut Self>, cx: &mut Context<'_>) -> Poll<Self::Output> {
+            let done = if self.stop { INT_TRANS_COMPLETE } else { INT_END_DETECT };
+            critical_section::with(|cs| {
+                let mut state = STATE.borrow_ref_mut(cs);
+                // Errors take priority over completion.
+                let result = if state.event & INT_NACK != 0 {
+                    Some(Err(Error::Acknowledge))
+                } else if state.event & INT_ARBITRATION_LOST != 0 {
+                    Some(Err(Error::Arbitration))
+                } else if state.event & INT_TIME_OUT != 0 {
+                    Some(Err(Error::Timeout))
+                } else if state.event & done != 0 {
+                    Some(Ok(()))
+                } else {
+                    None
+                };
+                match result {
+                    Some(r) => {
+                        state.event = 0;
+                        state.waker = None;
+                        Poll::Ready(r)
+                    }
+                    None => {
+                        // Registered inside the critical section: the handler
+                        // cannot fire between the check and the registration.
+                        match &state.waker {
+                            Some(w) if w.will_wake(cx.waker()) => {}
+                            _ => state.waker = Some(cx.waker().clone()),
+                        }
+                        Poll::Pending
+                    }
+                }
+            })
+        }
+    }
+
+    impl Drop for IrqWait {
+        /// Cancellation: mask the interrupt so a late event cannot fire.
+        fn drop(&mut self) {
+            I2c0::regs().int_ena().write(|w| unsafe { w.bits(0) });
+            critical_section::with(|cs| STATE.borrow_ref_mut(cs).waker = None);
+        }
     }
 }
