@@ -21,6 +21,9 @@ pub mod interrupt;
 pub mod rcc;
 pub mod time;
 
+#[cfg(feature = "time-driver")]
+pub mod time_driver;
+
 #[cfg(feature = "executor-thread")]
 pub mod executor {
     pub use hazard3_executor::*;
