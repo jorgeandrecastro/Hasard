@@ -1,6 +1,7 @@
 //! Blocking I2C master support for ESP32-C3.
 
 use embedded_hal_1::i2c::{ErrorKind, ErrorType, I2c, Operation};
+use embedded_hal_async::i2c::I2c as AsyncI2c;
 
 use crate::pac;
 
@@ -127,18 +128,37 @@ impl I2c0 {
     fn wait_commands(&mut self) -> Result<(), Error> {
         for _ in 0..1_000_000 {
             let i2c = Self::i2c();
-            if i2c.int_st().read().trans_complete().bit_is_set()
-                || i2c.comd(7).read().command_done().bit_is_set()
-            {
-                if i2c.int_raw().read().nack().bit_is_set() {
+            let raw = i2c.int_raw().read();
+            if raw.trans_complete().bit_is_set() {
+                i2c.int_clr().write(|w| w.trans_complete().clear_bit_by_one());
+                if raw.nack().bit_is_set() {
                     i2c.int_clr().write(|w| w.nack().clear_bit_by_one());
                     return Err(Error::Acknowledge);
                 }
-                if i2c.int_raw().read().arbitration_lost().bit_is_set() {
+                if raw.arbitration_lost().bit_is_set() {
                     i2c.int_clr().write(|w| w.arbitration_lost().clear_bit_by_one());
                     return Err(Error::Arbitration);
                 }
+                if raw.time_out().bit_is_set() {
+                    i2c.int_clr().write(|w| w.time_out().clear_bit_by_one());
+                    return Err(Error::Timeout);
+                }
                 return Ok(());
+            }
+            if raw.nack().bit_is_set() {
+                i2c.int_clr().write(|w| {
+                    w.nack().clear_bit_by_one();
+                    w
+                });
+                return Err(Error::Acknowledge);
+            }
+            if raw.arbitration_lost().bit_is_set() {
+                i2c.int_clr().write(|w| w.arbitration_lost().clear_bit_by_one());
+                return Err(Error::Arbitration);
+            }
+            if raw.time_out().bit_is_set() {
+                i2c.int_clr().write(|w| w.time_out().clear_bit_by_one());
+                return Err(Error::Timeout);
             }
         }
         Err(Error::Timeout)
@@ -196,6 +216,9 @@ impl I2c for I2c0 {
     }
 
     fn write(&mut self, address: u8, write: &[u8]) -> Result<(), Error> {
+        if write.len() > 192 {
+            return Err(Error::Bus);
+        }
         self.reset_commands();
         self.write_address(address, false)?;
         if write.is_empty() {
@@ -205,17 +228,23 @@ impl I2c for I2c0 {
             return self.wait_commands();
         }
 
-        let i2c = Self::i2c();
-        for byte in write.iter().take(32) {
-            i2c.data().write(|w| unsafe { w.fifo_rdata().bits(*byte) });
+        for (chunk_index, chunk) in write.chunks(32).enumerate() {
+            let i2c = Self::i2c();
+            for byte in chunk {
+                i2c.data().write(|w| unsafe { w.fifo_rdata().bits(*byte) });
+            }
+            i2c.comd(chunk_index + 1).write(|w| unsafe {
+                w.byte_num().bits(chunk.len() as u8);
+                w.ack_check_en().set_bit();
+                w.opcode().write();
+                w
+            });
+            i2c.ctr().modify(|_, w| w.trans_start().set_bit());
+            self.wait_commands()?;
         }
-        i2c.comd(1).write(|w| unsafe {
-            w.byte_num().bits(write.len().min(32) as u8);
-            w.ack_check_en().set_bit();
-            w.opcode().write();
-            w
-        });
-        i2c.comd(2).write(|w| w.opcode().stop());
+
+        let i2c = Self::i2c();
+        i2c.comd(7).write(|w| w.opcode().stop());
         i2c.ctr().modify(|_, w| w.trans_start().set_bit());
         self.wait_commands()
     }
@@ -226,11 +255,11 @@ impl I2c for I2c0 {
         write: &[u8],
         read: &mut [u8],
     ) -> Result<(), Error> {
-        self.write(address, write)?;
+        <I2c0 as I2c>::write(self, address, write)?;
         if read.is_empty() {
             return Ok(());
         }
-        self.read(address, read)
+        <I2c0 as I2c>::read(self, address, read)
     }
 
     fn transaction(
@@ -240,10 +269,37 @@ impl I2c for I2c0 {
     ) -> Result<(), Error> {
         for operation in operations {
             match operation {
-                Operation::Read(read) => self.read(address, read)?,
-                Operation::Write(write) => self.write(address, write)?,
+                Operation::Read(read) => <I2c0 as I2c>::read(self, address, read)?,
+                Operation::Write(write) => <I2c0 as I2c>::write(self, address, write)?,
             }
         }
         Ok(())
+    }
+}
+
+impl AsyncI2c for I2c0 {
+    async fn read(&mut self, address: u8, read: &mut [u8]) -> Result<(), Error> {
+        <I2c0 as I2c>::read(self, address, read)
+    }
+
+    async fn write(&mut self, address: u8, write: &[u8]) -> Result<(), Error> {
+        <I2c0 as I2c>::write(self, address, write)
+    }
+
+    async fn write_read(
+        &mut self,
+        address: u8,
+        write: &[u8],
+        read: &mut [u8],
+    ) -> Result<(), Error> {
+        <I2c0 as I2c>::write_read(self, address, write, read)
+    }
+
+    async fn transaction(
+        &mut self,
+        address: u8,
+        operations: &mut [Operation<'_>],
+    ) -> Result<(), Error> {
+        <I2c0 as I2c>::transaction(self, address, operations)
     }
 }

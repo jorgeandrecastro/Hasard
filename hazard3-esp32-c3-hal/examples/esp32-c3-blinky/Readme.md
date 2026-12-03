@@ -6,3 +6,12 @@ cargo build \
 
 espflash flash --monitor \
   examples/esp32-c3-blinky/target/riscv32imc-unknown-none-elf/debug/async_timer
+
+
+
+## hazard-ssd1306 exemple 
+
+cargo build --release \
+  --manifest-path examples/esp32-c3-blinky/Cargo.toml \
+  --target riscv32imc-unknown-none-elf \
+  --bin ssd1306
