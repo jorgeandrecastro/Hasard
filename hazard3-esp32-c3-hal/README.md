@@ -17,7 +17,7 @@ hazard3-esp32-c3-hal = { version = "0.1", features = ["esp32c3", "rt"] }
 |------------|--------|
 | GPIO       | Available |
 | SYSTIMER time driver | Available (`time-driver`) |
-| I2C master (`I2C0`) | Available: blocking and async, validated on hardware |
+| I2C master (`I2C0`) | Available: blocking and async, validated on hardware (SSD1306, BMP280) |
 
 ## Blinky
 
@@ -106,18 +106,21 @@ interrupts disabled.
 
 - Only the `I2C0` controller, in master mode.
 - 10-bit addressing is not supported.
-- Read transfers are implemented but have not yet been validated on hardware.
+- The driver itself does not share the bus between tasks: `I2c0` needs `&mut`. To use several devices, wrap it in an async lock (see the shared-bus example).
 - Completion without `i2c-irq` is detected by polling (the task yields on every
   poll, but the CPU does not sleep).
 
-## SSD1306 OLED example
+## Examples
 
-The `ssd1306` example drives a 128×64 SSD1306 OLED at address `0x3C` through
-[`hazard3-ssd1306`](https://github.com/jorgeandrecastro/Hazard3), using the
-async I2C driver together with the Hazard3 executor and time driver. It also
-runs a LED blink task concurrently, which keeps running during I2C transfers.
+Both examples are in `hazard3-esp32-c3-hal/examples/esp32-c3-blinky`. Wiring:
+SCL on GPIO5, SDA on GPIO4, plus 3.3 V and a common ground. They use the async
+I2C driver together with the Hazard3 executor and time driver, and run a LED
+blink task concurrently, which keeps running during I2C transfers.
 
-Wiring: SCL on GPIO5, SDA on GPIO4, plus 3.3 V and a common ground.
+### SSD1306 OLED
+
+Drives a 128×64 SSD1306 OLED at address `0x3C` through
+[`hazard3-ssd1306`](https://github.com/jorgeandrecastro/Hazard3).
 
 ```sh
 cd hazard3-esp32-c3-hal/examples/esp32-c3-blinky
@@ -130,12 +133,33 @@ espflash flash --monitor \
   target/riscv32imc-unknown-none-elf/release/ssd1306
 ```
 
-Validated on an ESP32-C3 with a real SSD1306 module:
+### Shared bus: SSD1306 + BMP280
 
-- the display initializes and a full frame is flushed;
+Reads temperature and pressure from a BMP280 and displays them on the OLED,
+with both devices on the same I2C bus. Since `I2c0` needs `&mut`, the example
+wraps it in a small async lock and gives each driver its own `I2c` handle.
+It exercises the read path (`write_read`), multi-device use and error handling.
+
+```sh
+cargo build --release \
+  --bin bmp280 \
+  --target riscv32imc-unknown-none-elf
+
+espflash flash --monitor \
+  target/riscv32imc-unknown-none-elf/release/bmp280
+```
+
+### Validated on hardware
+
+Tested on an ESP32-C3 with a real SSD1306 module and a BMP280 sensor:
+
+- the display initializes and full frames are flushed;
+- sensor reads (register write followed by a read, with a repeated START)
+  return correct data;
+- two devices share the bus without interfering;
 - the concurrent async timer (LED blink) keeps running during transfers;
 - a missing device is reported as a NACK error instead of hanging;
-- after the device is unplugged and plugged back in, the next transaction
+- after a device is unplugged and plugged back in, the next transaction
   succeeds without recreating the `I2c0` driver.
 
 ## Validation
