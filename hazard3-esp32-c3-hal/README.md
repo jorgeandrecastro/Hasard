@@ -141,12 +141,12 @@ wraps it in a small async lock and gives each driver its own `I2c` handle.
 It exercises the read path (`write_read`), multi-device use and error handling.
 
 ```sh
-cargo build --release \
-  --bin bmp280 \
-  --target riscv32imc-unknown-none-elf
+cargo build --release   --manifest-path examples/esp32-c3-blinky/Cargo.toml   --target riscv32imc-unknown-none-elf   --bin bmp280_oled
 
-espflash flash --monitor \
-  target/riscv32imc-unknown-none-elf/release/bmp280
+
+ espflash flash --monitor   examples/esp32-c3-blinky/target/riscv32imc-unknown-none-elf/release/bmp280_oled
+
+
 ```
 
 ### Validated on hardware
