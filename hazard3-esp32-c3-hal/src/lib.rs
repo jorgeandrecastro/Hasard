@@ -21,5 +21,10 @@ pub mod interrupt;
 pub mod rcc;
 pub mod time;
 
+#[cfg(feature = "executor-thread")]
+pub mod executor {
+    pub use hazard3_executor::*;
+}
+
 #[cfg(feature = "rt")]
 pub use esp_riscv_rt::entry;

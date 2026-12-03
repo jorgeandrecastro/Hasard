@@ -22,10 +22,20 @@ log = ["dep:log"]
 unstable-pac = []
 esp32c3 = []
 
+# Hazard3 ecosystem integration.
+time = ["dep:hazard3-time"]
+executor-thread = [
+    "dep:hazard3-executor",
+    "hazard3-executor/platform-riscv32",
+    "hazard3-executor/executor-thread",
+]
+
 [dependencies]
 esp32c3 = "0.34.0"
 esp-riscv-rt = { version = "0.15.0", optional = true, features = ["no-mie-mip", "rtc-ram"] }
 embedded-hal-1 = { package = "embedded-hal", version = "1.0" }
+hazard3-time = { version = "0.5.0", path = "../hazard3-time", optional = true }
+hazard3-executor = { version = "0.4.0", path = "../hazard3-executor", optional = true }
 defmt = { version = "1.0.1", optional = true }
 log = { version = "0.4.14", optional = true }
 

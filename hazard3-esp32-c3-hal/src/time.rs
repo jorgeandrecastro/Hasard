@@ -3,6 +3,11 @@
 #[derive(Eq, PartialEq, Ord, PartialOrd, Clone, Copy, Debug, Default)]
 pub struct Hertz(pub u32);
 
+#[cfg(feature = "time")]
+pub use hazard3_time::{
+    Duration, Instant, Ticker, TimeoutError, Timer,
+};
+
 impl Hertz {
     pub const fn hz(hertz: u32) -> Self {
         Self(hertz)
