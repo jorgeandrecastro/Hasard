@@ -21,7 +21,6 @@ pub mod interrupt;
 pub mod rcc;
 pub mod time;
 
-
 #[cfg(feature = "time-driver")]
 pub mod time_driver;
 

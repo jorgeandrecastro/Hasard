@@ -43,7 +43,7 @@ async fn main(spawner: hazard3_executor::Spawner) {
     let i2c = hal::i2c::I2c0::new(
         5,
         4,
-        hal::i2c::Config { frequency: 100_000 },
+        hal::i2c::Config::default().frequency(100_000)
     )
     .expect("I2C pin configuration is valid");
 

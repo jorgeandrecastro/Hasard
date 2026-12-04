@@ -94,9 +94,11 @@
 //!
 //! [`Error::NoAcknowledge`] carries a [`NoAcknowledgeSource`]: `Address` when
 //! the device did not answer its address ("not present"), `Data` when it
-//! refused a data byte. The controller does not report it directly; the driver
-//! infers it from the position of the TX FIFO read pointer when the NACK
-//! occurred (the same observation-based method as `esp-hal`).
+//! refused a data byte. The controller does not report it, so the driver makes
+//! it exact by construction: every START sends the address byte in a hardware
+//! run of its own, and only then the data. A NACK in the address run is an
+//! address NACK; a NACK in any later run is a data NACK. The cost is one extra
+//! `END` pause (SCL held low, which the I2C protocol allows) per START.
 //!
 //! # Error recovery and cancellation
 //!
@@ -337,25 +339,14 @@ fn op_info(op: &Operation<'_>) -> (bool, usize) {
 
 /// Tells whether a NACK hit the address byte or a data byte.
 ///
-/// `addr_base` is the TX FIFO read pointer captured when a run that starts
-/// with the address byte was launched (`None` for a run that carries data
-/// only). The address is the first byte of that run, so if the read pointer
-/// advanced by at most one byte when the NACK was raised, the address is the
-/// one that was refused; otherwise a data byte was.
-///
-/// This is inferred from observed behaviour (as `esp-hal` does), not from a
-/// documented status bit.
-fn nack_source(i2c: &pac::I2C0, addr_base: Option<u8>) -> NoAcknowledgeSource {
-    match addr_base {
-        None => NoAcknowledgeSource::Data,
-        Some(base) => {
-            let now = i2c.fifo_st().read().txfifo_raddr().bits() as u8;
-            if now.wrapping_sub(base) & 0x1f <= 1 {
-                NoAcknowledgeSource::Address
-            } else {
-                NoAcknowledgeSource::Data
-            }
-        }
+/// The address byte is always sent in a run of its own (see
+/// [`I2c0::address_phase`]), so the answer only depends on which kind of run
+/// was in flight.
+fn nack_source(addr_phase: bool) -> NoAcknowledgeSource {
+    if addr_phase {
+        NoAcknowledgeSource::Address
+    } else {
+        NoAcknowledgeSource::Data
     }
 }
 
@@ -383,9 +374,9 @@ pub struct I2c0 {
     /// A transaction is in flight (set while `run` is executing).
     /// Still set at the start of the next one if the previous future was dropped.
     in_flight: bool,
-    /// TX FIFO read pointer at launch, for a run that starts with the address
-    /// byte; `None` otherwise. Used to tell an address NACK from a data NACK.
-    addr_base: Option<u8>,
+    /// The run in flight carries the address byte only. Used to tell an
+    /// address NACK from a data NACK.
+    addr_phase: bool,
     config: Config,
     scl: u8,
     sda: u8,
@@ -429,7 +420,7 @@ impl I2c0 {
             timeout_polls: DEFAULT_TIMEOUT_POLLS,
             irq: false,
             in_flight: false,
-            addr_base: None,
+            addr_phase: false,
             config,
             scl,
             sda,
@@ -587,7 +578,7 @@ impl I2c0 {
     /// released.
     pub(crate) fn recover(&mut self) -> bool {
         self.in_flight = false;
-        self.addr_base = None;
+        self.addr_phase = false;
         Self::hw_init(self.scl, self.sda, self.config)
     }
 
@@ -664,12 +655,11 @@ impl I2c0 {
 
     /// Arms the interrupt (async mode) and starts the programmed run.
     ///
-    /// `addr`: the run begins with the address byte in the TX FIFO. The FIFO
-    /// read pointer is captured now, before the controller consumes anything,
-    /// to tell an address NACK from a data NACK later.
+    /// `addr_phase`: the run carries the address byte only, so a NACK in it is
+    /// an address NACK.
     #[inline]
-    fn launch(&mut self, i2c: &pac::I2C0, stop: bool, addr: bool) {
-        self.addr_base = addr.then(|| i2c.fifo_st().read().txfifo_raddr().bits() as u8);
+    fn launch(&mut self, i2c: &pac::I2C0, stop: bool, addr_phase: bool) {
+        self.addr_phase = addr_phase;
         #[cfg(feature = "i2c-irq")]
         if self.irq {
             irq::arm(i2c, stop);
@@ -680,10 +670,10 @@ impl I2c0 {
     }
 
     /// Checks the controller status once. Errors are tested before completion.
-    fn poll_status(i2c: &pac::I2C0, stop: bool, addr_base: Option<u8>) -> Option<Result<(), Error>> {
+    fn poll_status(i2c: &pac::I2C0, stop: bool, addr_phase: bool) -> Option<Result<(), Error>> {
         let raw = i2c.int_raw().read();
         if raw.nack().bit_is_set() {
-            return Some(Err(Error::NoAcknowledge(nack_source(i2c, addr_base))));
+            return Some(Err(Error::NoAcknowledge(nack_source(addr_phase))));
         }
         if raw.arbitration_lost().bit_is_set() {
             return Some(Err(Error::Arbitration));
@@ -712,7 +702,7 @@ impl I2c0 {
     async fn wait(&mut self, stop: bool) -> Result<(), Error> {
         #[cfg(feature = "i2c-irq")]
         if self.irq {
-            let result = irq::IrqWait::new(stop, self.addr_base).await;
+            let result = irq::IrqWait::new(stop, self.addr_phase).await;
             if result.is_err() {
                 self.recover();
             }
@@ -724,9 +714,9 @@ impl I2c0 {
     /// Polling wait: spins in blocking mode, yields to the executor in async mode.
     async fn wait_poll(&mut self, stop: bool) -> Result<(), Error> {
         let i2c = Self::regs();
-        let addr_base = self.addr_base;
+        let addr_phase = self.addr_phase;
         let mut polls = self.timeout_polls;
-        let result = poll_fn(|cx| match Self::poll_status(&i2c, stop, addr_base) {
+        let result = poll_fn(|cx| match Self::poll_status(&i2c, stop, addr_phase) {
             Some(r) => Poll::Ready(r),
             None => {
                 if polls == 0 {
@@ -744,6 +734,22 @@ impl I2c0 {
         result
     }
 
+    /// Sends the address byte (START + address) in a run of its own.
+    ///
+    /// Keeping the address apart from the data makes the NACK source exact: a
+    /// NACK in this run can only be the address.
+    ///
+    /// `read`: R/W bit. `stop`: end the run with STOP (address probe) instead
+    /// of pausing with `END` so that the data runs can follow.
+    async fn address_phase(&mut self, address: u8, read: bool, stop: bool) -> Result<(), Error> {
+        let i2c = Self::regs();
+        Self::push(&i2c, (address << 1) | read as u8);
+        let end = if stop { Cmd::Stop } else { Cmd::End };
+        Self::program(&i2c, &[Cmd::Start, Cmd::Write(1), end]);
+        self.launch(&i2c, stop, true);
+        self.wait(stop).await
+    }
+
     /// Writes `data`.
     ///
     /// `start`: emit a (repeated) START and the address first.
@@ -751,44 +757,32 @@ impl I2c0 {
     /// An empty `data` with `start` only sends the address (presence probe).
     async fn write_segment(&mut self, address: u8, data: &[u8], start: bool, stop: bool) -> Result<(), Error> {
         let i2c = Self::regs();
-        let mut rest = data;
-        let mut first = start;
+        if start {
+            let probe = data.is_empty() && stop;
+            self.address_phase(address, false, probe).await?;
+            if probe {
+                return Ok(());
+            }
+        }
 
-        loop {
-            // The TX FIFO holds the address byte (first chunk only) plus data.
-            let cap = if first { FIFO_LEN - 1 } else { FIFO_LEN };
-            let n = rest.len().min(cap);
+        let mut rest = data;
+        while !rest.is_empty() {
+            let n = rest.len().min(FIFO_LEN);
             let (chunk, tail) = rest.split_at(n);
             let last = tail.is_empty();
 
-            let mut cmds = [Cmd::End; MAX_CMDS];
-            let mut k = 0;
-            if first {
-                cmds[k] = Cmd::Start;
-                cmds[k + 1] = Cmd::Write((n + 1) as u8);
-                k += 2;
-                Self::push(&i2c, address << 1);
-            } else {
-                cmds[k] = Cmd::Write(n as u8);
-                k += 1;
-            }
             for &b in chunk {
                 Self::push(&i2c, b);
             }
             let stop_now = last && stop;
-            cmds[k] = if stop_now { Cmd::Stop } else { Cmd::End };
-            k += 1;
-
-            Self::program(&i2c, &cmds[..k]);
-            self.launch(&i2c, stop_now, first);
+            let end = if stop_now { Cmd::Stop } else { Cmd::End };
+            Self::program(&i2c, &[Cmd::Write(n as u8), end]);
+            self.launch(&i2c, stop_now, false);
             self.wait(stop_now).await?;
 
-            if last {
-                return Ok(());
-            }
             rest = tail;
-            first = false;
         }
+        Ok(())
     }
 
     /// Reads into `buf`.
@@ -804,22 +798,18 @@ impl I2c0 {
         stop: bool,
     ) -> Result<(), Error> {
         let i2c = Self::regs();
+        if start {
+            self.address_phase(address, true, false).await?;
+        }
+
         let total = buf.len();
         let mut done = 0;
-        let mut first = start;
-
         while done < total {
             let n = (total - done).min(FIFO_LEN);
             let last = done + n == total;
 
             let mut cmds = [Cmd::End; MAX_CMDS];
             let mut k = 0;
-            if first {
-                cmds[k] = Cmd::Start;
-                cmds[k + 1] = Cmd::Write(1);
-                k += 2;
-                Self::push(&i2c, (address << 1) | 1);
-            }
             if last && nack_last {
                 // ACK the first n-1 bytes, NACK the last one.
                 if n > 1 {
@@ -843,14 +833,13 @@ impl I2c0 {
             k += 1;
 
             Self::program(&i2c, &cmds[..k]);
-            self.launch(&i2c, stop_now, first);
+            self.launch(&i2c, stop_now, false);
             self.wait(stop_now).await?;
 
             for b in &mut buf[done..done + n] {
                 *b = Self::pop(&i2c);
             }
             done += n;
-            first = false;
         }
         Ok(())
     }
@@ -1011,12 +1000,12 @@ mod irq {
     /// Future that completes when the armed hardware run finishes or fails.
     pub(super) struct IrqWait {
         stop: bool,
-        addr_base: Option<u8>,
+        addr_phase: bool,
     }
 
     impl IrqWait {
-        pub(super) fn new(stop: bool, addr_base: Option<u8>) -> Self {
-            Self { stop, addr_base }
+        pub(super) fn new(stop: bool, addr_phase: bool) -> Self {
+            Self { stop, addr_phase }
         }
     }
 
@@ -1029,8 +1018,7 @@ mod irq {
                 let mut state = STATE.borrow_ref_mut(cs);
                 // Errors take priority over completion.
                 let result = if state.event & INT_NACK != 0 {
-                    // The controller is halted: the FIFO pointer is stable.
-                    Some(Err(Error::NoAcknowledge(nack_source(&I2c0::regs(), self.addr_base))))
+                    Some(Err(Error::NoAcknowledge(nack_source(self.addr_phase))))
                 } else if state.event & INT_ARBITRATION_LOST != 0 {
                     Some(Err(Error::Arbitration))
                 } else if state.event & INT_TIME_OUT != 0 {

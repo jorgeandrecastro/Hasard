@@ -1,5 +1,113 @@
 # Changelog
 
+
+# Changelog
+
+All notable changes to `hazard3-esp32-c3-hal` are documented in this file.
+
+The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
+and this project adheres to [Semantic Versioning](https://semver.org/). While
+the crate is below 1.0, a minor version may contain breaking changes.
+
+
+## [0.2.0] - 2026-12-04
+
+This release hardens the I2C master driver (bus recovery, software timeout,
+NACK source) and makes it easier to use (shared bus, extensible configuration).
+It contains two breaking changes, described under **Changed** with their
+migration.
+
+### Added
+
+- **I2C bus recovery.** If a slave holds SDA low (glitch, aborted transfer, MCU
+  reset in the middle of a byte), the driver now generates up to 9 SCL pulses
+  followed by a STOP before reconfiguring the controller. It runs once in
+  `I2c0::new` and on every error recovery, and costs a single pin read when the
+  bus is healthy.
+- `I2c0::recover_bus()` to force a bus clear and controller reset. It returns
+  `Error::Bus` if SDA is still low afterwards.
+- **Software async timeout.** `I2c0::with_async_timeout(delay, timeout_ms)`
+  returns a `TimedI2c` that races every async transaction against any
+  `embedded_hal_async::delay::DelayNs` timer. It catches what the hardware bus
+  timeout cannot (for example an interrupt that never fires). On timeout the
+  pending transaction is dropped, the bus is recovered and `Error::Timeout` is
+  returned.
+- **NACK source.** A NACK is now reported as `NoAcknowledgeSource::Address`
+  (no device at that address) or `NoAcknowledgeSource::Data` (a data byte was
+  refused) instead of `Unknown`, so scans and drivers can tell "device absent"
+  from "byte refused". The controller does not report it, so the driver makes
+  it exact by construction: every START sends the address byte in a hardware
+  run of its own, and only then the data. A NACK in the address run is an
+  address NACK; a NACK in any later run is a data NACK.
+- **Shared bus.** `SharedI2c<B>` puts a bus behind an async lock and hands out
+  cheap `SharedI2cDevice` handles, each implementing
+  `embedded_hal_async::i2c::I2c`. The lock covers a whole transaction, is
+  released on cancellation, and wraps either an `I2c0` or a `TimedI2c`.
+- **Extensible `Config`.** New settings, with chained builder methods:
+  `internal_pullups` (default `true`), `filter_threshold` (0 to 15, 0 disables
+  the glitch filter, default 7) and `bus_timeout_exp` (0 to 22, 0 disables the
+  hardware bus timeout, default 22). Also `Config::new()` (usable in `const`).
+- **`interrupt` module** (with `i2c-irq`): `Priority` (`P1` to `P15`),
+  `Interrupt` and `bind()`. Peripheral drivers no longer call
+  `esp_hal::interrupt` directly.
+- Host-side unit tests for the bus timing computation: exact values at 100 kHz,
+  400 kHz and 1 kHz, plus a sweep of every supported frequency checking that
+  all values fit their register fields and that the resulting SCL frequency is
+  within 2 % of the request.
+
+### Changed
+
+- **Breaking:** `Config` is now `#[non_exhaustive]`, so it can no longer be
+  built with a struct literal. This is what allows future settings to be added
+  without another breaking change.
+
+  ```rust
+  // 0.1
+  let cfg = Config { frequency: 400_000 };
+  // 0.2
+  let cfg = Config::default().frequency(400_000);
+  ```
+
+- **Breaking:** `Error::Acknowledge` is replaced by
+  `Error::NoAcknowledge(NoAcknowledgeSource)`. The `embedded-hal` error kind is
+  now `NoAcknowledge(Address)` or `NoAcknowledge(Data)` instead of
+  `NoAcknowledge(Unknown)`.
+
+  ```rust
+  // 0.1
+  Err(Error::Acknowledge) => { /* ... */ }
+  // 0.2
+  Err(Error::NoAcknowledge(_)) => { /* any NACK */ }
+  Err(Error::NoAcknowledge(NoAcknowledgeSource::Address)) => { /* device absent */ }
+  ```
+
+- `critical-section` is now a required dependency of the crate (it was only
+  needed with `i2c-irq`), because the shared-bus lock uses it. The application
+  must still provide an implementation (see the `critical-section-impl`
+  feature).
+- `I2c0::new` now rejects out-of-range `Config` values (filter threshold, bus
+  timeout exponent) with `Error::InvalidArgument`, in addition to the existing
+  pin and frequency checks.
+- Every START now sends the address byte in its own hardware run (START +
+  address, then an `END` pause) before the data. This costs one extra `END`
+  event per START and holds SCL low for a moment, which the I2C protocol
+  allows. As a side effect, writes carry up to 32 data bytes per run (31 in the
+  first run before).
+- The bus timing computation moved to its own pure module so that it can be
+  tested on the host. Behaviour is unchanged.
+
+### Notes
+
+- Validated on hardware: bus recovery, software timeout, merged reads,
+  writes larger than 31 bytes, data NACK, and address NACK (confirmed
+  returning `NoAcknowledge(Address)` on an unused address after moving the
+  address byte to its own hardware run).
+- The bus-clear pulse timing is spin-loop based and not calibrated (a few
+  microseconds per half period at 160 MHz).
+- The glitch filter, pull-up and bus timeout settings are applied on every
+  controller re-initialisation, so they survive error recovery.
+
+
 ## 0.1.4
 
 ### Added

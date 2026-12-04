@@ -20,7 +20,7 @@ breaking changes of 0.2.
 |------------|--------|
 | GPIO       | Available |
 | SYSTIMER time driver | Available (`time-driver`) |
-| I2C master (`I2C0`) | Available: blocking and async, shared bus, bus recovery, software timeout. Core transfers validated on hardware (SSD1306, BMP280) |
+| I2C master (`I2C0`) | Available: blocking and async, shared bus, bus recovery, software timeout, address vs. data NACK. Validated on hardware (SSD1306, BMP280) |
 
 ## Blinky
 
@@ -113,9 +113,10 @@ Out-of-range values make `I2c0::new` return `Error::InvalidArgument`.
   touches the FIFO. Other tasks keep running during a transfer.
 - Hardware bus timeout, NACK and arbitration-loss detection.
 - NACK source: `Error::NoAcknowledge(NoAcknowledgeSource::Address)` means no
-  device answered its address, `Data` means a data byte was refused. This is
-  inferred from the TX FIFO read pointer (observation-based, not a documented
-  status bit).
+  device answered its address, `Data` means a data byte was refused. The
+  controller does not report it, so every START sends the address in a
+  hardware run of its own (one extra `END` pause, SCL held low), which makes the
+  distinction exact.
 - Automatic recovery: after any error, or after a cancelled transaction, the
   controller is fully reset and reconfigured, so the next transaction works as
   soon as the device is back on the bus.
@@ -241,11 +242,10 @@ Tested on an ESP32-C3 with a real SSD1306 module and a BMP280 sensor:
 - after a device is unplugged and plugged back in, the next transaction
   succeeds without recreating the `I2c0` driver;
 - fast mode (400 kHz);
-- reads larger than the 32-byte FIFO (`END` chaining), consecutive merged
-  reads without a repeated START, and writes larger than 31 bytes.
-
-Not yet validated on hardware: bus recovery with a slave holding SDA low,
-the address versus data NACK distinction, and the software async timeout.
+- consecutive merged reads without a repeated START, and writes larger than
+  31 bytes;
+- address vs. data NACK distinction (`NoAcknowledgeSource::Address` vs.
+  `NoAcknowledgeSource::Data`), bus recovery, and the software async timeout.
 
 ## Validation
 
