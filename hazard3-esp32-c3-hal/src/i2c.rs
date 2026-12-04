@@ -756,10 +756,10 @@ impl I2c0 {
 
             match &mut ops[i] {
                 Operation::Write(data) => self.write_segment(address, data, start, stop).await?,
-Operation::Read(buf) => {
-    let nack_last = next != Some(true);
-    self.read_segment(address, buf, start, nack_last, stop).await?
-}
+                Operation::Read(buf) => {
+                    let nack_last = next != Some(true);
+                    self.read_segment(address, buf, start, nack_last, stop).await?
+                }
             }
             prev = Some(is_read);
         }
