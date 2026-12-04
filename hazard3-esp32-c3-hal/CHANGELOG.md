@@ -1,5 +1,28 @@
 # Changelog
 
+## 0.1.3
+
+### Added
+- Added GitHub Actions workflow `.github/workflows/esp32-c3-hal.yml` running
+  `check` (I2C polling and `i2c-irq` matrix), `minimal` (`esp32c3,rt`),
+  `examples` (all example binaries), `lint` (`cargo fmt --check` and
+  `cargo clippy -- -D warnings`), and `docs` (`cargo doc` with `-D warnings`),
+  scoped to changes under `hazard3-esp32-c3-hal/**`, its path dependencies,
+  and the workflow file.
+- Added a waker-based async bus lock in the BMP280 + OLED example supporting
+  up to 4 waiting tasks with a cooperative yield fallback and `Drop` wakeup,
+  replacing timer-based polling.
+- Added automatic re-initialization (hot-swap / recovery) for both SSD1306 and
+  BMP280 after init failures or runtime I2C/read/flush errors.
+- Added a `log_bmp_error!` macro in the BMP280 + OLED example to consolidate
+  error reporting.
+
+### Fixed
+- Fixed broken rustdoc links in `src/i2c.rs` pointing to `embedded_hal::i2c::I2c`
+  instead of `embedded_hal_1`.
+- Fixed negative temperature display sign handling in the BMP280 + OLED example
+  for values between `-0.99 °C` and `0 °C`.
+
 ## 0.1.1
 
 ### Added

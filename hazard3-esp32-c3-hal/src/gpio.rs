@@ -30,6 +30,12 @@ pub struct Pin<const NUMBER: u8> {
     _private: PhantomData<()>,
 }
 
+impl<const NUMBER: u8> Default for Pin<NUMBER> {
+    fn default() -> Self {
+        Self::new()
+    }
+}
+
 impl<const NUMBER: u8> Pin<NUMBER> {
     pub fn new() -> Self {
         assert!(NUMBER < 22, "ESP32-C3 exposes GPIO0 through GPIO21");
@@ -43,16 +49,14 @@ impl<const NUMBER: u8> Pin<NUMBER> {
     pub fn set_as_output(&mut self) {
         let gpio = Self::gpio();
         unsafe {
-            gpio.enable_w1ts()
-                .write(|w| w.enable_w1ts().bits(1 << NUMBER));
+            gpio.enable_w1ts().write(|w| w.enable_w1ts().bits(1 << NUMBER));
         }
     }
 
     pub fn set_as_input(&mut self) {
         let gpio = Self::gpio();
         unsafe {
-            gpio.enable_w1tc()
-                .write(|w| w.enable_w1tc().bits(1 << NUMBER));
+            gpio.enable_w1tc().write(|w| w.enable_w1tc().bits(1 << NUMBER));
         }
     }
 
@@ -88,16 +92,14 @@ impl<const NUMBER: u8> Pin<NUMBER> {
     pub fn set_high(&mut self) {
         let gpio = Self::gpio();
         unsafe {
-            gpio.out_w1ts()
-                .write(|w| w.out_w1ts().bits(1 << NUMBER));
+            gpio.out_w1ts().write(|w| w.out_w1ts().bits(1 << NUMBER));
         }
     }
 
     pub fn set_low(&mut self) {
         let gpio = Self::gpio();
         unsafe {
-            gpio.out_w1tc()
-                .write(|w| w.out_w1tc().bits(1 << NUMBER));
+            gpio.out_w1tc().write(|w| w.out_w1tc().bits(1 << NUMBER));
         }
     }
 

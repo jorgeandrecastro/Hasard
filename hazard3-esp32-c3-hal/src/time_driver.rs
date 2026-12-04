@@ -109,10 +109,7 @@ pub fn init() {
 
     esp_hal::interrupt::bind_handler(
         esp_hal::peripherals::Interrupt::SYSTIMER_TARGET0,
-        esp_hal::interrupt::InterruptHandler::new(
-            systimer_target0_handler,
-            esp_hal::interrupt::Priority::Priority1,
-        ),
+        esp_hal::interrupt::InterruptHandler::new(systimer_target0_handler, esp_hal::interrupt::Priority::Priority1),
     );
 
     unsafe {

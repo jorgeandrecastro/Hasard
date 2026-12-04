@@ -81,7 +81,7 @@
 //! built-in USB-Serial-JTAG.
 
 use core::fmt;
-use core::future::{poll_fn, Future};
+use core::future::{Future, poll_fn};
 use core::hint::spin_loop;
 use core::pin::pin;
 use core::task::{Context, Poll, Waker};
@@ -301,11 +301,7 @@ impl I2c0 {
     /// let i2c = I2c0::new(5, 4, Config::default())?; // SCL = GPIO5, SDA = GPIO4
     /// ```
     pub fn new(scl: u8, sda: u8, config: Config) -> Result<Self, Error> {
-        if scl > MAX_PIN
-            || sda > MAX_PIN
-            || scl == sda
-            || !(1_000..=400_000).contains(&config.frequency)
-        {
+        if scl > MAX_PIN || sda > MAX_PIN || scl == sda || !(1_000..=400_000).contains(&config.frequency) {
             return Err(Error::InvalidArgument);
         }
 
@@ -381,9 +377,12 @@ impl I2c0 {
             w
         });
         i2c.sda_hold().write(|w| unsafe { w.time().bits(t.sda_hold as u16) });
-        i2c.sda_sample().write(|w| unsafe { w.time().bits(t.sda_sample as u16) });
-        i2c.scl_start_hold().write(|w| unsafe { w.time().bits((t.hold - 1) as u16) });
-        i2c.scl_rstart_setup().write(|w| unsafe { w.time().bits(t.setup as u16) });
+        i2c.sda_sample()
+            .write(|w| unsafe { w.time().bits(t.sda_sample as u16) });
+        i2c.scl_start_hold()
+            .write(|w| unsafe { w.time().bits((t.hold - 1) as u16) });
+        i2c.scl_rstart_setup()
+            .write(|w| unsafe { w.time().bits(t.setup as u16) });
         i2c.scl_stop_setup().write(|w| unsafe { w.time().bits(t.setup as u16) });
         i2c.scl_stop_hold().write(|w| unsafe { w.time().bits(t.hold as u16) });
 
@@ -598,13 +597,7 @@ impl I2c0 {
     /// `start`: emit a (repeated) START and the address first.
     /// `stop`: emit a STOP at the end.
     /// An empty `data` with `start` only sends the address (presence probe).
-    async fn write_segment(
-        &mut self,
-        address: u8,
-        data: &[u8],
-        start: bool,
-        stop: bool,
-    ) -> Result<(), Error> {
+    async fn write_segment(&mut self, address: u8, data: &[u8], start: bool, stop: bool) -> Result<(), Error> {
         let i2c = Self::regs();
         let mut rest = data;
         let mut first = start;
@@ -678,13 +671,19 @@ impl I2c0 {
             if last && nack_last {
                 // ACK the first n-1 bytes, NACK the last one.
                 if n > 1 {
-                    cmds[k] = Cmd::Read { len: (n - 1) as u8, nack: false };
+                    cmds[k] = Cmd::Read {
+                        len: (n - 1) as u8,
+                        nack: false,
+                    };
                     k += 1;
                 }
                 cmds[k] = Cmd::Read { len: 1, nack: true };
                 k += 1;
             } else {
-                cmds[k] = Cmd::Read { len: n as u8, nack: false };
+                cmds[k] = Cmd::Read {
+                    len: n as u8,
+                    nack: false,
+                };
                 k += 1;
             }
             let stop_now = last && stop;
@@ -710,12 +709,7 @@ impl I2c0 {
     /// change produces a repeated START, and one STOP ends the transaction.
     /// Empty operations are skipped; a transaction made only of empty writes
     /// is an address probe.
-    async fn run(
-        &mut self,
-        address: u8,
-        ops: &mut [Operation<'_>],
-        irq: bool,
-    ) -> Result<(), Error> {
+    async fn run(&mut self, address: u8, ops: &mut [Operation<'_>], irq: bool) -> Result<(), Error> {
         if address > 0x7f {
             return Err(Error::InvalidArgument);
         }
@@ -761,14 +755,11 @@ impl I2c0 {
             let stop = next.is_none();
 
             match &mut ops[i] {
-                Operation::Write(data) => {
-                    self.write_segment(address, &**data, start, stop).await?
-                }
-                Operation::Read(buf) => {
-                    let nack_last = next != Some(true);
-                    self.read_segment(address, &mut **buf, start, nack_last, stop)
-                        .await?
-                }
+                Operation::Write(data) => self.write_segment(address, data, start, stop).await?,
+Operation::Read(buf) => {
+    let nack_last = next != Some(true);
+    self.read_segment(address, buf, start, nack_last, stop).await?
+}
             }
             prev = Some(is_read);
         }
@@ -789,11 +780,7 @@ impl ErrorType for I2c0 {
 /// Only `transaction` is implemented; `read`, `write` and `write_read` come
 /// from the trait's default methods.
 impl I2c for I2c0 {
-    fn transaction(
-        &mut self,
-        address: u8,
-        operations: &mut [Operation<'_>],
-    ) -> Result<(), Error> {
+    fn transaction(&mut self, address: u8, operations: &mut [Operation<'_>]) -> Result<(), Error> {
         block_on(self.run(address, operations, false))
     }
 }
@@ -807,11 +794,7 @@ impl I2c for I2c0 {
 /// Dropping a transaction future before it completes is safe: the next
 /// transaction fully resets the controller before it starts.
 impl AsyncI2c for I2c0 {
-    async fn transaction(
-        &mut self,
-        address: u8,
-        operations: &mut [Operation<'_>],
-    ) -> Result<(), Error> {
+    async fn transaction(&mut self, address: u8, operations: &mut [Operation<'_>]) -> Result<(), Error> {
         self.run(address, operations, true).await
     }
 }
@@ -835,18 +818,14 @@ mod irq {
         waker: Option<Waker>,
     }
 
-    static STATE: Mutex<RefCell<IrqState>> =
-        Mutex::new(RefCell::new(IrqState { event: 0, waker: None }));
+    static STATE: Mutex<RefCell<IrqState>> = Mutex::new(RefCell::new(IrqState { event: 0, waker: None }));
 
     /// Binds the `I2C_EXT0` handler. All I2C interrupt sources stay masked
     /// until a transaction arms them.
     pub(super) fn bind() {
         esp_hal::interrupt::bind_handler(
             esp_hal::peripherals::Interrupt::I2C_EXT0,
-            esp_hal::interrupt::InterruptHandler::new(
-                i2c0_interrupt_handler,
-                esp_hal::interrupt::Priority::Priority1,
-            ),
+            esp_hal::interrupt::InterruptHandler::new(i2c0_interrupt_handler, esp_hal::interrupt::Priority::Priority1),
         );
     }
 
@@ -855,9 +834,8 @@ mod irq {
         critical_section::with(|cs| STATE.borrow_ref_mut(cs).event = 0);
         let done = if stop { INT_TRANS_COMPLETE } else { INT_END_DETECT };
         i2c.int_clr().write(|w| unsafe { w.bits(INT_ALL) });
-        i2c.int_ena().write(|w| unsafe {
-            w.bits(done | INT_NACK | INT_ARBITRATION_LOST | INT_TIME_OUT)
-        });
+        i2c.int_ena()
+            .write(|w| unsafe { w.bits(done | INT_NACK | INT_ARBITRATION_LOST | INT_TIME_OUT) });
     }
 
     /// `I2C_EXT0` interrupt handler.
