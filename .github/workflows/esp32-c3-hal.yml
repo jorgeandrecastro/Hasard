@@ -116,6 +116,9 @@ jobs:
         with:
           workspaces: ${{ env.HAL }}
 
+      - name: Ensure rustfmt and clippy components are installed
+        run: rustup component add rustfmt clippy
+
       - name: cargo fmt
         run: cargo fmt --manifest-path ${{ env.HAL }}/Cargo.toml --check
 
