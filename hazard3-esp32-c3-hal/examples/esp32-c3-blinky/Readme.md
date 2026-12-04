@@ -43,3 +43,16 @@ cargo build --release \
 
 espflash flash --monitor \
   examples/esp32-c3-blinky/target/riscv32imc-unknown-none-elf/release/bmp280_oled_test_solidity
+
+
+
+
+## ld2410c
+
+cargo build --release \
+  --manifest-path examples/esp32-c3-blinky/Cargo.toml \
+  --target riscv32imc-unknown-none-elf \
+  --bin ld2410c
+
+  espflash flash --monitor   examples/esp32-c3-blinky/target/riscv32imc-unknown-none-elf/release/ld2410c
+

@@ -1,13 +1,46 @@
 # Changelog
 
-
-# Changelog
-
 All notable changes to `hazard3-esp32-c3-hal` are documented in this file.
 
 The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/). While
 the crate is below 1.0, a minor version may contain breaking changes.
+
+
+## [0.3.0] - 2026-12-04
+
+This release adds a UART driver.
+
+### Added
+
+- **UART driver** (`uart` module, `UART1`): `Uart1`, splittable into `Uart1Tx`
+  and `Uart1Rx`.
+- Blocking (`embedded-io`), async (`embedded-io-async`) and non-blocking
+  (`embedded-hal-nb`) trait implementations.
+- Reads of unknown length, completed by the RX idle timeout, the FIFO threshold
+  or a full buffer. Cancelling a read loses no data.
+- `Uart1Rx::read_with_timeout` with any
+  `embedded_hal_async::delay::DelayNs` timer.
+- Typed errors: `Framing`, `Parity`, `Overrun`, `Break`, `Timeout` and
+  `InvalidArgument`.
+- Chained `Config`: baud rate, data bits, parity, stop bits, RX FIFO threshold
+  and RX idle timeout.
+- `uart-irq` feature: interrupt-driven async transfers.
+- `irq` feature, shared by `i2c-irq` and `uart-irq`.
+- Pure baud rate computation (`uart_baud.rs`) with host tests.
+- LD2410C radar + SSD1306 example.
+
+### Changed
+
+- The `interrupt` module is now enabled by `irq` (and therefore by `i2c-irq` or
+  `uart-irq`) instead of `i2c-irq` only.
+- New dependencies: `embedded-io`, `embedded-io-async` and `embedded-hal-nb`.
+
+### Notes
+
+- Validated on hardware: async reception from an LD2410C at 256 000 baud (8N1).
+- Not yet validated on hardware: transmission, blocking and `nb` traits,
+  parity, error reporting, `read_with_timeout`.
 
 
 ## [0.2.0] - 2026-12-04

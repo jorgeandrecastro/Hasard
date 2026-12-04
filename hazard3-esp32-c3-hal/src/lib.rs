@@ -19,8 +19,9 @@ pub mod gpio;
 pub mod i2c;
 pub mod rcc;
 pub mod time;
+pub mod uart;
 
-#[cfg(feature = "i2c-irq")]
+#[cfg(feature = "irq")]
 pub mod interrupt;
 
 #[cfg(feature = "time-driver")]

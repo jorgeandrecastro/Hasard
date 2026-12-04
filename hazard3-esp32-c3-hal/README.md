@@ -8,11 +8,10 @@ replacement PAC.
 
 ```toml
 [dependencies]
-hazard3-esp32-c3-hal = { version = "0.2", features = ["esp32c3", "rt"] }
+hazard3-esp32-c3-hal = { version = "0.3", features = ["esp32c3", "rt"] }
 ```
 
-See [CHANGELOG.md](CHANGELOG.md) for the changes in each release, including the
-breaking changes of 0.2.
+See [CHANGELOG.md](CHANGELOG.md) for the changes in each release.
 
 ## Peripherals
 
@@ -21,6 +20,7 @@ breaking changes of 0.2.
 | GPIO       | Available |
 | SYSTIMER time driver | Available (`time-driver`) |
 | I2C master (`I2C0`) | Available: blocking and async, shared bus, bus recovery, software timeout, address vs. data NACK. Validated on hardware (SSD1306, BMP280) |
+| UART (`UART1`) | Available: blocking, `nb` and async. Async reception validated on hardware (LD2410C, 256 000 baud) |
 
 ## Blinky
 
@@ -39,7 +39,7 @@ The crate exposes optional integration with the shared Hazard3 runtime:
 
 ```toml
 hazard3-esp32-c3-hal = {
-    version = "0.2",
+    version = "0.3",
     features = [
         "esp32c3",
         "rt",
@@ -48,6 +48,7 @@ hazard3-esp32-c3-hal = {
         "time-driver",
         "executor-thread",
         "i2c-irq",
+        "uart-irq",
     ]
 }
 ```
@@ -62,6 +63,10 @@ hazard3-esp32-c3-hal = {
 - `i2c-irq` makes the async I2C driver interrupt-driven (`I2C_EXT0`) and
   enables the `interrupt` module. Without it, the async driver falls back to
   cooperative polling.
+- `uart-irq` makes the async UART driver interrupt-driven (`UART1`) and enables
+  the `interrupt` module. Without it, the async methods poll cooperatively.
+- `irq` is the common base of `i2c-irq` and `uart-irq`; you do not need to
+  select it yourself.
 
 The time driver and network stack are separate features. `hazard3-net` is not
 enabled or required until the ESP32-C3 network/ESP-NOW integration is tested.
@@ -189,11 +194,85 @@ and it is released if a transaction is cancelled. `SharedI2c` also wraps a
 - The bus clear timing is spin-loop based and not calibrated; only its order of
   magnitude (well below 100 kHz) matters.
 
+## UART
+
+`hal::uart::Uart1` drives `UART1`. `UART0` is left to the console.
+
+```rust,ignore
+use embedded_io_async::{Read as _, Write as _};
+use hazard3_esp32_c3_hal::uart::{Config, Uart1};
+
+// new(tx, rx, config): TX on GPIO4, RX on GPIO5.
+let (mut tx, mut rx) = Uart1::new(4, 5, Config::default())?.split();
+
+tx.write_all(b"AT\r\n").await?;
+tx.flush().await?;                 // waits until the last bit has left
+
+let mut buf = [0u8; 64];
+let n = rx.read(&mut buf).await?;  // no need to know the length in advance
+```
+
+### Configuration
+
+```rust,ignore
+use hazard3_esp32_c3_hal::uart::{Config, DataBits, Parity, StopBits};
+
+let cfg = Config::default()
+    .baud(256_000)                // up to 5 000 000 (default 115 200)
+    .data_bits(DataBits::Eight)   // Five ..= Eight (default Eight)
+    .parity(Parity::None)         // None, Even, Odd (default None)
+    .stop_bits(StopBits::One)     // One, OnePointFive, Two (default One)
+    .rx_full_threshold(32)        // 1 ..= 127 bytes (default 64)
+    .rx_idle_timeout(4);          // 1 ..= 85 characters (default 10)
+```
+
+An invalid pin, baud rate or threshold makes `Uart1::new` return
+`Error::InvalidArgument`. The baud rate is derived from the 40 MHz XTAL, so it
+does not depend on the CPU or APB frequency.
+
+### Reading
+
+`read` returns the bytes received so far when the line stays idle for
+`rx_idle_timeout` characters, when the FIFO reaches `rx_full_threshold`, or
+when the buffer can be filled (checked each time the task is woken). One call
+is therefore not guaranteed to return one whole protocol frame: accumulate the
+bytes and search for the frame boundaries.
+
+Dropping a `read` future loses no data. To bound the wait:
+
+```rust,ignore
+// `delay` is any `embedded_hal_async::delay::DelayNs` timer.
+let n = rx.read_with_timeout(&mut buf, &mut delay, 100).await?;
+```
+
+### Traits
+
+`Uart1`, `Uart1Tx` and `Uart1Rx` implement, according to their direction:
+
+- `embedded_io::{Read, Write}` (blocking);
+- `embedded_io_async::{Read, Write}` (async);
+- `embedded_hal_nb::serial::{Read, Write}` (non-blocking, byte by byte).
+
+`Uart1Tx` also implements `embedded_io::WriteReady`, and `Uart1Rx`
+`embedded_io::ReadReady`. The blocking and `nb` methods never use interrupts.
+
+### Errors
+
+`Framing`, `Parity`, `Overrun` and `Break` are reported by reads. Bytes with a
+framing or parity error are discarded by the hardware; after an overrun the RX
+FIFO is emptied. Reading can go on after any of them.
+
+### Limitations
+
+- Only `UART1`; only one `Uart1` must exist at a time.
+- No hardware or software flow control, no RS-485 mode, no DMA.
+- No reconfiguration without calling `Uart1::new` again.
+
 ## Examples
 
-Both examples are in `hazard3-esp32-c3-hal/examples/esp32-c3-blinky`. Wiring:
+The examples are in `hazard3-esp32-c3-hal/examples/esp32-c3-blinky`. Wiring of the I2C bus:
 SCL on GPIO5, SDA on GPIO4, plus 3.3 V and a common ground. They use the async
-I2C driver together with the Hazard3 executor and time driver, and run a LED
+drivers together with the Hazard3 executor and time driver, and run a LED
 blink task concurrently, which keeps running during I2C transfers.
 
 ### SSD1306 OLED
@@ -229,9 +308,38 @@ espflash flash --monitor \
   examples/esp32-c3-blinky/target/riscv32imc-unknown-none-elf/release/bmp280_oled
 ```
 
+### UART: LD2410C radar + SSD1306
+
+Reads the frames of an LD2410C 24 GHz presence sensor on `UART1` at 256 000
+baud and displays them on the OLED.
+
+| ESP32-C3 | Connect to |
+|----------|------------|
+| GPIO6 (TX) | LD2410C RX |
+| GPIO21 (RX) | LD2410C TX |
+| GPIO5 / GPIO4 | OLED SCL / SDA |
+
+Power the sensor according to its module's datasheet and share the ground.
+GPIO21 is also the default `UART0` TX pin, which the boot ROM drives at reset:
+prefer another free pin for your own wiring.
+
+```sh
+cargo build --release \
+  --manifest-path examples/esp32-c3-blinky/Cargo.toml \
+  --target riscv32imc-unknown-none-elf \
+  --bin ld2410c
+
+espflash flash --monitor \
+  examples/esp32-c3-blinky/target/riscv32imc-unknown-none-elf/release/ld2410c
+```
+
 ### Validated on hardware
 
-Tested on an ESP32-C3 with a real SSD1306 module and a BMP280 sensor:
+UART: asynchronous reception from an LD2410C at 256 000 baud (8N1). Transmission,
+the blocking and `nb` traits, parity, error reporting and `read_with_timeout`
+have not been validated on hardware yet.
+
+I2C: tested on an ESP32-C3 with a real SSD1306 module and a BMP280 sensor:
 
 - the display initializes and full frames are flushed;
 - sensor reads (register write followed by a read, with a repeated START)
@@ -256,16 +364,20 @@ cargo check \
   --manifest-path hazard3-esp32-c3-hal/Cargo.toml \
   --target riscv32imc-unknown-none-elf \
   --no-default-features \
-  --features esp32c3,rt,time,critical-section-impl,time-driver,executor-thread,i2c-irq
+  --features esp32c3,rt,time,critical-section-impl,time-driver,executor-thread,i2c-irq,uart-irq
 ```
 
-The bus timing computation is pure and is tested on the host, without building
-the HAL:
+The I2C bus timing and UART baud rate computations are pure and are tested on the
+host, without building the HAL:
 
 ```sh
 rustc --test --edition 2021 \
-  hazard3-esp32-c3-hal/src/i2c/timing.rs -o /tmp/timing_tests
+  hazard3-esp32-c3-hal/src/timing.rs -o /tmp/timing_tests
 /tmp/timing_tests
+
+rustc --test --edition 2024 \
+  hazard3-esp32-c3-hal/src/uart_baud.rs -o /tmp/baud_tests
+/tmp/baud_tests
 ```
 
 ## License
