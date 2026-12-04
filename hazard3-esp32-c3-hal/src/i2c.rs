@@ -32,6 +32,19 @@
 //!   `esp-hal` for the interrupt binding). Without it, the async
 //!   implementation uses cooperative polling.
 //!
+//! # Configuration
+//!
+//! [`Config`] is built with chained methods, so new settings can be added
+//! without breaking existing code:
+//!
+//! ```rust,ignore
+//! let cfg = Config::default()
+//!     .frequency(400_000)
+//!     .internal_pullups(false)   // external pull-ups only
+//!     .filter_threshold(4)       // lighter glitch filter
+//!     .bus_timeout_exp(20);      // shorter hardware timeout
+//! ```
+//!
 //! # How it works
 //!
 //! A transaction is split into *segments*. Each segment is one run of the
@@ -65,6 +78,26 @@
 //! interrupts: it spins on the status registers, so it also works with
 //! interrupts disabled.
 //!
+//! # Timeouts
+//!
+//! Three layers, from the lowest to the highest:
+//!
+//! - the **hardware bus timeout** ([`Config::bus_timeout_exp`]) detects SCL
+//!   held low;
+//! - the **poll budget** ([`I2c0::with_timeout_polls`]) bounds blocking
+//!   transfers and polled async transfers;
+//! - the **software async timeout** ([`I2c0::with_async_timeout`] /
+//!   [`TimedI2c`]) bounds a whole async transaction in milliseconds, even if
+//!   an interrupt never fires.
+//!
+//! # NACK source
+//!
+//! [`Error::NoAcknowledge`] carries a [`NoAcknowledgeSource`]: `Address` when
+//! the device did not answer its address ("not present"), `Data` when it
+//! refused a data byte. The controller does not report it directly; the driver
+//! infers it from the position of the TX FIFO read pointer when the NACK
+//! occurred (the same observation-based method as `esp-hal`).
+//!
 //! # Error recovery and cancellation
 //!
 //! After any error (NACK, arbitration loss, timeout) the controller is fully
@@ -73,11 +106,18 @@
 //! recovery runs at the start of a transaction if the previous future was
 //! dropped mid-flight.
 //!
+//! Before the controller is reconfigured, a **bus clear** runs: if a slave
+//! holds SDA low (typically after a glitch or an interrupted transfer), up to
+//! 9 SCL pulses are generated and a STOP is issued so that it lets go. It
+//! costs nothing when SDA is already high. It also runs once in
+//! [`I2c0::new`], since a slave can be stuck from before an MCU reset. Call
+//! [`I2c0::recover_bus`] to force it.
+//!
 //! # Wiring
 //!
 //! SDA and SCL need pull-up resistors (typically 2.2 kΩ – 4.7 kΩ). The
-//! internal pull-ups are enabled as a fallback but are too weak for reliable
-//! operation at higher speeds. Avoid GPIO18 and GPIO19 if you use the
+//! internal pull-ups are enabled by default as a fallback but are too weak for
+//! reliable operation at higher speeds. Avoid GPIO18 and GPIO19 if you use the
 //! built-in USB-Serial-JTAG.
 
 use core::fmt;
@@ -91,8 +131,20 @@ use embedded_hal_async::i2c::I2c as AsyncI2c;
 
 use crate::pac;
 
-/// Source clock of the controller (XTAL).
-const SCLK_HZ: u32 = 40_000_000;
+#[path = "recovery.rs"]
+mod recovery;
+#[path = "shared.rs"]
+mod shared;
+#[path = "timed.rs"]
+mod timed;
+#[path = "timing.rs"]
+mod timing;
+
+pub use shared::{SharedI2c, SharedI2cDevice};
+pub use timed::TimedI2c;
+
+use timing::{MAX_FREQ, MIN_FREQ, Timing};
+
 /// Size of the hardware TX and RX FIFOs.
 const FIFO_LEN: usize = 32;
 /// Maximum number of hardware commands per run.
@@ -110,40 +162,114 @@ const INT_ARBITRATION_LOST: u32 = 1 << 5;
 const INT_TRANS_COMPLETE: u32 = 1 << 7;
 const INT_TIME_OUT: u32 = 1 << 8;
 const INT_NACK: u32 = 1 << 10;
-/// Hardware bus timeout: SCL stuck for 2^value source-clock cycles.
-const HW_TIMEOUT_EXP: u8 = 22;
 /// Mask of all I2C interrupt bits (bits 0..=17).
 const INT_ALL: u32 = 0x3_ffff;
+/// Largest glitch filter threshold (4-bit register field).
+const MAX_FILTER_THRESHOLD: u8 = 15;
+/// Largest hardware bus timeout exponent (timeout = 2^exp source-clock cycles).
+const MAX_BUS_TIMEOUT_EXP: u8 = 22;
 
 /// I2C configuration.
 ///
-/// The default is a 100 kHz bus (standard mode). Use 400 kHz for fast mode.
+/// The default is a 100 kHz bus (standard mode) with the internal pull-ups on,
+/// the glitch filter on and the hardware bus timeout on. Settings are changed
+/// with chained methods:
 ///
 /// ```rust,ignore
-/// let fast = Config { frequency: 400_000 };
+/// let fast = Config::default().frequency(400_000);
 /// ```
+///
+/// The struct is `#[non_exhaustive]`: fields can be read and assigned, but it
+/// cannot be built with a struct literal, so adding a setting is never a
+/// breaking change.
 #[derive(Clone, Copy, Debug, Eq, PartialEq)]
+#[non_exhaustive]
 pub struct Config {
-    /// SCL frequency in Hz (1 kHz ..= 400 kHz).
+    /// SCL frequency in Hz (1 kHz ..= 400 kHz). Default: 100 kHz.
     pub frequency: u32,
+    /// Enable the internal pull-ups on SCL and SDA. Default: `true`.
+    ///
+    /// They are a fallback only (tens of kΩ); use external resistors for
+    /// anything beyond short wires at 100 kHz.
+    pub internal_pullups: bool,
+    /// Glitch filter threshold, in source-clock cycles (0 ..= 15).
+    /// Pulses shorter than this are ignored on SCL and SDA. `0` disables the
+    /// filter. Default: 7.
+    pub filter_threshold: u8,
+    /// Hardware bus timeout exponent (0 ..= 22): the `time_out` event fires
+    /// when SCL stays stuck for 2^value source-clock cycles (22 is about
+    /// 105 ms at 40 MHz). `0` disables it. Default: 22.
+    pub bus_timeout_exp: u8,
+}
+
+impl Config {
+    /// Default configuration (same as [`Default::default`], usable in `const`).
+    pub const fn new() -> Self {
+        Self {
+            frequency: 100_000,
+            internal_pullups: true,
+            filter_threshold: 7,
+            bus_timeout_exp: MAX_BUS_TIMEOUT_EXP,
+        }
+    }
+
+    /// Sets the SCL frequency in Hz (1 kHz ..= 400 kHz).
+    #[must_use]
+    pub const fn frequency(mut self, hz: u32) -> Self {
+        self.frequency = hz;
+        self
+    }
+
+    /// Enables or disables the internal pull-ups.
+    #[must_use]
+    pub const fn internal_pullups(mut self, enabled: bool) -> Self {
+        self.internal_pullups = enabled;
+        self
+    }
+
+    /// Sets the glitch filter threshold (0 = off, max 15).
+    #[must_use]
+    pub const fn filter_threshold(mut self, cycles: u8) -> Self {
+        self.filter_threshold = cycles;
+        self
+    }
+
+    /// Sets the hardware bus timeout exponent (0 = off, max 22).
+    #[must_use]
+    pub const fn bus_timeout_exp(mut self, exp: u8) -> Self {
+        self.bus_timeout_exp = exp;
+        self
+    }
+
+    fn validate(&self) -> Result<(), Error> {
+        if !(MIN_FREQ..=MAX_FREQ).contains(&self.frequency)
+            || self.filter_threshold > MAX_FILTER_THRESHOLD
+            || self.bus_timeout_exp > MAX_BUS_TIMEOUT_EXP
+        {
+            return Err(Error::InvalidArgument);
+        }
+        Ok(())
+    }
 }
 
 /// Standard mode: 100 kHz.
 impl Default for Config {
     fn default() -> Self {
-        Self { frequency: 100_000 }
+        Self::new()
     }
 }
 
 /// I2C errors.
 #[derive(Clone, Copy, Debug, Eq, PartialEq)]
 pub enum Error {
-    /// Generic bus error.
+    /// Generic bus error (also returned by [`I2c0::recover_bus`] if the bus
+    /// could not be freed).
     Bus,
     /// Arbitration was lost to another master.
     Arbitration,
-    /// The address or a data byte was not acknowledged.
-    Acknowledge,
+    /// The address or a data byte was not acknowledged; see
+    /// [`NoAcknowledgeSource`]. `Address` means "no device at this address".
+    NoAcknowledge(NoAcknowledgeSource),
     /// The controller did not finish in time (e.g. SCL held low).
     Timeout,
     /// Invalid pin, frequency, address or configuration.
@@ -156,7 +282,9 @@ impl fmt::Display for Error {
         let s = match self {
             Error::Bus => "bus error",
             Error::Arbitration => "arbitration lost",
-            Error::Acknowledge => "no acknowledge",
+            Error::NoAcknowledge(NoAcknowledgeSource::Address) => "no acknowledge (address)",
+            Error::NoAcknowledge(NoAcknowledgeSource::Data) => "no acknowledge (data)",
+            Error::NoAcknowledge(_) => "no acknowledge",
             Error::Timeout => "timeout",
             Error::InvalidArgument => "invalid argument",
         };
@@ -170,17 +298,14 @@ impl fmt::Display for Error {
 /// |--------------|-------------|
 /// | `Bus` | `Bus` |
 /// | `Arbitration` | `ArbitrationLoss` |
-/// | `Acknowledge` | `NoAcknowledge(Unknown)` |
+/// | `NoAcknowledge(src)` | `NoAcknowledge(src)` |
 /// | `Timeout`, `InvalidArgument` | `Other` |
-///
-/// The controller cannot tell whether the address or a data byte was NACKed,
-/// hence `NoAcknowledgeSource::Unknown`.
 impl embedded_hal_1::i2c::Error for Error {
     fn kind(&self) -> ErrorKind {
         match self {
             Error::Bus => ErrorKind::Bus,
             Error::Arbitration => ErrorKind::ArbitrationLoss,
-            Error::Acknowledge => ErrorKind::NoAcknowledge(NoAcknowledgeSource::Unknown),
+            Error::NoAcknowledge(src) => ErrorKind::NoAcknowledge(*src),
             Error::Timeout | Error::InvalidArgument => ErrorKind::Other,
         }
     }
@@ -201,52 +326,36 @@ enum Cmd {
     End,
 }
 
-/// Bus timing parameters for a given frequency.
-struct Timing {
-    /// Source clock divider (1-based).
-    div: u32,
-    /// SCL low period, in divided-clock cycles.
-    scl_low: u32,
-    /// SCL high period (including `scl_wait_high`).
-    scl_high: u32,
-    /// Extra wait after SCL is released, for clock stretching.
-    scl_wait_high: u32,
-    /// SDA hold time after the SCL falling edge.
-    sda_hold: u32,
-    /// SDA sampling point.
-    sda_sample: u32,
-    /// START / STOP setup time.
-    setup: u32,
-    /// START / STOP hold time.
-    hold: u32,
-}
-
-impl Timing {
-    /// Same computation as the ESP-IDF driver for the C3 controller.
-    fn compute(freq: u32) -> Self {
-        let div = SCLK_HZ / (freq * 1024) + 1;
-        let sclk = SCLK_HZ / div;
-        let half = sclk / freq / 2;
-        let scl_wait_high = if freq >= 80_000 { half / 2 - 2 } else { half / 4 };
-        Self {
-            div,
-            scl_low: half,
-            scl_high: half - scl_wait_high,
-            scl_wait_high,
-            sda_hold: half / 2,
-            sda_sample: half / 2 - 1,
-            setup: half,
-            hold: half,
-        }
-    }
-}
-
 /// Returns `(is_read, length)` for an operation.
 #[inline]
 fn op_info(op: &Operation<'_>) -> (bool, usize) {
     match op {
         Operation::Read(b) => (true, b.len()),
         Operation::Write(b) => (false, b.len()),
+    }
+}
+
+/// Tells whether a NACK hit the address byte or a data byte.
+///
+/// `addr_base` is the TX FIFO read pointer captured when a run that starts
+/// with the address byte was launched (`None` for a run that carries data
+/// only). The address is the first byte of that run, so if the read pointer
+/// advanced by at most one byte when the NACK was raised, the address is the
+/// one that was refused; otherwise a data byte was.
+///
+/// This is inferred from observed behaviour (as `esp-hal` does), not from a
+/// documented status bit.
+fn nack_source(i2c: &pac::I2C0, addr_base: Option<u8>) -> NoAcknowledgeSource {
+    match addr_base {
+        None => NoAcknowledgeSource::Data,
+        Some(base) => {
+            let now = i2c.fifo_st().read().txfifo_raddr().bits() as u8;
+            if now.wrapping_sub(base) & 0x1f <= 1 {
+                NoAcknowledgeSource::Address
+            } else {
+                NoAcknowledgeSource::Data
+            }
+        }
     }
 }
 
@@ -266,7 +375,7 @@ fn block_on<F: Future>(fut: F) -> F::Output {
 ///
 /// Implements [`embedded_hal_async::i2c::I2c`] and [`embedded_hal_1::i2c::I2c`].
 /// All operations take `&mut self`: to share the bus between several tasks,
-/// wrap it in an async lock.
+/// wrap it in a [`SharedI2c`].
 pub struct I2c0 {
     timeout_polls: u32,
     /// Use the interrupt-driven wait (set per transaction, async only).
@@ -274,6 +383,9 @@ pub struct I2c0 {
     /// A transaction is in flight (set while `run` is executing).
     /// Still set at the start of the next one if the previous future was dropped.
     in_flight: bool,
+    /// TX FIFO read pointer at launch, for a run that starts with the address
+    /// byte; `None` otherwise. Used to tell an address NACK from a data NACK.
+    addr_base: Option<u8>,
     config: Config,
     scl: u8,
     sda: u8,
@@ -287,12 +399,14 @@ impl I2c0 {
     /// # Errors
     ///
     /// Returns [`Error::InvalidArgument`] if a pin is out of range, if both
-    /// pins are identical, or if the frequency is outside 1 kHz ..= 400 kHz.
+    /// pins are identical, or if a [`Config`] value is out of range.
     ///
     /// # Notes
     ///
     /// - Only one `I2c0` should exist at a time: `new` takes over the `I2C0`
     ///   controller, and the `SYSTEM`, `IO_MUX` and `GPIO` registers it needs.
+    /// - A stuck bus is cleared first (see the module docs). This is silent:
+    ///   call [`I2c0::recover_bus`] if you want to know whether it worked.
     /// - With the `i2c-irq` feature, `new` also binds the `I2C_EXT0` interrupt
     ///   handler. All interrupt sources stay masked until a transfer starts.
     /// - The bus needs external pull-up resistors (see the module docs).
@@ -301,11 +415,12 @@ impl I2c0 {
     /// let i2c = I2c0::new(5, 4, Config::default())?; // SCL = GPIO5, SDA = GPIO4
     /// ```
     pub fn new(scl: u8, sda: u8, config: Config) -> Result<Self, Error> {
-        if scl > MAX_PIN || sda > MAX_PIN || scl == sda || !(1_000..=400_000).contains(&config.frequency) {
+        if scl > MAX_PIN || sda > MAX_PIN || scl == sda {
             return Err(Error::InvalidArgument);
         }
+        config.validate()?;
 
-        Self::hw_init(scl, sda, config);
+        let _bus_free = Self::hw_init(scl, sda, config);
 
         #[cfg(feature = "i2c-irq")]
         irq::bind();
@@ -314,6 +429,7 @@ impl I2c0 {
             timeout_polls: DEFAULT_TIMEOUT_POLLS,
             irq: false,
             in_flight: false,
+            addr_base: None,
             config,
             scl,
             sda,
@@ -328,7 +444,8 @@ impl I2c0 {
     ///
     /// This only applies to blocking transfers and to async transfers
     /// without the `i2c-irq` feature: interrupt-driven transfers rely on the
-    /// hardware bus timeout instead.
+    /// hardware bus timeout instead (and on [`I2c0::with_async_timeout`] if
+    /// you want a software bound).
     ///
     /// ```rust,ignore
     /// let i2c = I2c0::new(5, 4, Config::default())?.with_timeout_polls(5_000_000);
@@ -339,11 +456,33 @@ impl I2c0 {
         self
     }
 
-    /// Full (re)initialisation of the controller: peripheral reset, clock,
-    /// bus timing, filters and pin routing. Used by [`I2c0::new`] and by error
-    /// recovery. A peripheral reset is the only way to bring the controller
-    /// back from a failed transfer: `fsm_rst` only resets the SCL state machine.
-    fn hw_init(scl: u8, sda: u8, config: Config) {
+    /// Frees the bus and reinitialises the controller.
+    ///
+    /// Generates up to 9 SCL pulses plus a STOP if a slave holds SDA low, then
+    /// resets and reconfigures the controller. Use it when a device stops
+    /// answering and you want to force a clean state; it is also what the
+    /// driver does by itself after an error.
+    ///
+    /// Returns [`Error::Bus`] if SDA is still low afterwards (a slave that is
+    /// really stuck, a short, or missing pull-ups). The controller is
+    /// reinitialised in every case.
+    pub fn recover_bus(&mut self) -> Result<(), Error> {
+        if self.recover() { Ok(()) } else { Err(Error::Bus) }
+    }
+
+    /// Full (re)initialisation of the controller: bus clear, peripheral reset,
+    /// clock, bus timing, filters and pin routing. Used by [`I2c0::new`] and by
+    /// error recovery. A peripheral reset is the only way to bring the
+    /// controller back from a failed transfer: `fsm_rst` only resets the SCL
+    /// state machine.
+    ///
+    /// Returns `true` if SDA was high at the end of the bus clear.
+    fn hw_init(scl: u8, sda: u8, config: Config) -> bool {
+        // A slave stuck on SDA is not fixed by any controller reset: free the
+        // bus first. This takes the pads as GPIOs, which also decouples the
+        // controller from the bus; they are routed back to it at the end.
+        let bus_free = recovery::bus_clear(scl, sda, config.internal_pullups);
+
         // Peripheral clock and reset.
         let system = unsafe { pac::SYSTEM::steal() };
         system.perip_clk_en0().modify(|_, w| w.i2c_ext0_clk_en().set_bit());
@@ -386,30 +525,32 @@ impl I2c0 {
         i2c.scl_stop_setup().write(|w| unsafe { w.time().bits(t.setup as u16) });
         i2c.scl_stop_hold().write(|w| unsafe { w.time().bits(t.hold as u16) });
 
+        // Glitch filter (threshold 0 turns it off).
+        let filter_on = config.filter_threshold > 0;
         i2c.filter_cfg().write(|w| unsafe {
-            w.scl_filter_en().set_bit();
-            w.sda_filter_en().set_bit();
-            w.scl_filter_thres().bits(7);
-            w.sda_filter_thres().bits(7);
+            w.scl_filter_en().bit(filter_on);
+            w.sda_filter_en().bit(filter_on);
+            w.scl_filter_thres().bits(config.filter_threshold);
+            w.sda_filter_thres().bits(config.filter_threshold);
             w
         });
 
         // Hardware bus timeout (SCL stuck low), reported by the `time_out` interrupt.
         i2c.to().write(|w| unsafe {
-            w.time_out_value().bits(HW_TIMEOUT_EXP);
-            w.time_out_en().set_bit();
+            w.time_out_value().bits(config.bus_timeout_exp);
+            w.time_out_en().bit(config.bus_timeout_exp > 0);
             w
         });
 
         // Latch the configuration (clock + timings). Required on the C3.
         i2c.ctr().modify(|_, w| w.conf_upgate().set_bit());
 
-        // Pads: IO_MUX function 1 (GPIO matrix), internal pull-up as fallback.
+        // Pads: IO_MUX function 1 (GPIO matrix), optional internal pull-up.
         let io_mux = unsafe { pac::IO_MUX::steal() };
         for pin in [scl, sda] {
             io_mux.gpio(pin as usize).modify(|_, w| unsafe {
                 w.fun_ie().set_bit();
-                w.fun_wpu().set_bit();
+                w.fun_wpu().bit(config.internal_pullups);
                 w.mcu_sel().bits(1);
                 w
             });
@@ -437,12 +578,17 @@ impl I2c0 {
             w.oen_sel().clear_bit();
             w
         });
+
+        bus_free
     }
 
     /// Brings the controller back to a pristine state after an error or after
-    /// a cancelled transaction.
-    fn recover(&mut self) {
-        Self::hw_init(self.scl, self.sda, self.config);
+    /// a cancelled transaction (bus clear included). Returns `true` if SDA was
+    /// released.
+    pub(crate) fn recover(&mut self) -> bool {
+        self.in_flight = false;
+        self.addr_base = None;
+        Self::hw_init(self.scl, self.sda, self.config)
     }
 
     #[inline(always)]
@@ -517,22 +663,27 @@ impl I2c0 {
     }
 
     /// Arms the interrupt (async mode) and starts the programmed run.
+    ///
+    /// `addr`: the run begins with the address byte in the TX FIFO. The FIFO
+    /// read pointer is captured now, before the controller consumes anything,
+    /// to tell an address NACK from a data NACK later.
     #[inline]
-    fn launch(&self, i2c: &pac::I2C0, stop: bool) {
+    fn launch(&mut self, i2c: &pac::I2C0, stop: bool, addr: bool) {
+        self.addr_base = addr.then(|| i2c.fifo_st().read().txfifo_raddr().bits() as u8);
         #[cfg(feature = "i2c-irq")]
         if self.irq {
             irq::arm(i2c, stop);
         }
         #[cfg(not(feature = "i2c-irq"))]
-        let _ = (self, stop);
+        let _ = stop;
         Self::start(i2c);
     }
 
     /// Checks the controller status once. Errors are tested before completion.
-    fn poll_status(i2c: &pac::I2C0, stop: bool) -> Option<Result<(), Error>> {
+    fn poll_status(i2c: &pac::I2C0, stop: bool, addr_base: Option<u8>) -> Option<Result<(), Error>> {
         let raw = i2c.int_raw().read();
         if raw.nack().bit_is_set() {
-            return Some(Err(Error::Acknowledge));
+            return Some(Err(Error::NoAcknowledge(nack_source(i2c, addr_base))));
         }
         if raw.arbitration_lost().bit_is_set() {
             return Some(Err(Error::Arbitration));
@@ -561,7 +712,7 @@ impl I2c0 {
     async fn wait(&mut self, stop: bool) -> Result<(), Error> {
         #[cfg(feature = "i2c-irq")]
         if self.irq {
-            let result = irq::IrqWait::new(stop).await;
+            let result = irq::IrqWait::new(stop, self.addr_base).await;
             if result.is_err() {
                 self.recover();
             }
@@ -573,8 +724,9 @@ impl I2c0 {
     /// Polling wait: spins in blocking mode, yields to the executor in async mode.
     async fn wait_poll(&mut self, stop: bool) -> Result<(), Error> {
         let i2c = Self::regs();
+        let addr_base = self.addr_base;
         let mut polls = self.timeout_polls;
-        let result = poll_fn(|cx| match Self::poll_status(&i2c, stop) {
+        let result = poll_fn(|cx| match Self::poll_status(&i2c, stop, addr_base) {
             Some(r) => Poll::Ready(r),
             None => {
                 if polls == 0 {
@@ -628,7 +780,7 @@ impl I2c0 {
             k += 1;
 
             Self::program(&i2c, &cmds[..k]);
-            self.launch(&i2c, stop_now);
+            self.launch(&i2c, stop_now, first);
             self.wait(stop_now).await?;
 
             if last {
@@ -691,7 +843,7 @@ impl I2c0 {
             k += 1;
 
             Self::program(&i2c, &cmds[..k]);
-            self.launch(&i2c, stop_now);
+            self.launch(&i2c, stop_now, first);
             self.wait(stop_now).await?;
 
             for b in &mut buf[done..done + n] {
@@ -709,7 +861,7 @@ impl I2c0 {
     /// change produces a repeated START, and one STOP ends the transaction.
     /// Empty operations are skipped; a transaction made only of empty writes
     /// is an address probe.
-    async fn run(&mut self, address: u8, ops: &mut [Operation<'_>], irq: bool) -> Result<(), Error> {
+    pub(crate) async fn run(&mut self, address: u8, ops: &mut [Operation<'_>], irq: bool) -> Result<(), Error> {
         if address > 0x7f {
             return Err(Error::InvalidArgument);
         }
@@ -807,6 +959,7 @@ impl AsyncI2c for I2c0 {
 #[cfg(feature = "i2c-irq")]
 mod irq {
     use super::*;
+    use crate::interrupt::{self, Interrupt, Priority};
     use core::cell::RefCell;
     use core::pin::Pin;
     use critical_section::Mutex;
@@ -823,10 +976,7 @@ mod irq {
     /// Binds the `I2C_EXT0` handler. All I2C interrupt sources stay masked
     /// until a transaction arms them.
     pub(super) fn bind() {
-        esp_hal::interrupt::bind_handler(
-            esp_hal::peripherals::Interrupt::I2C_EXT0,
-            esp_hal::interrupt::InterruptHandler::new(i2c0_interrupt_handler, esp_hal::interrupt::Priority::Priority1),
-        );
+        interrupt::bind(Interrupt::I2C_EXT0, i2c0_interrupt_handler, Priority::P1);
     }
 
     /// Enables the interrupts needed for one hardware run.
@@ -861,11 +1011,12 @@ mod irq {
     /// Future that completes when the armed hardware run finishes or fails.
     pub(super) struct IrqWait {
         stop: bool,
+        addr_base: Option<u8>,
     }
 
     impl IrqWait {
-        pub(super) fn new(stop: bool) -> Self {
-            Self { stop }
+        pub(super) fn new(stop: bool, addr_base: Option<u8>) -> Self {
+            Self { stop, addr_base }
         }
     }
 
@@ -878,7 +1029,8 @@ mod irq {
                 let mut state = STATE.borrow_ref_mut(cs);
                 // Errors take priority over completion.
                 let result = if state.event & INT_NACK != 0 {
-                    Some(Err(Error::Acknowledge))
+                    // The controller is halted: the FIFO pointer is stable.
+                    Some(Err(Error::NoAcknowledge(nack_source(&I2c0::regs(), self.addr_base))))
                 } else if state.event & INT_ARBITRATION_LOST != 0 {
                     Some(Err(Error::Arbitration))
                 } else if state.event & INT_TIME_OUT != 0 {

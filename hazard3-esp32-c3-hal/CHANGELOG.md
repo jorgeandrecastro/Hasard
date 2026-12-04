@@ -1,5 +1,18 @@
 # Changelog
 
+## 0.1.4
+
+### Added
+- Validated 400 kHz I2C fast mode operation, writes larger than 31 bytes (64-byte
+  write check), and merged consecutive read operations (`Operation::Read`
+  chaining) in the shared SSD1306 + BMP280 example.
+- Ensured `rustfmt` and `clippy` components are explicitly installed in the
+  `lint` job of `.github/workflows/esp32-c3-hal.yml`.
+
+### Fixed
+- Formatted the `Operation::Read` match arm in `src/i2c.rs` to satisfy
+  `cargo fmt --check`.
+
 ## 0.1.3
 
 ### Added

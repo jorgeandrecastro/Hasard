@@ -28,5 +28,18 @@ cargo build --release \
   --target riscv32imc-unknown-none-elf \
   --bin bmp280_oled
 
-  espflash flash --monitor \
+espflash flash --monitor \
   examples/esp32-c3-blinky/target/riscv32imc-unknown-none-elf/release/bmp280_oled
+
+
+## Bmp280 stress test
+
+
+
+cargo build --release \
+  --manifest-path examples/esp32-c3-blinky/Cargo.toml \
+  --target riscv32imc-unknown-none-elf \
+  --bin bmp280_oled_test_solidity
+
+espflash flash --monitor \
+  examples/esp32-c3-blinky/target/riscv32imc-unknown-none-elf/release/bmp280_oled_test_solidity

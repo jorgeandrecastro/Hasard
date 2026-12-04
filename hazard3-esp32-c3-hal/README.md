@@ -8,8 +8,11 @@ replacement PAC.
 
 ```toml
 [dependencies]
-hazard3-esp32-c3-hal = { version = "0.1", features = ["esp32c3", "rt"] }
+hazard3-esp32-c3-hal = { version = "0.2", features = ["esp32c3", "rt"] }
 ```
+
+See [CHANGELOG.md](CHANGELOG.md) for the changes in each release, including the
+breaking changes of 0.2.
 
 ## Peripherals
 
@@ -17,7 +20,7 @@ hazard3-esp32-c3-hal = { version = "0.1", features = ["esp32c3", "rt"] }
 |------------|--------|
 | GPIO       | Available |
 | SYSTIMER time driver | Available (`time-driver`) |
-| I2C master (`I2C0`) | Available: blocking and async, validated on hardware (SSD1306, BMP280) |
+| I2C master (`I2C0`) | Available: blocking and async, shared bus, bus recovery, software timeout. Core transfers validated on hardware (SSD1306, BMP280) |
 
 ## Blinky
 
@@ -36,7 +39,7 @@ The crate exposes optional integration with the shared Hazard3 runtime:
 
 ```toml
 hazard3-esp32-c3-hal = {
-    version = "0.1",
+    version = "0.2",
     features = [
         "esp32c3",
         "rt",
@@ -49,12 +52,16 @@ hazard3-esp32-c3-hal = {
 }
 ```
 
-- `critical-section-impl` provides the ESP32-C3 RISC-V critical section.
+- `critical-section-impl` provides the ESP32-C3 RISC-V critical section. The
+  `critical-section` crate itself is always a dependency (the shared-bus lock
+  uses it), so the application must provide an implementation, either with
+  this feature or its own.
 - `time` exposes `hazard3-time`.
 - `time-driver` initializes SYSTIMER target 0 for `hazard3-time`.
 - `executor-thread` enables the shared thread-mode RISC-V executor.
-- `i2c-irq` makes the async I2C driver interrupt-driven (`I2C_EXT0`).
-  Without it, the async driver falls back to cooperative polling.
+- `i2c-irq` makes the async I2C driver interrupt-driven (`I2C_EXT0`) and
+  enables the `interrupt` module. Without it, the async driver falls back to
+  cooperative polling.
 
 The time driver and network stack are separate features. `hazard3-net` is not
 enabled or required until the ESP32-C3 network/ESP-NOW integration is tested.
@@ -69,11 +76,29 @@ enabled or required until the ESP32-C3 network/ESP-NOW integration is tested.
 use hazard3_esp32_c3_hal as hal;
 
 // new(scl, sda, config)
-let i2c = hal::i2c::I2c0::new(5, 4, hal::i2c::Config { frequency: 100_000 })
+let i2c = hal::i2c::I2c0::new(5, 4, hal::i2c::Config::default())
     .expect("valid I2C configuration");
 ```
 
-Here SCL is GPIO5 and SDA is GPIO4.
+Here SCL is GPIO5 and SDA is GPIO4, at 100 kHz.
+
+### Configuration
+
+`Config` is built with chained methods. It is `#[non_exhaustive]`, so it cannot
+be written as a struct literal, which lets new settings be added without
+breaking your code.
+
+```rust
+use hazard3_esp32_c3_hal::i2c::Config;
+
+let cfg = Config::default()
+    .frequency(400_000)        // 1 kHz ..= 400 kHz (default 100 kHz)
+    .internal_pullups(false)   // external pull-ups only (default: on)
+    .filter_threshold(4)       // glitch filter, 0 = off, max 15 (default 7)
+    .bus_timeout_exp(20);      // hardware bus timeout 2^n cycles, 0 = off, max 22 (default 22)
+```
+
+Out-of-range values make `I2c0::new` return `Error::InvalidArgument`.
 
 ### Features
 
@@ -87,18 +112,66 @@ Here SCL is GPIO5 and SDA is GPIO4.
   returns `Poll::Pending`: no busy-waiting, and the interrupt handler never
   touches the FIFO. Other tasks keep running during a transfer.
 - Hardware bus timeout, NACK and arbitration-loss detection.
+- NACK source: `Error::NoAcknowledge(NoAcknowledgeSource::Address)` means no
+  device answered its address, `Data` means a data byte was refused. This is
+  inferred from the TX FIFO read pointer (observation-based, not a documented
+  status bit).
 - Automatic recovery: after any error, or after a cancelled transaction, the
   controller is fully reset and reconfigured, so the next transaction works as
   soon as the device is back on the bus.
+- Bus clear: if a slave holds SDA low, up to 9 SCL pulses and a STOP free the
+  bus before the controller is reconfigured. It runs in `I2c0::new` and on
+  every recovery, and does nothing when SDA is already high. Call
+  `i2c.recover_bus()` to force it; it returns `Error::Bus` if SDA stays low.
 - Frequency from 1 kHz to 400 kHz, 7-bit addresses.
 
 The blocking implementation never uses interrupts, so it also works with
 interrupts disabled.
 
+### Timeouts
+
+Three layers, from the lowest to the highest:
+
+| Layer | Detects | Applies to |
+|-------|---------|------------|
+| Hardware bus timeout (`Config::bus_timeout_exp`) | SCL held low | all transfers |
+| Poll budget (`with_timeout_polls`) | a run that never completes | blocking, and async without `i2c-irq` |
+| Software async timeout (`with_async_timeout`) | anything, including an interrupt that never fires | async transactions |
+
+```rust
+// `delay` is any `embedded_hal_async::delay::DelayNs` timer.
+let i2c = hal::i2c::I2c0::new(5, 4, Config::default())?
+    .with_async_timeout(delay, 50); // 50 ms per whole transaction
+```
+
+The software timeout covers a whole transaction, not one hardware run: size it
+for the slowest case, roughly `bytes * 9 / frequency` plus margin. On timeout
+the transaction is dropped, the bus is recovered and `Error::Timeout` is
+returned.
+
+### Sharing the bus
+
+`I2c0` needs `&mut`, so one driver owns it. To use several devices, wrap the
+bus in `SharedI2c` and give each driver its own handle:
+
+```rust
+use hazard3_esp32_c3_hal::i2c::{Config, I2c0, SharedI2c};
+
+let bus = SharedI2c::new(I2c0::new(5, 4, Config::default())?);
+
+let display = bus.device(); // implements embedded_hal_async::i2c::I2c
+let sensor = bus.device();
+```
+
+The lock is held for a whole transaction, so two transactions never interleave,
+and it is released if a transaction is cancelled. `SharedI2c` also wraps a
+`TimedI2c`, which puts the software timeout on every device. It is async only.
+
 ### Wiring notes
 
 - SDA and SCL need pull-up resistors (typically 4.7 kΩ). The internal pull-ups
-  are enabled as a fallback but are too weak for reliable use.
+  are enabled by default as a fallback but are too weak for reliable use; turn
+  them off with `internal_pullups(false)` once external ones are fitted.
 - Avoid GPIO18 and GPIO19 if you use the built-in USB-Serial-JTAG.
 - The driver takes `scl` first, then `sda`.
 
@@ -106,9 +179,14 @@ interrupts disabled.
 
 - Only the `I2C0` controller, in master mode.
 - 10-bit addressing is not supported.
-- The driver itself does not share the bus between tasks: `I2c0` needs `&mut`. To use several devices, wrap it in an async lock (see the shared-bus example).
+- `I2c0` itself does not share the bus between tasks; use `SharedI2c` for that.
+  `SharedI2c` has no blocking variant.
+- More than 4 tasks waiting on the same `SharedI2c` still work, but the extra
+  waiters poll instead of sleeping until a slot frees up.
 - Completion without `i2c-irq` is detected by polling (the task yields on every
   poll, but the CPU does not sleep).
+- The bus clear timing is spin-loop based and not calibrated; only its order of
+  magnitude (well below 100 kHz) matters.
 
 ## Examples
 
@@ -136,17 +214,18 @@ espflash flash --monitor \
 ### Shared bus: SSD1306 + BMP280
 
 Reads temperature and pressure from a BMP280 and displays them on the OLED,
-with both devices on the same I2C bus. Since `I2c0` needs `&mut`, the example
-wraps it in a small async lock and gives each driver its own `I2c` handle.
-It exercises the read path (`write_read`), multi-device use and error handling.
+with both devices on the same I2C bus. Each driver gets its own handle to the
+shared bus. It exercises the read path (`write_read`), multi-device use and
+error handling.
 
 ```sh
-cargo build --release   --manifest-path examples/esp32-c3-blinky/Cargo.toml   --target riscv32imc-unknown-none-elf   --bin bmp280_oled
+cargo build --release \
+  --manifest-path examples/esp32-c3-blinky/Cargo.toml \
+  --target riscv32imc-unknown-none-elf \
+  --bin bmp280_oled
 
-
- espflash flash --monitor   examples/esp32-c3-blinky/target/riscv32imc-unknown-none-elf/release/bmp280_oled
-
-
+espflash flash --monitor \
+  examples/esp32-c3-blinky/target/riscv32imc-unknown-none-elf/release/bmp280_oled
 ```
 
 ### Validated on hardware
@@ -160,9 +239,17 @@ Tested on an ESP32-C3 with a real SSD1306 module and a BMP280 sensor:
 - the concurrent async timer (LED blink) keeps running during transfers;
 - a missing device is reported as a NACK error instead of hanging;
 - after a device is unplugged and plugged back in, the next transaction
-  succeeds without recreating the `I2c0` driver.
+  succeeds without recreating the `I2c0` driver;
+- fast mode (400 kHz);
+- reads larger than the 32-byte FIFO (`END` chaining), consecutive merged
+  reads without a repeated START, and writes larger than 31 bytes.
+
+Not yet validated on hardware: bus recovery with a slave holding SDA low,
+the address versus data NACK distinction, and the software async timeout.
 
 ## Validation
+
+Build check for the target:
 
 ```sh
 cargo check \
@@ -170,6 +257,15 @@ cargo check \
   --target riscv32imc-unknown-none-elf \
   --no-default-features \
   --features esp32c3,rt,time,critical-section-impl,time-driver,executor-thread,i2c-irq
+```
+
+The bus timing computation is pure and is tested on the host, without building
+the HAL:
+
+```sh
+rustc --test --edition 2021 \
+  hazard3-esp32-c3-hal/src/i2c/timing.rs -o /tmp/timing_tests
+/tmp/timing_tests
 ```
 
 ## License

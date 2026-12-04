@@ -32,3 +32,7 @@ path = "src/ssd1306.rs"
 [[bin]]
 name = "bmp280_oled"
 path = "src/bmp280_oled.rs"
+
+[[bin]]
+name = "bmp280_oled_test_solidity"
+path = "src/bmp280_oled_test_solidity.rs"
