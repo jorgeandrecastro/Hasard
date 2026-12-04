@@ -17,9 +17,11 @@ pub(crate) use esp32c3 as pac;
 pub mod cpu;
 pub mod gpio;
 pub mod i2c;
-pub mod interrupt;
 pub mod rcc;
 pub mod time;
+
+#[cfg(feature = "i2c-irq")]
+pub mod interrupt;
 
 #[cfg(feature = "time-driver")]
 pub mod time_driver;

@@ -44,11 +44,9 @@ struct LockState {
 
 impl LockState {
     fn register(&mut self, waker: &Waker) {
-        for slot in self.wakers.iter_mut() {
-            if let Some(w) = slot {
-                if w.will_wake(waker) {
-                    return;
-                }
+        for w in self.wakers.iter_mut().flatten() {
+            if w.will_wake(waker) {
+                return;
             }
         }
         for slot in self.wakers.iter_mut() {

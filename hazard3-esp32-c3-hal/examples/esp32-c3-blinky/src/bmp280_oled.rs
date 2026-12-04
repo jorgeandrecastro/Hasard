@@ -170,7 +170,7 @@ async fn main(spawner: hazard3_executor::Spawner) {
 
     spawner.spawn(blink_led().expect("démarrage tâche blink_led"));
 
-    let i2c = hal::i2c::I2c0::new(5, 4, hal::i2c::Config { frequency: 100_000 })
+    let i2c = hal::i2c::I2c0::new(5, 4,hal::i2c::Config::default().frequency(100_000))
         .expect("configuration broches I2C invalide");
 
     let shared_bus = AsyncBusLock::new(i2c);

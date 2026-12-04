@@ -159,10 +159,15 @@ const SIG_SDA: u8 = 54;
 /// Default timeout, in status polls (see [`I2c0::with_timeout_polls`]).
 const DEFAULT_TIMEOUT_POLLS: u32 = 2_000_000;
 /// Interrupt bits used by the driver.
+#[cfg(feature = "i2c-irq")]
 const INT_END_DETECT: u32 = 1 << 3;
+#[cfg(feature = "i2c-irq")]
 const INT_ARBITRATION_LOST: u32 = 1 << 5;
+#[cfg(feature = "i2c-irq")]
 const INT_TRANS_COMPLETE: u32 = 1 << 7;
+#[cfg(feature = "i2c-irq")]
 const INT_TIME_OUT: u32 = 1 << 8;
+#[cfg(feature = "i2c-irq")]
 const INT_NACK: u32 = 1 << 10;
 /// Mask of all I2C interrupt bits (bits 0..=17).
 const INT_ALL: u32 = 0x3_ffff;

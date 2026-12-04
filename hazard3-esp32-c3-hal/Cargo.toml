@@ -26,6 +26,7 @@ i2c-irq = ["dep:esp-hal"]
 # Hazard3 ecosystem integration.
 time = ["dep:hazard3-time"]
 critical-section-impl = [
+    "dep:esp-hal",
     "esp-hal/critical-section",
 ]
 time-driver = [
