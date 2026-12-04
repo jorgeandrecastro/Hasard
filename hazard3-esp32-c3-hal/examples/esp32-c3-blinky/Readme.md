@@ -1,3 +1,5 @@
+## Blinky
+
 cargo build \
   --manifest-path examples/esp32-c3-blinky/Cargo.toml \
   --target riscv32imc-unknown-none-elf \

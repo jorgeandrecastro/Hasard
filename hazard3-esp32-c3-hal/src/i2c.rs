@@ -2,12 +2,35 @@
 //!
 //! The driver is **async-first**: all bus logic lives in a single `async`
 //! state machine, and both [`embedded_hal_async::i2c::I2c`] (non-blocking) and
-//! [`embedded_hal::i2c::I2c`] (blocking, for synchronous drivers) are
+//! [`embedded_hal_1::i2c::I2c`] (blocking, for synchronous drivers) are
 //! implemented on top of it.
 //!
 //! It is a general-purpose peripheral driver: it knows nothing about any
 //! particular device. Any `embedded-hal` / `embedded-hal-async` I2C driver can
 //! use it.
+//!
+//! # Example
+//!
+//! ```rust,ignore
+//! use embedded_hal_async::i2c::I2c as _;
+//! use hazard3_esp32_c3_hal::i2c::{Config, I2c0};
+//!
+//! // new(scl, sda, config): SCL on GPIO5, SDA on GPIO4, 100 kHz.
+//! let mut i2c = I2c0::new(5, 4, Config::default())?;
+//!
+//! // Async: other tasks keep running during the transfer.
+//! let mut chip_id = [0u8; 1];
+//! i2c.write_read(0x76, &[0xD0], &mut chip_id).await?;
+//! ```
+//!
+//! Synchronous drivers use the same type through the blocking
+//! [`embedded_hal_1::i2c::I2c`] trait.
+//!
+//! # Cargo features
+//!
+//! - `i2c-irq`: interrupt-driven async transfers on `I2C_EXT0` (pulls in
+//!   `esp-hal` for the interrupt binding). Without it, the async
+//!   implementation uses cooperative polling.
 //!
 //! # How it works
 //!
@@ -38,7 +61,7 @@
 //! cooperative polling: the task yields to the executor on every poll. The
 //! timeout is then expressed in polls (see [`I2c0::with_timeout_polls`]).
 //!
-//! The blocking [`embedded_hal::i2c::I2c`] implementation never uses
+//! The blocking [`embedded_hal_1::i2c::I2c`] implementation never uses
 //! interrupts: it spins on the status registers, so it also works with
 //! interrupts disabled.
 //!
@@ -93,12 +116,19 @@ const HW_TIMEOUT_EXP: u8 = 22;
 const INT_ALL: u32 = 0x3_ffff;
 
 /// I2C configuration.
+///
+/// The default is a 100 kHz bus (standard mode). Use 400 kHz for fast mode.
+///
+/// ```rust,ignore
+/// let fast = Config { frequency: 400_000 };
+/// ```
 #[derive(Clone, Copy, Debug, Eq, PartialEq)]
 pub struct Config {
     /// SCL frequency in Hz (1 kHz ..= 400 kHz).
     pub frequency: u32,
 }
 
+/// Standard mode: 100 kHz.
 impl Default for Config {
     fn default() -> Self {
         Self { frequency: 100_000 }
@@ -120,6 +150,7 @@ pub enum Error {
     InvalidArgument,
 }
 
+/// Human-readable error messages.
 impl fmt::Display for Error {
     fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
         let s = match self {
@@ -133,6 +164,17 @@ impl fmt::Display for Error {
     }
 }
 
+/// Maps the driver errors to the generic `embedded-hal` error kinds.
+///
+/// | Driver error | `ErrorKind` |
+/// |--------------|-------------|
+/// | `Bus` | `Bus` |
+/// | `Arbitration` | `ArbitrationLoss` |
+/// | `Acknowledge` | `NoAcknowledge(Unknown)` |
+/// | `Timeout`, `InvalidArgument` | `Other` |
+///
+/// The controller cannot tell whether the address or a data byte was NACKed,
+/// hence `NoAcknowledgeSource::Unknown`.
 impl embedded_hal_1::i2c::Error for Error {
     fn kind(&self) -> ErrorKind {
         match self {
@@ -147,22 +189,35 @@ impl embedded_hal_1::i2c::Error for Error {
 /// One entry of the hardware command list.
 #[derive(Clone, Copy)]
 enum Cmd {
+    /// (Repeated) START condition.
     Start,
+    /// Write `n` bytes from the TX FIFO, checking the ACK.
     Write(u8),
+    /// Read `len` bytes into the RX FIFO; `nack` selects NACK instead of ACK.
     Read { len: u8, nack: bool },
+    /// STOP condition: ends the transaction (`trans_complete`).
     Stop,
+    /// Pause the command list so the FIFO can be reloaded (`end_detect`).
     End,
 }
 
 /// Bus timing parameters for a given frequency.
 struct Timing {
+    /// Source clock divider (1-based).
     div: u32,
+    /// SCL low period, in divided-clock cycles.
     scl_low: u32,
+    /// SCL high period (including `scl_wait_high`).
     scl_high: u32,
+    /// Extra wait after SCL is released, for clock stretching.
     scl_wait_high: u32,
+    /// SDA hold time after the SCL falling edge.
     sda_hold: u32,
+    /// SDA sampling point.
     sda_sample: u32,
+    /// START / STOP setup time.
     setup: u32,
+    /// START / STOP hold time.
     hold: u32,
 }
 
@@ -186,6 +241,7 @@ impl Timing {
     }
 }
 
+/// Returns `(is_read, length)` for an operation.
 #[inline]
 fn op_info(op: &Operation<'_>) -> (bool, usize) {
     match op {
@@ -207,6 +263,10 @@ fn block_on<F: Future>(fut: F) -> F::Output {
 }
 
 /// I2C master on the `I2C0` controller.
+///
+/// Implements [`embedded_hal_async::i2c::I2c`] and [`embedded_hal_1::i2c::I2c`].
+/// All operations take `&mut self`: to share the bus between several tasks,
+/// wrap it in an async lock.
 pub struct I2c0 {
     timeout_polls: u32,
     /// Use the interrupt-driven wait (set per transaction, async only).
@@ -222,8 +282,24 @@ pub struct I2c0 {
 impl I2c0 {
     /// Creates and configures the I2C master on the given GPIO pins.
     ///
+    /// `scl` comes first, then `sda`. Both are GPIO numbers (0..=21).
+    ///
+    /// # Errors
+    ///
     /// Returns [`Error::InvalidArgument`] if a pin is out of range, if both
     /// pins are identical, or if the frequency is outside 1 kHz ..= 400 kHz.
+    ///
+    /// # Notes
+    ///
+    /// - Only one `I2c0` should exist at a time: `new` takes over the `I2C0`
+    ///   controller, and the `SYSTEM`, `IO_MUX` and `GPIO` registers it needs.
+    /// - With the `i2c-irq` feature, `new` also binds the `I2C_EXT0` interrupt
+    ///   handler. All interrupt sources stay masked until a transfer starts.
+    /// - The bus needs external pull-up resistors (see the module docs).
+    ///
+    /// ```rust,ignore
+    /// let i2c = I2c0::new(5, 4, Config::default())?; // SCL = GPIO5, SDA = GPIO4
+    /// ```
     pub fn new(scl: u8, sda: u8, config: Config) -> Result<Self, Error> {
         if scl > MAX_PIN
             || sda > MAX_PIN
@@ -253,6 +329,14 @@ impl I2c0 {
     ///
     /// In blocking mode one poll is one tight-loop iteration; in async mode
     /// one poll is one executor turn. Increase it for very low frequencies.
+    ///
+    /// This only applies to blocking transfers and to async transfers
+    /// without the `i2c-irq` feature: interrupt-driven transfers rely on the
+    /// hardware bus timeout instead.
+    ///
+    /// ```rust,ignore
+    /// let i2c = I2c0::new(5, 4, Config::default())?.with_timeout_polls(5_000_000);
+    /// ```
     #[must_use]
     pub fn with_timeout_polls(mut self, polls: u32) -> Self {
         self.timeout_polls = polls.max(1);
@@ -698,7 +782,12 @@ impl ErrorType for I2c0 {
 
 /// Blocking implementation, for synchronous `embedded-hal` drivers.
 ///
-/// It runs the same state machine as the async implementation.
+/// It runs the same state machine as the async implementation, spinning on
+/// the status registers instead of using interrupts, so it also works with
+/// interrupts disabled.
+///
+/// Only `transaction` is implemented; `read`, `write` and `write_read` come
+/// from the trait's default methods.
 impl I2c for I2c0 {
     fn transaction(
         &mut self,
@@ -712,6 +801,11 @@ impl I2c for I2c0 {
 /// Non-blocking implementation: other tasks run while a transfer is in flight.
 ///
 /// Interrupt-driven with the `i2c-irq` feature, cooperative polling otherwise.
+///
+/// # Cancel safety
+///
+/// Dropping a transaction future before it completes is safe: the next
+/// transaction fully resets the controller before it starts.
 impl AsyncI2c for I2c0 {
     async fn transaction(
         &mut self,
@@ -723,6 +817,10 @@ impl AsyncI2c for I2c0 {
 }
 
 /// Interrupt-driven completion (feature `i2c-irq`).
+///
+/// The handler records the interrupt bits, masks the interrupt and wakes the
+/// waiting task. The task then decodes the event and, if needed, programs the
+/// next hardware run. The FIFO is never touched from the handler.
 #[cfg(feature = "i2c-irq")]
 mod irq {
     use super::*;
@@ -762,6 +860,7 @@ mod irq {
         });
     }
 
+    /// `I2C_EXT0` interrupt handler.
     extern "C" fn i2c0_interrupt_handler() {
         let i2c = I2c0::regs();
         let st = i2c.int_st().read().bits();

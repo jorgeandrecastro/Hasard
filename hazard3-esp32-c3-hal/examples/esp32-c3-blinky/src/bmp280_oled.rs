@@ -1,8 +1,17 @@
 #![no_std]
 #![no_main]
 
+//! SSD1306 OLED + BMP280 sensor sharing one I2C bus (SCL = GPIO5, SDA = GPIO4).
+//!
+//! `I2c0` needs `&mut`, so it is wrapped in a small async lock. Waiting tasks
+//! are woken when the bus is released: no polling, no timer.
+
 use core::cell::{Cell, RefCell};
 use core::fmt::{self, Write};
+use core::future::Future;
+use core::pin::Pin;
+use core::task::{Context, Poll, Waker};
+
 use embedded_hal_async::i2c::{ErrorType, I2c, Operation};
 use esp_backtrace as _;
 use esp_println::println;
@@ -12,6 +21,9 @@ use hazard3_time::{Duration, Timer};
 use Hazard3_bmp280::{Bmp280, Bmp280Address, Bmp280Config, Bmp280Error};
 
 esp_bootloader_esp_idf::esp_app_desc!();
+
+/// Maximum number of tasks that can wait for the bus at the same time.
+const MAX_WAITERS: usize = 4;
 
 struct LineBuf<const N: usize> {
     buf: [u8; N],
@@ -42,8 +54,10 @@ impl<const N: usize> Write for LineBuf<N> {
     }
 }
 
+/// Async lock for a bus shared between tasks of a single-threaded executor.
 struct AsyncBusLock<T> {
     locked: Cell<bool>,
+    waiters: RefCell<[Option<Waker>; MAX_WAITERS]>,
     inner: RefCell<T>,
 }
 
@@ -51,16 +65,41 @@ impl<T> AsyncBusLock<T> {
     fn new(val: T) -> Self {
         Self {
             locked: Cell::new(false),
+            waiters: RefCell::new([None, None, None, None]),
             inner: RefCell::new(val),
         }
     }
 
-    async fn acquire(&self) -> BusGuard<'_, T> {
-        while self.locked.get() {
-            Timer::after(Duration::from_micros(200)).await;
+    fn acquire(&self) -> Acquire<'_, T> {
+        Acquire { lock: self }
+    }
+}
+
+struct Acquire<'a, T> {
+    lock: &'a AsyncBusLock<T>,
+}
+
+impl<'a, T> Future for Acquire<'a, T> {
+    type Output = BusGuard<'a, T>;
+
+    fn poll(self: Pin<&mut Self>, cx: &mut Context<'_>) -> Poll<Self::Output> {
+        let lock = self.lock;
+        if !lock.locked.get() {
+            lock.locked.set(true);
+            return Poll::Ready(BusGuard { lock });
         }
-        self.locked.set(true);
-        BusGuard { lock: self }
+
+        // Bus busy: register the waker, the guard wakes us when it is released.
+        let mut waiters = lock.waiters.borrow_mut();
+        let already = waiters.iter().flatten().any(|w| w.will_wake(cx.waker()));
+        if !already {
+            match waiters.iter_mut().find(|slot| slot.is_none()) {
+                Some(slot) => *slot = Some(cx.waker().clone()),
+                // Waiter table full: fall back to yielding to the executor.
+                None => cx.waker().wake_by_ref(),
+            }
+        }
+        Poll::Pending
     }
 }
 
@@ -71,6 +110,11 @@ struct BusGuard<'a, T> {
 impl<T> Drop for BusGuard<'_, T> {
     fn drop(&mut self) {
         self.lock.locked.set(false);
+        for slot in self.lock.waiters.borrow_mut().iter_mut() {
+            if let Some(waker) = slot.take() {
+                waker.wake();
+            }
+        }
     }
 }
 
@@ -94,6 +138,18 @@ impl<T: I2c> I2c for SharedI2c<'_, T> {
     }
 }
 
+macro_rules! log_bmp_error {
+    ($ctx:expr, $err:expr) => {
+        match $err {
+            Bmp280Error::InvalidChipId(id) => {
+                println!("BMP280 {}: ID invalide 0x{:02X}", $ctx, id)
+            }
+            Bmp280Error::InvalidCalibration => println!("BMP280 {}: calibration invalide", $ctx),
+            Bmp280Error::I2c(_) => println!("BMP280 {}: erreur I2C", $ctx),
+        }
+    };
+}
+
 #[hazard3_executor::task]
 async fn blink_led() {
     let mut led = hal::gpio::Pin::<8>::new();
@@ -114,58 +170,64 @@ async fn main(spawner: hazard3_executor::Spawner) {
 
     spawner.spawn(blink_led().expect("démarrage tâche blink_led"));
 
-    let i2c = hal::i2c::I2c0::new(
-        5,
-        4,
-        hal::i2c::Config { frequency: 100_000 },
-    )
-    .expect("configuration broches I2C invalide");
+    let i2c = hal::i2c::I2c0::new(5, 4, hal::i2c::Config { frequency: 100_000 })
+        .expect("configuration broches I2C invalide");
 
     let shared_bus = AsyncBusLock::new(i2c);
 
     let mut oled = Ssd1306::new(SharedI2c { bus: &shared_bus }, 0x3C);
-    let _ = oled.init().await;
-
-    let mut bmp = match Bmp280::new(
-        SharedI2c { bus: &shared_bus },
-        Bmp280Address::Default,
-        Bmp280Config::default(),
-    )
-    .await
-    {
-        Ok(sensor) => {
-            println!("BMP280 initialise");
-            Some(sensor)
-        }
-        Err(err) => {
-            match err {
-                Bmp280Error::InvalidChipId(id) => println!("BMP280 ID invalide: 0x{:02X}", id),
-                Bmp280Error::InvalidCalibration => println!("BMP280 calibration invalide"),
-                Bmp280Error::I2c(_) => println!("BMP280 erreur I2C init"),
-            }
-            None
-        }
-    };
+    let mut oled_ready = false;
+    let mut bmp = None;
 
     loop {
+        // Both devices are (re)initialised whenever they are missing, so
+        // unplugging and replugging them is handled.
+        if !oled_ready {
+            oled_ready = oled.init().await.is_ok();
+            if !oled_ready {
+                println!("SSD1306 absent ou NACK");
+            }
+        }
+
+        if bmp.is_none() {
+            match Bmp280::new(
+                SharedI2c { bus: &shared_bus },
+                Bmp280Address::Default,
+                Bmp280Config::default(),
+            )
+            .await
+            {
+                Ok(sensor) => {
+                    println!("BMP280 initialise");
+                    bmp = Some(sensor);
+                }
+                Err(err) => log_bmp_error!("init", err),
+            }
+        }
+
         oled.clear();
         oled.draw_rect(0, 0, 128, 64, true);
         oled.draw_text(8, 1, "Hazard3 ESP32-C3");
 
+        let mut drop_sensor = false;
         if let Some(sensor) = bmp.as_mut() {
             match sensor.read().await {
                 Ok(data) => {
-                    let temp_c = data.temperature_cdeg / 100;
-                    let temp_frac = (data.temperature_cdeg % 100).abs();
+                    let cdeg = data.temperature_cdeg;
+                    let sign = if cdeg < 0 { "-" } else { "" };
+                    let abs = cdeg.abs();
                     let press_pa = data.pressure_pa256 / 256;
 
                     println!(
-                        "Temp: {}.{:02} C | Press: {} Pa",
-                        temp_c, temp_frac, press_pa
+                        "Temp: {}{}.{:02} C | Press: {} Pa",
+                        sign,
+                        abs / 100,
+                        abs % 100,
+                        press_pa
                     );
 
                     let mut t_line = LineBuf::<24>::new();
-                    let _ = write!(t_line, "T: {}.{:02} C", temp_c, temp_frac);
+                    let _ = write!(t_line, "T: {}{}.{:02} C", sign, abs / 100, abs % 100);
                     oled.draw_text(8, 3, t_line.as_str());
 
                     let mut p_line = LineBuf::<24>::new();
@@ -173,25 +235,25 @@ async fn main(spawner: hazard3_executor::Spawner) {
                     oled.draw_text(8, 5, p_line.as_str());
                 }
                 Err(err) => {
-                    match err {
-                        Bmp280Error::I2c(_) => println!("BMP280 erreur lecture I2C"),
-                        Bmp280Error::InvalidChipId(id) => {
-                            println!("BMP280 ID inattendu: 0x{:02X}", id)
-                        }
-                        Bmp280Error::InvalidCalibration => {
-                            println!("BMP280 calibration corrompue")
-                        }
-                    }
+                    log_bmp_error!("lecture", err);
                     oled.draw_text(8, 3, "BMP280 err I2C");
                     oled.draw_text(8, 5, "Retry...");
+                    drop_sensor = true;
                 }
             }
         } else {
             oled.draw_text(8, 3, "BMP280 absent");
             oled.draw_text(8, 5, "Verifier 0x76/0x77");
         }
+        if drop_sensor {
+            // Re-initialise the sensor on the next iteration.
+            bmp = None;
+        }
 
-        let _ = oled.flush().await;
+        if oled_ready && oled.flush().await.is_err() {
+            println!("SSD1306 flush NACK, re-init au prochain tour");
+            oled_ready = false;
+        }
         Timer::after(Duration::from_secs(1)).await;
     }
 }
