@@ -1,0 +1,154 @@
+name: hazard3-esp32-c3-hal
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - "hazard3-esp32-c3-hal/**"
+      - "hazard3-time/**"
+      - "hazard3-time-driver/**"
+      - "hazard3-time-queue-utils/**"
+      - "hazard3-executor/**"
+      - ".github/workflows/esp32-c3-hal.yml"
+  pull_request:
+    paths:
+      - "hazard3-esp32-c3-hal/**"
+      - "hazard3-time/**"
+      - "hazard3-time-driver/**"
+      - "hazard3-time-queue-utils/**"
+      - "hazard3-executor/**"
+      - ".github/workflows/esp32-c3-hal.yml"
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+env:
+  CARGO_TERM_COLOR: always
+  TARGET: riscv32imc-unknown-none-elf
+  HAL: hazard3-esp32-c3-hal
+  # Features shared by every configuration.
+  BASE_FEATURES: esp32c3,rt,time,critical-section-impl,time-driver,executor-thread
+
+jobs:
+  check:
+    name: check (${{ matrix.name }})
+    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - name: i2c polling
+            extra: ""
+          - name: i2c-irq
+            extra: ",i2c-irq"
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: dtolnay/rust-toolchain@stable
+        with:
+          targets: ${{ env.TARGET }}
+
+      - uses: Swatinem/rust-cache@v2
+        with:
+          workspaces: ${{ env.HAL }}
+
+      - name: cargo check
+        run: >
+          cargo check
+          --manifest-path ${{ env.HAL }}/Cargo.toml
+          --target ${{ env.TARGET }}
+          --no-default-features
+          --features ${{ env.BASE_FEATURES }}${{ matrix.extra }}
+
+  minimal:
+    name: check (minimal features)
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: dtolnay/rust-toolchain@stable
+        with:
+          targets: ${{ env.TARGET }}
+
+      - uses: Swatinem/rust-cache@v2
+        with:
+          workspaces: ${{ env.HAL }}
+
+      - name: cargo check
+        run: >
+          cargo check
+          --manifest-path ${{ env.HAL }}/Cargo.toml
+          --target ${{ env.TARGET }}
+          --no-default-features
+          --features esp32c3,rt
+
+  examples:
+    name: build examples
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: dtolnay/rust-toolchain@stable
+        with:
+          targets: ${{ env.TARGET }}
+
+      - uses: Swatinem/rust-cache@v2
+        with:
+          workspaces: ${{ env.HAL }}/examples/esp32-c3-blinky
+
+      - name: cargo build (all example binaries)
+        working-directory: ${{ env.HAL }}/examples/esp32-c3-blinky
+        run: cargo build --release --bins --target ${{ env.TARGET }}
+
+  lint:
+    name: fmt + clippy
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: dtolnay/rust-toolchain@stable
+        with:
+          targets: ${{ env.TARGET }}
+          components: rustfmt, clippy
+
+      - uses: Swatinem/rust-cache@v2
+        with:
+          workspaces: ${{ env.HAL }}
+
+      - name: cargo fmt
+        run: cargo fmt --manifest-path ${{ env.HAL }}/Cargo.toml --check
+
+      - name: cargo clippy
+        run: >
+          cargo clippy
+          --manifest-path ${{ env.HAL }}/Cargo.toml
+          --target ${{ env.TARGET }}
+          --no-default-features
+          --features ${{ env.BASE_FEATURES }},i2c-irq
+          -- -D warnings
+
+  docs:
+    name: docs
+    runs-on: ubuntu-latest
+    env:
+      RUSTDOCFLAGS: -D warnings
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: dtolnay/rust-toolchain@stable
+        with:
+          targets: ${{ env.TARGET }}
+
+      - uses: Swatinem/rust-cache@v2
+        with:
+          workspaces: ${{ env.HAL }}
+
+      - name: cargo doc
+        run: >
+          cargo doc
+          --manifest-path ${{ env.HAL }}/Cargo.toml
+          --target ${{ env.TARGET }}
+          --no-deps
+          --no-default-features
+          --features ${{ env.BASE_FEATURES }},i2c-irq

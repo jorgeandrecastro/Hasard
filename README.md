@@ -130,12 +130,12 @@ packages.
 
 ## Quick start
 
-Use the published releases with these dependency names:
+Use these compatible dependency versions once published:
 
 ```toml
 [dependencies]
-hazard3-rp = { version = "0.5", features = ["rp235xa", "time-driver", "critical-section-impl", "imagedef-none"] }
-hazard3-time = "0.4"
+hazard3-rp = { version = "0.6", features = ["rp235xa", "time-driver", "critical-section-impl", "imagedef-none"] }
+hazard3-time = "0.5"
 hazard3-executor = { version = "0.4", features = ["platform-riscv32", "executor-thread"] }
 hazard3-sync = "0.3"
 rp2350-riscv-linker = "1.0.0"
