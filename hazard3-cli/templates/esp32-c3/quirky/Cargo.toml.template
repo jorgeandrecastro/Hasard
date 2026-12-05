@@ -12,7 +12,7 @@ esp-riscv-rt = { version = "0.15", features = ["no-mie-mip", "rtc-ram"] }
 esp-bootloader-esp-idf = { version = "0.6", features = ["esp32c3"] }
 hazard3-executor = { version = "0.4", features = ["platform-riscv32", "executor-thread"] }
 hazard3-time = "0.5"
-hazard3-ssd1306 = { version = "0.8.1", default-features = false, features = ["riscv"] }
+hazard3-ssd1306 = { version = "0.8", default-features = false, features = ["riscv"] }
 hazard3-ssd1306-sprites = { version = "0.2", default-features = false, features = ["riscv"] }
 embedded-sprites-macro = "0.2"
 embedded-hal-async = "1.0"
