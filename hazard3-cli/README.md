@@ -3,7 +3,7 @@
 `hazard3-cli` creates starter projects for the Hazard3 embedded Rust ecosystem.
 It currently supports the ESP32-C3 with an LD2410C radar and SSD1306 display,
 a standalone SSD1306 starter, or a Quirky mascot sprite on the SSD1306.
-It also supports a Pico 2 W with an ST7789V display.
+It also supports a Pico 2 W with an ST7789V display using hardware SPI or PIO.
 
 ## Install
 
@@ -72,5 +72,19 @@ cargo build --release
 The starter displays Quirky on an ST7789V and blinks the Pico 2 W onboard LED.
 Its `flash.sh` builds and flashes the firmware with `picotool` and `sudo`.
 See the generated README for prerequisites, wiring and flashing instructions.
+
+## Generate the Pico 2 W Quirky PIO project
+
+```sh
+hazard3-cli new my-quirky-pio --chip pico2-w --example quirky-pio
+cd my-quirky-pio
+rustup target add riscv32imac-unknown-none-elf
+./flash.sh
+```
+
+This experimental variant drives the ST7789V with PIO instead of hardware SPI
+and blinks the Pico 2 W onboard LED. Flashing requires Bash, `picotool` and
+`sudo`; connect the board in BOOTSEL mode. See the generated README for wiring
+and panel configuration.
 
 Run `hazard3-cli new --help` to see the supported chip and example options.
