@@ -20,7 +20,7 @@ See [CHANGELOG.md](CHANGELOG.md) for the changes in each release.
 | GPIO       | Available |
 | SYSTIMER time driver | Available (`time-driver`) |
 | I2C master (`I2C0`) | Available: blocking and async, shared bus, bus recovery, software timeout, address vs. data NACK. Validated on hardware (SSD1306, BMP280) |
-| UART (`UART1`) | Available: blocking, `nb` and async. Async reception validated on hardware (LD2410C, 256 000 baud) |
+| UART (`UART1`) | Available: blocking, `nb` and async (`uart-irq`). Validated on hardware (GPIO4–GPIO5 loopback and LD2410C at 256 000 baud) |
 
 ## Blinky
 
@@ -335,9 +335,17 @@ espflash flash --monitor \
 
 ### Validated on hardware
 
-UART: asynchronous reception from an LD2410C at 256 000 baud (8N1). Transmission,
-the blocking and `nb` traits, parity, error reporting and `read_with_timeout`
-have not been validated on hardware yet.
+UART: tested on an ESP32-C3 with a GPIO4–GPIO5 loopback bridge (with and
+without `uart-irq`) and with an LD2410C radar at 256 000 baud (8N1):
+
+- TX and `flush` (`write_all` + `flush`) with loopback verification;
+- concurrent read/write transfers larger than 128 bytes;
+- `read_with_timeout` returning on timeout when the link is disconnected;
+- `Overrun` error reporting when incoming data overflows without reading;
+- continuous async reception and OLED rendering with the `ld2410c` example.
+
+Blocking and `nb` traits, as well as parity/framing errors with an external
+peer, remain to be tested with a second UART device[cite: 1, 2, 3].
 
 I2C: tested on an ESP32-C3 with a real SSD1306 module and a BMP280 sensor:
 

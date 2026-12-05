@@ -6,6 +6,26 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/). While
 the crate is below 1.0, a minor version may contain breaking changes.
 
+## [0.3.1] - 2026-12-05
+
+Hardware validation of the UART1 driver and LD2410C example on ESP32-C3.
+
+### Added
+
+- Hardware loopback test binary (`uart_loopback`) bridging GPIO4 (TX) and GPIO5
+  (RX) with and without `uart-irq` enabled.
+
+### Notes
+
+- Validated on hardware (ESP32-C3 Super Mini, GPIO4 <-> GPIO5 loopback):
+  TX + flush, concurrent read/write larger than 128 bytes,
+  `read_with_timeout`, and `Overrun` error reporting, with and without
+  `uart-irq`.
+- Validated on hardware: continuous async reception and OLED rendering with
+  the `ld2410c` example at 256 000 baud.
+- Not yet validated on hardware: blocking and `nb` traits, parity/framing
+  error reporting with an external peer.
+
 
 ## [0.3.0] - 2026-12-04
 

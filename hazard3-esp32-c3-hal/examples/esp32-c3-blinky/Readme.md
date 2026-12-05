@@ -56,3 +56,28 @@ cargo build --release \
 
   espflash flash --monitor   examples/esp32-c3-blinky/target/riscv32imc-unknown-none-elf/release/ld2410c
 
+
+## uart_loopback solidity test for uart 
+
+
+cargo build --release \
+  --manifest-path examples/esp32-c3-blinky/Cargo.toml \
+  --target riscv32imc-unknown-none-elf \
+  --bin uart_loopback
+
+  espflash flash --monitor \
+  examples/esp32-c3-blinky/target/riscv32imc-unknown-none-elf/release/uart_loopback
+
+
+
+
+  cargo build --release \
+  --manifest-path examples/esp32-c3-blinky/Cargo.toml \
+  --target riscv32imc-unknown-none-elf \
+  --bin uart_loopback \
+  --features uart-irq
+
+
+  espflash flash --monitor \
+  examples/esp32-c3-blinky/target/riscv32imc-unknown-none-elf/release/uart_loopbac
+
