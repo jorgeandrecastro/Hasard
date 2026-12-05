@@ -1,6 +1,6 @@
 [package]
 name = "hazard3-rp"
-version = "0.7.1"
+version = "0.8.0"
 edition = "2024"
 license = "MIT OR Apache-2.0"
 description = "Async and blocking HAL for RP235x RISC-V cores in embedded Rust systems."
@@ -80,7 +80,7 @@ time-driver-mtime = [
     "hazard3-time/tick-hz-1_000_000",
 ]
 
-# Embassy executor.
+# hazard3 executor.
 executor-thread = ["dep:hazard3-executor"]
 executor-interrupt = ["dep:hazard3-executor"]
 

@@ -5,6 +5,57 @@ All notable changes to this project will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/),  
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## 0.8.0 - 2026-12-05
+
+### Behaviour changes
+
+- `PioBatch::execute` now resets its pending restart and enable masks after applying
+  them. Reusing a batch no longer replays earlier operations.
+- `PioBatch::set_enable` now honours the last call for a given state machine
+  (enabling then disabling the same state machine no longer leaves it enabled).
+- `StateMachine::set_tx_threshold`, `set_rx_threshold` and `set_thresholds` now accept 32,
+  matching `StateMachine::set_config` (32 is encoded as 0 by the hardware).
+
+### Added
+
+- `pio_programs::st7789v`: experimental PIO driver for ST7789V LCD controllers.
+  A two-instruction PIO program generates SCK (side-set) and MOSI (SPI mode 0, MSB first,
+  8 bits per FIFO word); `DC`, `CS` and `RST` are plain GPIOs. Provides `PioSt7789vProgram`,
+  `PioSt7789v`, `DisplayConfig` (`square_240`, `rect_240x320`), `init`, `set_window`,
+  `fill_rect`, `fill_screen`, `write_pixels` and a DMA variant, `write_pixels_dma`.
+  Not yet validated on hardware.
+- `PioBatch::restart_sm`: restart state machines (`CTRL.SM_RESTART`). The batch had an
+  `sm_restart` field that no method ever set; `PioBatch::restart` is unchanged and still
+  restarts the clock dividers.
+
+### Changed
+
+- Split the 1500-line `pio/mod.rs` into a `pio/` module directory: `config`, `irq`, `fifo`,
+  `pin`, `state_machine`, `common`, `batch` and `instance`. Public paths under
+  `hazard3_rp::pio` are unchanged, every public type is re-exported from `pio`.
+- Remove the `cfg(feature = "_rp235x")` gates in the PIO driver: the crate is RP235x-only,
+  and `set_config` already used the gated variants unconditionally.
+- Implement `From<StatusN> for ExecctrlStatusN` instead of `Into`.
+- Split `StateMachine::set_config` (about 150 lines) into validation, shift control,
+  pin control (GPIOBASE handling) and exec control steps. Behaviour is unchanged.
+- Factor the GPIOBASE pin-offset computation, previously repeated in three places, into
+  a single helper shared by `Pin::set_input_sync_bypass` and `StateMachine`.
+- Generate the four FDEBUG "read then clear" accessors (`stalled`, `underflowed`,
+  `overflowed`) with one macro.
+- `set_pin_dirs` and `set_pins` build their `SET` instructions with
+  `InstructionOperands::SET` instead of hand-written opcodes.
+- The PIO interrupt handler now visits only the pending bits instead of testing all 12.
+- `used_pins` registration uses an atomic `fetch_or` instead of a separate load and store.
+- Replace the magic user count of `Pio::new` with a named constant.
+
+### Fixed
+
+- `set_config` panic message underflowed (`u8`) when a pin range was empty (the default
+  configuration), turning the intended panic into a second one.
+- `on_pio_drop` could underflow the user counter.
+- Documentation: `Pin::set_input_inversion` was described as an input sync bypass, and
+  `StateMachine::get_rx_threshold` as a TX threshold.
+
 ## 0.7.1 - 2026-12-05
 
 ### Changed

@@ -31,26 +31,35 @@ complete operations in low power mode and handling interrupts, so that applicati
 * [Examples](https://github.com/jorgeandrecastro/Hazard3/tree/main/examples/rp/src/bin)
 * [Changelog](./CHANGELOG.md)
 
-## Version 0.7.1
+## Version 0.8.0
 
-`hazard3-rp` 0.7.1 depends on `hazard3-time` 0.5, `hazard3-embedded-hal` 0.5 and
-`hazard3-hal-internal` 0.4. If your application enables
-executor integration, use `hazard3-executor` 0.4; its built-in embedded
+`hazard3-rp` 0.8.0 keeps the dependency set of 0.7.x: `hazard3-time` 0.5,
+`hazard3-embedded-hal` 0.5 and `hazard3-hal-internal` 0.4. If your application
+enables executor integration, use `hazard3-executor` 0.4; its built-in embedded
 platforms support RISC-V 32-bit and 64-bit targets.
 
-Version 0.7.1 preserves the 0.7.0 choice between the TIMER0 and RISC-V machine-timer global
-time drivers. These features are mutually exclusive; see [`hazard3-time` time driver](#hazard3-time-time-driver).
-Clock initialization now starts the RISC-V tick generator, and the internal clock
-implementation has been split into modules without changing its public API.
-The 0.7.1 patch release adds Clippy-clean implementations and documentation,
-including range checks, USB and flash helpers, PSRAM RISC-V CFG handling, and
-the stack guard API.
+Version 0.8.0 refactors the PIO driver. The former single `pio/mod.rs` (about
+1500 lines) is split into focused modules (`config`, `irq`, `fifo`, `pin`,
+`state_machine`, `common`, `batch` and `instance`). Public paths under
+`hazard3_rp::pio` are unchanged: every public type is re-exported from `pio`.
+The release also fixes several PIO bugs (`PioBatch`, FIFO threshold limits,
+a panic-message underflow, a pin-drop underflow) and adds an experimental
+`pio_programs::st7789v` driver for ST7789V LCD controllers.
 
-The update to `hazard3-time` 0.5 is a breaking dependency change. That release
-removes the ARM CMSDK and WASM time drivers and their features, and adds the
-optional `driver-riscv` machine-timer driver for RP2350. It requires Rust 1.85,
-uses RISC-V build metadata, and fixes mock and std driver tests. The `std` and
-`mock-driver` features remain available for host environments and testing.
+Behaviour change: `PioBatch::execute` now clears its pending changes once
+applied, so a batch can be reused without replaying earlier operations. See the
+[changelog](./CHANGELOG.md) for the full list.
+
+Version 0.8.0 preserves the choice between the TIMER0 and RISC-V machine-timer
+global time drivers introduced in 0.7.0. These features are mutually exclusive;
+see [`hazard3-time` time driver](#hazard3-time-time-driver). Clock initialization
+starts the RISC-V tick generator.
+
+The `hazard3-time` 0.5 dependency (introduced in 0.6.0) removed the ARM CMSDK
+and WASM time drivers and their features, and added the optional `driver-riscv`
+machine-timer driver for RP2350. It requires Rust 1.85 and uses RISC-V build
+metadata. The `std` and `mock-driver` features remain available for host
+environments and testing.
 
 The ARM BOOTSEL assembly helper has been removed. The RAM-placed fallback is
 unimplemented, so calling `is_bootsel_pressed` on RISC-V panics.
@@ -59,11 +68,11 @@ unimplemented, so calling `is_bootsel_pressed` on RISC-V panics.
 
 The Rust library was renamed from `embassy_rp` to `hazard3_rp` in 0.4.0.
 Update imports and macro paths; this is a source-breaking change. For current
-releases, use the 0.7 package directly without a `package` alias:
+releases, use the 0.8 package directly without a `package` alias:
 
 ```toml
 [dependencies]
-hazard3-rp = "0.7"
+hazard3-rp = "0.8"
 ```
 
 Use compatible versions of the other Hazard3 crates together; older releases may use different library names.
@@ -107,7 +116,7 @@ Select the chip:
 
 ```toml
 [dependencies]
-hazard3-rp = { version = "0.7", features = ["rp235xa", "time-driver", "critical-section-impl", "imagedef-none"] }
+hazard3-rp = { version = "0.8", features = ["rp235xa", "time-driver", "critical-section-impl", "imagedef-none"] }
 rp2350-riscv-linker = "1.0.0"
 ```
 
@@ -210,8 +219,44 @@ hazard3-sync = { version = "0.3" }
 * Cortex-M33 (Arm) mode of the RP2350 is not supported: use upstream `embassy-rp`.
 * PSRAM support is not implemented yet.
 * The `embassy-crypto-rng` feature of upstream was removed.
+* The `pio_programs::st7789v` driver added in 0.8.0 is experimental and has not been validated on hardware yet.
 * 0.2.0 is validated with `cargo check` on `riscv32imac-unknown-none-elf` for both `rp235xa` and `rp235xb` (features `riscv`, `rt`, `time-driver`). See [Development](#development).
 * The Hazard3 interrupt code was written from the RP2350 datasheet; report odd behaviour in the [issue tracker](https://github.com/jorgeandrecastro/Hazard3/issues).
+
+## PIO driver and PIO programs
+
+The PIO driver lives in `hazard3_rp::pio`. Since 0.8.0 its source is split into modules,
+while every public type is still re-exported from `hazard3_rp::pio`:
+
+| Module | Contents |
+|---|---|
+| `config` | `Config`, `ExecConfig`, `ShiftConfig`, `PinConfig`, `FifoJoin`, `ShiftDirection`, `Direction`, `StatusSource`, `StatusN` |
+| `irq` | `InterruptHandler`, `Irq`, `IrqFlags`, `IrqFuture` |
+| `fifo` | `StateMachineRx`, `StateMachineTx`, `FifoInFuture`, `FifoOutFuture` |
+| `pin` | `Pin`, `PioPin` |
+| `state_machine` | `StateMachine` |
+| `common` | `Common`, `LoadedProgram`, `InstanceMemory`, `LoadError` |
+| `batch` | `PioBatch` |
+| `instance` | `Instance` and per-block state |
+
+Ready-made programs are in `hazard3_rp::pio_programs` (WS2812, UART, I2S, HD44780, PWM, stepper, ...).
+`pio_programs::st7789v` drives ST7789V LCD controllers over a write-only 4-wire SPI generated by a PIO
+state machine (SCK and MOSI on PIO, `DC`, `CS` and `RST` on plain GPIOs):
+
+```rust
+let Pio { mut common, sm0, .. } = Pio::new(p.PIO0, Irqs);
+let prg = PioSt7789vProgram::new(&mut common);
+let mut lcd = PioSt7789v::new(
+    &mut common, sm0,
+    p.PIN_10, p.PIN_11,                          // SCK, MOSI
+    Output::new(p.PIN_8, Level::Low),            // DC
+    Output::new(p.PIN_9, Level::High),           // CS
+    Some(Output::new(p.PIN_12, Level::High)),    // RST
+    &prg, DisplayConfig::square_240(), 25_000_000,
+);
+lcd.init().await;
+lcd.fill_screen(0xF800); // RGB565 red
+```
 
 ## Credits and license
 
