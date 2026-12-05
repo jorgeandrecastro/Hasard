@@ -143,6 +143,10 @@ macro_rules! interrupt_mod {
             ///
             /// Defined here (and not in `embassy-hal-internal`) because it is implemented for the
             /// PAC's `Interrupt` type, which the orphan rule only allows for a trait local to the HAL.
+            /// # Safety
+            ///
+            /// Implementations must provide the IRQ number of a valid interrupt.
+            #[allow(clippy::missing_safety_doc)]
             pub unsafe trait InterruptExt: Copy {
                 /// IRQ number.
                 fn number(self) -> u16;
@@ -326,6 +330,7 @@ macro_rules! interrupt_mod {
                 /// to be called every time the `I` interrupt fires.
                 ///
                 /// This allows drivers to check bindings at compile-time.
+                #[allow(clippy::missing_safety_doc)]
                 pub unsafe trait Binding<I: Interrupt, H: Handler<I>>: Copy {}
             }
         }

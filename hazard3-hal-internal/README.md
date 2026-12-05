@@ -18,13 +18,13 @@
 Internal implementation details for Hazard3 HALs. Do not use this crate directly;
 use the relevant public Hazard3 HAL, which reexports the supported internals.
 
-## Migration to 0.3
+## Migration to 0.4
 
 The Rust library is now `hazard3_hal_internal` instead of `embassy_hal_internal`. Update imports and macro paths; this is a source-breaking change. Add the package directly without a `package` alias:
 
 ```toml
 [dependencies]
-hazard3-hal-internal = "0.3"
+hazard3-hal-internal = "0.4.0"
 ```
 
 Use compatible versions of the other Hazard3 crates together; older releases may use different library names.
