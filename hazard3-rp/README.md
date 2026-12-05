@@ -31,7 +31,10 @@ complete operations in low power mode and handling interrupts, so that applicati
 * [Examples](https://github.com/jorgeandrecastro/Hazard3/tree/main/examples/rp/src/bin)
 * [Changelog](./CHANGELOG.md)
 
-## Version 0.8.0
+## Version 0.8.1
+
+Version 0.8.1 exports `pio_programs::st7789v`, which was accidentally omitted
+from the 0.8.0 module declarations. The ST7789V PIO driver remains experimental.
 
 `hazard3-rp` 0.8.0 keeps the dependency set of 0.7.x: `hazard3-time` 0.5,
 `hazard3-embedded-hal` 0.5 and `hazard3-hal-internal` 0.4. If your application
@@ -43,8 +46,8 @@ Version 0.8.0 refactors the PIO driver. The former single `pio/mod.rs` (about
 `state_machine`, `common`, `batch` and `instance`). Public paths under
 `hazard3_rp::pio` are unchanged: every public type is re-exported from `pio`.
 The release also fixes several PIO bugs (`PioBatch`, FIFO threshold limits,
-a panic-message underflow, a pin-drop underflow) and adds an experimental
-`pio_programs::st7789v` driver for ST7789V LCD controllers.
+a panic-message underflow, a pin-drop underflow) and includes an experimental
+ST7789V LCD driver, exported as `pio_programs::st7789v` starting in 0.8.1.
 
 Behaviour change: `PioBatch::execute` now clears its pending changes once
 applied, so a batch can be reused without replaying earlier operations. See the

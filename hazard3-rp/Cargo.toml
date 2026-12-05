@@ -1,6 +1,6 @@
 [package]
 name = "hazard3-rp"
-version = "0.8.0"
+version = "0.8.1"
 edition = "2024"
 license = "MIT OR Apache-2.0"
 description = "Async and blocking HAL for RP235x RISC-V cores in embedded Rust systems."

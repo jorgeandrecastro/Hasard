@@ -5,6 +5,12 @@ All notable changes to this project will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/),  
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## 0.8.1 - 2026-12-05
+
+### Fixed
+
+- Export `pio_programs::st7789v`, which was omitted from the 0.8.0 module declarations.
+
 ## 0.8.0 - 2026-12-05
 
 ### Behaviour changes
@@ -18,7 +24,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Added
 
-- `pio_programs::st7789v`: experimental PIO driver for ST7789V LCD controllers.
+- Experimental PIO driver for ST7789V LCD controllers. The `pio_programs::st7789v`
+  module was accidentally not exported in 0.8.0; this is fixed in 0.8.1.
   A two-instruction PIO program generates SCK (side-set) and MOSI (SPI mode 0, MSB first,
   8 bits per FIFO word); `DC`, `CS` and `RST` are plain GPIOs. Provides `PioSt7789vProgram`,
   `PioSt7789v`, `DisplayConfig` (`square_240`, `rect_240x320`), `init`, `set_window`,
