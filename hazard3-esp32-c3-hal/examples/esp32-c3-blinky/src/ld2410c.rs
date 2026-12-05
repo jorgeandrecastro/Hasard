@@ -9,7 +9,6 @@ use esp_println::println;
 use hazard3_esp32_c3_hal as hal;
 use hazard3_ssd1306::Ssd1306;
 use hazard3_time::{Duration, Timer};
-use embedded_io_async::Read as _;
 
 esp_bootloader_esp_idf::esp_app_desc!();
 

@@ -64,13 +64,16 @@ fn generate_project(args: NewArgs) -> Result<(), Box<dyn Error>> {
 
     let files = match (args.chip, args.example) {
         (Chip::Esp32C3, Example::Ld2410c) => [
-            ("Cargo.toml", include_str!("templates/esp32-c3/ld2410c/Cargo.toml")),
-            ("README.md", include_str!("templates/esp32-c3/ld2410c/README.md")),
+            (
+                "Cargo.toml",
+                include_str!("../templates/esp32-c3/ld2410c/Cargo.toml.template"),
+            ),
+            ("README.md", include_str!("../templates/esp32-c3/ld2410c/README.md")),
             (
                 ".cargo/config.toml",
-                include_str!("templates/esp32-c3/ld2410c/cargo-config.toml"),
+                include_str!("../templates/esp32-c3/ld2410c/cargo-config.toml"),
             ),
-            ("src/main.rs", include_str!("templates/esp32-c3/ld2410c/src/main.rs")),
+            ("src/main.rs", include_str!("../templates/esp32-c3/ld2410c/src/main.rs")),
         ],
     };
 

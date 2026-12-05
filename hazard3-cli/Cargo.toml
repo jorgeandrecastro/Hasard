@@ -9,7 +9,7 @@ readme = "README.md"
 description = "Project generator for the Hazard3 embedded Rust ecosystem."
 keywords = ["embedded", "riscv", "hazard3", "esp32-c3", "project-generator"]
 categories = ["command-line-utilities", "embedded"]
-include = ["src/**/*", "README.md", "LICENSE-APACHE", "LICENSE-MIT"]
+include = ["src", "templates", "README.md", "LICENSE-APACHE", "LICENSE-MIT"]
 
 [[bin]]
 name = "hazard3-cli"
