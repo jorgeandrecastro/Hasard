@@ -1,5 +1,13 @@
 # Changelog
 
+## 0.7.1 - 2026-12-05
+
+### Changed
+
+- Update the `hazard3-rp` dependency to 0.7.1.
+- Align PIO transport documentation and the Pico example with the `hazard3-rp`
+  0.7.1 release.
+
 All notable changes to this project will be documented in this file.
 
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/),
