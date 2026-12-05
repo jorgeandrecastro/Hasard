@@ -17,3 +17,10 @@ hazard3-ssd1306 = { version = "0.8.1", default-features = false, features = ["ri
 [[bin]]
 name = "ssd1306"
 path = "src/main.rs"
+
+[profile.release]
+opt-level     = "z"
+lto           = true
+codegen-units = 1
+panic         = "abort"
+strip         = true
