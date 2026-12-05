@@ -3,12 +3,23 @@
 `hazard3-cli` creates starter projects for the Hazard3 embedded Rust ecosystem.
 It currently supports the ESP32-C3 with an LD2410C radar and SSD1306 display,
 a standalone SSD1306 starter, or a Quirky mascot sprite on the SSD1306.
+It also supports a Pico 2 W with an ST7789V display.
 
 ## Install
 
 ```sh
 cargo install hazard3-cli
 ```
+
+## Help and Quirky
+
+```sh
+hazard3-cli help
+hazard3-cli help new
+hazard3-cli quirky
+```
+
+`quirky` displays the mascot and a message in the terminal.
 
 ## Generate the LD2410C project
 
@@ -48,5 +59,17 @@ espflash flash --monitor target/riscv32imc-unknown-none-elf/release/quirky
 
 The starter displays Quirky on an SSD1306 connected over I2C to GPIO 5 and
 GPIO 4 (address `0x3C`). GPIO 8 blinks while the sprite is displayed.
+
+## Generate the Pico 2 W Quirky project
+
+```sh
+hazard3-cli new my-quirky --chip pico2-w --example quirky
+cd my-quirky
+rustup target add riscv32imac-unknown-none-elf
+cargo build --release
+```
+
+The starter displays Quirky on an ST7789V and blinks the Pico 2 W onboard LED.
+See the generated README for wiring and flashing instructions.
 
 Run `hazard3-cli new --help` to see the supported chip and example options.

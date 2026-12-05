@@ -6,7 +6,11 @@ use std::path::Path;
 use clap::{Args, Parser, Subcommand, ValueEnum};
 
 #[derive(Debug, Parser)]
-#[command(version, about)]
+#[command(
+    version,
+    about,
+    after_help = "Examples:\n  hazard3-cli help new\n  hazard3-cli new my-project --chip pico2-w --example quirky\n  hazard3-cli quirky"
+)]
 struct Cli {
     #[command(subcommand)]
     command: Command,
@@ -15,7 +19,10 @@ struct Cli {
 #[derive(Debug, Subcommand)]
 enum Command {
     /// Generate a new embedded project.
+    #[command(after_help = "Supported combinations:\n  esp32-c3: ld2410c, ssd1306, quirky\n  pico2-w:  quirky")]
     New(NewArgs),
+    /// Display Quirky, the Hazard3 mascot.
+    Quirky,
 }
 
 #[derive(Debug, Args)]
@@ -34,6 +41,8 @@ struct NewArgs {
 enum Chip {
     #[value(name = "esp32-c3")]
     Esp32C3,
+    #[value(name = "pico2-w")]
+    Pico2W,
 }
 
 #[derive(Clone, Copy, Debug, ValueEnum)]
@@ -57,17 +66,45 @@ fn run() -> Result<(), Box<dyn Error>> {
     let cli = Cli::parse();
     match cli.command {
         Command::New(args) => generate_project(args),
+        Command::Quirky => {
+            println!("{QUIRKY_ART}\n\nThanks to use the hazard3 async ecosystem!!");
+            Ok(())
+        }
     }
 }
+
+const QUIRKY_ART: &str = r#"
+                                    ░▒▒░
+                            ░     ░▒▒▒▒▒
+       ░▒▒▒▒▒░░     ░░░░░▒░░▒▒▒▒░░░▒▒▒▓▓░
+      ░▒▒▒▒▒▒▒▒▒▒░░░░░░  ░▒░░ ░░▒░░▒▒▒▓▓▒
+      ▒▓▓▓▓▒▒░░▒▒▒░░░░░░░░░░░░  ░░░▒▒░▓▓▒
+      ▒▓▓▓▓▒▒░░░░░▒░░░░░░░ ░░▒▒▒░░░░ ░▒▓░
+      ░▒▓▓▓▓▒░░ ░░░░    ░▒▒▒▒▒▒▒▒▓▒▓▒▒▒░
+        ▒▒▒▓▓▒▒░░░ ░░▒▒░░▒▓▒▒▒▒▒▒▒▒▓▓ ░░
+           ░░░ ░░ ▒▓▒░   ░░▓▓▒▒▒▒▒▒▒▓░ ░░
+          ░▒░ ░░ ░▓▓▒░     ░▓▓▒▒▒▒▒▒▒▒░░▒▓░
+         ░▒░░░░ ░▓█▓▒▒   ░░▒▓▓█▓▓▓░▒▒▒▓█▓██░
+         ░▒░   ░▒▓▓▓▒▒▒▓▓██▒▒▓▓▓▓▓▓▒░▒▓▓▒▓█░
+     ░░░░░░░░  ░▒▓▓▓▒▓▓▓▓▓▓▓▒░░░░░   ░▓▓▓▓▒
+       ░ ░░░   ░░░▒▒▒▓▓▓▓▓▓▓▓▓▒░▒▒▒▒░▓▓▓▒░
+       ░░░░   ░▒▒░  ░░░░░░░▒▒▒▓▓▓▒▒▒▒▒░
+    ░▒▒▒▒░░   ░░░▓░            ░░░▒░   ░░
+    ░░░   ░  ░░░░▒▒░░░     ░░░  ░░░░░░░░░
+  ░░░░░  ░░░▒▒░░░░▒▒▓▒░ ░░░  ░░░   ░░░░░░░░
+ ░░░░    ▒▒▒░░░░░░░▒▒▒▒▒ ░░░░  ░░░░ ░▒▒░░░▒
+░░    ░░▓▒▒░░░░░░░░▒▒▓▒░░ ░░░░  ░░▒▓▒░▒▒░░░░
+ ░░░░░ ▒▓▒▒░░░░░ ░░▒▒▒▒░   ░░░░░░ ░▒░░▒▒░░░░▒░
+ ░░░░  ▒▓▒▒▒░░░░░░░░▒░░        ░▒░ ░░░░░░░ ░▒▓░
+       ░▒▒▒▒░░░░░              ░░░░  ░░░░  ░░▒▒
+    ░░   ░░░░░░              ░░░░ ░     ░ ░░░▒▓▒"#;
 
 fn generate_project(args: NewArgs) -> Result<(), Box<dyn Error>> {
     validate_project_name(&args.project_name)?;
 
-    let root = Path::new(&args.project_name);
-    fs::create_dir(root)?;
-
-    let (example_name, files) = match (args.chip, args.example) {
+    let (chip_name, example_name, files) = match (args.chip, args.example) {
         (Chip::Esp32C3, Example::Ld2410c) => (
+            "esp32-c3",
             "ld2410c",
             [
                 (
@@ -83,6 +120,7 @@ fn generate_project(args: NewArgs) -> Result<(), Box<dyn Error>> {
             ],
         ),
         (Chip::Esp32C3, Example::Ssd1306) => (
+            "esp32-c3",
             "ssd1306",
             [
                 (
@@ -98,6 +136,7 @@ fn generate_project(args: NewArgs) -> Result<(), Box<dyn Error>> {
             ],
         ),
         (Chip::Esp32C3, Example::Quirky) => (
+            "esp32-c3",
             "quirky",
             [
                 (
@@ -112,7 +151,29 @@ fn generate_project(args: NewArgs) -> Result<(), Box<dyn Error>> {
                 ("src/main.rs", include_str!("../templates/esp32-c3/quirky/src/main.rs")),
             ],
         ),
+        (Chip::Pico2W, Example::Quirky) => (
+            "pico2-w",
+            "quirky",
+            [
+                (
+                    "Cargo.toml",
+                    include_str!("../templates/pico2-w/quirky/Cargo.toml.template"),
+                ),
+                ("README.md", include_str!("../templates/pico2-w/quirky/README.md")),
+                (
+                    ".cargo/config.toml",
+                    include_str!("../templates/pico2-w/quirky/cargo-config.toml"),
+                ),
+                ("src/main.rs", include_str!("../templates/pico2-w/quirky/src/main.rs")),
+            ],
+        ),
+        (Chip::Pico2W, _) => {
+            return Err(io::Error::new(io::ErrorKind::InvalidInput, "pico2-w supports only the quirky example").into());
+        }
     };
+
+    let root = Path::new(&args.project_name);
+    fs::create_dir(root)?;
 
     for (relative_path, contents) in files {
         let destination = root.join(relative_path);
@@ -131,7 +192,7 @@ fn generate_project(args: NewArgs) -> Result<(), Box<dyn Error>> {
         )?;
     }
 
-    println!("Generated {} for esp32-c3 / {}.", args.project_name, example_name);
+    println!("Generated {} for {} / {}.", args.project_name, chip_name, example_name);
     println!("Next: cd {} && cargo build --release", args.project_name);
     Ok(())
 }
