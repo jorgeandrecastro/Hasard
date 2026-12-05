@@ -61,7 +61,7 @@ espflash flash --monitor target/riscv32imc-unknown-none-elf/release/quirky
 The starter displays Quirky on an SSD1306 connected over I2C to GPIO 5 and
 GPIO 4 (address `0x3C`). GPIO 8 blinks while the sprite is displayed.
 
-## Generate the Pico 2 Quirky project
+## Generate the Pico 2 SSD1306 Quirky project
 
 ```sh
 hazard3-cli new my-pico2 --chip pico2 --example quirky
@@ -70,10 +70,18 @@ rustup target add riscv32imac-unknown-none-elf
 ./flash.sh
 ```
 
-The starter displays Quirky on an SSD1306 connected to GP4 (SDA) and GP5
-(SCL), and blinks the Pico 2 onboard GP25 LED. Flashing requires Bash,
-`picotool` and `sudo`; connect the board in BOOTSEL mode. See the generated
-README for wiring and prerequisites.
+The starter displays Quirky on a 128x64 SSD1306 at I2C address `0x3C` and
+blinks the Pico 2 onboard GP25 LED:
+
+| SSD1306 | Pico 2 |
+|---|---|
+| VCC | 3.3V (pin 36) |
+| GND | GND (pin 38) |
+| SDA | GP4 (pin 6) |
+| SCL | GP5 (pin 7) |
+
+Use a 3.3V-compatible display. Flashing requires Bash, `picotool` and `sudo`;
+connect the board in BOOTSEL mode. See the generated README for prerequisites.
 
 ## Generate the Pico 2 W Quirky project
 
