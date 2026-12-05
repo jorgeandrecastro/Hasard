@@ -1,6 +1,8 @@
 #![no_std]
 #![no_main]
 
+mod st7789v;
+
 use cyw43_setup::{CLM, FW, NVRAM};
 use embedded_sprites_macro::include_png_as_rgb565_sized;
 use hazard3_cyw43_pio::{PioSpi, RM2_CLOCK_DIVIDER};
@@ -10,11 +12,11 @@ use hazard3_rp::dma;
 use hazard3_rp::gpio::{Level, Output};
 use hazard3_rp::peripherals::{DMA_CH0, DMA_CH1, PIO0};
 use hazard3_rp::pio::{InterruptHandler, Pio};
-use hazard3_rp::pio_programs::st7789v::{DisplayConfig, PioSt7789v, PioSt7789vProgram};
 use hazard3_time::{Duration, Timer};
 use panic_halt as _;
 use rp2350_riscv_linker as _;
 use static_cell::StaticCell;
+use st7789v::{DisplayConfig, PioSt7789v, PioSt7789vProgram};
 
 static QUIRKY: (u32, u32, [u16; 4096]) = include_png_as_rgb565_sized!("assets/quirky.png");
 const WELCOME_MSG: &str = "thanks for using the hazard3 async ecosystem";
