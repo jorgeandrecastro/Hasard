@@ -26,7 +26,7 @@ async fn show_message(oled: &mut Ssd1306<hal::i2c::I2c0>) -> Result<(), &'static
     oled.init().await.map_err(|_| "init failed (possible NACK)")?;
     oled.clear();
     oled.draw_rect(0, 0, 128, 64, true);
-    oled.draw_text(8, 3, "Hello Hazard3");
+    oled.draw_text(8, 3, "Hello Hazard3!!");
     oled.flush()
         .await
         .map_err(|_| "flush failed (possible NACK)")?;
