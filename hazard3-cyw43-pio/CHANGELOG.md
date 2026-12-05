@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.8.0
+
+### Changed
+
+- Update the `hazard3-rp` dependency to 0.8.0.
+
 ## 0.7.1 - 2026-12-05
 
 ### Changed

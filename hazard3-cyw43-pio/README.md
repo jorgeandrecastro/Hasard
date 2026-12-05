@@ -8,6 +8,14 @@ Unofficial, RISC-V-first fork of Embassy's PIO driver for the CYW43 half-duplex 
 RP2350, including the Pico 2 W. It uses `hazard3-rp` and `hazard3-cyw43`;
 it does not support RP2040 or Arm.
 
+## Version 0.8.0
+
+`hazard3-cyw43-pio` 0.8.0 depends on `hazard3-rp` 0.8. That release splits the PIO
+driver into modules and fixes several PIO bugs; public paths under
+`hazard3_rp::pio` are unchanged, so no source change is needed in this crate or in
+applications using `PioSpi`. Use a single `hazard3-rp` version in your dependency
+tree: a 0.7 and a 0.8 copy are incompatible and would be built side by side.
+
 ## Package name migration
 
 The Rust library was renamed from `cyw43_pio` to `hazard3_cyw43_pio` in
@@ -16,12 +24,8 @@ current releases, add the package directly without a `package` alias:
 
 ```toml
 [dependencies]
-hazard3-cyw43-pio = "0.7"
+hazard3-cyw43-pio = "0.8"
 ```
-
-Use compatible versions of the other Hazard3 crates together; older releases may use different library names.
-The transport now uses `hazard3-futures` rather than `embassy-futures`.
-The 0.7.1 release uses `hazard3-cyw43` 0.7 and `hazard3-rp` 0.7.1.
 
 ## ESP-NOW RISC-V transport
 
@@ -49,8 +53,8 @@ Use the matching forked packages together:
 ```toml
 [dependencies]
 hazard3-cyw43 = { version = "0.7" }
-hazard3-cyw43-pio = { version = "0.7" }
-hazard3-rp = { version = "0.7", features = ["rp235xa"] }
+hazard3-cyw43-pio = { version = "0.8" }
+hazard3-rp = { version = "0.8", features = ["rp235xa"] }
 ```
 
 Select `rp235xb` instead for an RP2350B. The current `PioSpi::new` takes
@@ -76,6 +80,12 @@ cargo check --test compatibility --target riscv32imac-unknown-none-elf --feature
 cargo check --test compatibility --target riscv32imac-unknown-none-elf --features hazard3-rp/rp235xb,defmt
 ```
 
+Make sure only one copy of `hazard3-rp` is built:
+
+```sh
+cargo tree --target riscv32imac-unknown-none-elf --features hazard3-rp/rp235xa -d
+```
+
 Generate the documentation:
 
 ```sh
@@ -87,7 +97,7 @@ cargo doc \
 ```
 
 Before packaging, publish `hazard3-time` 0.5.0, `hazard3-executor` 0.4.0,
-`hazard3-embedded-hal` 0.5.0, `hazard3-cyw43` 0.7.0, `hazard3-rp` 0.7.1,
+`hazard3-embedded-hal` 0.5.0, `hazard3-cyw43` 0.7.0, `hazard3-rp` 0.8.0,
 and the compatibility-test dependency `hazard3-net-async` 0.9.0.
 Package and publish with the RP2350A target configuration:
 
