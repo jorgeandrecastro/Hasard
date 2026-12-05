@@ -1,6 +1,6 @@
 [package]
 name = "hazard3-cli"
-version = "0.4.0"
+version = "0.4.1"
 edition = "2024"
 rust-version = "1.85"
 license = "MIT OR Apache-2.0"
@@ -15,6 +15,7 @@ include = [
     "templates/**/*.md",
     "templates/**/*.toml",
     "templates/**/*.rs",
+    "templates/**/*.sh",
     "templates/**/*.png",
     "README.md",
     "LICENSE-APACHE",

@@ -70,6 +70,7 @@ cargo build --release
 ```
 
 The starter displays Quirky on an ST7789V and blinks the Pico 2 W onboard LED.
-See the generated README for wiring and flashing instructions.
+Its `flash.sh` builds and flashes the firmware with `picotool` and `sudo`.
+See the generated README for prerequisites, wiring and flashing instructions.
 
 Run `hazard3-cli new --help` to see the supported chip and example options.

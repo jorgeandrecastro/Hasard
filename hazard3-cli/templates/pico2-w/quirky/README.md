@@ -20,10 +20,15 @@ coordinate offsets and SPI mode 0 at 10 MHz.
 
 ```sh
 rustup target add riscv32imac-unknown-none-elf
-cargo build --release
-picotool uf2 convert target/riscv32imac-unknown-none-elf/release/quirky -t elf quirky.uf2 --family rp2350-riscv
+./flash.sh
 ```
 
-Copy `quirky.uf2` to the board in BOOTSEL mode, or use `cargo run --release`
-with `elf2uf2-rs` installed. The `cyw43-setup` dependency supplies CYW43
-firmware; review its firmware license before redistribution.
+Install Rust and Cargo, the RISC-V target above, and
+[picotool](https://github.com/raspberrypi/picotool) before running the script.
+It requires Bash and `sudo`; `sudo` may prompt for your password. Connect the
+Pico 2 W in BOOTSEL mode before flashing. The script builds the firmware,
+creates `quirky.uf2`, then flashes and starts it using picotool.
+
+Alternatively, build with `cargo build --release` and use `cargo run --release`
+with `elf2uf2-rs` installed. The `cyw43-setup` dependency supplies CYW43 firmware;
+review its firmware license before redistribution.

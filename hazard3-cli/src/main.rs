@@ -183,6 +183,16 @@ fn generate_project(args: NewArgs) -> Result<(), Box<dyn Error>> {
         fs::write(destination, contents.replace("{{project-name}}", &args.project_name))?;
     }
 
+    if matches!(args.chip, Chip::Pico2W) {
+        let script = root.join("flash.sh");
+        fs::write(&script, include_str!("../templates/pico2-w/quirky/flash.sh"))?;
+        #[cfg(unix)]
+        {
+            use std::os::unix::fs::PermissionsExt;
+            fs::set_permissions(&script, fs::Permissions::from_mode(0o755))?;
+        }
+    }
+
     if matches!(args.example, Example::Quirky) {
         let assets = root.join("assets");
         fs::create_dir_all(&assets)?;
