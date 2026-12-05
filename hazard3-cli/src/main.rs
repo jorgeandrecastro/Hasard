@@ -42,6 +42,8 @@ enum Example {
     Ld2410c,
     #[value(name = "ssd1306")]
     Ssd1306,
+    #[value(name = "quirky")]
+    Quirky,
 }
 
 fn main() {
@@ -95,6 +97,21 @@ fn generate_project(args: NewArgs) -> Result<(), Box<dyn Error>> {
                 ("src/main.rs", include_str!("../templates/esp32-c3/ssd1306/src/main.rs")),
             ],
         ),
+        (Chip::Esp32C3, Example::Quirky) => (
+            "quirky",
+            [
+                (
+                    "Cargo.toml",
+                    include_str!("../templates/esp32-c3/quirky/Cargo.toml.template"),
+                ),
+                ("README.md", include_str!("../templates/esp32-c3/quirky/README.md")),
+                (
+                    ".cargo/config.toml",
+                    include_str!("../templates/esp32-c3/ssd1306/cargo-config.toml"),
+                ),
+                ("src/main.rs", include_str!("../templates/esp32-c3/quirky/src/main.rs")),
+            ],
+        ),
     };
 
     for (relative_path, contents) in files {
@@ -103,6 +120,15 @@ fn generate_project(args: NewArgs) -> Result<(), Box<dyn Error>> {
             fs::create_dir_all(parent)?;
         }
         fs::write(destination, contents.replace("{{project-name}}", &args.project_name))?;
+    }
+
+    if matches!(args.example, Example::Quirky) {
+        let assets = root.join("assets");
+        fs::create_dir_all(&assets)?;
+        fs::write(
+            assets.join("quirky.png"),
+            include_bytes!("../templates/esp32-c3/quirky/assets/quirky.png"),
+        )?;
     }
 
     println!("Generated {} for esp32-c3 / {}.", args.project_name, example_name);
