@@ -141,3 +141,75 @@ fn generates_pico2_w_quirky_project_and_rejects_unsupported_examples() {
     assert!(!dir.join("unsupported").exists());
     fs::remove_dir_all(dir).unwrap();
 }
+
+#[test]
+fn generates_pico2_quirky_and_rejects_other_examples() {
+    let nonce = SystemTime::now().duration_since(UNIX_EPOCH).unwrap().as_nanos();
+    let dir = std::env::temp_dir().join(format!("hazard3-cli-pico2-{}-{nonce}", std::process::id()));
+    fs::create_dir(&dir).unwrap();
+    let output = Command::new(env!("CARGO_BIN_EXE_hazard3-cli"))
+        .current_dir(&dir)
+        .args(["new", "my-pico2", "--chip", "pico2", "--example", "quirky"])
+        .output()
+        .unwrap();
+    assert!(output.status.success(), "{}", String::from_utf8_lossy(&output.stderr));
+    assert!(String::from_utf8_lossy(&output.stdout).contains("pico2 / quirky"));
+    let root = dir.join("my-pico2");
+    assert!(fs::read_to_string(root.join("Cargo.toml")).unwrap().contains("name = \"my-pico2\""));
+    assert!(fs::read_to_string(root.join("README.md")).unwrap().contains("GP25"));
+    assert!(root.join(".cargo/config.toml").is_file());
+    assert!(fs::read(root.join("assets/quirky.png")).unwrap().starts_with(b"\x89PNG\r\n\x1a\n"));
+
+    #[cfg(unix)]
+    {
+        use std::os::unix::fs::PermissionsExt;
+
+        let script = root.join("flash.sh");
+        assert_ne!(fs::metadata(&script).unwrap().permissions().mode() & 0o111, 0);
+        let bin = dir.join("bin");
+        fs::create_dir(&bin).unwrap();
+        for (name, contents) in [
+            ("cargo", "#!/bin/sh\nprintf 'cargo %s\\n' \"$*\" >> \"$LOG\"\n[ \"${FAIL_BUILD:-0}\" = 0 ] || exit 1\nmkdir -p target/riscv32imac-unknown-none-elf/release\nprintf elf > target/riscv32imac-unknown-none-elf/release/quirky\n"),
+            ("picotool", "#!/bin/sh\nprintf 'picotool %s\\n' \"$*\" >> \"$LOG\"\nif [ \"$1\" = uf2 ]; then printf uf2 > \"$6\"; fi\n"),
+            ("sudo", "#!/bin/sh\n\"$@\"\n"),
+        ] {
+            let path = bin.join(name);
+            fs::write(&path, contents).unwrap();
+            fs::set_permissions(path, fs::Permissions::from_mode(0o755)).unwrap();
+        }
+        let log = dir.join("commands.log");
+        let run_script = |fail_build: bool| {
+            Command::new(&script)
+                .current_dir(&dir)
+                .env("HOME", &dir)
+                .env("PATH", format!("{}:/usr/bin:/bin", bin.display()))
+                .env("LOG", &log)
+                .env("FAIL_BUILD", if fail_build { "1" } else { "0" })
+                .env_remove("CARGO_TARGET_DIR")
+                .output()
+                .unwrap()
+        };
+        let output = run_script(false);
+        assert!(output.status.success(), "{}", String::from_utf8_lossy(&output.stderr));
+        let commands = fs::read_to_string(&log).unwrap();
+        assert!(commands.contains("cargo build --release --target riscv32imac-unknown-none-elf --bin quirky"));
+        assert!(commands.contains("picotool uf2 convert target/riscv32imac-unknown-none-elf/release/quirky -t elf quirky.uf2 --family rp2350-riscv"));
+        assert!(commands.contains("picotool load quirky.uf2 -x"));
+
+        fs::remove_file(&log).unwrap();
+        assert!(!run_script(true).status.success());
+        assert!(!fs::read_to_string(&log).unwrap().contains("picotool"));
+    }
+
+    for example in ["ssd1306", "ld2410c", "quirky-pio"] {
+        let output = Command::new(env!("CARGO_BIN_EXE_hazard3-cli"))
+            .current_dir(&dir)
+            .args(["new", "unsupported", "--chip", "pico2", "--example", example])
+            .output()
+            .unwrap();
+        assert!(!output.status.success());
+        assert!(String::from_utf8_lossy(&output.stderr).contains("pico2 supports only the quirky example"));
+        assert!(!dir.join("unsupported").exists());
+    }
+    fs::remove_dir_all(dir).unwrap();
+}

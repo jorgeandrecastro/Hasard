@@ -9,7 +9,7 @@ use clap::{Args, Parser, Subcommand, ValueEnum};
 #[command(
     version,
     about,
-    after_help = "Examples:\n  hazard3-cli help new\n  hazard3-cli new my-project --chip pico2-w --example quirky\n  hazard3-cli new my-project --chip pico2-w --example quirky-pio\n  hazard3-cli quirky"
+    after_help = "Examples:\n  hazard3-cli help new\n  hazard3-cli new my-project --chip pico2 --example quirky\n  hazard3-cli new my-project --chip pico2-w --example quirky\n  hazard3-cli new my-project --chip pico2-w --example quirky-pio\n  hazard3-cli quirky"
 )]
 struct Cli {
     #[command(subcommand)]
@@ -19,7 +19,7 @@ struct Cli {
 #[derive(Debug, Subcommand)]
 enum Command {
     /// Generate a new embedded project.
-    #[command(after_help = "Supported combinations:\n  esp32-c3: ld2410c, ssd1306, quirky\n  pico2-w:  quirky, quirky-pio")]
+    #[command(after_help = "Supported combinations:\n  esp32-c3: ld2410c, ssd1306, quirky\n  pico2:    quirky\n  pico2-w:  quirky, quirky-pio")]
     New(NewArgs),
     /// Display Quirky, the Hazard3 mascot.
     Quirky,
@@ -41,6 +41,8 @@ struct NewArgs {
 enum Chip {
     #[value(name = "esp32-c3")]
     Esp32C3,
+    #[value(name = "pico2")]
+    Pico2,
     #[value(name = "pico2-w")]
     Pico2W,
 }
@@ -169,6 +171,22 @@ fn generate_project(args: NewArgs) -> Result<(), Box<dyn Error>> {
                 ("src/main.rs", include_str!("../templates/pico2-w/quirky/src/main.rs")),
             ],
         ),
+        (Chip::Pico2, Example::Quirky) => (
+            "pico2",
+            "quirky",
+            [
+                (
+                    "Cargo.toml",
+                    include_str!("../templates/pico2/quirky/Cargo.toml.template"),
+                ),
+                ("README.md", include_str!("../templates/pico2/README.MD")),
+                (
+                    ".cargo/config.toml",
+                    include_str!("../templates/pico2/quirky/cargo-config.toml"),
+                ),
+                ("src/main.rs", include_str!("../templates/pico2/quirky/src/main.rs")),
+            ],
+        ),
         (Chip::Pico2W, Example::QuirkyPio) => (
             "pico2-w",
             "quirky-pio",
@@ -187,6 +205,9 @@ fn generate_project(args: NewArgs) -> Result<(), Box<dyn Error>> {
         ),
         (Chip::Esp32C3, Example::QuirkyPio) => {
             return Err(io::Error::new(io::ErrorKind::InvalidInput, "quirky-pio is only available for pico2-w").into());
+        }
+        (Chip::Pico2, _) => {
+            return Err(io::Error::new(io::ErrorKind::InvalidInput, "pico2 supports only the quirky example").into());
         }
         (Chip::Pico2W, _) => {
             return Err(io::Error::new(
@@ -208,10 +229,11 @@ fn generate_project(args: NewArgs) -> Result<(), Box<dyn Error>> {
         fs::write(destination, contents.replace("{{project-name}}", &args.project_name))?;
     }
 
-    if matches!(args.chip, Chip::Pico2W) {
+    if matches!(args.chip, Chip::Pico2 | Chip::Pico2W) {
         let script = root.join("flash.sh");
-        let contents = match args.example {
-            Example::QuirkyPio => include_str!("../templates/pico2-w/quirky-pio/flash.sh"),
+        let contents = match (args.chip, args.example) {
+            (Chip::Pico2, _) => include_str!("../templates/pico2/flash.sh"),
+            (Chip::Pico2W, Example::QuirkyPio) => include_str!("../templates/pico2-w/quirky-pio/flash.sh"),
             _ => include_str!("../templates/pico2-w/quirky/flash.sh"),
         };
         fs::write(&script, contents)?;
