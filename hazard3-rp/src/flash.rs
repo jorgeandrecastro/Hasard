@@ -210,7 +210,7 @@ impl<'d, M: Mode, const FLASH_SIZE: usize> Flash<'d, M, FLASH_SIZE> {
 
                 unsafe { in_ram(|| ram_helpers::flash_range_program(aligned_offset as u32, aligned_data))? }
             } else {
-                for chunk in bytes[start_padding..end_padding].chunks_exact(PAGE_SIZE) {
+                for chunk in bytes[start_padding..end_padding].as_chunks::<PAGE_SIZE>().0 {
                     let mut ram_buf = [0xFF_u8; PAGE_SIZE];
                     ram_buf.copy_from_slice(chunk);
                     unsafe { in_ram(|| ram_helpers::flash_range_program(aligned_offset as u32, &ram_buf))? }

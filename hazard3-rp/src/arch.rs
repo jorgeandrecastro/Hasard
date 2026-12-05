@@ -1,13 +1,13 @@
 //! Hazard3 startup and stack guard support.
 
 /// Hazard3 has no MPU or MSPLIM, so no stack guard is installed.
-pub fn install_core0_stack_guard() -> Result<(), ()> {
+pub fn install_core0_stack_guard() -> Result<(), core::convert::Infallible> {
     Ok(())
 }
 
 #[inline(always)]
 #[allow(dead_code)]
-pub(crate) unsafe fn install_stack_guard(_stack_bottom: *mut usize) -> Result<(), ()> {
+pub(crate) unsafe fn install_stack_guard(_stack_bottom: *mut usize) -> Result<(), core::convert::Infallible> {
     Ok(())
 }
 

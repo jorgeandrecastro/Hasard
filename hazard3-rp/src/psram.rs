@@ -314,17 +314,22 @@ impl<'d> Psram<'d> {
 
     #[unsafe(link_section = ".data.ram_func")]
     #[inline(never)]
-    unsafe fn read_aps6404l_kgd_eid(qmi: &pac::qmi::Qmi) -> (u32, u32) {
+    unsafe fn read_aps6404l_kgd_eid(_qmi: &pac::qmi::Qmi) -> (u32, u32) {
+        #[cfg(target_arch = "arm")]
         const RESET_ENABLE_CMD: u8 = 0xf5;
+        #[cfg(target_arch = "arm")]
         const READ_ID_CMD: u8 = 0x9f;
 
+        #[cfg(target_arch = "arm")]
         #[allow(unused_assignments)]
         let mut kgd: u32 = 0;
+        #[cfg(target_arch = "arm")]
         #[allow(unused_assignments)]
         let mut eid: u32 = 0;
 
+        #[cfg(target_arch = "arm")]
         #[allow(unused_variables)]
-        let qmi_base = qmi.as_ptr() as usize;
+        let qmi_base = _qmi.as_ptr() as usize;
 
         #[cfg(target_arch = "arm")]
         core::arch::asm!(
@@ -435,10 +440,18 @@ impl<'d> Psram<'d> {
         options(nostack),
         );
 
+        #[cfg(target_arch = "arm")]
+        {
+            (kgd, eid)
+        }
         #[cfg(target_arch = "riscv32")]
-        unimplemented!("APS6404L PSRAM verification not implemented for RISC-V");
-
-        (kgd, eid)
+        {
+            unimplemented!("APS6404L PSRAM verification not implemented for RISC-V")
+        }
+        #[cfg(not(any(target_arch = "arm", target_arch = "riscv32")))]
+        {
+            (0, 0)
+        }
     }
 
     /// Initialize PSRAM with proper timing.

@@ -6,8 +6,10 @@ use crate::pio::{Instance, StateMachine};
 impl<'d, PIO: Instance, const SM: usize> StateMachine<'d, PIO, SM> {
     /// Set value of scratch register X.
     ///
-    /// SAFETY: autopull enabled else it will write undefined data.
-    /// Make sure to have setup the according configuration see
+    /// # Safety
+    ///
+    /// Autopull must be enabled; otherwise this writes undefined data.
+    /// Make sure to have set up the configuration, see
     /// [shift_out](crate::pio::Config::shift_out) and [auto_fill](crate::pio::ShiftConfig::auto_fill).
     pub unsafe fn set_x(&mut self, value: u32) {
         const OUT: u16 = InstructionOperands::OUT {
@@ -21,8 +23,10 @@ impl<'d, PIO: Instance, const SM: usize> StateMachine<'d, PIO, SM> {
 
     /// Get value of scratch register X.
     ///
-    /// SAFETY: autopush enabled else it will read undefined data.
-    /// Make sure to have setup the according configurations see
+    /// # Safety
+    ///
+    /// Autopush must be enabled; otherwise this reads undefined data.
+    /// Make sure to have set up the configuration, see
     /// [shift_in](crate::pio::Config::shift_in) and [auto_fill](crate::pio::ShiftConfig::auto_fill).
     pub unsafe fn get_x(&mut self) -> u32 {
         const IN: u16 = InstructionOperands::IN {
@@ -36,8 +40,10 @@ impl<'d, PIO: Instance, const SM: usize> StateMachine<'d, PIO, SM> {
 
     /// Set value of scratch register Y.
     ///
-    /// SAFETY: autopull enabled else it will write undefined data.
-    /// Make sure to have setup the according configuration see
+    /// # Safety
+    ///
+    /// Autopull must be enabled; otherwise this writes undefined data.
+    /// Make sure to have set up the configuration, see
     /// [shift_out](crate::pio::Config::shift_out) and [auto_fill](crate::pio::ShiftConfig::auto_fill).
     pub unsafe fn set_y(&mut self, value: u32) {
         const OUT: u16 = InstructionOperands::OUT {
@@ -51,8 +57,10 @@ impl<'d, PIO: Instance, const SM: usize> StateMachine<'d, PIO, SM> {
 
     /// Get value of scratch register Y.
     ///
-    /// SAFETY: autopush enabled else it will read undefined data.
-    /// Make sure to have setup the according configurations see
+    /// # Safety
+    ///
+    /// Autopush must be enabled; otherwise this reads undefined data.
+    /// Make sure to have set up the configuration, see
     /// [shift_in](crate::pio::Config::shift_in) and [auto_fill](crate::pio::ShiftConfig::auto_fill).
     pub unsafe fn get_y(&mut self) -> u32 {
         const IN: u16 = InstructionOperands::IN {
@@ -66,6 +74,10 @@ impl<'d, PIO: Instance, const SM: usize> StateMachine<'d, PIO, SM> {
     }
 
     /// Set instruction for pindir destination.
+    ///
+    /// # Safety
+    ///
+    /// The state machine must be configured to safely execute this instruction.
     pub unsafe fn set_pindir(&mut self, data: u8) {
         let set: u16 = InstructionOperands::SET {
             destination: SetDestination::PINDIRS,
@@ -76,6 +88,10 @@ impl<'d, PIO: Instance, const SM: usize> StateMachine<'d, PIO, SM> {
     }
 
     /// Set instruction for pin destination.
+    ///
+    /// # Safety
+    ///
+    /// The state machine must be configured to safely execute this instruction.
     pub unsafe fn set_pin(&mut self, data: u8) {
         let set: u16 = InstructionOperands::SET {
             destination: SetDestination::PINS,
@@ -86,6 +102,10 @@ impl<'d, PIO: Instance, const SM: usize> StateMachine<'d, PIO, SM> {
     }
 
     /// Out instruction for pin destination.
+    ///
+    /// # Safety
+    ///
+    /// The state machine must be configured to safely execute this instruction.
     pub unsafe fn set_out_pin(&mut self, data: u32) {
         const OUT: u16 = InstructionOperands::OUT {
             destination: OutDestination::PINS,
@@ -97,6 +117,10 @@ impl<'d, PIO: Instance, const SM: usize> StateMachine<'d, PIO, SM> {
     }
 
     /// Out instruction for pindir destination.
+    ///
+    /// # Safety
+    ///
+    /// The state machine must be configured to safely execute this instruction.
     pub unsafe fn set_out_pindir(&mut self, data: u32) {
         const OUT: u16 = InstructionOperands::OUT {
             destination: OutDestination::PINDIRS,
@@ -108,6 +132,10 @@ impl<'d, PIO: Instance, const SM: usize> StateMachine<'d, PIO, SM> {
     }
 
     /// Jump instruction to address.
+    ///
+    /// # Safety
+    ///
+    /// `to_addr` must identify a valid instruction address in the state machine program.
     pub unsafe fn exec_jmp(&mut self, to_addr: u8) {
         let jmp: u16 = InstructionOperands::JMP {
             address: to_addr,

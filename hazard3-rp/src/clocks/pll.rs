@@ -61,7 +61,7 @@ impl PllConfig {
         let vco_freq = ref_freq * self.fbdiv as u32;
 
         // Check VCO frequency range
-        vco_freq >= VCO_MIN && vco_freq <= VCO_MAX
+        (VCO_MIN..=VCO_MAX).contains(&vco_freq)
     }
 }
 
@@ -179,7 +179,7 @@ pub(super) fn configure_pll(p: pac::pll::Pll, input_freq: u32, config: PllConfig
     let vco_freq = ref_freq.saturating_mul(config.fbdiv as u32);
 
     // VCO (Voltage Controlled Oscillator) frequency must be between 750MHz and 1600MHz
-    assert!(vco_freq >= VCO_MIN && vco_freq <= VCO_MAX);
+    assert!((VCO_MIN..=VCO_MAX).contains(&vco_freq));
 
     // We follow the SDK's approach to PLL configuration which is:
     // 1. Power down PLL

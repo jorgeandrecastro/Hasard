@@ -31,16 +31,20 @@ complete operations in low power mode and handling interrupts, so that applicati
 * [Examples](https://github.com/jorgeandrecastro/Hazard3/tree/main/examples/rp/src/bin)
 * [Changelog](./CHANGELOG.md)
 
-## Version 0.7.0
+## Version 0.7.1
 
-`hazard3-rp` 0.7.0 depends on `hazard3-time` 0.5 and `hazard3-embedded-hal` 0.5. If your application enables
+`hazard3-rp` 0.7.1 depends on `hazard3-time` 0.5, `hazard3-embedded-hal` 0.5 and
+`hazard3-hal-internal` 0.4. If your application enables
 executor integration, use `hazard3-executor` 0.4; its built-in embedded
 platforms support RISC-V 32-bit and 64-bit targets.
 
-Version 0.7.0 adds a choice between the TIMER0 and RISC-V machine-timer global
+Version 0.7.1 preserves the 0.7.0 choice between the TIMER0 and RISC-V machine-timer global
 time drivers. These features are mutually exclusive; see [`hazard3-time` time driver](#hazard3-time-time-driver).
 Clock initialization now starts the RISC-V tick generator, and the internal clock
 implementation has been split into modules without changing its public API.
+The 0.7.1 patch release adds Clippy-clean implementations and documentation,
+including range checks, USB and flash helpers, PSRAM RISC-V CFG handling, and
+the stack guard API.
 
 The update to `hazard3-time` 0.5 is a breaking dependency change. That release
 removes the ARM CMSDK and WASM time drivers and their features, and adds the

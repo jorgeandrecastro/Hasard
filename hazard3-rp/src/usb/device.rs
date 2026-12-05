@@ -471,10 +471,11 @@ impl<T: Instance> interrupt::typelevel::Handler<T::Interrupt> for InterruptHandl
                 for i in 0..EP_COUNT {
                     if s.ep_in(i) {
                         if i == 0 && ep0_aborted {
-                            if let Some(xfer) = in_xfers[0].as_mut() {
-                                if !xfer.done && xfer.error.is_none() {
-                                    xfer.error = Some(EndpointDisabledError);
-                                }
+                            if let Some(xfer) = in_xfers[0].as_mut()
+                                && !xfer.done
+                                && xfer.error.is_none()
+                            {
+                                xfer.error = Some(EndpointDisabledError);
                             }
                             EP_IN_WAKERS[0].wake();
                         } else if let Some(xfer) = in_xfers[i].as_mut() {
@@ -494,10 +495,10 @@ impl<T: Instance> interrupt::typelevel::Handler<T::Interrupt> for InterruptHandl
 
                     if s.ep_out(i) {
                         if i == 0 && ep0_aborted {
-                            if let Some(xfer) = out_xfers[0].as_mut() {
-                                if xfer.result.is_none() {
-                                    xfer.result = Some(Err(EndpointError::Disabled));
-                                }
+                            if let Some(xfer) = out_xfers[0].as_mut()
+                                && xfer.result.is_none()
+                            {
+                                xfer.result = Some(Err(EndpointError::Disabled));
                             }
                             EP_OUT_WAKERS[0].wake();
                         } else if let Some(xfer) = out_xfers[i].as_mut() {
@@ -749,10 +750,11 @@ impl<'d, T: Instance> driver::Bus for Bus<'d, T> {
                     T::dpram().ep_in_buffer_control(n).write(|w| {
                         w.set_pid(0, true); // first packet is DATA0, but PID is flipped before
                     });
-                    if let Some(xfer) = EP_IN_XFERS.borrow(cs).borrow_mut()[n].as_mut() {
-                        if !xfer.done && xfer.error.is_none() {
-                            xfer.error = Some(EndpointDisabledError);
-                        }
+                    if let Some(xfer) = EP_IN_XFERS.borrow(cs).borrow_mut()[n].as_mut()
+                        && !xfer.done
+                        && xfer.error.is_none()
+                    {
+                        xfer.error = Some(EndpointDisabledError);
                     }
                 });
                 EP_IN_WAKERS[n].wake();
@@ -761,10 +763,10 @@ impl<'d, T: Instance> driver::Bus for Bus<'d, T> {
                 critical_section::with(|cs| {
                     T::dpram().ep_out_control(n - 1).modify(|w| w.set_enable(enabled));
                     arm_ep_out_buffer::<T>(n, false, self.ep_out[n].max_packet_size);
-                    if let Some(xfer) = EP_OUT_XFERS.borrow(cs).borrow_mut()[n].as_mut() {
-                        if xfer.result.is_none() {
-                            xfer.result = Some(Err(EndpointError::Disabled));
-                        }
+                    if let Some(xfer) = EP_OUT_XFERS.borrow(cs).borrow_mut()[n].as_mut()
+                        && xfer.result.is_none()
+                    {
+                        xfer.result = Some(Err(EndpointError::Disabled));
                     }
                 });
                 EP_OUT_WAKERS[n].wake();

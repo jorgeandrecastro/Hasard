@@ -356,9 +356,9 @@ impl HostState {
     /// Wake every allocated EPX pipe, so whoever is queued can claim EPX.
     fn wake_all_epx(&self) {
         let allocated = self.allocated_epx.load(Ordering::Acquire);
-        for slot in 0..EPX_MAX_PIPES {
+        for (slot, waker) in self.epx_wakers.iter().enumerate().take(EPX_MAX_PIPES) {
             if allocated & (1 << slot) != 0 {
-                self.epx_wakers[slot].wake();
+                waker.wake();
             }
         }
     }
@@ -590,7 +590,8 @@ impl<'d, T: SealedHostInstance, E: pipe::Type, D: pipe::Direction> Channel<'d, T
     }
 }
 
-type BufferControlReg = hazard3_rp_pac::common::Reg<hazard3_rp_pac::usb_dpram::regs::EpBufferControl, hazard3_rp_pac::common::RW>;
+type BufferControlReg =
+    hazard3_rp_pac::common::Reg<hazard3_rp_pac::usb_dpram::regs::EpBufferControl, hazard3_rp_pac::common::RW>;
 type EpControlReg = hazard3_rp_pac::common::Reg<hazard3_rp_pac::usb_dpram::regs::EpControl, hazard3_rp_pac::common::RW>;
 type AddrControlReg = hazard3_rp_pac::common::Reg<hazard3_rp_pac::usb::regs::AddrEndpX, hazard3_rp_pac::common::RW>;
 

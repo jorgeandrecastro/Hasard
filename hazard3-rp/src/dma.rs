@@ -50,7 +50,9 @@ pub struct Channel<'d, M: Mode> {
 impl<'d> Channel<'d, Blocking> {
     /// Create a new DMA channel driver, in blocking mode.
     ///
-    /// SAFETY: You are responsible for polling/irq setup.
+    /// # Safety
+    ///
+    /// The caller must configure polling or IRQ handling for this channel.
     pub unsafe fn new_blocking<T: ChannelInstance>(_ch: Peri<'d, T>) -> Self {
         let number = T::number();
 
@@ -164,7 +166,10 @@ impl<'d> Channel<'d, Async> {
 
     /// DMA read from a peripheral to memory.
     ///
-    /// SAFETY: Slice must point to a valid location reachable by DMA.
+    /// # Safety
+    ///
+    /// `from` must point to a valid location reachable by DMA, and `to` must point to valid
+    /// writable memory for the full transfer.
     pub unsafe fn read<'a, W: Word>(
         &'a mut self,
         from: *const W,
@@ -187,7 +192,9 @@ impl<'d> Channel<'d, Async> {
 
     /// Repeatedly read from a peripheral to discard data.
     ///
-    /// SAFETY: `from` must point to a valid location reachable by DMA.
+    /// # Safety
+    ///
+    /// `from` must point to a valid location reachable by DMA.
     pub unsafe fn read_discard<'a, W: Word>(
         &'a mut self,
         from: *mut W,
@@ -212,7 +219,10 @@ impl<'d> Channel<'d, Async> {
 
     /// DMA write from memory to a peripheral.
     ///
-    /// SAFETY: Slice must point to a valid location reachable by DMA.
+    /// # Safety
+    ///
+    /// `from` must point to valid readable memory and `to` must point to a valid location
+    /// reachable by DMA.
     pub unsafe fn write<'a, W: Word>(
         &'a mut self,
         from: *const [W],
@@ -235,7 +245,9 @@ impl<'d> Channel<'d, Async> {
 
     /// Repeatedly write 0 to peripheral.
     ///
-    /// SAFETY: `to` must point to a valid location reachable by DMA.
+    /// # Safety
+    ///
+    /// `to` must point to a valid location reachable by DMA.
     pub unsafe fn write_zeros<'a, W: Word>(
         &'a mut self,
         count: usize,
@@ -260,7 +272,9 @@ impl<'d> Channel<'d, Async> {
 
     /// DMA copy between memory regions.
     ///
-    /// SAFETY: Slices must point to locations reachable by DMA.
+    /// # Safety
+    ///
+    /// `from` and `to` must point to valid, non-overlapping memory regions reachable by DMA.
     pub unsafe fn copy<'a, W: Word>(&'a mut self, from: &[W], to: &mut [W]) -> Transfer<'a> {
         let from_len = from.len();
         let to_len = to.len();

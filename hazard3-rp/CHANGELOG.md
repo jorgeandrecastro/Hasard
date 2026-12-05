@@ -5,6 +5,18 @@ All notable changes to this project will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/),  
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## 0.7.1 - 2026-12-05
+
+### Changed
+
+- Resolve Clippy warnings across the RP2350 RISC-V HAL, including range checks,
+  USB waker initialization, flash chunk iteration, stack guard result types and
+  unsafe-function documentation.
+- Split the remaining PSRAM ID-read implementation so RISC-V code does not
+  retain unreachable ARM-only variables or expressions.
+- Update `hazard3-hal-internal` to 0.4.0 for the corrected RISC-V interrupt
+  documentation.
+
 ## 0.7.0 - 2026-12-01
 
 ### Breaking changes
