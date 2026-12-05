@@ -1,0 +1,11 @@
+[build]
+target = "riscv32imac-unknown-none-elf"
+
+[target.riscv32imac-unknown-none-elf]
+runner = "elf2uf2-rs -d --family rp2350-riscv"
+rustflags = [
+    "-C", "link-arg=--nmagic",
+    "-C", "link-arg=-Tmemory.x",
+    "-C", "link-arg=-Tlink.x",
+    "-C", "link-arg=-Tembassy_rp_irq.x",
+]
