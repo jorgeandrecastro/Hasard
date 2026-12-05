@@ -40,6 +40,8 @@ enum Chip {
 enum Example {
     #[value(name = "ld2410c")]
     Ld2410c,
+    #[value(name = "ssd1306")]
+    Ssd1306,
 }
 
 fn main() {
@@ -62,19 +64,37 @@ fn generate_project(args: NewArgs) -> Result<(), Box<dyn Error>> {
     let root = Path::new(&args.project_name);
     fs::create_dir(root)?;
 
-    let files = match (args.chip, args.example) {
-        (Chip::Esp32C3, Example::Ld2410c) => [
-            (
-                "Cargo.toml",
-                include_str!("../templates/esp32-c3/ld2410c/Cargo.toml.template"),
-            ),
-            ("README.md", include_str!("../templates/esp32-c3/ld2410c/README.md")),
-            (
-                ".cargo/config.toml",
-                include_str!("../templates/esp32-c3/ld2410c/cargo-config.toml"),
-            ),
-            ("src/main.rs", include_str!("../templates/esp32-c3/ld2410c/src/main.rs")),
-        ],
+    let (example_name, files) = match (args.chip, args.example) {
+        (Chip::Esp32C3, Example::Ld2410c) => (
+            "ld2410c",
+            [
+                (
+                    "Cargo.toml",
+                    include_str!("../templates/esp32-c3/ld2410c/Cargo.toml.template"),
+                ),
+                ("README.md", include_str!("../templates/esp32-c3/ld2410c/README.md")),
+                (
+                    ".cargo/config.toml",
+                    include_str!("../templates/esp32-c3/ld2410c/cargo-config.toml"),
+                ),
+                ("src/main.rs", include_str!("../templates/esp32-c3/ld2410c/src/main.rs")),
+            ],
+        ),
+        (Chip::Esp32C3, Example::Ssd1306) => (
+            "ssd1306",
+            [
+                (
+                    "Cargo.toml",
+                    include_str!("../templates/esp32-c3/ssd1306/Cargo.toml.template"),
+                ),
+                ("README.md", include_str!("../templates/esp32-c3/ssd1306/README.md")),
+                (
+                    ".cargo/config.toml",
+                    include_str!("../templates/esp32-c3/ssd1306/cargo-config.toml"),
+                ),
+                ("src/main.rs", include_str!("../templates/esp32-c3/ssd1306/src/main.rs")),
+            ],
+        ),
     };
 
     for (relative_path, contents) in files {
@@ -85,7 +105,7 @@ fn generate_project(args: NewArgs) -> Result<(), Box<dyn Error>> {
         fs::write(destination, contents.replace("{{project-name}}", &args.project_name))?;
     }
 
-    println!("Generated {} for esp32-c3 / ld2410c.", args.project_name);
+    println!("Generated {} for esp32-c3 / {}.", args.project_name, example_name);
     println!("Next: cd {} && cargo build --release", args.project_name);
     Ok(())
 }
@@ -104,7 +124,8 @@ fn validate_project_name(name: &str) -> Result<(), io::Error> {
 
 #[cfg(test)]
 mod tests {
-    use super::validate_project_name;
+    use super::{Cli, validate_project_name};
+    use clap::Parser;
 
     #[test]
     fn accepts_cargo_style_project_names() {
@@ -117,5 +138,21 @@ mod tests {
         assert!(validate_project_name("").is_err());
         assert!(validate_project_name("../radar").is_err());
         assert!(validate_project_name("radar/project").is_err());
+    }
+
+    #[test]
+    fn accepts_ssd1306_example() {
+        assert!(
+            Cli::try_parse_from([
+                "hazard3-cli",
+                "new",
+                "my-display",
+                "--chip",
+                "esp32-c3",
+                "--example",
+                "ssd1306",
+            ])
+            .is_ok()
+        );
     }
 }

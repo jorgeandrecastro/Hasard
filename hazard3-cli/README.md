@@ -1,8 +1,8 @@
 # hazard3-cli
 
 `hazard3-cli` creates starter projects for the Hazard3 embedded Rust ecosystem.
-The first release supports the ESP32-C3 and the LD2410C radar with an SSD1306
-display.
+It currently supports the ESP32-C3 with an LD2410C radar and SSD1306 display, or
+a standalone SSD1306 starter.
 
 ## Install
 
@@ -10,7 +10,7 @@ display.
 cargo install hazard3-cli
 ```
 
-## Generate a project
+## Generate the LD2410C project
 
 ```sh
 hazard3-cli new my-radar --chip esp32-c3 --example ld2410c
@@ -22,5 +22,18 @@ espflash flash --monitor target/riscv32imc-unknown-none-elf/release/ld2410c
 
 The generated project uses UART1 GPIO 6/21 for the LD2410C and I2C GPIO 5/4
 for the SSD1306. Adjust the pin assignments in `src/main.rs` for your wiring.
+
+## Generate the SSD1306 project
+
+```sh
+hazard3-cli new my-display --chip esp32-c3 --example ssd1306
+cd my-display
+rustup target add riscv32imc-unknown-none-elf
+cargo build --release --target riscv32imc-unknown-none-elf --bin ssd1306
+espflash flash --monitor target/riscv32imc-unknown-none-elf/release/ssd1306
+```
+
+The starter displays `Hello Hazard3` while the ESP32-C3's GPIO 8 LED blinks.
+Connect the SSD1306 over I2C to GPIO 5 and GPIO 4 (address `0x3C`).
 
 Run `hazard3-cli new --help` to see the supported chip and example options.
