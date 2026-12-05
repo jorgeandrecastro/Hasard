@@ -1,0 +1,118 @@
+use std::error::Error;
+use std::fs;
+use std::io;
+use std::path::Path;
+
+use clap::{Args, Parser, Subcommand, ValueEnum};
+
+#[derive(Debug, Parser)]
+#[command(version, about)]
+struct Cli {
+    #[command(subcommand)]
+    command: Command,
+}
+
+#[derive(Debug, Subcommand)]
+enum Command {
+    /// Generate a new embedded project.
+    New(NewArgs),
+}
+
+#[derive(Debug, Args)]
+struct NewArgs {
+    /// Name of the new project directory and Cargo package.
+    project_name: String,
+    /// Target chip.
+    #[arg(long, value_enum)]
+    chip: Chip,
+    /// Starter application to generate.
+    #[arg(long, value_enum)]
+    example: Example,
+}
+
+#[derive(Clone, Copy, Debug, ValueEnum)]
+enum Chip {
+    #[value(name = "esp32-c3")]
+    Esp32C3,
+}
+
+#[derive(Clone, Copy, Debug, ValueEnum)]
+enum Example {
+    #[value(name = "ld2410c")]
+    Ld2410c,
+}
+
+fn main() {
+    if let Err(error) = run() {
+        eprintln!("error: {error}");
+        std::process::exit(1);
+    }
+}
+
+fn run() -> Result<(), Box<dyn Error>> {
+    let cli = Cli::parse();
+    match cli.command {
+        Command::New(args) => generate_project(args),
+    }
+}
+
+fn generate_project(args: NewArgs) -> Result<(), Box<dyn Error>> {
+    validate_project_name(&args.project_name)?;
+
+    let root = Path::new(&args.project_name);
+    fs::create_dir(root)?;
+
+    let files = match (args.chip, args.example) {
+        (Chip::Esp32C3, Example::Ld2410c) => [
+            ("Cargo.toml", include_str!("templates/esp32-c3/ld2410c/Cargo.toml")),
+            ("README.md", include_str!("templates/esp32-c3/ld2410c/README.md")),
+            (
+                ".cargo/config.toml",
+                include_str!("templates/esp32-c3/ld2410c/cargo-config.toml"),
+            ),
+            ("src/main.rs", include_str!("templates/esp32-c3/ld2410c/src/main.rs")),
+        ],
+    };
+
+    for (relative_path, contents) in files {
+        let destination = root.join(relative_path);
+        if let Some(parent) = destination.parent() {
+            fs::create_dir_all(parent)?;
+        }
+        fs::write(destination, contents.replace("{{project-name}}", &args.project_name))?;
+    }
+
+    println!("Generated {} for esp32-c3 / ld2410c.", args.project_name);
+    println!("Next: cd {} && cargo build --release", args.project_name);
+    Ok(())
+}
+
+fn validate_project_name(name: &str) -> Result<(), io::Error> {
+    let mut chars = name.chars();
+    let valid_first = chars.next().is_some_and(|ch| ch.is_ascii_alphanumeric());
+    if !valid_first || !chars.all(|ch| ch.is_ascii_alphanumeric() || ch == '-' || ch == '_') {
+        return Err(io::Error::new(
+            io::ErrorKind::InvalidInput,
+            "project name must start with an ASCII letter or digit and contain only ASCII letters, digits, hyphens, or underscores",
+        ));
+    }
+    Ok(())
+}
+
+#[cfg(test)]
+mod tests {
+    use super::validate_project_name;
+
+    #[test]
+    fn accepts_cargo_style_project_names() {
+        assert!(validate_project_name("my-radar").is_ok());
+        assert!(validate_project_name("radar_2410").is_ok());
+    }
+
+    #[test]
+    fn rejects_paths_and_empty_names() {
+        assert!(validate_project_name("").is_err());
+        assert!(validate_project_name("../radar").is_err());
+        assert!(validate_project_name("radar/project").is_err());
+    }
+}

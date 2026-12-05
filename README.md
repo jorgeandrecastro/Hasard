@@ -78,6 +78,11 @@ dependencies. Check crates.io for each package's availability.
 For linking and flashing on the Pico 2 in RISC-V mode, use
 [`rp2350-riscv-linker`](https://crates.io/crates/rp2350-riscv-linker) 0.2 or later.
 
+## Project generator
+
+[`hazard3-cli`](hazard3-cli/) generates starter projects. Its first template
+targets the ESP32-C3 with the LD2410C radar and an SSD1306 display.
+
 ## Package migration
 
 | Former package | Hazard3 package |

@@ -31,6 +31,25 @@ env:
   BASE_FEATURES: esp32c3,rt,time,critical-section-impl,time-driver,executor-thread
 
 jobs:
+  host-tests:
+    name: host tests
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: dtolnay/rust-toolchain@stable
+
+      # The crate only builds for RISC-V: the pure modules are tested on their own.
+      - name: I2C bus timing
+        run: |
+          rustc --edition 2024 --test ${{ env.HAL }}/src/timing.rs -o /tmp/timing_tests
+          /tmp/timing_tests
+
+      - name: UART baud rate
+        run: |
+          rustc --edition 2024 --test ${{ env.HAL }}/src/uart_baud.rs -o /tmp/baud_tests
+          /tmp/baud_tests
+
   check:
     name: check (${{ matrix.name }})
     runs-on: ubuntu-latest
@@ -38,10 +57,14 @@ jobs:
       fail-fast: false
       matrix:
         include:
-          - name: i2c polling
+          - name: polling
             extra: ""
           - name: i2c-irq
             extra: ",i2c-irq"
+          - name: uart-irq
+            extra: ",uart-irq"
+          - name: i2c-irq + uart-irq
+            extra: ",i2c-irq,uart-irq"
     steps:
       - uses: actions/checkout@v4
 
@@ -122,13 +145,22 @@ jobs:
       - name: cargo fmt
         run: cargo fmt --manifest-path ${{ env.HAL }}/Cargo.toml --check
 
-      - name: cargo clippy
+      - name: cargo clippy (polling)
         run: >
           cargo clippy
           --manifest-path ${{ env.HAL }}/Cargo.toml
           --target ${{ env.TARGET }}
           --no-default-features
-          --features ${{ env.BASE_FEATURES }},i2c-irq
+          --features ${{ env.BASE_FEATURES }}
+          -- -D warnings
+
+      - name: cargo clippy (interrupts)
+        run: >
+          cargo clippy
+          --manifest-path ${{ env.HAL }}/Cargo.toml
+          --target ${{ env.TARGET }}
+          --no-default-features
+          --features ${{ env.BASE_FEATURES }},i2c-irq,uart-irq
           -- -D warnings
 
   docs:
@@ -154,4 +186,4 @@ jobs:
           --target ${{ env.TARGET }}
           --no-deps
           --no-default-features
-          --features ${{ env.BASE_FEATURES }},i2c-irq
+          --features ${{ env.BASE_FEATURES }},i2c-irq,uart-irq
