@@ -1,5 +1,9 @@
 # Hazard3
 
+<img src="hazard3-cli/templates/esp32-c3/ssd1306/Quirky.jpeg" alt="Quirky, the Hazard3 ecosystem mascot" width="300">
+
+Meet **Quirky**, the mascot of the Hazard3 ecosystem.
+
 > **Unofficial, RISC-V-first fork.** Hazard3 is an independent fork of selected
 > [Embassy](https://github.com/embassy-rs/embassy) crates,
 > maintained by [Jorge Andre Castro](https://github.com/jorgeandrecastro) at
