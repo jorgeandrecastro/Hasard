@@ -15,7 +15,7 @@ esp_bootloader_esp_idf::esp_app_desc!();
 const FRAME_HEADER: [u8; 4] = [0xF4, 0xF3, 0xF2, 0xF1];
 const FRAME_TAIL: [u8; 4] = [0xF8, 0xF7, 0xF6, 0xF5];
 
-// UART1 pour le LD2410C (256 000 bauds) — ajuste les broches si besoin
+// UART1 for the LD2410C (256,000 baud); adjust the pins as needed.
 const UART_TX_PIN: u8 = 6;
 const UART_RX_PIN: u8 = 21;
 
@@ -31,11 +31,11 @@ enum TargetState {
 impl TargetState {
     fn label(self) -> &'static str {
         match self {
-            TargetState::NoTarget => "Aucun",
-            TargetState::Moving => "Mouvement",
-            TargetState::Stationary => "Stationnaire",
-            TargetState::MovingAndStationary => "Mouv+Stat",
-            TargetState::Unknown(_) => "Inconnu",
+            TargetState::NoTarget => "No target",
+            TargetState::Moving => "Moving",
+            TargetState::Stationary => "Stationary",
+            TargetState::MovingAndStationary => "Move + still",
+            TargetState::Unknown(_) => "Unknown",
         }
     }
 }
@@ -149,19 +149,19 @@ async fn render_radar(
     reading: RadarReading,
 ) -> Result<(), &'static str> {
     let mut line_state = LineBuf::<24>::new();
-    let _ = write!(line_state, "Etat: {}", reading.state.label());
+    let _ = write!(line_state, "State: {}", reading.state.label());
 
     let mut line_mov = LineBuf::<24>::new();
     let _ = write!(
         line_mov,
-        "Mouv: {}cm {}%",
+        "Move: {}cm {}%",
         reading.moving_dist_cm, reading.moving_energy
     );
 
     let mut line_stat = LineBuf::<24>::new();
     let _ = write!(
         line_stat,
-        "Stat: {}cm {}%",
+        "Still: {}cm {}%",
         reading.stationary_dist_cm, reading.stationary_energy
     );
 
@@ -211,7 +211,7 @@ async fn main(spawner: hazard3_executor::Spawner) {
         oled.clear();
         oled.draw_rect(0, 0, 128, 64, true);
         oled.draw_text(8, 1, "LD2410C 24GHz");
-        oled.draw_text(8, 3, "En attente...");
+        oled.draw_text(8, 3, "Waiting...");
         let _ = oled.flush().await;
     }
 
@@ -247,7 +247,7 @@ async fn main(spawner: hazard3_executor::Spawner) {
                     match render_radar(&mut oled, reading).await {
                         Ok(()) => {
                             println!(
-                                "LD2410C {:?} | mouv={}cm ({}) | stat={}cm ({})",
+                                "LD2410C {:?} | moving={}cm ({}) | stationary={}cm ({})",
                                 reading.state,
                                 reading.moving_dist_cm,
                                 reading.moving_energy,
