@@ -25,6 +25,91 @@ bind_interrupts!(struct Irqs {
     DMA_IRQ_0 => dma::InterruptHandler<DMA_CH0>, dma::InterruptHandler<DMA_CH1>;
 });
 
+/// Glyphe 5x7 (chaque u8 représente une colonne de 7 bits, bit 0 = haut).
+fn glyph_5x7(c: u8) -> [u8; 5] {
+    match c.to_ascii_lowercase() {
+        b'a' => [0x7E, 0x11, 0x11, 0x11, 0x7E],
+        b'c' => [0x3E, 0x41, 0x41, 0x41, 0x22],
+        b'd' => [0x7F, 0x41, 0x41, 0x22, 0x1C],
+        b'e' => [0x7F, 0x49, 0x49, 0x49, 0x41],
+        b'f' => [0x7F, 0x09, 0x09, 0x09, 0x01],
+        b'g' => [0x3E, 0x41, 0x49, 0x49, 0x7A],
+        b'h' => [0x7F, 0x08, 0x08, 0x08, 0x7F],
+        b'i' => [0x00, 0x41, 0x7F, 0x41, 0x00],
+        b'k' => [0x7F, 0x08, 0x14, 0x22, 0x41],
+        b'm' => [0x7F, 0x02, 0x0C, 0x02, 0x7F],
+        b'n' => [0x7F, 0x04, 0x08, 0x10, 0x7F],
+        b'o' => [0x3E, 0x41, 0x41, 0x41, 0x3E],
+        b'r' => [0x7F, 0x09, 0x19, 0x29, 0x46],
+        b's' => [0x46, 0x49, 0x49, 0x49, 0x31],
+        b't' => [0x01, 0x01, 0x7F, 0x01, 0x01],
+        b'u' => [0x3F, 0x40, 0x40, 0x40, 0x3F],
+        b'x' => [0x63, 0x14, 0x08, 0x14, 0x63],
+        b'y' => [0x07, 0x08, 0x70, 0x08, 0x07],
+        b'z' => [0x61, 0x51, 0x49, 0x45, 0x43],
+        b'3' => [0x22, 0x41, 0x49, 0x49, 0x36],
+        b' ' => [0x00, 0x00, 0x00, 0x00, 0x00],
+        _ => [0x7F, 0x41, 0x41, 0x41, 0x7F],
+    }
+}
+
+/// Dessine un texte sur plusieurs lignes dans un buffer RGB565 fixe via le PIO.
+fn draw_text_pio<const W: usize, const H: usize>(
+    display: &mut PioSt7789v<'_, PIO0, 1>,
+    x0: u16,
+    y0: u16,
+    text: &str,
+    fg: u16,
+    bg: u16,
+) {
+    const MAX_PIXELS: usize = 240 * 48;
+    assert!(W * H <= MAX_PIXELS);
+    let mut buf = [bg; MAX_PIXELS];
+    let slice = &mut buf[..W * H];
+
+    let char_w = 6usize; // 5 px + 1 px d'espacement
+    let line_h = 10usize; // 7 px + 3 px d'interligne
+    let max_chars_per_line = (W / char_w).max(1);
+
+    let mut cursor_x = 0usize;
+    let mut cursor_y = 0usize;
+
+    for word in text.split(' ') {
+        let word_len = word.chars().count();
+        let needed = if cursor_x == 0 { word_len } else { word_len + 1 };
+
+        if cursor_x + needed > max_chars_per_line {
+            cursor_x = 0;
+            cursor_y += line_h;
+            if cursor_y + 7 > H {
+                break;
+            }
+        }
+
+        if cursor_x > 0 {
+            cursor_x += 1;
+        }
+
+        for b in word.bytes() {
+            let g = glyph_5x7(b);
+            for (col, &bits) in g.iter().enumerate() {
+                for row in 0..7usize {
+                    if (bits & (1 << row)) != 0 {
+                        let px = cursor_x * char_w + col;
+                        let py = cursor_y + row;
+                        if px < W && py < H {
+                            slice[py * W + px] = fg;
+                        }
+                    }
+                }
+            }
+            cursor_x += 1;
+        }
+    }
+
+    display.write_pixels(x0, y0, x0 + (W as u16) - 1, y0 + (H as u16) - 1, slice);
+}
+
 #[hazard3_executor::task]
 async fn cyw43_task(
     runner: hazard3_cyw43::Runner<
@@ -39,9 +124,6 @@ async fn cyw43_task(
 #[hazard3_executor::main]
 async fn main(spawner: Spawner) {
     let p = hazard3_rp::init(Default::default());
-
-    // thanks for using the hazard3 async ecosystem
-    let _msg = WELCOME_MSG;
 
     // One PIO block shared by the display (SM1) and the CYW43 bus (SM0).
     let mut pio = Pio::new(p.PIO0, Irqs);
@@ -68,6 +150,16 @@ async fn main(spawner: Spawner) {
     let x = (240 - w) / 2;
     let y = (320 - h) / 2;
     display.write_pixels(x, y, x + w - 1, y + h - 1, pixels);
+
+    let text_y = (y + h + 8).min(320 - 32);
+    draw_text_pio::<240, 30>(
+        &mut display,
+        0,
+        text_y,
+        WELCOME_MSG,
+        0x07E0, // vert RGB565
+        0x0000, // noir
+    );
 
     // ---- CYW43 on PIO0 / SM0 ---------------------------------------------
     let power = Output::new(p.PIN_23, Level::Low);
