@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.8.1
+
+### Changed
+
+- Update the `hazard3-rp` dependency to 0.8.1, which exports the ST7789V PIO module.
+
 ## 0.8.0
 
 ### Changed
