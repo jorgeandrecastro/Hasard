@@ -17,7 +17,7 @@ categories = [
 [package.metadata.hazard3_docs]
 src_base = "https://github.com/jorgeandrecastro/Hazard3/blob/main/hazard3-boot/src/"
 src_base_git = "https://github.com/jorgeandrecastro/Hazard3/blob/$COMMIT/hazard3-boot/src/"
-target = "thumbv7em-none-eabi"
+target = "riscv32imac-unknown-none-elf"
 features = ["defmt"]
 
 [package.metadata.docs.rs]

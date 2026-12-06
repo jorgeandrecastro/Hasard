@@ -16,8 +16,8 @@ categories = [
 
 [package.metadata.embassy]
 build = [
-    {target = "thumbv7em-none-eabi", features = []},
-    {target = "thumbv7em-none-eabi", features = ["time"]},
+    {target = "riscv32imac-unknown-none-elf", features = []},
+    {target = "riscv32imac-unknown-none-elf", features = ["time"]},
 ]
 
 

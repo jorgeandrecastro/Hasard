@@ -24,15 +24,15 @@ links = "hazard3-crypto"
 src_base = "https://github.com/jorgeandrecastro/Hazard3/blob/main/hazard3-crypto/src/"
 src_base_git = "https://github.com/jorgeandrecastro/Hazard3/blob/$COMMIT/hazard3-crypto/src/"
 features = ["defmt"]
-target = "thumbv7em-none-eabi"
+target = "riscv32imac-unknown-none-elf"
 
 [package.metadata.docs.rs]
 features = ["defmt"]
 
 [package.metadata.hazard3]
 build = [
-    {target = "thumbv7em-none-eabi", features = ["defmt"]},
-    {target = "thumbv7em-none-eabi", features = ["defmt", "large-contexts"]},
+    {target = "riscv32imac-unknown-none-elf", features = ["defmt"]},
+    {target = "riscv32imac-unknown-none-elf", features = ["defmt", "large-contexts"]},
 ]
 
 [dependencies]

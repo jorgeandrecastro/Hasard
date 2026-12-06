@@ -19,7 +19,7 @@ categories = [
 src_base = "https://github.com/jorgeandrecastro/Hazard3/blob/main/hazard3-futures/src/"
 src_base_git = "https://github.com/jorgeandrecastro/Hazard3/blob/$COMMIT/hazard3-futures/src/"
 features = ["defmt"]
-target = "thumbv7em-none-eabi"
+target = "riscv32imac-unknown-none-elf"
 
 [package.metadata.docs.rs]
 features = ["defmt"]

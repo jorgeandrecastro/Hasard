@@ -18,16 +18,16 @@ categories = [
 src_base = "https://github.com/jorgeandrecastro/Hazard3/blob/main/hazard3-crypto-rustcrypto/src/"
 src_base_git = "https://github.com/jorgeandrecastro/Hazard3/blob/$COMMIT/hazard3-crypto-rustcrypto/src/"
 features = ["all"]
-target = "thumbv7em-none-eabi"
+target = "riscv32imac-unknown-none-elf"
 
 [package.metadata.docs.rs]
 features = ["all"]
 
 [package.metadata.hazard3]
 build = [
-    {target = "thumbv7em-none-eabi", features = ["all"]},
-    {target = "thumbv7em-none-eabi", features = ["hazard3-crypto-sha256", "hazard3-crypto-aes128-gcm", "hazard3-crypto-p256-ecdh"]},
-    {target = "thumbv6m-none-eabi", features = ["all"]},
+    {target = "riscv32imac-unknown-none-elf", features = ["all"]},
+    {target = "riscv32imac-unknown-none-elf", features = ["hazard3-crypto-sha256", "hazard3-crypto-aes128-gcm", "hazard3-crypto-p256-ecdh"]},
+    {target = "riscv32imc-unknown-none-elf", features = ["all"]},
 ]
 
 [dependencies]

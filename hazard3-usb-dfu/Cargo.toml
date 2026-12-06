@@ -16,15 +16,15 @@ categories = [
 
 [package.metadata.hazard3]
 build = [
-    { target = "thumbv7em-none-eabi", features = [ "defmt", "dfu" ] },
-    { target = "thumbv7em-none-eabi", features = [ "defmt", "application" ] },
+    { target = "riscv32imac-unknown-none-elf", features = [ "defmt", "dfu" ] },
+    { target = "riscv32imac-unknown-none-elf", features = [ "defmt", "application" ] },
 ]
 
 [package.metadata.hazard3_docs]
 src_base = "https://github.com/jorgeandrecastro/Hazard3/blob/main/hazard3-usb-dfu/src/"
 src_base_git = "https://github.com/jorgeandrecastro/Hazard3/blob/$COMMIT/hazard3-usb-dfu/src/"
 features = ["defmt"]
-target = "thumbv7em-none-eabi"
+target = "riscv32imac-unknown-none-elf"
 flavors = [
     { name = "dfu",         features = [ "dfu" ] },
     { name = "application", features = [ "application" ] },

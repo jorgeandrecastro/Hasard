@@ -17,28 +17,28 @@ categories = [
 
 [package.metadata.embassy]
 build = [
-    {target = "thumbv7em-none-eabi", features = ["dns", "medium-ethernet", "packet-log", "ipv4", "tcp", "udp"]},
-    {target = "thumbv7em-none-eabi", features = ["defmt", "dns", "medium-ethernet", "multicast", "ipv4", "tcp", "udp"]},
-    {target = "thumbv7em-none-eabi", features = ["defmt", "dhcpv4", "dns", "medium-ethernet", "tcp", "udp"]},
-    {target = "thumbv7em-none-eabi", features = ["defmt", "dhcpv4", "dhcpv4-options", "dns", "medium-ethernet", "hostname", "tcp", "udp"]},
-    {target = "thumbv7em-none-eabi", features = ["defmt", "dhcpv4", "dhcpv4-options", "dns", "medium-ethernet", "slaac", "tcp", "udp"]},
-    {target = "thumbv7em-none-eabi", features = ["defmt", "dhcpv4-server", "dns", "medium-ethernet", "tcp", "udp"]},
-    {target = "thumbv7em-none-eabi", features = ["defmt", "dns", "medium-ethernet", "ipv6", "tcp", "udp"]},
-    {target = "thumbv7em-none-eabi", features = ["defmt", "dns", "medium-ethernet", "ipv6", "slaac", "tcp", "udp"]},
-    {target = "thumbv7em-none-eabi", features = ["defmt", "dns", "medium-ieee802154", "ipv6", "tcp", "udp"]},
-    {target = "thumbv7em-none-eabi", features = ["defmt", "dns", "medium-ethernet", "medium-ieee802154", "ipv6", "tcp", "udp"]},
-    {target = "thumbv7em-none-eabi", features = ["defmt", "dns", "medium-ethernet", "ipv4", "ipv6", "tcp", "udp"]},
-    {target = "thumbv7em-none-eabi", features = ["defmt", "dns", "medium-ip", "ipv4", "ipv6", "tcp", "udp"]},
-    {target = "thumbv7em-none-eabi", features = ["defmt", "dns", "medium-ethernet", "medium-ip", "ipv4", "ipv6", "tcp", "udp"]},
-    {target = "thumbv7em-none-eabi", features = ["log", "dns", "medium-ethernet", "medium-ieee802154", "medium-ip", "ipv4", "ipv6", "tcp", "tcp-listener", "udp", "raw-ethernet", "raw-ip", "iface-bind", "embedded-nal"]},
-    {target = "thumbv7em-none-eabi", features = ["alloc", "defmt", "dns", "medium-ethernet", "medium-ieee802154", "medium-ip", "ipv4", "ipv6", "tcp", "udp", "packetmeta-id", "packetmeta-timestamp"]},
+    {target = "riscv32imac-unknown-none-elf", features = ["dns", "medium-ethernet", "packet-log", "ipv4", "tcp", "udp"]},
+    {target = "riscv32imac-unknown-none-elf", features = ["defmt", "dns", "medium-ethernet", "multicast", "ipv4", "tcp", "udp"]},
+    {target = "riscv32imac-unknown-none-elf", features = ["defmt", "dhcpv4", "dns", "medium-ethernet", "tcp", "udp"]},
+    {target = "riscv32imac-unknown-none-elf", features = ["defmt", "dhcpv4", "dhcpv4-options", "dns", "medium-ethernet", "hostname", "tcp", "udp"]},
+    {target = "riscv32imac-unknown-none-elf", features = ["defmt", "dhcpv4", "dhcpv4-options", "dns", "medium-ethernet", "slaac", "tcp", "udp"]},
+    {target = "riscv32imac-unknown-none-elf", features = ["defmt", "dhcpv4-server", "dns", "medium-ethernet", "tcp", "udp"]},
+    {target = "riscv32imac-unknown-none-elf", features = ["defmt", "dns", "medium-ethernet", "ipv6", "tcp", "udp"]},
+    {target = "riscv32imac-unknown-none-elf", features = ["defmt", "dns", "medium-ethernet", "ipv6", "slaac", "tcp", "udp"]},
+    {target = "riscv32imac-unknown-none-elf", features = ["defmt", "dns", "medium-ieee802154", "ipv6", "tcp", "udp"]},
+    {target = "riscv32imac-unknown-none-elf", features = ["defmt", "dns", "medium-ethernet", "medium-ieee802154", "ipv6", "tcp", "udp"]},
+    {target = "riscv32imac-unknown-none-elf", features = ["defmt", "dns", "medium-ethernet", "ipv4", "ipv6", "tcp", "udp"]},
+    {target = "riscv32imac-unknown-none-elf", features = ["defmt", "dns", "medium-ip", "ipv4", "ipv6", "tcp", "udp"]},
+    {target = "riscv32imac-unknown-none-elf", features = ["defmt", "dns", "medium-ethernet", "medium-ip", "ipv4", "ipv6", "tcp", "udp"]},
+    {target = "riscv32imac-unknown-none-elf", features = ["log", "dns", "medium-ethernet", "medium-ieee802154", "medium-ip", "ipv4", "ipv6", "tcp", "tcp-listener", "udp", "raw-ethernet", "raw-ip", "iface-bind", "embedded-nal"]},
+    {target = "riscv32imac-unknown-none-elf", features = ["alloc", "defmt", "dns", "medium-ethernet", "medium-ieee802154", "medium-ip", "ipv4", "ipv6", "tcp", "udp", "packetmeta-id", "packetmeta-timestamp"]},
 ]
 
 [package.metadata.embassy_docs]
 src_base = "https://github.com/jorgeandrecastro/Hazard3/blob/main/hazard3-net-async/src/"
 src_base_git = "https://github.com/jorgeandrecastro/Hazard3/blob/$COMMIT/hazard3-net-async/src/"
 features = ["defmt", "tcp", "tcp-listener", "udp", "raw-ethernet", "raw-ip", "iface-bind", "hostname", "dns", "dhcpv4", "dhcpv4-options", "dhcpv4-server", "ipv4", "ipv6", "medium-ethernet", "medium-ip", "medium-ieee802154", "multicast", "slaac", "packetmeta-id", "packetmeta-timestamp", "embedded-nal"]
-target = "thumbv7em-none-eabi"
+target = "riscv32imac-unknown-none-elf"
 
 [package.metadata.docs.rs]
 features = ["defmt", "tcp", "tcp-listener", "udp", "raw-ethernet", "raw-ip", "iface-bind", "hostname", "dns", "dhcpv4", "dhcpv4-options", "dhcpv4-server", "ipv4", "ipv6", "medium-ethernet", "medium-ip", "medium-ieee802154", "multicast", "slaac", "packetmeta-id", "packetmeta-timestamp", "embedded-nal"]

@@ -9,8 +9,8 @@ publish = true
 
 [package.metadata.hazard3]
 build = [
-    {target = "thumbv7em-none-eabi", features = []},
-    {target = "thumbv7em-none-eabi", features = ["defmt"]},
+    {target = "riscv32imac-unknown-none-elf", features = []},
+    {target = "riscv32imac-unknown-none-elf", features = ["defmt"]},
 ]
 
 [dependencies]

@@ -15,7 +15,7 @@ documentation = "https://docs.rs/hazard3-usb-driver"
 src_base = "https://github.com/jorgeandrecastro/Hazard3/blob/main/hazard3-usb-driver/src/"
 src_base_git = "https://github.com/jorgeandrecastro/Hazard3/blob/main/hazard3-usb-driver/src/"
 features = ["defmt"]
-target = "thumbv7em-none-eabi"
+target = "riscv32imac-unknown-none-elf"
 
 [package.metadata.docs.rs]
 features = ["defmt"]

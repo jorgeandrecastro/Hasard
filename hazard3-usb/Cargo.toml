@@ -13,20 +13,20 @@ exclude = ["target/", "Cargo.lock"]
 
 [package.metadata.hazard3]
 build = [
-    {target = "thumbv6m-none-eabi", features = []},
-    {target = "thumbv6m-none-eabi", features = ["log"]},
-    {target = "thumbv6m-none-eabi", features = ["defmt"]},
-    {target = "thumbv6m-none-eabi", features = ["max-interface-count-1"]},
-    {target = "thumbv6m-none-eabi", features = ["max-interface-count-8"]},
-    {target = "thumbv6m-none-eabi", features = ["max-handler-count-8"]},
-    {target = "thumbv6m-none-eabi", features = ["block-device-driver"]},
+    {target = "riscv32imc-unknown-none-elf", features = []},
+    {target = "riscv32imc-unknown-none-elf", features = ["log"]},
+    {target = "riscv32imc-unknown-none-elf", features = ["defmt"]},
+    {target = "riscv32imc-unknown-none-elf", features = ["max-interface-count-1"]},
+    {target = "riscv32imc-unknown-none-elf", features = ["max-interface-count-8"]},
+    {target = "riscv32imc-unknown-none-elf", features = ["max-handler-count-8"]},
+    {target = "riscv32imc-unknown-none-elf", features = ["block-device-driver"]},
 ]
 
 [package.metadata.hazard3_docs]
 src_base = "https://github.com/jorgeandrecastro/Hazard3/blob/main/hazard3-usb/src/"
 src_base_git = "https://github.com/jorgeandrecastro/Hazard3/blob/$COMMIT/hazard3-usb/src/"
 features = ["defmt", "block-device-driver"]
-target = "thumbv7em-none-eabi"
+target = "riscv32imac-unknown-none-elf"
 
 [package.metadata.docs.rs]
 features = ["defmt", "block-device-driver"]
