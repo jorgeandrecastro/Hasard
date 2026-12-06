@@ -7,6 +7,12 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 <!-- next-header -->
 
+## 0.3.1 - 2026-12-06
+
+### Changed
+
+- Update the optional `hazard3-time` dependency to 0.5.1.
+
 ## 0.3.0 - 2026-12-01
 
 ### Breaking changes
@@ -66,7 +72,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - Disabling an OUT endpoint no longer flushes the TX FIFO of the corresponding IN endpoint
 - Upgrade embassy-sync to 0.8.0
 
-## 0.3.1 - 2025-08-26
+## Upstream 0.3.1 - 2025-08-26
 
 - Improve receive performance, more efficient copy from FIFO
 

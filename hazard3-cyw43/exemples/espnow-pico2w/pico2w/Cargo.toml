@@ -23,27 +23,27 @@ defmt-rtt = "1.0.0"
 # ============================================================
 
 hazard3-embedded-hal = {
-    version = "0.5.0"
+    version = "0.5.1"
 }
 
 hazard3-executor = {
-    version = "0.4.0",
+    version = "0.4.1",
     features = ["executor-thread", "defmt"]
 }
 
 hazard3-time = {
-    version = "0.5.0",
+    version = "0.5.1",
     features = ["defmt", "defmt-timestamp-uptime"]
 }
 
 hazard3-sync = {
-    version = "0.3.0"
+    version = "0.3.1"
 }
 
-hazard3-futures = "0.1.0"
+hazard3-futures = "0.1.2"
 
 hazard3-rp = {
-    version = "0.7.1",
+    version = "0.8.2",
     default-features = false,
     features = [
         "rp235xa",
@@ -78,25 +78,23 @@ rp2350-riscv-linker = "1.0.0"
 # DISPLAYS
 # ============================================================
 
-embassy-ssd1306 = {
-    version = "0.7",
-    default-features = false,
-    features = ["time-riscv"]
+hazard3-ssd1306 = {
+    version = "0.8"
 }
 
 hazard3-cyw43 = {
-    version = "0.7.0",
+    version = "0.7.1",
     path = "../../../../hazard3-cyw43",
     features = ["defmt", "action-frames"]
 }
 cyw43-setup = "1.0.0"
 hazard3-cyw43-pio = {
-    version = "0.7.1",
+    version = "0.8.3",
     path = "../../../../hazard3-cyw43-pio",
 }
 
 hazard3-rp-pac = {
-    version = "0.4.0",
+    version = "0.4.1",
     path = "../../../../hazard3-rp-pac",
     features = ["rp235x"]
 }

@@ -25,7 +25,7 @@ use hazard3_futures::select::{select, Either};
 use hazard3_cyw43_pio::{PioSpi, DEFAULT_CLOCK_DIVIDER};
 use cyw43_setup::{CLM, FW, NVRAM};
 
-use embassy_ssd1306::Ssd1306;
+use hazard3_ssd1306::Ssd1306;
 use static_cell::StaticCell;
 
 use rp2350_riscv_linker as _;

@@ -1,6 +1,6 @@
 # ESP-NOW — Raspberry Pi Pico 2 W ↔ ESP32-C3
 
-Bidirectional ESP-NOW communication between a Raspberry Pi Pico 2 W (RP2350 + CYW43439) and an ESP32-C3 Mini, implemented in Rust using Embassy and ESP-HAL.
+Bidirectional ESP-NOW communication between a Raspberry Pi Pico 2 W (RP2350 + CYW43439) and an ESP32-C3 Mini, implemented in Rust using hazard3 and ESP-HAL.
 
 This example demonstrates cross-platform wireless communication between two independent RISC-V embedded systems using different Wi-Fi radio stacks.
 
@@ -36,7 +36,7 @@ Both devices operate on Wi-Fi channel 1.
 |      Raspberry Pi Pico 2 W|
 |                           |
 |         RP2350            |
-|         Embassy           |
+|         hazard3           |
 |         CYW43439          |
 |         hazard3-cyw43     |
 |         hazard3-cyw43-pio |
@@ -226,9 +226,8 @@ rustflags = [
 ]
 ```
 
-The external `embassy-ssd1306` dependency still uses the former
-`embassy-time-riscv` package; this example therefore includes both time packages
-until that driver is migrated.
+The external `hazard3-ssd1306` dependency also uses `hazard3-time`, so this
+example resolves a single `hazard3-time` package.
 
 Build from the Pico 2 W firmware directory:
 
@@ -318,7 +317,7 @@ See [BENCHMARKS.md](BENCHMARKS.md) for the experimental results and methodology.
 
 ## Related projects
 
-- [hazard3-cyw43](https://github.com/jorgeandrecastro/cyw43-riscv)
+- [hazard3-cyw43](https://github.com/jorgeandrecastro/Hazard3)
 - [Embassy](https://github.com/embassy-rs/embassy)
 - [esp-hal](https://github.com/esp-rs/esp-hal)
 - [esp-radio](https://github.com/esp-rs/esp-radio)

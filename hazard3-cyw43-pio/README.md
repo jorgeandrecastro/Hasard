@@ -8,9 +8,15 @@ Unofficial, RISC-V-first fork of Embassy's PIO driver for the CYW43 half-duplex 
 RP2350, including the Pico 2 W. It uses `hazard3-rp` and `hazard3-cyw43`;
 it does not support RP2040 or Arm.
 
-## version 0.8.2
+## Version 0.8.3
 
-The next release requires `hazard3-rp` 0.8.1, which exports the experimental
+Version 0.8.3 updates the dependency set to `hazard3-rp` 0.8.2,
+`hazard3-cyw43` 0.7.1 and `hazard3-futures` 0.1.2. The `hazard3-net-async`
+development dependency moves to 0.9.1.
+
+## Version 0.8.2
+
+Version 0.8.2 requires `hazard3-rp` 0.8.1, which exports the experimental
 `pio_programs::st7789v` module omitted from 0.8.0.
 
 ## Version 0.8.0
@@ -42,7 +48,7 @@ key hardware feature of the fork: a Raspberry Pi Pico 2 W exchanges PING/PONG
 ESP-NOW frames bidirectionally with an ESP32-C3 Mini.
 
 Standalone source examples and the benchmark report are available in
-[`cyw43-riscv/exemples/espnow-pico2w`](../hazard3-cyw43/exemples/espnow-pico2w/README.md)
+[`hazard3-cyw43/exemples/espnow-pico2w`](../hazard3-cyw43/exemples/espnow-pico2w/README.md)
 and [`Benchmraks.md`](../hazard3-cyw43/exemples/espnow-pico2w/Benchmraks.md). The PIO
 package itself is not expanded with those example binaries.
 
@@ -101,9 +107,9 @@ cargo doc \
     --document-private-items
 ```
 
-Before packaging, publish `hazard3-time` 0.5.0, `hazard3-executor` 0.4.0,
-`hazard3-embedded-hal` 0.5.0, `hazard3-cyw43` 0.7.0, `hazard3-rp` 0.8.1,
-and the compatibility-test dependency `hazard3-net-async` 0.9.0.
+Before packaging, publish `hazard3-time` 0.5.1, `hazard3-executor` 0.4.1,
+`hazard3-embedded-hal` 0.5.1, `hazard3-cyw43` 0.7.1, `hazard3-rp` 0.8.2,
+and the compatibility-test dependency `hazard3-net-async` 0.9.1.
 Package and publish with the RP2350A target configuration:
 
 ```sh

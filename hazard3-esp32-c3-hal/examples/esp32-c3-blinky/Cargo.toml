@@ -23,7 +23,7 @@ hazard3-time = { path = "../../../hazard3-time" }
 hazard3-ssd1306 = { version = "0.8", default-features = false, features = ["riscv"] }
 Hazard3-bmp280 = { version = "0.4", features = ["float"] }  
 embedded-hal-async = "1.0"
-hazard3-sync = "0.3"
+hazard3-sync = "0.3.1"
 embedded-io-async = "0.7"
 
 

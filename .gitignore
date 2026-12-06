@@ -9,6 +9,7 @@ work
 /Cargo.toml
 /relase.md
 /PUBLISHING.local.md
+/PUBLICATION_ORDER.local.md
 out/
 # editor artifacts
 .zed

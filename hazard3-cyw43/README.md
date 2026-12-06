@@ -54,7 +54,7 @@ Working:
 - WiFi scanning.
 - Sending and receiving Ethernet frames.
 - Default MAC address support.
-- [`embassy-net`](https://embassy.dev) integration.
+- [`hazard3-net-async`](../hazard3-net-async/) integration.
 - RP2350 PIO driver for half-duplex SPI.
 - Interrupt-driven device events instead of busy polling.
 - GPIO support, including the onboard LED.
@@ -70,7 +70,7 @@ Working:
 - Implementation of [`bt-hci`](https://crates.io/crates/bt-hci) controller traits.
 - Compatibility with the [TrouBLE](https://github.com/embassy-rs/trouble) Bluetooth LE stack.
 
-See the TrouBLE repository for examples using `cyw43`.
+See the TrouBLE repository for examples using `hazard3-cyw43`.
 
 ### ESP-NOW experimental validation
 

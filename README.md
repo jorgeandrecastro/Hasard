@@ -28,8 +28,9 @@ Pico 2 W. The Pico 2 W uses the RP2350 Hazard3 core and the CYW43439 radio
 through the RISC-V PIO transport, and communicates with an ESP32-C3 Mini using
 PING/PONG action frames.
 
-This ESP-NOW validation is available in `cyw43-riscv` 0.2.1 and
-`cyw43-pio-riscv` 0.2.1. It was tested on hardware with sequence-number
+This ESP-NOW validation is available in `hazard3-cyw43` 0.7.1 and
+`hazard3-cyw43-pio` 0.8.3. It was introduced in the former `cyw43-riscv` 0.2.1
+and `cyw43-pio-riscv` 0.2.1 packages. It was tested on hardware with sequence-number
 validation, PONG matching, timeout detection and round-trip-time measurements.
 In the recorded 1,000-exchange benchmark, all exchanges completed successfully
 with zero transmission errors, invalid PONGs, unexpected PONGs and timeouts.
@@ -56,6 +57,7 @@ dependencies. Check crates.io for each package's availability.
 |---|---|---|
 | [`hazard3-rp`](hazard3-rp/) | `hazard3_rp` | RP2350 HAL |
 | [`hazard3-rp-pac`](hazard3-rp-pac/) | `hazard3_rp_pac` | RP2350 PAC |
+| [`hazard3-esp32-c3-hal`](hazard3-esp32-c3-hal/) | `hazard3_esp32_c3_hal` | ESP32-C3 HAL |
 | [`hazard3-net-async`](hazard3-net-async/) | `hazard3_net_async` | Async networking stack |
 | [`hazard3-cyw43`](hazard3-cyw43/) | `hazard3_cyw43` | CYW43 WiFi and Bluetooth driver |
 | [`hazard3-cyw43-pio`](hazard3-cyw43-pio/) | `hazard3_cyw43_pio` | RP2350 PIO transport for CYW43 |
@@ -141,12 +143,12 @@ packages.
 
 ## Quick start
 
-Use these compatible dependency versions once published:
+Use these compatible dependency versions:
 
 ```toml
 [dependencies]
-hazard3-rp = { version = "0.7.1", features = ["rp235xa", "time-driver", "critical-section-impl", "imagedef-none"] }
-hazard3-hal-internal = "0.4.0"
+hazard3-rp = { version = "0.8", features = ["rp235xa", "time-driver", "critical-section-impl", "imagedef-none"] }
+hazard3-hal-internal = "0.4"
 hazard3-time = "0.5"
 hazard3-executor = { version = "0.4", features = ["platform-riscv32", "executor-thread"] }
 hazard3-sync = "0.3"

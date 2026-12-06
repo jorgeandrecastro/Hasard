@@ -6,6 +6,12 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/). While
 the crate is below 1.0, a minor version may contain breaking changes.
 
+## [0.3.2] - 2026-12-06
+
+### Changed
+
+- Update `hazard3-executor` to 0.4.1, `hazard3-time` to 0.5.1, and `hazard3-time-queue-utils` to 0.3.2.
+
 ## [0.3.1] - 2026-12-05
 
 Hardware validation of the UART1 driver and LD2410C example on ESP32-C3.

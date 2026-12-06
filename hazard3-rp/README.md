@@ -31,6 +31,12 @@ complete operations in low power mode and handling interrupts, so that applicati
 * [Examples](https://github.com/jorgeandrecastro/Hazard3/tree/main/examples/rp/src/bin)
 * [Changelog](./CHANGELOG.md)
 
+## Version 0.8.2
+
+Version 0.8.2 updates the dependency set to `hazard3-time` 0.5.1,
+`hazard3-embedded-hal` 0.5.1, `hazard3-executor` 0.4.1, `hazard3-futures` 0.1.2
+and `hazard3-time-queue-utils` 0.3.2.
+
 ## Version 0.8.1
 
 Version 0.8.1 exports `pio_programs::st7789v`, which was accidentally omitted
@@ -223,7 +229,7 @@ hazard3-sync = { version = "0.3" }
 * PSRAM support is not implemented yet.
 * The `embassy-crypto-rng` feature of upstream was removed.
 * The `pio_programs::st7789v` driver added in 0.8.0 is experimental and has not been validated on hardware yet.
-* 0.2.0 is validated with `cargo check` on `riscv32imac-unknown-none-elf` for both `rp235xa` and `rp235xb` (features `riscv`, `rt`, `time-driver`). See [Development](#development).
+* 0.8.2 is validated with `cargo check` on `riscv32imac-unknown-none-elf` for both `rp235xa` and `rp235xb` (features `riscv`, `rt`, `time-driver`). See [Development](#development).
 * The Hazard3 interrupt code was written from the RP2350 datasheet; report odd behaviour in the [issue tracker](https://github.com/jorgeandrecastro/Hazard3/issues).
 
 ## PIO driver and PIO programs
