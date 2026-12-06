@@ -1,6 +1,6 @@
 [package]
 name = "hazard3-crypto-test"
-version = "0.1.1"
+version = "0.1.2"
 edition = "2024"
 license = "MIT OR Apache-2.0"
 description = "Known-answer tests for crypto drivers in RISC-V embedded systems, including Wycheproof vectors."
@@ -14,7 +14,7 @@ build = [
 ]
 
 [dependencies]
-hazard3-crypto = { version = "0.1.1", path = "../hazard3-crypto" }
+hazard3-crypto = { version = "0.1.2", path = "../hazard3-crypto" }
 defmt = { version = "1.0.1", optional = true }
 
 [build-dependencies]

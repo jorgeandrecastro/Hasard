@@ -1,5 +1,7 @@
 # hazard3-time-queue-utils
 
+Build metadata targets `riscv32imc-unknown-none-elf`.
+
 > **Published replacement:** `hazard3-time-queue-utils` replaces the former RISC-V timer queue package.
 > See the project repository for the publication status of the Hazard3 packages.
 > Upstream license and attribution notices are retained.

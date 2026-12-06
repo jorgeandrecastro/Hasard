@@ -1,6 +1,6 @@
 [package]
 name = "hazard3-crypto-rustcrypto"
-version = "0.1.1"
+version = "0.1.2"
 edition = "2024"
 license = "MIT OR Apache-2.0"
 description = "RustCrypto software drivers for RISC-V embedded cryptography using hazard3-crypto."
@@ -31,7 +31,7 @@ build = [
 ]
 
 [dependencies]
-hazard3-crypto = { version = "0.1.1", path = "../hazard3-crypto" }
+hazard3-crypto = { version = "0.1.2", path = "../hazard3-crypto" }
 
 digest = { version = "0.11", default-features = false, optional = true }
 cipher = { version = "0.5", default-features = false, optional = true }
@@ -57,7 +57,7 @@ x25519-dalek = { version = "3", default-features = false, features = ["static_se
 ed25519-dalek = { version = "3", default-features = false, features = ["zeroize"], optional = true }
 
 [dev-dependencies]
-hazard3-crypto-test = { version = "0.1.1", path = "../hazard3-crypto-test", features = [ "rng" ] }
+hazard3-crypto-test = { version = "0.1.2", path = "../hazard3-crypto-test", features = [ "rng" ] }
 
 [features]
 ## Register every driver this crate can provide.

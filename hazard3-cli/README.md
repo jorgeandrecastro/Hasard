@@ -9,8 +9,7 @@ using hardware SPI or PIO.
 ## Version 0.7.0
 
 The Pico 2 and Pico 2 W templates use `hazard3-rp` 0.9.0; Pico 2 W
-templates also use `hazard3-cyw43-pio` 0.9.0. These dependencies must be
-published to crates.io before the generated projects can resolve them.
+templates also use `hazard3-cyw43-pio` 0.9.0. Both are available on crates.io.
 
 ## Install
 

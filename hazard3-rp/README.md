@@ -31,6 +31,11 @@ complete operations in low power mode and handling interrupts, so that applicati
 * [Examples](https://github.com/jorgeandrecastro/Hazard3/tree/main/examples/rp/src/bin)
 * [Changelog](./CHANGELOG.md)
 
+## Version 0.9.1
+
+The RP2350 ROM and PSRAM paths no longer include ARM-specific implementations.
+The PSRAM host fallback remains available for host builds.
+
 ## Version 0.9.0
 
 Version 0.9.0 uses `hazard3-hal-internal` 0.5.0 and removes the `riscv`

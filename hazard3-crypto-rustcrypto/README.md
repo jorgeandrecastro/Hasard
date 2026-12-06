@@ -1,5 +1,7 @@
 # hazard3-crypto-rustcrypto
 
+Build metadata targets `riscv32imac-unknown-none-elf` and `riscv32imc-unknown-none-elf`.
+
 Software drivers for [`hazard3-crypto`](https://crates.io/crates/hazard3-crypto),
 built on the [RustCrypto](https://github.com/RustCrypto) crates.
 

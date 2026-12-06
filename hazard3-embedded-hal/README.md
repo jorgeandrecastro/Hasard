@@ -1,5 +1,7 @@
 # hazard3-embedded-hal
 
+Build metadata targets `riscv32imac-unknown-none-elf`.
+
 > **Published replacement:** `hazard3-embedded-hal` replaces the formerly published `embassy-embedded-hal-riscv`.
 > See the project repository for the publication status of the Hazard3 packages.
 > Upstream license and attribution notices are retained.

@@ -1,5 +1,7 @@
 # hazard3-boot
 
+Build metadata targets `riscv32imac-unknown-none-elf`.
+
 Hazard3's unofficial, independent RISC-V-first fork of
 [Embassy's `embassy-boot`](https://github.com/embassy-rs/embassy/tree/main/embassy-boot).
 

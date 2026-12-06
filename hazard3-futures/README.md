@@ -1,5 +1,7 @@
 # hazard3-futures
 
+Build metadata targets `riscv32imac-unknown-none-elf`.
+
 Utilities for working with futures, compatible with `no_std` and not using `alloc`.
 Optimized for code size and suitable for embedded systems.
 

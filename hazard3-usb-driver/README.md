@@ -1,5 +1,7 @@
 # hazard3-usb-driver
 
+Build metadata targets `riscv32imac-unknown-none-elf`.
+
 > **Published replacement:** `hazard3-usb-driver` replaces the formerly published `embassy-usb-driver-riscv`.
 > See the project repository for the publication status of the Hazard3 packages.
 > Upstream license and attribution notices are retained.

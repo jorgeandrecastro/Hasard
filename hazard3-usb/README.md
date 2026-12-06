@@ -1,5 +1,7 @@
 # hazard3-usb
 
+Build metadata targets `riscv32imac-unknown-none-elf` and `riscv32imc-unknown-none-elf`.
+
 Async USB device and host stack for embedded devices in Rust.
 
 Version 0.3 updates the optional `hazard3-time` and `hazard3-net-driver-channel`

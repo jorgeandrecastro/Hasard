@@ -1,5 +1,7 @@
 # hazard3-executor-timer-queue
 
+Build metadata targets `riscv32imac-unknown-none-elf` and `riscv32imc-unknown-none-elf`.
+
 > **Published replacement:** `hazard3-executor-timer-queue` replaces the formerly published `embassy-executor-timer-queue-riscv`.
 > See the project repository for the publication status of the Hazard3 packages.
 > Upstream license and attribution notices are retained.

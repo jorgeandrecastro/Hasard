@@ -1,5 +1,7 @@
 # hazard3-crypto
 
+Build metadata targets `riscv32imac-unknown-none-elf`.
+
 Cryptography API for embedded systems, with link-time pluggable software and hardware drivers.
 This crate provides Hazard3-namespaced cryptographic interfaces and depends on `hazard3-unitrait`.
 

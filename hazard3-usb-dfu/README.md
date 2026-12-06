@@ -1,5 +1,7 @@
 # hazard3-usb-dfu
 
+Build metadata targets `riscv32imac-unknown-none-elf`.
+
 Hazard3-compatible implementation of the USB DFU 1.1 protocol using `hazard3-boot`. It has 2 components depending on which feature is enabled by the user.
 
 This crate is the Hazard3-namespaced fork of

@@ -1,5 +1,7 @@
 # hazard3-usb-logger
 
+Build metadata targets `riscv32imac-unknown-none-elf`.
+
 USB implementation of the `log` crate for the Hazard3 ecosystem. This logger can be used by any device that implements the compatible `hazard3-usb` stack. When running,
 it will output all logging done through the `log` facade to the USB serial peripheral.
 

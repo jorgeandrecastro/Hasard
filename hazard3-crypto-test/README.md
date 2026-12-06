@@ -1,5 +1,7 @@
 # hazard3-crypto-test
 
+Build metadata targets `riscv32imac-unknown-none-elf`.
+
 Known-answer test suites for `hazard3-crypto` drivers.
 
 Every suite drives the public `hazard3-crypto` API, so it tests whichever

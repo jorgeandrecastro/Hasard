@@ -51,10 +51,9 @@ first-class experience on RISC-V microcontrollers, starting with the Hazard3 cor
 Use the `hazard3-*` crates **together** to avoid duplicate or incompatible copies of Embassy
 dependencies. Check crates.io for each package's availability.
 
-The RP2350 versions prepared in this repository are `hazard3-hal-internal` 0.5.0,
-`hazard3-rp` 0.9.0 and `hazard3-cyw43-pio` 0.9.0. They require publication
-before they can be resolved from crates.io. The HAL's `riscv` feature was
-removed: Hazard3 interrupt support is unconditional.
+`hazard3-hal-internal` 0.5.0, `hazard3-rp` 0.9.0 and
+`hazard3-cyw43-pio` 0.9.0 are available on crates.io. The HAL's `riscv`
+feature was removed: Hazard3 interrupt support is unconditional.
 
 ## Crates
 
@@ -148,7 +147,7 @@ packages.
 
 ## Quick start
 
-Once the new versions are published, use these compatible dependency versions:
+Use these compatible dependency versions:
 
 ```toml
 [dependencies]

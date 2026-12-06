@@ -1,6 +1,6 @@
 [package]
 name = "hazard3-executor-timer-queue"
-version = "0.3.2"
+version = "0.3.3"
 edition = "2024"
 description = "Timer queue interface for async executors on RISC-V embedded systems."
 repository = "https://github.com/jorgeandrecastro/Hazard3"

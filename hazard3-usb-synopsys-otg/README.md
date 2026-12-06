@@ -1,5 +1,7 @@
 # Hazard3 USB driver for the Synopsys USB OTG core
 
+Build metadata targets `riscv32imac-unknown-none-elf`.
+
 This crate implements [`hazard3-usb-driver`](https://crates.io/crates/hazard3-usb-driver) for Synopsys USB OTG devices. Its Rust crate name is `hazard3_usb_synopsys_otg`.
 
 It contains the "core" of the driver that is common across all chips using
