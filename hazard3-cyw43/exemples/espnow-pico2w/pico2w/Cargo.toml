@@ -43,7 +43,7 @@ hazard3-sync = {
 hazard3-futures = "0.1.0"
 
 hazard3-rp = {
-    version = "0.6.0",
+    version = "0.7.1",
     default-features = false,
     features = [
         "rp235xa",
@@ -91,7 +91,7 @@ hazard3-cyw43 = {
 }
 cyw43-setup = "1.0.0"
 hazard3-cyw43-pio = {
-    version = "0.7.0",
+    version = "0.7.1",
     path = "../../../../hazard3-cyw43-pio",
 }
 

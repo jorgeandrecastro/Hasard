@@ -84,8 +84,10 @@ For linking and flashing on the Pico 2 in RISC-V mode, use
 
 ## Project generator
 
-[`hazard3-cli`](hazard3-cli/) generates starter projects. Its first template
-targets the ESP32-C3 with the LD2410C radar and an SSD1306 display.
+[`hazard3-cli`](hazard3-cli/) generates starter projects for ESP32-C3, Pico 2
+and Pico 2 W. For example, generate a Pico 2 project with Quirky on an SSD1306
+using `hazard3-cli new my-pico2 --chip pico2 --example quirky`. See the
+[CLI README](hazard3-cli/README.md) for wiring and flashing requirements.
 
 ## Package migration
 
@@ -143,7 +145,8 @@ Use these compatible dependency versions once published:
 
 ```toml
 [dependencies]
-hazard3-rp = { version = "0.6", features = ["rp235xa", "time-driver", "critical-section-impl", "imagedef-none"] }
+hazard3-rp = { version = "0.7.1", features = ["rp235xa", "time-driver", "critical-section-impl", "imagedef-none"] }
+hazard3-hal-internal = "0.4.0"
 hazard3-time = "0.5"
 hazard3-executor = { version = "0.4", features = ["platform-riscv32", "executor-thread"] }
 hazard3-sync = "0.3"
