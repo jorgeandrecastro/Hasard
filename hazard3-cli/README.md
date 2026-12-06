@@ -6,10 +6,12 @@ a standalone SSD1306 starter, or a Quirky mascot sprite on the SSD1306.
 It also supports a Pico 2 with an SSD1306 and a Pico 2 W with an ST7789V
 using hardware SPI or PIO.
 
-## Version 0.7.0
+## Version 0.7.1
 
-The Pico 2 and Pico 2 W templates use `hazard3-rp` 0.9.0; Pico 2 W
-templates also use `hazard3-cyw43-pio` 0.9.0. Both are available on crates.io.
+All templates use the current Hazard3 patch releases: `hazard3-rp` 0.9.1,
+`hazard3-cyw43` 0.7.2, `hazard3-cyw43-pio` 0.9.1,
+`hazard3-esp32-c3-hal` 0.3.3, `hazard3-executor` 0.4.2, and
+`hazard3-time` 0.5.2. These versions are available on crates.io.
 
 ## Install
 

@@ -71,10 +71,11 @@ fn pico_templates_use_compatible_rp_dependencies() {
             .unwrap();
         assert!(output.status.success(), "{}", String::from_utf8_lossy(&output.stderr));
         let manifest = fs::read_to_string(dir.join(name).join("Cargo.toml")).unwrap();
-        assert!(manifest.contains("hazard3-rp = { version = \"0.9.0\""));
+        assert!(manifest.contains("hazard3-rp = { version = \"0.9.1\""));
         assert!(!manifest.contains("\"riscv\""));
         if wifi {
-            assert!(manifest.contains("hazard3-cyw43-pio = \"0.9.0\""));
+            assert!(manifest.contains("hazard3-cyw43 = \"0.7.2\""));
+            assert!(manifest.contains("hazard3-cyw43-pio = \"0.9.1\""));
         }
     }
     fs::remove_dir_all(dir).unwrap();

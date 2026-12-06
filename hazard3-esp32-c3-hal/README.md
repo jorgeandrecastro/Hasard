@@ -13,6 +13,11 @@ hazard3-esp32-c3-hal = { version = "0.3", features = ["esp32c3", "rt"] }
 
 See [CHANGELOG.md](CHANGELOG.md) for the changes in each release.
 
+## Version 0.3.3
+
+Version 0.3.3 updates the optional Hazard3 executor, time, and timer-queue
+dependencies to their latest patch releases.
+
 ## Peripherals
 
 | Peripheral | Status |

@@ -27,6 +27,10 @@ Tick counts are 64 bits. The default tick rate of 1 MHz supports
 representing time spans of up to ~584558 years, which is big enough for all practical
 purposes and allows not having to worry about overflows.
 
+## Version 0.5.2
+
+Version 0.5.2 updates `hazard3-time-queue-utils` to 0.3.3.
+
 ## Version 0.5.0
 
 This release makes the crate RISC-V only.

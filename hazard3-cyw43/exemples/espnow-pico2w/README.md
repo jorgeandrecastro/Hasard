@@ -94,9 +94,9 @@ The Pico 2 W firmware uses:
 - DMA
 - SSD1306 OLED driver
 
-The Pico 2 W manifest uses `hazard3-rp` 0.9.0 and `hazard3-cyw43-pio`
-0.9.0, with local repository overrides for development. These versions must be
-published before they can be resolved from crates.io without the overrides.
+The Pico 2 W manifest uses `hazard3-rp` 0.9.1 and `hazard3-cyw43-pio`
+0.9.1, with local repository overrides for development. These versions are
+available on crates.io.
 
 Responsibilities:
 

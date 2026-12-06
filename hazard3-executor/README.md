@@ -26,6 +26,10 @@ An async/await executor for RISC-V 32-bit and 64-bit embedded systems.
 - Fair: a task can't monopolize CPU time even if it's constantly being woken. All other tasks get a chance to run before a given task gets polled for the second time.
 - Creating multiple executor instances is supported, to run tasks with multiple priority levels. This allows higher-priority tasks to preempt lower-priority tasks.
 
+## Version 0.4.2
+
+Version 0.4.2 updates `hazard3-executor-timer-queue` to 0.3.3.
+
 ## Version 0.4.0
 
 Built-in embedded platform support is now limited to RISC-V 32-bit and 64-bit.

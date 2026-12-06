@@ -8,6 +8,12 @@ Unofficial, RISC-V-first fork of Embassy's PIO driver for the CYW43 half-duplex 
 RP2350, including the Pico 2 W. It uses `hazard3-rp` and `hazard3-cyw43`;
 it does not support RP2040 or Arm.
 
+## Version 0.9.1
+
+Version 0.9.1 requires `hazard3-rp` 0.9.1 and `hazard3-cyw43` 0.7.2. It
+updates `hazard3-futures` to 0.1.3. The `hazard3-net-async` development
+dependency moves to 0.9.2.
+
 ## Version 0.9.0
 
 Version 0.9.0 requires `hazard3-rp` 0.9.0. Use the same HAL version throughout
@@ -112,9 +118,9 @@ cargo doc \
     --document-private-items
 ```
 
-Before packaging, publish `hazard3-time` 0.5.1, `hazard3-executor` 0.4.1,
-`hazard3-embedded-hal` 0.5.1, `hazard3-cyw43` 0.7.1, `hazard3-rp` 0.9.0,
-and the compatibility-test dependency `hazard3-net-async` 0.9.1.
+Before packaging, publish `hazard3-time` 0.5.2, `hazard3-executor` 0.4.2,
+`hazard3-embedded-hal` 0.5.2, `hazard3-cyw43` 0.7.2, `hazard3-rp` 0.9.1,
+and the compatibility-test dependency `hazard3-net-async` 0.9.2.
 Package and publish with the RP2350A target configuration:
 
 ```sh

@@ -13,6 +13,10 @@ This fork targets RISC-V and uses forked time, synchronization, and network chan
 
 Licensed under MIT OR Apache-2.0.
 
+## Version 0.7.2
+
+Version 0.7.2 updates `hazard3-futures` to 0.1.3 and `hazard3-time` to 0.5.2.
+
 ## Migration to 0.5
 
 The Rust library is now `hazard3_cyw43` instead of `cyw43`. Update imports and macro paths; this is a source-breaking change. Add the package directly without a `package` alias:

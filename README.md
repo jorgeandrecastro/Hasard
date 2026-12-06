@@ -28,8 +28,8 @@ Pico 2 W. The Pico 2 W uses the RP2350 Hazard3 core and the CYW43439 radio
 through the RISC-V PIO transport, and communicates with an ESP32-C3 Mini using
 PING/PONG action frames.
 
-This ESP-NOW validation is available in `hazard3-cyw43` 0.7.1 and
-`hazard3-cyw43-pio` 0.8.3. It was introduced in the former `cyw43-riscv` 0.2.1
+This ESP-NOW validation is available in `hazard3-cyw43` 0.7.2 and
+`hazard3-cyw43-pio` 0.9.1. It was introduced in the former `cyw43-riscv` 0.2.1
 and `cyw43-pio-riscv` 0.2.1 packages. It was tested on hardware with sequence-number
 validation, PONG matching, timeout detection and round-trip-time measurements.
 In the recorded 1,000-exchange benchmark, all exchanges completed successfully
@@ -56,15 +56,19 @@ dependencies. Check crates.io for each package's availability.
 
 The following versions are available on crates.io:
 
-- RP2350: `hazard3-rp` 0.9.1, `hazard3-hal-internal` 0.5.0 and
-  `hazard3-cyw43-pio` 0.9.0.
+- RP2350: `hazard3-rp` 0.9.1, `hazard3-hal-internal` 0.5.0,
+  `hazard3-cyw43` 0.7.2 and `hazard3-cyw43-pio` 0.9.1.
 - Core utilities: `hazard3-futures` 0.1.3, `hazard3-embedded-hal` 0.5.2,
-  `hazard3-executor-timer-queue` 0.3.3 and `hazard3-time-queue-utils` 0.3.3.
+  `hazard3-executor` 0.4.2, `hazard3-executor-timer-queue` 0.3.3,
+  `hazard3-time` 0.5.2 and `hazard3-time-queue-utils` 0.3.3.
 - Networking: `hazard3-net-async` 0.9.2.
 - Boot and crypto: `hazard3-boot` 0.3.2 and `hazard3-crypto`,
-  `hazard3-crypto-rustcrypto` and `hazard3-crypto-test` 0.1.2.
+  `hazard3-crypto-rand`, `hazard3-crypto-rustcrypto` and
+  `hazard3-crypto-test` 0.1.2.
 - USB: `hazard3-usb`, `hazard3-usb-dfu`, `hazard3-usb-driver`,
   `hazard3-usb-logger` and `hazard3-usb-synopsys-otg` 0.3.2.
+- ESP32-C3: `hazard3-esp32-c3-hal` 0.3.3.
+- CLI: `hazard3-cli` 0.7.1.
 
 The `riscv` features were removed from `hazard3-rp` and
 `hazard3-hal-internal`; Hazard3 interrupt support is unconditional.
