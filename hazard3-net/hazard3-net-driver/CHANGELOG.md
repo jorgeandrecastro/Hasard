@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.3.2 - 2026-12-06
+
+### Changed
+
+- Correct version references in the README.
+
 ## 0.3.1 - 2026-12-01
 
 ### Changed

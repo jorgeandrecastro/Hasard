@@ -1,6 +1,6 @@
 [package]
 name = "hazard3-net-driver"
-version = "0.3.1"
+version = "0.3.2"
 edition = "2024"
 description = "Driver traits for async RISC-V embedded networking with Xarxa."
 documentation = "https://docs.rs/hazard3-net-driver/"
