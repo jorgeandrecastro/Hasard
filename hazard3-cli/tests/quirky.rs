@@ -55,6 +55,32 @@ fn generates_quirky_project_with_image() {
 }
 
 #[test]
+fn pico_templates_use_compatible_rp_dependencies() {
+    let nonce = SystemTime::now().duration_since(UNIX_EPOCH).unwrap().as_nanos();
+    let dir = std::env::temp_dir().join(format!("hazard3-cli-rp-{}-{nonce}", std::process::id()));
+    fs::create_dir(&dir).unwrap();
+    for (name, chip, example, wifi) in [
+        ("pico", "pico2", "quirky", false),
+        ("pico-w", "pico2-w", "quirky", true),
+        ("pico-w-pio", "pico2-w", "quirky-pio", true),
+    ] {
+        let output = Command::new(env!("CARGO_BIN_EXE_hazard3-cli"))
+            .current_dir(&dir)
+            .args(["new", name, "--chip", chip, "--example", example])
+            .output()
+            .unwrap();
+        assert!(output.status.success(), "{}", String::from_utf8_lossy(&output.stderr));
+        let manifest = fs::read_to_string(dir.join(name).join("Cargo.toml")).unwrap();
+        assert!(manifest.contains("hazard3-rp = { version = \"0.9.0\""));
+        assert!(!manifest.contains("\"riscv\""));
+        if wifi {
+            assert!(manifest.contains("hazard3-cyw43-pio = \"0.9.0\""));
+        }
+    }
+    fs::remove_dir_all(dir).unwrap();
+}
+
+#[test]
 fn generates_pico2_w_quirky_project_and_rejects_unsupported_examples() {
     let nonce = SystemTime::now().duration_since(UNIX_EPOCH).unwrap().as_nanos();
     let dir = std::env::temp_dir().join(format!("hazard3-cli-pico2-w-{}-{nonce}", std::process::id()));
