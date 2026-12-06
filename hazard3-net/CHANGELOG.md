@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.4.2 - 2026-12-06
+
+### Changed
+
+- Update `hazard3-net-driver` to 0.3.2.
+
 ## 0.4.1 - 2026-12-01
 
 ### Changed
