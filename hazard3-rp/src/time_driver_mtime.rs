@@ -13,7 +13,6 @@ pub unsafe fn init() {
 
 // The machine timer interrupt (`mcause` = 7) is not an external interrupt: the trap handler
 // in `arch` must jump to this symbol.
-#[cfg(feature = "riscv")]
 #[unsafe(no_mangle)]
 extern "C" fn MachineTimer() {
     unsafe { hazard3_time::driver_riscv::on_interrupt() };

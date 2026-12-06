@@ -5,6 +5,21 @@ All notable changes to this project will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/),  
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## 0.9.0 - 2026-12-06
+
+### Removed
+
+- The `riscv` feature; Hazard3 RISC-V interrupt support is unconditional.
+
+### Changed
+
+- Update `hazard3-hal-internal` to 0.5.0.
+
+### Fixed
+
+- Enable the inter-core FIFO handler for `executor-interrupt` without requiring `rt`.
+- Make the interrupt linker script available unconditionally.
+
 ## 0.8.2 - 2026-12-06
 
 ### Changed

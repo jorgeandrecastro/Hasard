@@ -31,6 +31,12 @@ complete operations in low power mode and handling interrupts, so that applicati
 * [Examples](https://github.com/jorgeandrecastro/Hazard3/tree/main/examples/rp/src/bin)
 * [Changelog](./CHANGELOG.md)
 
+## Version 0.9.0
+
+Version 0.9.0 uses `hazard3-hal-internal` 0.5.0 and removes the `riscv`
+feature. Hazard3 RISC-V interrupt support is unconditional. The `executor-interrupt`
+feature supports inter-core wakeups without requiring `rt`.
+
 ## Version 0.8.2
 
 Version 0.8.2 updates the dependency set to `hazard3-time` 0.5.1,
@@ -77,11 +83,11 @@ unimplemented, so calling `is_bootsel_pressed` on RISC-V panics.
 
 The Rust library was renamed from `embassy_rp` to `hazard3_rp` in 0.4.0.
 Update imports and macro paths; this is a source-breaking change. For current
-releases, use the 0.8 package directly without a `package` alias:
+releases, use the 0.9 package directly without a `package` alias:
 
 ```toml
 [dependencies]
-hazard3-rp = "0.8"
+hazard3-rp = "0.9"
 ```
 
 Use compatible versions of the other Hazard3 crates together; older releases may use different library names.
@@ -95,7 +101,6 @@ supports the Arm cores. This fork targets **only** the Hazard3 cores; use upstre
 ### What this fork does
 
 * **RISC-V only (since 0.2.0).** All Cortex-M and RP2040 features, dependencies, CPU primitives and startup code have been removed. The crate rejects RP2040 and non-RISC-V targets at compile time.
-* `riscv` Cargo feature, enabled by default.
 * `cpu.rs`: Hazard3 CPU primitives (`nop`, `delay`, `sev`, `wfe`, interrupt enable/disable...).
 * `arch.rs`: Hazard3 startup code. `install_core0_stack_guard()` is a no-op returning `Ok(())` (no MPU/MSPLIM).
 * Interrupts through the Hazard3 `Xh3irq` extension (custom CSRs `meiea`, `meipa`, `meifa`, `meipra`, `meinext`), provided by [`hazard3-hal-internal`](https://crates.io/crates/hazard3-hal-internal). `hazard3_rp::init()` enables machine external interrupts.
@@ -108,7 +113,6 @@ supports the Arm cores. This fork targets **only** the Hazard3 cores; use upstre
 |---|---|
 | `rp235xa` | RP2350A / RP2354A |
 | `rp235xb` | RP2350B / RP2354B |
-| `riscv` | Hazard3 support (default) |
 | `rt` | Runtime support |
 | `time-driver` | Use TIMER0 alarm 0 as the `hazard3-time` driver (1 MHz) |
 | `time-driver-mtime` | Use the RISC-V machine timer as the `hazard3-time` driver (1 MHz); experimental, single-core only |
@@ -125,7 +129,7 @@ Select the chip:
 
 ```toml
 [dependencies]
-hazard3-rp = { version = "0.8", features = ["rp235xa", "time-driver", "critical-section-impl", "imagedef-none"] }
+hazard3-rp = { version = "0.9", features = ["rp235xa", "time-driver", "critical-section-impl", "imagedef-none"] }
 rp2350-riscv-linker = "1.0.0"
 ```
 
@@ -133,7 +137,7 @@ Build for the Hazard3 target (`riscv32imac-unknown-none-elf`):
 
 ```sh
 rustup target add riscv32imac-unknown-none-elf
-cargo doc --no-default-features --target riscv32imac-unknown-none-elf --features riscv,rt,rp235xa,defmt,unstable-pac,time-driver
+cargo doc --no-default-features --target riscv32imac-unknown-none-elf --features rt,rp235xa,defmt,unstable-pac,time-driver
 cargo build --release --target riscv32imac-unknown-none-elf
 ```
 
@@ -165,25 +169,25 @@ Checks used to validate the crate on the Hazard3 target:
 cargo check \
     --target riscv32imac-unknown-none-elf \
     --no-default-features \
-    --features "rp235xa riscv rt time-driver"
+    --features "rp235xa rt time-driver"
 
 # RP2350B
 cargo check \
     --target riscv32imac-unknown-none-elf \
     --no-default-features \
-    --features "rp235xb riscv rt time-driver"
+    --features "rp235xb rt time-driver"
 
 # RP2350A, release profile
 cargo check --release \
     --target riscv32imac-unknown-none-elf \
     --no-default-features \
-    --features "rp235xa riscv rt time-driver"
+    --features "rp235xa rt time-driver"
 
 # RP2350A, RISC-V machine timer instead of TIMER0
 cargo check \
     --target riscv32imac-unknown-none-elf \
     --no-default-features \
-    --features "rp235xa riscv rt time-driver-mtime"
+    --features "rp235xa rt time-driver-mtime"
 ```
 
 To make sure no stale `cfg` (for example a leftover Arm or RP2040 one) remains, treat unexpected `cfg` as errors:
@@ -192,7 +196,7 @@ To make sure no stale `cfg` (for example a leftover Arm or RP2040 one) remains, 
 RUSTFLAGS="-D unexpected-cfgs" cargo check \
     --target riscv32imac-unknown-none-elf \
     --no-default-features \
-    --features "rp235xb riscv rt time-driver"
+    --features "rp235xb rt time-driver"
 ```
 
 Building for a non-RISC-V target (or for the RP2040) is rejected on purpose.
@@ -229,7 +233,7 @@ hazard3-sync = { version = "0.3" }
 * PSRAM support is not implemented yet.
 * The `embassy-crypto-rng` feature of upstream was removed.
 * The `pio_programs::st7789v` driver added in 0.8.0 is experimental and has not been validated on hardware yet.
-* 0.8.2 is validated with `cargo check` on `riscv32imac-unknown-none-elf` for both `rp235xa` and `rp235xb` (features `riscv`, `rt`, `time-driver`). See [Development](#development).
+* 0.8.2 was validated with `cargo check` on `riscv32imac-unknown-none-elf` for both `rp235xa` and `rp235xb` (features `riscv`, `rt`, `time-driver`).
 * The Hazard3 interrupt code was written from the RP2350 datasheet; report odd behaviour in the [issue tracker](https://github.com/jorgeandrecastro/Hazard3/issues).
 
 ## PIO driver and PIO programs
