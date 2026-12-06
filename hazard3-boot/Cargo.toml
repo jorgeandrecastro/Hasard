@@ -1,7 +1,7 @@
 [package]
 edition = "2024"
 name = "hazard3-boot"
-version = "0.3.0"
+version = "0.3.1"
 description = "Power-fail-safe bootloader for RISC-V embedded firmware, with trial boots, updates, and rollback."
 license = "MIT OR Apache-2.0"
 repository = "https://github.com/jorgeandrecastro/Hazard3"
@@ -31,13 +31,13 @@ document-features = "0.2.7"
 log = { version = "0.4", optional = true }
 hazard3-crypto = { version = "0.1.0", path = "../hazard3-crypto" }
 hazard3-embedded-hal = { version = "0.5.0", path = "../hazard3-embedded-hal" }
-hazard3-sync = { version = "0.3.0", path = "../hazard3-sync" }
+hazard3-sync = { version = "0.3.1", path = "../hazard3-sync" }
 embedded-storage = "0.3.1"
 embedded-storage-async = { version = "0.4.1" }
 
 [dev-dependencies]
 log = "0.4"
-hazard3-futures = { version = "0.1.0", path = "../hazard3-futures" }
+hazard3-futures = { version = "0.1.1", path = "../hazard3-futures" }
 critical-section = { version = "1.1.1", features = ["std"] }
 hazard3-crypto-rustcrypto = { version = "0.1.0", path = "../hazard3-crypto-rustcrypto", features = ["hazard3-crypto-sha1", "hazard3-crypto-sha512", "hazard3-crypto-ed25519"] }
 hazard3-crypto-rand = { version = "0.1.0", path = "../hazard3-crypto-rand" }
