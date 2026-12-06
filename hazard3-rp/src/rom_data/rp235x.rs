@@ -20,49 +20,21 @@ type RomTableLookupFn = unsafe extern "C" fn(code: u32, mask: u32) -> usize;
 /// Pointer to the value lookup function supplied by the ROM.
 ///
 /// This address is described at `5.5.1. Locating the API Functions`
-#[cfg(all(target_arch = "arm", target_os = "none"))]
-const ROM_TABLE_LOOKUP_A2: *const u16 = 0x0000_0016 as _;
-
-/// Pointer to the value lookup function supplied by the ROM.
-///
-/// This address is described at `5.5.1. Locating the API Functions`
-#[cfg(all(target_arch = "arm", target_os = "none"))]
-const ROM_TABLE_LOOKUP_A1: *const u32 = 0x0000_0018 as _;
-
-/// Pointer to the data lookup function supplied by the ROM.
-///
-/// On Arm, the same function is used to look up code and data.
-#[cfg(all(target_arch = "arm", target_os = "none"))]
-const ROM_DATA_LOOKUP_A2: *const u16 = ROM_TABLE_LOOKUP_A2;
-
-/// Pointer to the data lookup function supplied by the ROM.
-///
-/// On Arm, the same function is used to look up code and data.
-#[cfg(all(target_arch = "arm", target_os = "none"))]
-const ROM_DATA_LOOKUP_A1: *const u32 = ROM_TABLE_LOOKUP_A1;
-
-/// Pointer to the value lookup function supplied by the ROM.
-///
-/// This address is described at `5.5.1. Locating the API Functions`
-#[cfg(not(all(target_arch = "arm", target_os = "none")))]
 const ROM_TABLE_LOOKUP_A2: *const u16 = 0x0000_7DFA as _;
 
 /// Pointer to the value lookup function supplied by the ROM.
 ///
 /// This address is described at `5.5.1. Locating the API Functions`
-#[cfg(not(all(target_arch = "arm", target_os = "none")))]
 const ROM_TABLE_LOOKUP_A1: *const u32 = 0x0000_7DF8 as _;
 
 /// Pointer to the data lookup function supplied by the ROM.
 ///
 /// On RISC-V, a different function is used to look up data.
-#[cfg(not(all(target_arch = "arm", target_os = "none")))]
 const ROM_DATA_LOOKUP_A2: *const u16 = 0x0000_7DF8 as _;
 
 /// Pointer to the data lookup function supplied by the ROM.
 ///
 /// On RISC-V, a different function is used to look up data.
-#[cfg(not(all(target_arch = "arm", target_os = "none")))]
 const ROM_DATA_LOOKUP_A1: *const u32 = 0x0000_7DF4 as _;
 
 /// Address of the version number of the ROM.
@@ -78,9 +50,6 @@ mod rt_flags {
     // reserved for 32-bit pointer: 0x0020
     pub const DATA: u32 = 0x0040;
     // reserved for 32-bit pointer: 0x0080
-    #[cfg(all(target_arch = "arm", target_os = "none"))]
-    pub const FUNC_ARM_SEC_RISCV: u32 = FUNC_ARM_SEC;
-    #[cfg(not(all(target_arch = "arm", target_os = "none")))]
     pub const FUNC_ARM_SEC_RISCV: u32 = FUNC_RISCV;
 }
 
@@ -113,6 +82,14 @@ pub fn rom_data_lookup(tag: RomFnTableCode, mask: u32) -> usize {
 }
 
 macro_rules! declare_rom_function {
+    // Preserve previously public pointer modules without generating unavailable wrappers.
+    (@module_only $($declaration:tt)*) => {
+        declare_rom_function! {
+            #[cfg(any())]
+            $($declaration)*
+        }
+    };
+
     (
         $(#[$outer:meta])*
         fn $name:ident( $($argname:ident: $ty:ty),* ) -> $ret:ty
@@ -432,10 +409,10 @@ declare_rom_function! {
 }
 
 declare_rom_function! {
+    @module_only
     /// Non-secure version of [flash_runtime_to_storage_addr()]
     ///
     /// Supported architectures: ARM-NS
-    #[cfg(all(target_arch = "arm", target_os = "none"))]
     unsafe fn flash_runtime_to_storage_addr_ns(addr: u32) -> i32 {
         crate::rom_data::rom_table_lookup(*b"FA", crate::rom_data::inner::rt_flags::FUNC_ARM_NONSEC)
     }
@@ -459,10 +436,10 @@ declare_rom_function! {
 }
 
 declare_rom_function! {
+    @module_only
     /// Non-secure version of [flash_op()]
     ///
     /// Supported architectures: ARM-NS
-    #[cfg(all(target_arch = "arm", target_os = "none"))]
     unsafe fn flash_op_ns(flags: u32, addr: u32, size_bytes: u32, buffer: *mut u8) -> i32 {
         crate::rom_data::rom_table_lookup(*b"FO", crate::rom_data::inner::rt_flags::FUNC_ARM_NONSEC)
     }
@@ -471,13 +448,13 @@ declare_rom_function! {
 // **************** Security Related Functions ****************
 
 declare_rom_function! {
+    @module_only
     /// Allow or disallow the specific NS API (note all NS APIs default to
     /// disabled).
     ///
     /// See datasheet section 5.5.9.1 for more details.
     ///
     /// Supported architectures: ARM-S
-    #[cfg(all(target_arch = "arm", target_os = "none"))]
     unsafe fn set_ns_api_permission(ns_api_num: u32, allowed: u8) -> i32 {
         crate::rom_data::rom_table_lookup(*b"SP", crate::rom_data::inner::rt_flags::FUNC_ARM_SEC)
     }
@@ -509,10 +486,10 @@ declare_rom_function! {
 }
 
 declare_rom_function! {
+    @module_only
     /// Non-secure version of [reboot()]
     ///
     /// Supported architectures: ARM-NS
-    #[cfg(all(target_arch = "arm", target_os = "none"))]
     fn reboot_ns(flags: u32, delay_ms: u32, p0: u32, p1: u32) -> i32 {
         crate::rom_data::rom_table_lookup(*b"RB", crate::rom_data::inner::rt_flags::FUNC_ARM_NONSEC)
     }
@@ -560,10 +537,10 @@ declare_rom_function! {
 }
 
 declare_rom_function! {
+    @module_only
     /// Non-secure version of [get_sys_info()]
     ///
     /// Supported architectures: ARM-NS
-    #[cfg(all(target_arch = "arm", target_os = "none"))]
     unsafe fn get_sys_info_ns(out_buffer: *mut u32, out_buffer_word_size: usize, flags: u32) -> i32 {
         crate::rom_data::rom_table_lookup(*b"GS", crate::rom_data::inner::rt_flags::FUNC_ARM_NONSEC)
     }
@@ -584,10 +561,10 @@ declare_rom_function! {
 }
 
 declare_rom_function! {
+    @module_only
     /// Non-secure version of [get_partition_table_info()]
     ///
     /// Supported architectures: ARM-NS
-    #[cfg(all(target_arch = "arm", target_os = "none"))]
     unsafe fn get_partition_table_info_ns(out_buffer: *mut u32, out_buffer_word_size: usize, flags_and_partition: u32) -> i32 {
         crate::rom_data::rom_table_lookup(*b"GP", crate::rom_data::inner::rt_flags::FUNC_ARM_NONSEC)
     }
@@ -616,10 +593,10 @@ declare_rom_function! {
 }
 
 declare_rom_function! {
+    @module_only
     /// Non-secure version of [otp_access()]
     ///
     /// Supported architectures: ARM-NS
-    #[cfg(all(target_arch = "arm", target_os = "none"))]
     unsafe fn otp_access_ns(buf: *mut u8, buf_len: usize, row_and_flags: u32) -> i32 {
         crate::rom_data::rom_table_lookup(*b"OA", crate::rom_data::inner::rt_flags::FUNC_ARM_NONSEC)
     }
@@ -701,7 +678,6 @@ declare_rom_function! {
     /// See datasheet section 5.5.14.1 for more details.
     ///
     /// Supported architectures: RISC-V
-    #[cfg(not(all(target_arch = "arm", target_os = "none")))]
     unsafe fn set_bootrom_stack(base_size: *mut u32) -> i32 {
         crate::rom_data::rom_table_lookup(*b"SS", crate::rom_data::inner::rt_flags::FUNC_RISCV)
     }
