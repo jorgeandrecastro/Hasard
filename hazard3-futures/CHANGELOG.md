@@ -6,6 +6,12 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 
+## 0.1.2 - 2026-12-06
+
+### Changed
+
+- Correct the README version reference for the 0.1.2 release.
+
 ## 0.1.1 - 2026-12-01
 
 ### Changed
@@ -21,7 +27,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 The entries below describe the upstream `embassy-futures` releases.
 
-## 0.1.2 - 2025-08-26
+## Upstream 0.1.2 - 2025-08-26
 
 - Preserve location information for `defmt` in `fmt` calls ([#3085](https://github.com/embassy-rs/embassy/pull/3085))
 - Fixed soundness issue in `select_slice` ([#3328](https://github.com/embassy-rs/embassy/pull/3328))

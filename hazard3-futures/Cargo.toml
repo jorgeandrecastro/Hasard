@@ -1,6 +1,6 @@
 [package]
 name = "hazard3-futures"
-version = "0.1.1"
+version = "0.1.2"
 edition = "2024"
 description = "no_std, no-alloc future utilities for async RISC-V embedded Rust."
 repository = "https://github.com/jorgeandrecastro/Hazard3"
