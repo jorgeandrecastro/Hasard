@@ -40,20 +40,34 @@ with zero transmission errors, invalid PONGs, unexpected PONGs and timeouts.
 Hazard3 is a **RISC-V-first** fork. The goal is to make async embedded Rust with Embassy a
 first-class experience on RISC-V microcontrollers, starting with the Hazard3 cores of the RP2350.
 
-- **RISC-V only.** This fork does not support Arm Cortex-M and does not support the RP2040
-  (which has no RISC-V cores). Cortex-M code, features, dependencies and interrupt vector tables are
-  removed rather than kept behind `cfg` flags. For Arm or RP2040, use upstream Embassy.
-- **Publishable on crates.io.** The previously published fork packages are being renamed to
-  `hazard3-*`; upstream crates outside this fork's published stack are not being renamed.
+- **RISC-V only.** This fork does not support Arm Cortex-M or the RP2040
+  (which has no RISC-V cores). Some inherited ARM-related metadata and code
+  remain in crates awaiting cleanup; they do not imply ARM support. For Arm or
+  RP2040, use upstream Embassy.
+- **Published on crates.io.** Fork packages use the `hazard3-*` names; upstream
+  crates outside this fork's published stack are not being renamed.
 - **Consistent names.** Each Rust library uses its `hazard3-*` package name, with
   underscores in Rust imports (for example `hazard3_time`).
 
 Use the `hazard3-*` crates **together** to avoid duplicate or incompatible copies of Embassy
 dependencies. Check crates.io for each package's availability.
 
-`hazard3-hal-internal` 0.5.0, `hazard3-rp` 0.9.0 and
-`hazard3-cyw43-pio` 0.9.0 are available on crates.io. The HAL's `riscv`
-feature was removed: Hazard3 interrupt support is unconditional.
+### Recent releases
+
+The following versions are available on crates.io:
+
+- RP2350: `hazard3-rp` 0.9.1, `hazard3-hal-internal` 0.5.0 and
+  `hazard3-cyw43-pio` 0.9.0.
+- Core utilities: `hazard3-futures` 0.1.3, `hazard3-embedded-hal` 0.5.2,
+  `hazard3-executor-timer-queue` 0.3.3 and `hazard3-time-queue-utils` 0.3.3.
+- Networking: `hazard3-net-async` 0.9.2.
+- Boot and crypto: `hazard3-boot` 0.3.2 and `hazard3-crypto`,
+  `hazard3-crypto-rustcrypto` and `hazard3-crypto-test` 0.1.2.
+- USB: `hazard3-usb`, `hazard3-usb-dfu`, `hazard3-usb-driver`,
+  `hazard3-usb-logger` and `hazard3-usb-synopsys-otg` 0.3.2.
+
+The `riscv` features were removed from `hazard3-rp` and
+`hazard3-hal-internal`; Hazard3 interrupt support is unconditional.
 
 ## Crates
 
@@ -151,7 +165,7 @@ Use these compatible dependency versions:
 
 ```toml
 [dependencies]
-hazard3-rp = { version = "0.9", features = ["rp235xa", "time-driver", "critical-section-impl", "imagedef-none"] }
+hazard3-rp = { version = "0.9.1", features = ["rp235xa", "time-driver", "critical-section-impl", "imagedef-none"] }
 hazard3-hal-internal = "0.5"
 hazard3-time = "0.5"
 hazard3-executor = { version = "0.4", features = ["platform-riscv32", "executor-thread"] }
