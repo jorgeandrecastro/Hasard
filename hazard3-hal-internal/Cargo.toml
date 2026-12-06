@@ -1,6 +1,6 @@
 [package]
 name = "hazard3-hal-internal"
-version = "0.4.0"
+version = "0.5.0"
 edition = "2024"
 license = "MIT OR Apache-2.0"
 description = "Internal implementation details supporting async RISC-V embedded HALs; not intended for direct use."
@@ -20,27 +20,7 @@ categories = [
 defmt = ["dep:defmt"]
 log = ["dep:log"]
 
-# Define the number of NVIC priority bits (Cortex-M only).
-prio-bits-0 = []
-prio-bits-1 = []
-prio-bits-2 = []
-prio-bits-3 = []
-prio-bits-4 = []
-prio-bits-5 = []
-prio-bits-6 = []
-prio-bits-7 = []
-prio-bits-8 = []
-
-# Interrupt support for Cortex-M (NVIC).
-cortex-m = ["dep:cortex-m", "dep:critical-section"]
-
-# Interrupt support for RISC-V (Hazard3 Xh3irq, RP2350). Mutually exclusive with `cortex-m`.
-riscv = ["dep:critical-section"]
-
 [dependencies]
+critical-section = "1"
 defmt = { version = "1.0.1", optional = true }
 log = { version = "0.4.14", optional = true }
-
-
-cortex-m = { version = "0.7.6", optional = true }
-critical-section = { version = "1", optional = true }

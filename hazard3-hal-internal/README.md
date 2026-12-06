@@ -24,23 +24,22 @@ The Rust library is now `hazard3_hal_internal` instead of `embassy_hal_internal`
 
 ```toml
 [dependencies]
-hazard3-hal-internal = "0.4.0"
+hazard3-hal-internal = "0.5.0"
 ```
 
 Use compatible versions of the other Hazard3 crates together; older releases may use different library names.
 
 ## RISC-V support
 
-This fork adds a `riscv` feature providing interrupt handling for the RP2350 Hazard3 RISC-V cores (`Xh3irq` extension), as a
-counterpart of the Cortex-M NVIC code (`cortex-m` feature).
+The `interrupt` module unconditionally provides interrupt handling for the RP2350 Hazard3 RISC-V cores
+using the `Xh3irq` extension. Architecture selection and interrupt priority-bit features are no longer available.
 
-* `cortex-m` and `riscv` are **mutually exclusive** (enabling both is a compile error).
-* The `interrupt` module offers the same kind of API on both architectures: `irq_enable`, `irq_disable`, `irq_is_enabled`,
+* The `interrupt` module offers `irq_enable`, `irq_disable`, `irq_is_enabled`,
   `irq_is_pending`, `irq_pend`, `irq_unpend`, `irq_get_priority`, `irq_set_priority` and `irq_next`.
 * On RISC-V all external interrupts use the machine external interrupt. They are managed through the custom CSRs
   `meiea` (enable), `meipa` (pending), `meifa` (force), `meipra` (priority) and `meinext` (next pending IRQ).
-* The `interrupt_mod!` macro (used by the HAL) generates weak default handlers, a dispatch table and the `MachineExternal`
-  symbol. It is only generated when the HAL crate enables its `riscv` feature.
+* The `interrupt_mod!` macro (used by the HAL) generates a dispatch table and the `MachineExternal`
+  symbol. Default handlers are resolved at link time using `PROVIDE`. The calling crate must depend on `critical-section`.
 
 Use it through a HAL such as [`hazard3-rp`](https://crates.io/crates/hazard3-rp) rather than directly. The crate is imported as
 `hazard3_hal_internal` and its package is `hazard3-hal-internal`.

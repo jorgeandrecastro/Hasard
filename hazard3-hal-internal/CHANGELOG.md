@@ -6,6 +6,19 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 <!-- next-header -->
+## 0.5.0 - 2026-12-06
+
+### Removed
+- Cortex-M support: NVIC `interrupt` module, features `cortex-m`, `riscv` and
+  `prio-bits-0` … `prio-bits-8`, dependency `cortex-m`, and the `cortex_m` / `armv*`
+  / `has_fpu` build cfgs (`build.rs`, `build_common.rs`).
+
+### Changed
+- The RISC-V (Hazard3 Xh3irq) interrupt module is now unconditional.
+- `critical-section` is now a mandatory dependency.
+- `impl_peripheral!` now qualifies `PeripheralType` with `$crate::`.
+- The peripherals-taken guard symbol is renamed `_HAZARD3_DEVICE_PERIPHERALS`.
+
 ## 0.4.0 - 2026-12-05
 
 ### Changed

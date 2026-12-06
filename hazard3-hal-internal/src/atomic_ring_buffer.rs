@@ -406,9 +406,9 @@ impl<'a> Reader<'a> {
     /// Returns true if popped successfully.
     pub fn pop_one(&mut self) -> Option<u8> {
         let mut res = None;
-        self.pop(|f| match f {
-            &[] => 0,
-            &[x, ..] => {
+        self.pop(|f| match *f {
+            [] => 0,
+            [x, ..] => {
                 res = Some(x);
                 1
             }
@@ -512,7 +512,7 @@ impl<'a, 'b> Iterator for ReaderIterator<'a, 'b> {
     }
 
     fn next(&mut self) -> Option<Self::Item> {
-        let item = self.buf.get(self.i).map(|x| *x);
+        let item = self.buf.get(self.i).copied();
 
         if item.is_some() {
             self.i += 1;

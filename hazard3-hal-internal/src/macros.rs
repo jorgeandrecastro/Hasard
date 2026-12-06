@@ -59,14 +59,14 @@ macro_rules! peripherals_struct {
             #[inline]
             pub(crate) fn take_with_cs(_cs: critical_section::CriticalSection) -> Self {
                 #[unsafe(no_mangle)]
-                static mut _EMBASSY_DEVICE_PERIPHERALS: bool = false;
+                static mut _HAZARD3_DEVICE_PERIPHERALS: bool = false;
 
                 // safety: OK because we're inside a CS.
                 unsafe {
-                    if _EMBASSY_DEVICE_PERIPHERALS {
+                    if _HAZARD3_DEVICE_PERIPHERALS {
                         panic!("init called more than once!")
                     }
-                    _EMBASSY_DEVICE_PERIPHERALS = true;
+                    _HAZARD3_DEVICE_PERIPHERALS = true;
                     Self::steal()
                 }
             }
@@ -120,7 +120,7 @@ macro_rules! impl_peripheral {
                 *self
             }
         }
-        impl<$($T: $($bound $(+$others)*)?),*> PeripheralType for $type <$($T),*> {}
+        impl<$($T: $($bound $(+$others)*)?),*> $crate::PeripheralType for $type <$($T),*> {}
     };
 
     ($type:ident) => {
