@@ -1,7 +1,7 @@
 #[repr(C)]
 #[doc = "Register block"]
 pub struct RegisterBlock {
-    todo: Todo,
+    timer_tccr: TimerTccr,
     _reserved1: [u8; 0x0c],
     timer_tmr0_0: TimerTmr0_0,
     timer_tmr0_1: TimerTmr0_1,
@@ -53,10 +53,10 @@ pub struct RegisterBlock {
     timer_tcdr_force: TimerTcdrForce,
 }
 impl RegisterBlock {
-    #[doc = "0x00 - ??"]
+    #[doc = "0x00 - timer_tccr (from bouffalo_sdk lhal)"]
     #[inline(always)]
-    pub const fn todo(&self) -> &Todo {
-        &self.todo
+    pub const fn timer_tccr(&self) -> &TimerTccr {
+        &self.timer_tccr
     }
     #[doc = "0x10 - timer_tmr0_0 (from bouffalo_sdk lhal)"]
     #[inline(always)]
@@ -254,11 +254,11 @@ impl RegisterBlock {
         &self.timer_tcdr_force
     }
 }
-#[doc = "todo (rw) register accessor: ??\n\nYou can [`read`](crate::Reg::read) this register and get [`todo::R`]. You can [`reset`](crate::Reg::reset), [`write`](crate::Reg::write), [`write_with_zero`](crate::Reg::write_with_zero) this register using [`todo::W`]. You can also [`modify`](crate::Reg::modify) this register. See [API](https://docs.rs/svd2rust/#read--modify--write-api).\n\nFor information about available fields see [`mod@todo`] module"]
-#[doc(alias = "todo")]
-pub type Todo = crate::Reg<todo::TodoSpec>;
-#[doc = "??"]
-pub mod todo;
+#[doc = "timer_tccr (rw) register accessor: timer_tccr (from bouffalo_sdk lhal)\n\nYou can [`read`](crate::Reg::read) this register and get [`timer_tccr::R`]. You can [`reset`](crate::Reg::reset), [`write`](crate::Reg::write), [`write_with_zero`](crate::Reg::write_with_zero) this register using [`timer_tccr::W`]. You can also [`modify`](crate::Reg::modify) this register. See [API](https://docs.rs/svd2rust/#read--modify--write-api).\n\nFor information about available fields see [`mod@timer_tccr`] module"]
+#[doc(alias = "timer_tccr")]
+pub type TimerTccr = crate::Reg<timer_tccr::TimerTccrSpec>;
+#[doc = "timer_tccr (from bouffalo_sdk lhal)"]
+pub mod timer_tccr;
 #[doc = "timer_tmr0_0 (rw) register accessor: timer_tmr0_0 (from bouffalo_sdk lhal)\n\nYou can [`read`](crate::Reg::read) this register and get [`timer_tmr0_0::R`]. You can [`reset`](crate::Reg::reset), [`write`](crate::Reg::write), [`write_with_zero`](crate::Reg::write_with_zero) this register using [`timer_tmr0_0::W`]. You can also [`modify`](crate::Reg::modify) this register. See [API](https://docs.rs/svd2rust/#read--modify--write-api).\n\nFor information about available fields see [`mod@timer_tmr0_0`] module"]
 #[doc(alias = "timer_tmr0_0")]
 pub type TimerTmr0_0 = crate::Reg<timer_tmr0_0::TimerTmr0_0Spec>;

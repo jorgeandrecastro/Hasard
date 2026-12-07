@@ -163,12 +163,12 @@ def interrupts(sdk, out):
              for m in re.finditer(r"^\s*(\w+)_IRQn\s*=\s*IRQ_NUM_BASE\s*\+\s*(\d+)", txt, re.M)]
     lines = ["# Généré par tools/sdk2svd.py depuis bouffalo_sdk (drivers/soc/bl616/.../bl616.h).",
              "# Valeur = numéro d'interruption CLIC (16 + ligne externe 0..63). Les lignes RESERVED sont omises.",
-             "_add:", "  _interrupts:"]
+             "_add:", "  _interrupts:", "    baseAddress: 0x0", "    interrupts:"]
     n = 0
     for name, val in items:
         if name.startswith("RESERVED"):
             continue
-        lines += [f"    {name}:", f"      description: {name} interrupt (CLIC line {val})", f"      value: {val}"]
+        lines += [f"      {name}:", f"        description: {name} interrupt (CLIC line {val})", f"        value: {val}"]
         n += 1
     out.write_text("\n".join(lines) + "\n")
     return n, len(items)
@@ -184,6 +184,21 @@ def main():
     peripherals = dev.find("peripherals")
     by_name = {p.findtext("name"): p for p in peripherals.findall("peripheral")}
     report = []
+
+    # Placeholders "todo" du SVD officiel : on les retire avant de compléter avec le SDK.
+    # TIMER.todo est remplacé par timer_tccr via les en-têtes lhal ; les autres
+    # périphériques restent sans registre tant qu'aucune définition fiable n'existe.
+    removed = 0
+    for p in peripherals.findall("peripheral"):
+        rs = p.find("registers")
+        if rs is None:
+            continue
+        for r in list(rs.findall("register")):
+            if (r.findtext("name") or "").strip().lower() == "todo":
+                rs.remove(r)
+                removed += 1
+    if removed:
+        print(f"placeholders todo retirés : {removed}")
 
     for name, hdr, struct, base, mode, desc in PERIPHS:
         regs = parse(hw / f"{hdr}_reg.h", struct)

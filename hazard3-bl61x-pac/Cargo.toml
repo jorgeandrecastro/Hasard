@@ -1,6 +1,6 @@
 [package]
 name = "hazard3-bl61x-pac"
-version = "0.1.0"
+version = "0.2.0"
 edition = "2021"
 description = "Peripheral Access Crate (PAC) for the Bouffalo Lab BL616/BL618 (RISC-V E907), part of the Hazard3 ecosystem"
 authors = ["jorgeandrecastro"]
@@ -14,7 +14,7 @@ exclude = ["target/", "Cargo.lock", "*.svd.patched"]
 
 [dependencies]
 critical-section = { version = "1.1", optional = true }
-riscv = { version = "0.16.1", optional = true }
+riscv = "0.16.1"
 riscv-rt = { version = "0.18", optional = true }
 vcell = "0.1"
 
@@ -23,7 +23,7 @@ default = ["rt", "bl616"]
 ## Runtime riscv-rt (vecteurs, device.x)
 rt = ["dep:riscv-rt", "riscv-rt/device"]
 ## Section critique mono-coeur (le BL616 n'a qu'un seul hart)
-critical-section = ["dep:critical-section", "dep:riscv", "riscv/critical-section-single-hart"]
+critical-section = ["dep:critical-section", "riscv/critical-section-single-hart"]
 ## Fournit memory.x au linker (à désactiver si le HAL ou l'application a le sien)
 memory-x = ["riscv-rt?/memory"]
 ## Puce BL616 : périphériques communs uniquement

@@ -14,6 +14,8 @@ jobs:
           targets: riscv32imafc-unknown-none-elf
           components: rustfmt
       - run: python3 tools/check_svd.py svd/bl616-sdk.svd
+      - run: python3 tools/check_todos.py svd/bl616-sdk.svd
+      - run: python3 tools/check_interrupts.py
       - run: cargo build --release --features ${{ matrix.features }}
       - run: cargo build --release --no-default-features --features ${{ matrix.features }}
       - run: cargo fmt --check

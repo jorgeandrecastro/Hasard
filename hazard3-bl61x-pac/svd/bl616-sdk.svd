@@ -9640,15 +9640,7 @@ Copyright (c) Bouffalo Lab, BSD-3-Clause (see NOTICE).
         <usage>registers</usage>
       </addressBlock>
       <registers>
-        <register>
-          <name>todo</name>
-          <description>??</description>
-          <addressOffset>0</addressOffset>
-          <fields>
-            
-          </fields>
-        </register>
-      </registers>
+        </registers>
     </peripheral>
     <peripheral>
       <name>SEC</name>
@@ -9660,15 +9652,7 @@ Copyright (c) Bouffalo Lab, BSD-3-Clause (see NOTICE).
         <usage>registers</usage>
       </addressBlock>
       <registers>
-        <register>
-          <name>todo</name>
-          <description>??</description>
-          <addressOffset>0</addressOffset>
-          <fields>
-            
-          </fields>
-        </register>
-      </registers>
+        </registers>
     </peripheral>
     <peripheral>
       <dim>2</dim>
@@ -13019,29 +13003,33 @@ DMA request will not be asserted if `receive_available` is less than this value<
       </addressBlock>
       <registers>
         <register>
-          <name>todo</name>
-          <description>??</description>
-          <addressOffset>0</addressOffset>
+          <name>timer_tccr</name>
+          <description>timer_tccr (from bouffalo_sdk lhal)</description>
+          <addressOffset>0x000</addressOffset>
           <fields>
             <field>
               <name>timer_cs_0</name>
               <lsb>0</lsb>
               <msb>3</msb>
+              <access>read-write</access>
             </field>
             <field>
               <name>timer_cs_1</name>
               <lsb>4</lsb>
               <msb>7</msb>
+              <access>read-write</access>
             </field>
             <field>
               <name>timer_cs_wdt</name>
               <lsb>8</lsb>
               <msb>11</msb>
+              <access>read-write</access>
             </field>
             <field>
               <name>timer_id</name>
               <lsb>24</lsb>
               <msb>31</msb>
+              <access>read-write</access>
             </field>
           </fields>
         </register>
@@ -14129,15 +14117,7 @@ DMA request will not be asserted if `receive_available` is less than this value<
         <usage>registers</usage>
       </addressBlock>
       <registers>
-        <register>
-          <name>todo</name>
-          <description>??</description>
-          <addressOffset>0</addressOffset>
-          <fields>
-            
-          </fields>
-        </register>
-      </registers>
+        </registers>
     </peripheral>
     <peripheral>
       <name>ISO11898</name>
@@ -14149,15 +14129,7 @@ DMA request will not be asserted if `receive_available` is less than this value<
         <usage>registers</usage>
       </addressBlock>
       <registers>
-        <register>
-          <name>todo</name>
-          <description>??</description>
-          <addressOffset>0</addressOffset>
-          <fields>
-            
-          </fields>
-        </register>
-      </registers>
+        </registers>
     </peripheral>
     <peripheral>
       <name>I2S</name>
@@ -14573,15 +14545,7 @@ DMA request will not be asserted if `transmit_available` is less than this value
         <usage>registers</usage>
       </addressBlock>
       <registers>
-        <register>
-          <name>todo</name>
-          <description>??</description>
-          <addressOffset>0</addressOffset>
-          <fields>
-            
-          </fields>
-        </register>
-      </registers>
+        </registers>
     </peripheral>
     <peripheral>
       <name>DMA</name>
@@ -14779,15 +14743,7 @@ DMA request will not be asserted if `transmit_available` is less than this value
         <usage>registers</usage>
       </addressBlock>
       <registers>
-        <register>
-          <name>todo</name>
-          <description>??</description>
-          <addressOffset>0</addressOffset>
-          <fields>
-            
-          </fields>
-        </register>
-      </registers>
+        </registers>
     </peripheral>
     <peripheral>
       <name>PDS</name>
@@ -18392,15 +18348,7 @@ DMA request will not be asserted if `transmit_available` is less than this value
         <usage>registers</usage>
       </addressBlock>
       <registers>
-        <register>
-          <name>todo</name>
-          <description>??</description>
-          <addressOffset>0</addressOffset>
-          <fields>
-            
-          </fields>
-        </register>
-      </registers>
+        </registers>
     </peripheral>
     <peripheral>
       <name>AUDAC</name>
@@ -18496,15 +18444,7 @@ DMA request will not be asserted if `transmit_available` is less than this value
         <usage>registers</usage>
       </addressBlock>
       <registers>
-        <register>
-          <name>todo</name>
-          <description>??</description>
-          <addressOffset>0</addressOffset>
-          <fields>
-            
-          </fields>
-        </register>
-      </registers>
+        </registers>
     </peripheral>
     <peripheral>
       <dim>1</dim>
@@ -18518,15 +18458,7 @@ DMA request will not be asserted if `transmit_available` is less than this value
         <usage>registers</usage>
       </addressBlock>
       <registers>
-        <register>
-          <name>todo</name>
-          <description>??</description>
-          <addressOffset>0</addressOffset>
-          <fields>
-            
-          </fields>
-        </register>
-      </registers>
+        </registers>
     </peripheral>
     <peripheral>
       <name>MJPEG</name>
@@ -18538,15 +18470,7 @@ DMA request will not be asserted if `transmit_available` is less than this value
         <usage>registers</usage>
       </addressBlock>
       <registers>
-        <register>
-          <name>todo</name>
-          <description>??</description>
-          <addressOffset>0</addressOffset>
-          <fields>
-            
-          </fields>
-        </register>
-      </registers>
+        </registers>
     </peripheral>
     <peripheral>
       <name>SDH</name>
@@ -18558,15 +18482,7 @@ DMA request will not be asserted if `transmit_available` is less than this value
         <usage>registers</usage>
       </addressBlock>
       <registers>
-        <register>
-          <name>todo</name>
-          <description>??</description>
-          <addressOffset>0</addressOffset>
-          <fields>
-            
-          </fields>
-        </register>
-      </registers>
+        </registers>
     </peripheral>
     <peripheral>
       <name>EMAC</name>

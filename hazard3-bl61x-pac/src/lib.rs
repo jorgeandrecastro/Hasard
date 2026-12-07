@@ -7,18 +7,8 @@
 use generic::*;
 #[doc = r"Common register and bit access and modify traits"]
 pub mod generic;
-#[cfg(feature = "rt")]
-extern "C" {}
-#[doc(hidden)]
-#[repr(C)]
-pub union Vector {
-    pub _handler: unsafe extern "C" fn(),
-    pub _reserved: usize,
-}
-#[cfg(feature = "rt")]
-#[doc(hidden)]
-#[no_mangle]
-pub static __EXTERNAL_INTERRUPTS: [Vector; 0] = [];
+#[doc = r" Interrupt numbers, priority levels, and HART IDs."]
+pub mod interrupt;
 #[doc = "Global configuration register"]
 pub type Glb = crate::Periph<glb::RegisterBlock, 0x2000_0000>;
 impl core::fmt::Debug for Glb {
@@ -37,24 +27,6 @@ impl core::fmt::Debug for Gpip {
 }
 #[doc = "Generic DAC and ADC interface control"]
 pub mod gpip;
-#[doc = "Automatic Gain Control"]
-pub type Agc = crate::Periph<agc::RegisterBlock, 0x2000_2c00>;
-impl core::fmt::Debug for Agc {
-    fn fmt(&self, f: &mut core::fmt::Formatter) -> core::fmt::Result {
-        f.debug_struct("Agc").finish()
-    }
-}
-#[doc = "Automatic Gain Control"]
-pub mod agc;
-#[doc = "Digest, Encryption and Signing accelerator"]
-pub type Sec = crate::Periph<sec::RegisterBlock, 0x2000_4000>;
-impl core::fmt::Debug for Sec {
-    fn fmt(&self, f: &mut core::fmt::Formatter) -> core::fmt::Result {
-        f.debug_struct("Sec").finish()
-    }
-}
-#[doc = "Digest, Encryption and Signing accelerator"]
-pub mod sec;
 #[doc = "Universal Asynchronous Receiver Transmitter"]
 #[doc(alias = "UART0")]
 pub type Uart0 = crate::Periph<uart::RegisterBlock, 0x2000_a000>;
@@ -137,24 +109,6 @@ impl core::fmt::Debug for Crc {
 }
 #[doc = "Checksum peripheral"]
 pub mod crc;
-#[doc = "MIPI Display Bus Interface"]
-pub type Dbi = crate::Periph<dbi::RegisterBlock, 0x2000_a800>;
-impl core::fmt::Debug for Dbi {
-    fn fmt(&self, f: &mut core::fmt::Formatter) -> core::fmt::Result {
-        f.debug_struct("Dbi").finish()
-    }
-}
-#[doc = "MIPI Display Bus Interface"]
-pub mod dbi;
-#[doc = "ISO 11898 communication protocol"]
-pub type Iso11898 = crate::Periph<iso11898::RegisterBlock, 0x2000_aa00>;
-impl core::fmt::Debug for Iso11898 {
-    fn fmt(&self, f: &mut core::fmt::Formatter) -> core::fmt::Result {
-        f.debug_struct("Iso11898").finish()
-    }
-}
-#[doc = "ISO 11898 communication protocol"]
-pub mod iso11898;
 #[doc = "Inter-IC Sound controller"]
 pub type I2s = crate::Periph<i2s::RegisterBlock, 0x2000_ab00>;
 impl core::fmt::Debug for I2s {
@@ -173,15 +127,6 @@ impl core::fmt::Debug for Auadc {
 }
 #[doc = "Analog-to-Digital or Pulse-Density audio input"]
 pub mod auadc;
-#[doc = "Quad Serial Flash control"]
-pub type Flash = crate::Periph<flash::RegisterBlock, 0x2000_b000>;
-impl core::fmt::Debug for Flash {
-    fn fmt(&self, f: &mut core::fmt::Formatter) -> core::fmt::Result {
-        f.debug_struct("Flash").finish()
-    }
-}
-#[doc = "Quad Serial Flash control"]
-pub mod flash;
 #[doc = "Direct Memory Access module"]
 pub type Dma = crate::Periph<dma::RegisterBlock, 0x2000_c000>;
 impl core::fmt::Debug for Dma {
@@ -191,15 +136,6 @@ impl core::fmt::Debug for Dma {
 }
 #[doc = "Direct Memory Access module"]
 pub mod dma;
-#[doc = "Secure Digital User interface"]
-pub type Sdu = crate::Periph<sdu::RegisterBlock, 0x2000_d000>;
-impl core::fmt::Debug for Sdu {
-    fn fmt(&self, f: &mut core::fmt::Formatter) -> core::fmt::Result {
-        f.debug_struct("Sdu").finish()
-    }
-}
-#[doc = "Secure Digital User interface"]
-pub mod sdu;
 #[doc = "Power-Down Sleep control"]
 pub type Pds = crate::Periph<pds::RegisterBlock, 0x2000_e000>;
 impl core::fmt::Debug for Pds {
@@ -227,15 +163,6 @@ impl core::fmt::Debug for Aon {
 }
 #[doc = "Always-on registers (PMU, LDO, DCDC, GPADC)"]
 pub mod aon;
-#[doc = "Pseudo Static Random Access Memory control"]
-pub type Psram = crate::Periph<psram::RegisterBlock, 0x2005_2000>;
-impl core::fmt::Debug for Psram {
-    fn fmt(&self, f: &mut core::fmt::Formatter) -> core::fmt::Result {
-        f.debug_struct("Psram").finish()
-    }
-}
-#[doc = "Pseudo Static Random Access Memory control"]
-pub mod psram;
 #[doc = "Pulse-Width or Digital-to-Analog audio output"]
 pub type Audac = crate::Periph<audac::RegisterBlock, 0x2005_5000>;
 impl core::fmt::Debug for Audac {
@@ -245,43 +172,6 @@ impl core::fmt::Debug for Audac {
 }
 #[doc = "Pulse-Width or Digital-to-Analog audio output"]
 pub mod audac;
-#[doc = "eFuse memory control"]
-pub type Efuse = crate::Periph<efuse::RegisterBlock, 0x2005_6000>;
-impl core::fmt::Debug for Efuse {
-    fn fmt(&self, f: &mut core::fmt::Formatter) -> core::fmt::Result {
-        f.debug_struct("Efuse").finish()
-    }
-}
-#[doc = "eFuse memory control"]
-pub mod efuse;
-#[doc = "Digital Video Port control"]
-#[doc(alias = "DVP0")]
-pub type Dvp0 = crate::Periph<dvp::RegisterBlock, 0x2005_7000>;
-impl core::fmt::Debug for Dvp0 {
-    fn fmt(&self, f: &mut core::fmt::Formatter) -> core::fmt::Result {
-        f.debug_struct("Dvp").finish()
-    }
-}
-#[doc = "Digital Video Port control"]
-pub mod dvp;
-#[doc = "Motion JPEG encoder"]
-pub type Mjpeg = crate::Periph<mjpeg::RegisterBlock, 0x2005_9000>;
-impl core::fmt::Debug for Mjpeg {
-    fn fmt(&self, f: &mut core::fmt::Formatter) -> core::fmt::Result {
-        f.debug_struct("Mjpeg").finish()
-    }
-}
-#[doc = "Motion JPEG encoder"]
-pub mod mjpeg;
-#[doc = "Secure Digital host control"]
-pub type Sdh = crate::Periph<sdh::RegisterBlock, 0x2006_0000>;
-impl core::fmt::Debug for Sdh {
-    fn fmt(&self, f: &mut core::fmt::Formatter) -> core::fmt::Result {
-        f.debug_struct("Sdh").finish()
-    }
-}
-#[doc = "Secure Digital host control"]
-pub mod sdh;
 #[doc = "Ethernet Media Access Control"]
 pub type Emac = crate::Periph<emac::RegisterBlock, 0x2007_0000>;
 impl core::fmt::Debug for Emac {
@@ -345,10 +235,6 @@ pub struct Peripherals {
     pub glb: Glb,
     #[doc = "GPIP"]
     pub gpip: Gpip,
-    #[doc = "AGC"]
-    pub agc: Agc,
-    #[doc = "SEC"]
-    pub sec: Sec,
     #[doc = "UART0"]
     pub uart0: Uart0,
     #[doc = "UART1"]
@@ -367,38 +253,20 @@ pub struct Peripherals {
     pub ir: Ir,
     #[doc = "CRC"]
     pub crc: Crc,
-    #[doc = "DBI"]
-    pub dbi: Dbi,
-    #[doc = "ISO11898"]
-    pub iso11898: Iso11898,
     #[doc = "I2S"]
     pub i2s: I2s,
     #[doc = "AUADC"]
     pub auadc: Auadc,
-    #[doc = "FLASH"]
-    pub flash: Flash,
     #[doc = "DMA"]
     pub dma: Dma,
-    #[doc = "SDU"]
-    pub sdu: Sdu,
     #[doc = "PDS"]
     pub pds: Pds,
     #[doc = "HBN"]
     pub hbn: Hbn,
     #[doc = "AON"]
     pub aon: Aon,
-    #[doc = "PSRAM"]
-    pub psram: Psram,
     #[doc = "AUDAC"]
     pub audac: Audac,
-    #[doc = "EFUSE"]
-    pub efuse: Efuse,
-    #[doc = "DVP0"]
-    pub dvp0: Dvp0,
-    #[doc = "MJPEG"]
-    pub mjpeg: Mjpeg,
-    #[doc = "SDH"]
-    pub sdh: Sdh,
     #[doc = "EMAC"]
     pub emac: Emac,
     #[doc = "USB"]
@@ -435,8 +303,6 @@ impl Peripherals {
         Peripherals {
             glb: Glb::steal(),
             gpip: Gpip::steal(),
-            agc: Agc::steal(),
-            sec: Sec::steal(),
             uart0: Uart0::steal(),
             uart1: Uart1::steal(),
             spi0: Spi0::steal(),
@@ -446,22 +312,13 @@ impl Peripherals {
             timer: Timer::steal(),
             ir: Ir::steal(),
             crc: Crc::steal(),
-            dbi: Dbi::steal(),
-            iso11898: Iso11898::steal(),
             i2s: I2s::steal(),
             auadc: Auadc::steal(),
-            flash: Flash::steal(),
             dma: Dma::steal(),
-            sdu: Sdu::steal(),
             pds: Pds::steal(),
             hbn: Hbn::steal(),
             aon: Aon::steal(),
-            psram: Psram::steal(),
             audac: Audac::steal(),
-            efuse: Efuse::steal(),
-            dvp0: Dvp0::steal(),
-            mjpeg: Mjpeg::steal(),
-            sdh: Sdh::steal(),
             emac: Emac::steal(),
             usb: Usb::steal(),
             cci: Cci::steal(),
