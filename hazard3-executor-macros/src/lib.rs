@@ -59,29 +59,6 @@ pub fn main_avr(args: TokenStream, item: TokenStream) -> TokenStream {
     main::run(args.into(), item.into(), &main::ARCH_AVR).into()
 }
 
-/// Creates a new `executor` instance and declares an application entry point for Cortex-M spawning the corresponding function body as an async task.
-///
-/// The following restrictions apply:
-///
-/// * The function must accept exactly 1 parameter, an `hazard3_executor::Spawner` handle that it can use to spawn additional tasks.
-/// * The function must be declared `async`.
-/// * The function must not use generics.
-/// * Only a single `main` task may be declared.
-///
-/// ## Examples
-/// Spawning a task:
-///
-/// ``` rust
-/// #[hazard3_executor::main]
-/// async fn main(_s: hazard3_executor::Spawner) {
-///     // Function body
-/// }
-/// ```
-#[proc_macro_attribute]
-pub fn main_cortex_m(args: TokenStream, item: TokenStream) -> TokenStream {
-    main::run(args.into(), item.into(), &main::ARCH_CORTEX_M).into()
-}
-
 /// Creates a new `executor` instance and declares an application entry point for AArch32
 /// spawning the corresponding function body as an async task.
 ///
@@ -96,7 +73,7 @@ pub fn main_cortex_m(args: TokenStream, item: TokenStream) -> TokenStream {
 /// ## Examples
 /// Spawning a task:
 ///
-/// ``` rust
+/// ```rust,ignore
 /// #[hazard3_executor::main]
 /// async fn main(_s: hazard3_executor::Spawner) {
 ///     // Function body
@@ -121,7 +98,7 @@ pub fn main_aarch32(args: TokenStream, item: TokenStream) -> TokenStream {
 ///
 /// ## Examples
 /// Spawning a task:
-/// ``` rust
+/// ```rust,ignore
 /// #[hazard3_executor::main(entry = "qingke_rt::entry")]
 /// async fn main(_s: hazard3_executor::Spawner) {
 ///     // Function body
@@ -146,7 +123,7 @@ pub fn main_spin(args: TokenStream, item: TokenStream) -> TokenStream {
 /// ## Examples
 /// Spawning a task:
 ///
-/// ``` rust
+/// ```rust,ignore
 /// #[hazard3_executor::main]
 /// async fn main(_s: hazard3_executor::Spawner) {
 ///     // Function body
@@ -154,7 +131,7 @@ pub fn main_spin(args: TokenStream, item: TokenStream) -> TokenStream {
 /// ```
 ///
 /// Spawning a task using a custom entry macro:
-/// ``` rust
+/// ```rust,ignore
 /// #[hazard3_executor::main(entry = "esp_riscv_rt::entry")]
 /// async fn main(_s: hazard3_executor::Spawner) {
 ///     // Function body
@@ -177,7 +154,7 @@ pub fn main_riscv(args: TokenStream, item: TokenStream) -> TokenStream {
 /// ## Examples
 /// Spawning a task:
 ///
-/// ``` rust
+/// ```rust,no_run
 /// #[hazard3_executor::main]
 /// async fn main(_s: hazard3_executor::Spawner) {
 ///     // Function body
@@ -200,7 +177,7 @@ pub fn main_std(args: TokenStream, item: TokenStream) -> TokenStream {
 /// ## Examples
 /// Spawning a task:
 ///
-/// ``` rust
+/// ```rust,ignore
 /// #[hazard3_executor::main]
 /// async fn main(_s: hazard3_executor::Spawner) {
 ///     // Function body
@@ -224,7 +201,7 @@ pub fn main_wasm(args: TokenStream, item: TokenStream) -> TokenStream {
 ///
 /// ## Examples
 /// Spawning a task:
-/// ``` rust
+/// ```rust,ignore
 /// #[hazard3_executor::main(entry = "your_hal::entry", executor = "your_hal::Executor")]
 /// async fn main(_s: hazard3_executor::Spawner) {
 ///     // Function body

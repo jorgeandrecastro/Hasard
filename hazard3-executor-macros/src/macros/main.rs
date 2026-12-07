@@ -29,12 +29,6 @@ pub static ARCH_RISCV: Arch = Arch {
     executor_required: false,
 };
 
-pub static ARCH_CORTEX_M: Arch = Arch {
-    default_entry: Some("cortex_m_rt::entry"),
-    flavor: Flavor::Standard,
-    executor_required: false,
-};
-
 pub static ARCH_AARCH32: Arch = Arch {
     default_entry: None,
     flavor: Flavor::Standard,
