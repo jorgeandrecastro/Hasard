@@ -83,6 +83,7 @@ The `riscv` features were removed from `hazard3-rp` and
 | [`hazard3-rp`](hazard3-rp/) | `hazard3_rp` | RP2350 HAL |
 | [`hazard3-rp-pac`](hazard3-rp-pac/) | `hazard3_rp_pac` | RP2350 PAC |
 | [`hazard3-esp32-c3-hal`](hazard3-esp32-c3-hal/) | `hazard3_esp32_c3_hal` | ESP32-C3 HAL |
+| [`hazard3-bl61x-hal`](hazard3-bl61x-hal/) | `hazard3_bl61x_hal` | Bouffalo Lab BL616/BL618 HAL foundation |
 | [`hazard3-net-async`](hazard3-net-async/) | `hazard3_net_async` | Async networking stack |
 | [`hazard3-cyw43`](hazard3-cyw43/) | `hazard3_cyw43` | CYW43 WiFi and Bluetooth driver |
 | [`hazard3-cyw43-pio`](hazard3-cyw43-pio/) | `hazard3_cyw43_pio` | RP2350 PIO transport for CYW43 |

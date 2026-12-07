@@ -5,7 +5,7 @@ Peripheral Access Crate (PAC) for the **Bouffalo Lab BL616 / BL618** microcontro
 
 It is part of the [Hazard3](https://github.com/jorgeandrecastro/Hazard3) ecosystem,
 Embassy's RISC-V fork: it replaces an older, unmaintained BL616 PAC and serves as the
-basis for a future `hazard3-bl616-hal`, usable with `hazard3-executor`,
+basis for `hazard3-bl61x-hal`, usable with `hazard3-executor`,
 `hazard3-time`, and `hazard3-sync`.
 
 ## Status: 0.1.0, PAC generated
