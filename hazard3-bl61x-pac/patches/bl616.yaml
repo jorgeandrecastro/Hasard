@@ -1,0 +1,8 @@
+# Patch svdtools appliqué à svd/bl616-sdk.svd (SVD officiel complété par tools/sdk2svd.py).
+_svd: ../svd/bl616-sdk.svd
+
+# Table des 64 interruptions externes du CLIC (générée par tools/sdk2svd.py).
+_include:
+  - interrupts.yaml
+
+# Corrections supplémentaires : à ajouter ici (dérivations UART1/I2C1, énumérations, etc.).

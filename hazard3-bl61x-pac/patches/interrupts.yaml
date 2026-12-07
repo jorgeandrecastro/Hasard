@@ -1,0 +1,188 @@
+# Généré par tools/sdk2svd.py depuis bouffalo_sdk (drivers/soc/bl616/.../bl616.h).
+# Valeur = numéro d'interruption CLIC (16 + ligne externe 0..63). Les lignes RESERVED sont omises.
+_add:
+  _interrupts:
+    baseAddress: 0x0
+    BMX_MCU_BUS_ERR:
+      description: BMX_MCU_BUS_ERR interrupt (CLIC line 16)
+      value: 16
+    BMX_MCU_TO:
+      description: BMX_MCU_TO interrupt (CLIC line 17)
+      value: 17
+    DBI:
+      description: DBI interrupt (CLIC line 18)
+      value: 18
+    SDU_SOFT_RST:
+      description: SDU_SOFT_RST interrupt (CLIC line 19)
+      value: 19
+    AUDIO:
+      description: AUDIO interrupt (CLIC line 20)
+      value: 20
+    RF_TOP_INT0:
+      description: RF_TOP_INT0 interrupt (CLIC line 21)
+      value: 21
+    RF_TOP_INT1:
+      description: RF_TOP_INT1 interrupt (CLIC line 22)
+      value: 22
+    SDIO:
+      description: SDIO interrupt (CLIC line 23)
+      value: 23
+    WIFI_TBTT_SLEEP:
+      description: WIFI_TBTT_SLEEP interrupt (CLIC line 24)
+      value: 24
+    SEC_ENG_ID1_SHA_AES_TRNG_PKA_GMAC:
+      description: SEC_ENG_ID1_SHA_AES_TRNG_PKA_GMAC interrupt (CLIC line 25)
+      value: 25
+    SEC_ENG_ID0_SHA_AES_TRNG_PKA_GMAC:
+      description: SEC_ENG_ID0_SHA_AES_TRNG_PKA_GMAC interrupt (CLIC line 26)
+      value: 26
+    SEC_ENG_ID1_CDET:
+      description: SEC_ENG_ID1_CDET interrupt (CLIC line 27)
+      value: 27
+    SEC_ENG_ID0_CDET:
+      description: SEC_ENG_ID0_CDET interrupt (CLIC line 28)
+      value: 28
+    SF_CTRL_ID1:
+      description: SF_CTRL_ID1 interrupt (CLIC line 29)
+      value: 29
+    SF_CTRL_ID0:
+      description: SF_CTRL_ID0 interrupt (CLIC line 30)
+      value: 30
+    DMA0_ALL:
+      description: DMA0_ALL interrupt (CLIC line 31)
+      value: 31
+    DVP2BUS_INT0:
+      description: DVP2BUS_INT0 interrupt (CLIC line 32)
+      value: 32
+    SDH:
+      description: SDH interrupt (CLIC line 33)
+      value: 33
+    DVP2BUS_INT1:
+      description: DVP2BUS_INT1 interrupt (CLIC line 34)
+      value: 34
+    WIFI_TBTT_WAKEUP:
+      description: WIFI_TBTT_WAKEUP interrupt (CLIC line 35)
+      value: 35
+    IRRX:
+      description: IRRX interrupt (CLIC line 36)
+      value: 36
+    USB:
+      description: USB interrupt (CLIC line 37)
+      value: 37
+    AUPDM:
+      description: AUPDM interrupt (CLIC line 38)
+      value: 38
+    MJPEG:
+      description: MJPEG interrupt (CLIC line 39)
+      value: 39
+    EMAC:
+      description: EMAC interrupt (CLIC line 40)
+      value: 40
+    GPADC_DMA:
+      description: GPADC_DMA interrupt (CLIC line 41)
+      value: 41
+    EFUSE:
+      description: EFUSE interrupt (CLIC line 42)
+      value: 42
+    SPI0:
+      description: SPI0 interrupt (CLIC line 43)
+      value: 43
+    UART0:
+      description: UART0 interrupt (CLIC line 44)
+      value: 44
+    UART1:
+      description: UART1 interrupt (CLIC line 45)
+      value: 45
+    GPIO_DMA:
+      description: GPIO_DMA interrupt (CLIC line 47)
+      value: 47
+    I2C0:
+      description: I2C0 interrupt (CLIC line 48)
+      value: 48
+    PWM:
+      description: PWM interrupt (CLIC line 49)
+      value: 49
+    TIMER0_CH0:
+      description: TIMER0_CH0 interrupt (CLIC line 52)
+      value: 52
+    TIMER0_CH1:
+      description: TIMER0_CH1 interrupt (CLIC line 53)
+      value: 53
+    TIMER0_WDT:
+      description: TIMER0_WDT interrupt (CLIC line 54)
+      value: 54
+    I2C1:
+      description: I2C1 interrupt (CLIC line 55)
+      value: 55
+    I2S:
+      description: I2S interrupt (CLIC line 56)
+      value: 56
+    ANA_OCP_OUT_TO_CPU_0:
+      description: ANA_OCP_OUT_TO_CPU_0 interrupt (CLIC line 57)
+      value: 57
+    ANA_OCP_OUT_TO_CPU_1:
+      description: ANA_OCP_OUT_TO_CPU_1 interrupt (CLIC line 58)
+      value: 58
+    XTAL_RDY_SCAN:
+      description: XTAL_RDY_SCAN interrupt (CLIC line 59)
+      value: 59
+    GPIO_INT0:
+      description: GPIO_INT0 interrupt (CLIC line 60)
+      value: 60
+    DM:
+      description: DM interrupt (CLIC line 61)
+      value: 61
+    BT:
+      description: BT interrupt (CLIC line 62)
+      value: 62
+    M154_REQ_ACK:
+      description: M154_REQ_ACK interrupt (CLIC line 63)
+      value: 63
+    M154_INT:
+      description: M154_INT interrupt (CLIC line 64)
+      value: 64
+    M154_AES:
+      description: M154_AES interrupt (CLIC line 65)
+      value: 65
+    PDS_WAKEUP:
+      description: PDS_WAKEUP interrupt (CLIC line 66)
+      value: 66
+    HBN_OUT0:
+      description: HBN_OUT0 interrupt (CLIC line 67)
+      value: 67
+    HBN_OUT1:
+      description: HBN_OUT1 interrupt (CLIC line 68)
+      value: 68
+    BOD:
+      description: BOD interrupt (CLIC line 69)
+      value: 69
+    WIFI:
+      description: WIFI interrupt (CLIC line 70)
+      value: 70
+    BZ_PHY_INT:
+      description: BZ_PHY_INT interrupt (CLIC line 71)
+      value: 71
+    BLE:
+      description: BLE interrupt (CLIC line 72)
+      value: 72
+    MAC_INT_TIMER:
+      description: MAC_INT_TIMER interrupt (CLIC line 73)
+      value: 73
+    MAC_INT_MISC:
+      description: MAC_INT_MISC interrupt (CLIC line 74)
+      value: 74
+    MAC_INT_RX_TRIGGER:
+      description: MAC_INT_RX_TRIGGER interrupt (CLIC line 75)
+      value: 75
+    MAC_INT_TX_TRIGGER:
+      description: MAC_INT_TX_TRIGGER interrupt (CLIC line 76)
+      value: 76
+    MAC_INT_GEN:
+      description: MAC_INT_GEN interrupt (CLIC line 77)
+      value: 77
+    MAC_INT_PROT_TRIGGER:
+      description: MAC_INT_PROT_TRIGGER interrupt (CLIC line 78)
+      value: 78
+    WIFI_IPC:
+      description: WIFI_IPC interrupt (CLIC line 79)
+      value: 79

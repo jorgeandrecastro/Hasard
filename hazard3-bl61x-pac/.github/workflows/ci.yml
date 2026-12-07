@@ -1,0 +1,19 @@
+name: CI
+on: [push, pull_request]
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    strategy:
+      matrix:
+        features: ["bl616", "bl618"]
+    steps:
+      - uses: actions/checkout@v4
+      - uses: dtolnay/rust-toolchain@stable
+        with:
+          targets: riscv32imafc-unknown-none-elf
+          components: rustfmt
+      - run: python3 tools/check_svd.py svd/bl616-sdk.svd
+      - run: cargo build --release --features ${{ matrix.features }}
+      - run: cargo build --release --no-default-features --features ${{ matrix.features }}
+      - run: cargo fmt --check
