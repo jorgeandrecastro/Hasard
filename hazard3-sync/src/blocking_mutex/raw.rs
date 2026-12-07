@@ -139,7 +139,7 @@ unsafe impl RawMutex for NoopRawMutex {
 
 // ================
 
-#[cfg(any(cortex_m, doc, feature = "std"))]
+#[cfg(feature = "std")]
 mod thread_mode {
     use super::*;
 
@@ -189,13 +189,26 @@ mod thread_mode {
     }
 
     pub(crate) fn in_thread_mode() -> bool {
-        #[cfg(feature = "std")]
-        return Some("main") == std::thread::current().name();
+        Some("main") == std::thread::current().name()
+    }
 
-        #[cfg(not(feature = "std"))]
-        // ICSR.VECTACTIVE == 0
-        return unsafe { (0xE000ED04 as *const u32).read_volatile() } & 0x1FF == 0;
+    #[cfg(test)]
+    mod tests {
+        use super::in_thread_mode;
+
+        #[test]
+        fn recognizes_only_the_main_thread() {
+            for (name, expected) in [("main", true), ("worker", false)] {
+                let result = std::thread::Builder::new()
+                    .name(name.into())
+                    .spawn(in_thread_mode)
+                    .unwrap()
+                    .join()
+                    .unwrap();
+                assert_eq!(result, expected);
+            }
+        }
     }
 }
-#[cfg(any(cortex_m, doc, feature = "std"))]
+#[cfg(feature = "std")]
 pub use thread_mode::*;

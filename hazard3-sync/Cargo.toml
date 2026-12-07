@@ -1,6 +1,6 @@
 [package]
 name = "hazard3-sync"
-version = "0.3.1"
+version = "0.3.2"
 edition = "2024"
 description = "no_std, no-alloc synchronization primitives for async RISC-V embedded systems."
 repository = "https://github.com/jorgeandrecastro/Hazard3"
@@ -17,15 +17,13 @@ categories = [
 
 [package.metadata.embassy]
 build = [
-    {target = "thumbv6m-none-eabi", features = ["defmt"]},
-    # Xtensa builds
-    {group = "xtensa", build-std = ["core", "alloc"],  target = "xtensa-esp32s2-none-elf", features = ["defmt"]},
+    {target = "riscv32imc-unknown-none-elf", features = ["defmt"]},
 ]
 
 [package.metadata.embassy_docs]
 src_base = "https://github.com/jorgeandrecastro/Hazard3/blob/main/hazard3-sync/src/"
 src_base_git = "https://github.com/jorgeandrecastro/Hazard3/blob/main/hazard3-sync/src/"
-target = "thumbv7em-none-eabi"
+target = "riscv32imac-unknown-none-elf"
 
 [features]
 defmt = ["dep:defmt"]

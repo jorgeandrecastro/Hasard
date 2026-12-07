@@ -4,9 +4,9 @@
 //! consumer (receiver), i.e. it is an  "SPSC channel".
 //!
 //! This queue takes a Mutex type so that various
-//! targets can be attained. For example, a ThreadModeMutex can be used
-//! for single-core Cortex-M targets where messages are only passed
-//! between tasks running in thread mode. Similarly, a CriticalSectionMutex
+//! targets can be attained. For example, with the `std` feature, a
+//! ThreadModeMutex can be used where messages are only passed between tasks
+//! running in thread mode. Similarly, a CriticalSectionMutex
 //! can also be used for single-core targets where messages are to be
 //! passed from exception mode e.g. out of an interrupt handler.
 //!
