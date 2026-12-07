@@ -59,7 +59,8 @@ The following versions are available on crates.io:
 - RP2350: `hazard3-rp` 0.9.1, `hazard3-hal-internal` 0.5.0,
   `hazard3-cyw43` 0.7.2 and `hazard3-cyw43-pio` 0.9.1.
 - Core utilities: `hazard3-futures` 0.1.3, `hazard3-embedded-hal` 0.5.2,
-  `hazard3-executor` 0.4.2, `hazard3-executor-timer-queue` 0.3.3,
+  `hazard3-executor` 0.4.2, `hazard3-executor-macros` 0.3.3,
+  `hazard3-executor-timer-queue` 0.3.3, `hazard3-sync` 0.3.2,
   `hazard3-time` 0.5.2 and `hazard3-time-queue-utils` 0.3.3.
 - Networking: `hazard3-net-async` 0.9.2.
 - Boot and crypto: `hazard3-boot` 0.3.2 and `hazard3-crypto`,
@@ -72,6 +73,8 @@ The following versions are available on crates.io:
 
 The `riscv` features were removed from `hazard3-rp` and
 `hazard3-hal-internal`; Hazard3 interrupt support is unconditional.
+`hazard3-sync` exposes its thread-mode mutex types only with `std`, and
+`hazard3-executor-macros` no longer exposes the Cortex-M entry macro.
 
 ## Crates
 
