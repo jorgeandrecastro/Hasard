@@ -22,7 +22,7 @@ to a flashing, working firmware in one command.
 > [Embassy](https://github.com/embassy-rs/embassy) crates,
 > maintained by [Jorge Andre Castro](https://github.com/jorgeandrecastro) at
 > <https://github.com/jorgeandrecastro/Hazard3>. Its focus is async embedded Rust
-> for three RISC-V platforms — RP235x, ESP32-C3 and Bouffalo Lab BL61x — including
+> for three RISC-V platforms: RP235x, ESP32-C3 and Bouffalo Lab BL61x, including
 > the RP2350 Hazard3 cores. Hazard3 is not affiliated with or endorsed by Embassy.
 >
 > Published Hazard3 crates use `hazard3-*` package names and `hazard3_*` Rust
@@ -38,7 +38,7 @@ to a flashing, working firmware in one command.
 | **ESP32-C3** | Espressif ESP32-C3 (RV32IMC) | [`hazard3-esp32-c3-hal`](hazard3-esp32-c3-hal/) | released 0.3.3 |
 | **Bouffalo Lab BL61x** | BL616 / BL618, T-Head E907 (RV32IMAFC + DSP, CLIC 64 IRQ) | [`hazard3-bl61x-pac`](hazard3-bl61x-pac/), [`hazard3-bl61x-hal`](hazard3-bl61x-hal/) | released 0.2.0, PAC complete, HAL foundation |
 
-Every platform HAL sits on the same `hazard3-*` core — see
+Every platform HAL sits on the same `hazard3-*` core: see
 [Ecosystem](#ecosystem). Two of the three platforms are scaffolded by
 [`hazard3-cli`](#hazard3-cli-from-zero-to-firmware-in-one-command).
 
@@ -50,7 +50,7 @@ Every platform HAL sits on the same `hazard3-*` core — see
 
 [`hazard3-cli`](hazard3-cli/) is the front door of the ecosystem. One command
 scaffolds a complete project wired to the current published `hazard3-*`
-releases — no copy-pasting dependency versions or linker flags:
+releases: no copy-pasting dependency versions or linker flags.
 
 ```sh
 cargo install hazard3-cli
@@ -79,17 +79,17 @@ hazard3-cli quirky                                          # mascot in your ter
 ```
 
 Full wiring, flashing and example details are in the
-[CLI README](hazard3-cli/README.md). BL61x templates are not available yet —
+[CLI README](hazard3-cli/README.md). BL61x templates are not available yet:
 start from the [`hazard3-bl61x-hal` README](hazard3-bl61x-hal/README.md).
 
 ## Ecosystem
 
 Everything is published as small, versioned `hazard3-*` crates so you can pull
-in exactly what you need — and nothing else:
+in exactly what you need: nothing else.
 
 ```text
 ┌────────────────────────────────────────────────────────────────────────────┐
-│  TOOLING   hazard3-cli — `cargo install hazard3-cli`                       │
+│  TOOLING   hazard3-cli: `cargo install hazard3-cli`                        │
 │                                ▼ scaffolds                                 │
 ┌────────────────────────────────────────────────────────────────────────────┐
 │  PLATFORM  hazard3-rp · hazard3-esp32-c3-hal · hazard3-bl61x-pac / -hal    │
@@ -145,8 +145,8 @@ For linking and flashing on the Pico 2 in RISC-V mode, use
 ### The wider `hazard3-*` namespace
 
 Beyond this repository, the same author publishes the display, sensor and
-application crates that the CLI templates use — 61 `hazard3-*` packages in
-total on crates.io:
+application crates that the CLI templates use. There are 61 `hazard3-*`
+packages in total on crates.io:
 
 - **Displays:** `hazard3-ssd1306` (`-graphics`, `-sprites`, `-3d`, `-physics`),
   `hazard3-st7789v` (`-graphics`, `-plot`, `-sprite`)
@@ -310,8 +310,8 @@ It uses local, versioned network dependencies rather than Git dependencies.
 
 This repository also provides the pinned Xarxa sources needed by `hazard3-net-async`:
 
-- [`hazard3-net`](hazard3-net/) — network stack package.
-- [`hazard3-net-driver`](hazard3-net/hazard3-net-driver/) — driver interface package.
+- [`hazard3-net`](hazard3-net/): network stack package.
+- [`hazard3-net-driver`](hazard3-net/hazard3-net-driver/): driver interface package.
 
 The Rust library names are `hazard3_net_async`, `hazard3_net`, and
 `hazard3_net_driver`, respectively.
