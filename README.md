@@ -1,8 +1,22 @@
 # Hazard3
 
-<img src="hazard3-cli/templates/esp32-c3/ssd1306/Quirky.jpeg" alt="Quirky, the Hazard3 ecosystem mascot" width="300">
+[![Crates.io: hazard3-rp](https://img.shields.io/crates/v/hazard3-rp.svg)](https://crates.io/crates/hazard3-rp)
+[![Crates.io: hazard3-esp32-c3-hal](https://img.shields.io/crates/v/hazard3-esp32-c3-hal.svg)](https://crates.io/crates/hazard3-esp32-c3-hal)
+[![Crates.io: hazard3-bl61x-pac](https://img.shields.io/crates/v/hazard3-bl61x-pac.svg)](https://crates.io/crates/hazard3-bl61x-pac)
+[![Crates.io: hazard3-cli](https://img.shields.io/crates/v/hazard3-cli.svg)](https://crates.io/crates/hazard3-cli)
+[![License: MIT OR Apache-2.0](https://img.shields.io/badge/license-MIT%20OR%20Apache--2.0-blue.svg)](LICENSE-MIT)
 
-Meet **Quirky**, the mascot of the Hazard3 ecosystem.
+<p align="center">
+  <img src="hazard3-cli/templates/esp32-c3/ssd1306/Quirky.jpeg" alt="Quirky, the Hazard3 ecosystem mascot" width="300">
+</p>
+
+<p align="center"><b>Quirky</b>, the Hazard3 ecosystem mascot</p>
+
+Hazard3 is an **async embedded Rust ecosystem for RISC-V**: three supported
+platforms, a shared crate stack, and `hazard3-cli` to go from `cargo install`
+to a flashing, working firmware in one command.
+
+<p align="center"><b>3 platforms · 61 crates on crates.io · 1 CLI · async Rust on RISC-V</b></p>
 
 > **Unofficial, RISC-V-first fork.** Hazard3 is an independent fork of selected
 > [Embassy](https://github.com/embassy-rs/embassy) crates,
@@ -18,20 +32,133 @@ Meet **Quirky**, the mascot of the Hazard3 ecosystem.
 
 ## Supported platforms
 
-Hazard3 is RISC-V-first and targets three platforms:
-
 | Platform | Silicon | Rust support | Status |
 |---|---|---|---|
 | **RP235x** (Raspberry Pi Pico 2 / Pico 2 W) | RP2350, Hazard3 core (RV32IMAC + bit-manipulation) | [`hazard3-rp`](hazard3-rp/), [`hazard3-rp-pac`](hazard3-rp-pac/) | released 0.9.1, tested on hardware |
 | **ESP32-C3** | Espressif ESP32-C3 (RV32IMC) | [`hazard3-esp32-c3-hal`](hazard3-esp32-c3-hal/) | released 0.3.3 |
 | **Bouffalo Lab BL61x** | BL616 / BL618, T-Head E907 (RV32IMAFC + DSP, CLIC 64 IRQ) | [`hazard3-bl61x-pac`](hazard3-bl61x-pac/), [`hazard3-bl61x-hal`](hazard3-bl61x-hal/) | released 0.2.0, PAC complete, HAL foundation |
 
-All three share the same `hazard3-*` core crates (executor, time, sync, futures,
-USB, crypto, networking). See the [Crates](#crates) table for the full list.
+Every platform HAL sits on the same `hazard3-*` core — see
+[Ecosystem](#ecosystem). Two of the three platforms are scaffolded by
+[`hazard3-cli`](#hazard3-cli-from-zero-to-firmware-in-one-command).
 
-![Raspberry Pi Pico 2 W running Embassy-RISCV](pico2w.jpeg)
+<p align="center">
+  <img src="pico2w.jpeg" alt="Raspberry Pi Pico 2 W running Embassy-RISCV" width="420">
+</p>
 
-## ESP-NOW: flagship feature
+## hazard3-cli: from zero to firmware in one command
+
+[`hazard3-cli`](hazard3-cli/) is the front door of the ecosystem. One command
+scaffolds a complete project wired to the current published `hazard3-*`
+releases — no copy-pasting dependency versions or linker flags:
+
+```sh
+cargo install hazard3-cli
+
+hazard3-cli new my-pico2 --chip pico2 --example quirky
+cd my-pico2
+./flash.sh
+```
+
+Each generated project contains:
+
+- a `Cargo.toml` pinned to the current `hazard3-*` releases from crates.io;
+- `.cargo/config.toml` with the right target, linker and runner;
+- a working example firmware (Quirky sprite, SSD1306, LD2410C radar, …);
+- a `flash.sh` where the board needs `picotool`, and a README with wiring.
+
+| `--chip` | `--example` | Rust target |
+|---|---|---|
+| `esp32-c3` | `ld2410c`, `ssd1306`, `quirky` | `riscv32imc-unknown-none-elf` |
+| `pico2` | `quirky` | `riscv32imac-unknown-none-elf` |
+| `pico2-w` | `quirky`, `quirky-pio` | `riscv32imac-unknown-none-elf` |
+
+```sh
+hazard3-cli new my-radar --chip esp32-c3 --example ld2410c  # radar + display
+hazard3-cli quirky                                          # mascot in your terminal
+```
+
+Full wiring, flashing and example details are in the
+[CLI README](hazard3-cli/README.md). BL61x templates are not available yet —
+start from the [`hazard3-bl61x-hal` README](hazard3-bl61x-hal/README.md).
+
+## Ecosystem
+
+Everything is published as small, versioned `hazard3-*` crates so you can pull
+in exactly what you need — and nothing else:
+
+```text
+┌────────────────────────────────────────────────────────────────────────────┐
+│  TOOLING   hazard3-cli — `cargo install hazard3-cli`                       │
+│                                ▼ scaffolds                                 │
+┌────────────────────────────────────────────────────────────────────────────┐
+│  PLATFORM  hazard3-rp · hazard3-esp32-c3-hal · hazard3-bl61x-pac / -hal    │
+│                                   ▼ uses                                   │
+┌────────────────────────────────────────────────────────────────────────────┐
+│  SERVICES  usb · net-async · cyw43 · crypto · boot · mqtt-lite             │
+│                                 ▼ built on                                 │
+┌────────────────────────────────────────────────────────────────────────────┐
+│  CORE      executor · time · sync · futures · embedded-hal · unitrait      │
+└────────────────────────────────────────────────────────────────────────────┘
+```
+
+### Platform crates
+
+| Package | Library name | Role |
+|---|---|---|
+| [`hazard3-rp`](hazard3-rp/) | `hazard3_rp` | RP2350 HAL |
+| [`hazard3-rp-pac`](hazard3-rp-pac/) | `hazard3_rp_pac` | RP2350 PAC |
+| [`hazard3-esp32-c3-hal`](hazard3-esp32-c3-hal/) | `hazard3_esp32_c3_hal` | ESP32-C3 HAL |
+| [`hazard3-bl61x-pac`](hazard3-bl61x-pac/) | `hazard3_bl61x_pac` | Bouffalo Lab BL616/BL618 PAC (0.2.0) |
+| [`hazard3-bl61x-hal`](hazard3-bl61x-hal/) | `hazard3_bl61x_hal` | Bouffalo Lab BL616/BL618 HAL foundation (0.2.0) |
+
+### Core and service crates
+
+| Package | Library name | Role |
+|---|---|---|
+| [`hazard3-net-async`](hazard3-net-async/) | `hazard3_net_async` | Async networking stack |
+| [`hazard3-cyw43`](hazard3-cyw43/) | `hazard3_cyw43` | CYW43 WiFi and Bluetooth driver |
+| [`hazard3-cyw43-pio`](hazard3-cyw43-pio/) | `hazard3_cyw43_pio` | RP2350 PIO transport for CYW43 |
+| [`hazard3-net-driver-channel`](hazard3-net-driver-channel/) | `hazard3_net_driver_channel` | Channel-based network drivers |
+| [`hazard3-net`](hazard3-net/) | `hazard3_net` | Xarxa-derived network stack |
+| [`hazard3-net-driver`](hazard3-net/hazard3-net-driver/) | `hazard3_net_driver` | Network driver interface |
+| `hazard3-executor`, `hazard3-executor-macros`, `hazard3-executor-timer-queue` | `hazard3_executor`, `hazard3_executor_macros`, `hazard3_executor_timer_queue` | Executor |
+| `hazard3-time`, `hazard3-time-driver`, `hazard3-time-queue-utils` | `hazard3_time`, `hazard3_time_driver`, `hazard3_time_queue_utils` | Timekeeping |
+| `hazard3-sync` | `hazard3_sync` | Synchronization primitives |
+| [`hazard3-futures`](hazard3-futures/) | `hazard3_futures` | Future combinators and utilities |
+| `hazard3-embedded-hal` | `hazard3_embedded_hal` | `embedded-hal` adapters |
+| `hazard3-usb-driver` | `hazard3_usb_driver` | USB driver traits |
+| [`hazard3-usb`](hazard3-usb/) | `hazard3_usb` | Async USB device and host stack |
+| [`hazard3-usb-dfu`](hazard3-usb-dfu/) | `hazard3_usb_dfu` | USB DFU firmware updates |
+| [`hazard3-usb-logger`](hazard3-usb-logger/) | `hazard3_usb_logger` | USB serial logging |
+| [`hazard3-usb-synopsys-otg`](hazard3-usb-synopsys-otg/) | `hazard3_usb_synopsys_otg` | Synopsys OTG USB driver |
+| [`hazard3-boot`](hazard3-boot/) | `hazard3_boot` | Firmware bootloader and updates |
+| [`hazard3-crypto`](hazard3-crypto/) | `hazard3_crypto` | Embedded cryptography API |
+| [`hazard3-crypto-rand`](hazard3-crypto-rand/) | `hazard3_crypto_rand` | Operating-system random-number driver |
+| [`hazard3-crypto-rustcrypto`](hazard3-crypto-rustcrypto/) | `hazard3_crypto_rustcrypto` | RustCrypto software drivers |
+| `hazard3-hal-internal` | `hazard3_hal_internal` | HAL internals |
+| `hazard3-unitrait`, `hazard3-unitrait-macros` | `hazard3_unitrait`, `hazard3_unitrait_macros` | Global implementation traits |
+
+For linking and flashing on the Pico 2 in RISC-V mode, use
+[`rp2350-riscv-linker`](https://crates.io/crates/rp2350-riscv-linker) 0.2 or later.
+
+### The wider `hazard3-*` namespace
+
+Beyond this repository, the same author publishes the display, sensor and
+application crates that the CLI templates use — 61 `hazard3-*` packages in
+total on crates.io:
+
+- **Displays:** `hazard3-ssd1306` (`-graphics`, `-sprites`, `-3d`, `-physics`),
+  `hazard3-st7789v` (`-graphics`, `-plot`, `-sprite`)
+- **Sensors:** `hazard3-am2302`, `hazard3-gy-bmi160`, `hazard3-hcsr04`,
+  `hazard3-hcsr505`, `hazard3-gl5528`, `hazard3-max4466`, `hazard3-ttp223b`,
+  `hazard3-ky023-joystick`, `hazard3-hall-analog`
+- **Actuators:** `hazard3-l9110-motor`, `hazard3-piezo`, `hazard3-pwm-buzzer`
+- **Comms:** `hazard3-ld2410` (mmWave radar), `hazard3-rp-hc05` (Bluetooth),
+  `hazard3-mqtt-lite`
+- **Utilities:** `hazard3-async`, `hazard3-mcycle`, `hazard3-watchdog`
+
+## Flagship feature: ESP-NOW
 
 ![CYW43-RISC-V ESP-NOW validation](hazard3-cyw43/cyw43-riscv-espnow.png)
 
@@ -92,56 +219,10 @@ The `riscv` features were removed from `hazard3-rp` and
 `hazard3-sync` exposes its thread-mode mutex types only with `std`, and
 `hazard3-executor-macros` no longer exposes the Cortex-M entry macro.
 
-## Crates
-
-Platform-specific HAL/PAC crates:
-
-| Package | Library name | Role |
-|---|---|---|
-| [`hazard3-rp`](hazard3-rp/) | `hazard3_rp` | RP2350 HAL |
-| [`hazard3-rp-pac`](hazard3-rp-pac/) | `hazard3_rp_pac` | RP2350 PAC |
-| [`hazard3-esp32-c3-hal`](hazard3-esp32-c3-hal/) | `hazard3_esp32_c3_hal` | ESP32-C3 HAL |
-| [`hazard3-bl61x-pac`](hazard3-bl61x-pac/) | `hazard3_bl61x_pac` | Bouffalo Lab BL616/BL618 PAC (0.2.0) |
-| [`hazard3-bl61x-hal`](hazard3-bl61x-hal/) | `hazard3_bl61x_hal` | Bouffalo Lab BL616/BL618 HAL foundation (0.2.0) |
-
-Shared crates used by all three platforms:
-
-| Package | Library name | Role |
-|---|---|---|
-| [`hazard3-net-async`](hazard3-net-async/) | `hazard3_net_async` | Async networking stack |
-| [`hazard3-cyw43`](hazard3-cyw43/) | `hazard3_cyw43` | CYW43 WiFi and Bluetooth driver |
-| [`hazard3-cyw43-pio`](hazard3-cyw43-pio/) | `hazard3_cyw43_pio` | RP2350 PIO transport for CYW43 |
-| [`hazard3-net-driver-channel`](hazard3-net-driver-channel/) | `hazard3_net_driver_channel` | Channel-based network drivers |
-| [`hazard3-net`](hazard3-net/) | `hazard3_net` | Xarxa-derived network stack |
-| [`hazard3-net-driver`](hazard3-net/hazard3-net-driver/) | `hazard3_net_driver` | Network driver interface |
-| `hazard3-executor`, `hazard3-executor-macros`, `hazard3-executor-timer-queue` | `hazard3_executor`, `hazard3_executor_macros`, `hazard3_executor_timer_queue` | Executor |
-| `hazard3-time`, `hazard3-time-driver`, `hazard3-time-queue-utils` | `hazard3_time`, `hazard3_time_driver`, `hazard3_time_queue_utils` | Timekeeping |
-| `hazard3-sync` | `hazard3_sync` | Synchronization primitives |
-| [`hazard3-futures`](hazard3-futures/) | `hazard3_futures` | Future combinators and utilities |
-| `hazard3-embedded-hal` | `hazard3_embedded_hal` | `embedded-hal` adapters |
-| `hazard3-usb-driver` | `hazard3_usb_driver` | USB driver traits |
-| [`hazard3-usb`](hazard3-usb/) | `hazard3_usb` | Async USB device and host stack |
-| [`hazard3-usb-dfu`](hazard3-usb-dfu/) | `hazard3_usb_dfu` | USB DFU firmware updates |
-| [`hazard3-usb-logger`](hazard3-usb-logger/) | `hazard3_usb_logger` | USB serial logging |
-| [`hazard3-usb-synopsys-otg`](hazard3-usb-synopsys-otg/) | `hazard3_usb_synopsys_otg` | Synopsys OTG USB driver |
-| [`hazard3-boot`](hazard3-boot/) | `hazard3_boot` | Firmware bootloader and updates |
-| [`hazard3-crypto`](hazard3-crypto/) | `hazard3_crypto` | Embedded cryptography API |
-| [`hazard3-crypto-rand`](hazard3-crypto-rand/) | `hazard3_crypto_rand` | Operating-system random-number driver |
-| [`hazard3-crypto-rustcrypto`](hazard3-crypto-rustcrypto/) | `hazard3_crypto_rustcrypto` | RustCrypto software drivers |
-| `hazard3-hal-internal` | `hazard3_hal_internal` | HAL internals |
-| `hazard3-unitrait`, `hazard3-unitrait-macros` | `hazard3_unitrait`, `hazard3_unitrait_macros` | Global implementation traits |
-
-For linking and flashing on the Pico 2 in RISC-V mode, use
-[`rp2350-riscv-linker`](https://crates.io/crates/rp2350-riscv-linker) 0.2 or later.
-
-## Project generator
-
-[`hazard3-cli`](hazard3-cli/) generates starter projects for ESP32-C3, Pico 2
-and Pico 2 W. For example, generate a Pico 2 project with Quirky on an SSD1306
-using `hazard3-cli new my-pico2 --chip pico2 --example quirky`. See the
-[CLI README](hazard3-cli/README.md) for wiring and flashing requirements.
-
 ## Package migration
+
+<details>
+<summary>Former <code>*-riscv</code> packages → Hazard3 packages (click to expand)</summary>
 
 | Former package | Hazard3 package |
 |---|---|
@@ -174,6 +255,8 @@ using `hazard3-cli new my-pico2 --chip pico2 --example quirky`. See the
 | `unitrait-riscv` | `hazard3-unitrait` |
 | `unitrait-macros-riscv` | `hazard3-unitrait-macros` |
 | `embassy-futures` | `hazard3-futures` |
+
+</details>
 
 The migration updates package names, Rust library names, internal dependencies,
 macros and examples to the `hazard3-*` namespace. Replace old dependency keys
