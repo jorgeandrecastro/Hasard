@@ -8,13 +8,26 @@ Meet **Quirky**, the mascot of the Hazard3 ecosystem.
 > [Embassy](https://github.com/embassy-rs/embassy) crates,
 > maintained by [Jorge Andre Castro](https://github.com/jorgeandrecastro) at
 > <https://github.com/jorgeandrecastro/Hazard3>. Its focus is async embedded Rust
-> for RISC-V, including the RP2350 Hazard3 cores. Hazard3 is not affiliated with
-> or endorsed by Embassy.
+> for three RISC-V platforms — RP235x, ESP32-C3 and Bouffalo Lab BL61x — including
+> the RP2350 Hazard3 cores. Hazard3 is not affiliated with or endorsed by Embassy.
 >
 > Published Hazard3 crates use `hazard3-*` package names and `hazard3_*` Rust
 > library names. Check crates.io for each package's availability and current version.
 > Every release of the former `*-riscv` packages is yanked; existing lockfiles may
 > continue to use them, but new dependency resolution should use `hazard3-*`.
+
+## Supported platforms
+
+Hazard3 is RISC-V-first and targets three platforms:
+
+| Platform | Silicon | Rust support | Status |
+|---|---|---|---|
+| **RP235x** (Raspberry Pi Pico 2 / Pico 2 W) | RP2350, Hazard3 core (RV32IMAC + bit-manipulation) | [`hazard3-rp`](hazard3-rp/), [`hazard3-rp-pac`](hazard3-rp-pac/) | released 0.9.1, tested on hardware |
+| **ESP32-C3** | Espressif ESP32-C3 (RV32IMC) | [`hazard3-esp32-c3-hal`](hazard3-esp32-c3-hal/) | released 0.3.3 |
+| **Bouffalo Lab BL61x** | BL616 / BL618, T-Head E907 (RV32IMAFC + DSP, CLIC 64 IRQ) | [`hazard3-bl61x-pac`](hazard3-bl61x-pac/), [`hazard3-bl61x-hal`](hazard3-bl61x-hal/) | released 0.2.0, PAC complete, HAL foundation |
+
+All three share the same `hazard3-*` core crates (executor, time, sync, futures,
+USB, crypto, networking). See the [Crates](#crates) table for the full list.
 
 ![Raspberry Pi Pico 2 W running Embassy-RISCV](pico2w.jpeg)
 
@@ -37,8 +50,10 @@ with zero transmission errors, invalid PONGs, unexpected PONGs and timeouts.
 
 ## Vision
 
-Hazard3 is a **RISC-V-first** fork. The goal is to make async embedded Rust with Embassy a
-first-class experience on RISC-V microcontrollers, starting with the Hazard3 cores of the RP2350.
+Hazard3 is a **RISC-V-only** fork covering three platforms: the **RP235x**
+(Pico 2 / Pico 2 W), the **ESP32-C3**, and **Bouffalo Lab BL616 / BL618**.
+The goal is to make async embedded Rust with Embassy a first-class experience on
+RISC-V microcontrollers, starting with the Hazard3 cores of the RP2350.
 
 - **RISC-V only.** This fork does not support Arm Cortex-M or the RP2040
   (which has no RISC-V cores). Some inherited ARM-related metadata and code
@@ -70,6 +85,7 @@ The following versions are available on crates.io:
   `hazard3-usb-logger` and `hazard3-usb-synopsys-otg` 0.3.2.
 - ESP32-C3: `hazard3-esp32-c3-hal` 0.3.3.
 - CLI: `hazard3-cli` 0.7.1.
+- BL61x: `hazard3-bl61x-pac` 0.2.0 and `hazard3-bl61x-hal` 0.2.0.
 
 The `riscv` features were removed from `hazard3-rp` and
 `hazard3-hal-internal`; Hazard3 interrupt support is unconditional.
@@ -78,12 +94,20 @@ The `riscv` features were removed from `hazard3-rp` and
 
 ## Crates
 
+Platform-specific HAL/PAC crates:
+
 | Package | Library name | Role |
 |---|---|---|
 | [`hazard3-rp`](hazard3-rp/) | `hazard3_rp` | RP2350 HAL |
 | [`hazard3-rp-pac`](hazard3-rp-pac/) | `hazard3_rp_pac` | RP2350 PAC |
 | [`hazard3-esp32-c3-hal`](hazard3-esp32-c3-hal/) | `hazard3_esp32_c3_hal` | ESP32-C3 HAL |
-| [`hazard3-bl61x-hal`](hazard3-bl61x-hal/) | `hazard3_bl61x_hal` | Bouffalo Lab BL616/BL618 HAL foundation |
+| [`hazard3-bl61x-pac`](hazard3-bl61x-pac/) | `hazard3_bl61x_pac` | Bouffalo Lab BL616/BL618 PAC (0.2.0) |
+| [`hazard3-bl61x-hal`](hazard3-bl61x-hal/) | `hazard3_bl61x_hal` | Bouffalo Lab BL616/BL618 HAL foundation (0.2.0) |
+
+Shared crates used by all three platforms:
+
+| Package | Library name | Role |
+|---|---|---|
 | [`hazard3-net-async`](hazard3-net-async/) | `hazard3_net_async` | Async networking stack |
 | [`hazard3-cyw43`](hazard3-cyw43/) | `hazard3_cyw43` | CYW43 WiFi and Bluetooth driver |
 | [`hazard3-cyw43-pio`](hazard3-cyw43-pio/) | `hazard3_cyw43_pio` | RP2350 PIO transport for CYW43 |
@@ -167,7 +191,7 @@ Hazard3-namespaced dependencies. The DFU crate uses `hazard3-boot` and
 `hazard3-crypto`; none of these packages depend on corresponding `embassy-*`
 packages.
 
-## Quick start
+## Quick start (RP235x)
 
 Use these compatible dependency versions:
 
@@ -187,6 +211,14 @@ cargo build --release --target riscv32imac-unknown-none-elf
 ```
 
 See the [`hazard3-rp` README](hazard3-rp/README.md) for the full setup.
+
+For the other platforms, start from the platform README:
+
+- ESP32-C3: [`hazard3-esp32-c3-hal` README](hazard3-esp32-c3-hal/README.md)
+  (target `riscv32imc-unknown-none-elf`).
+- Bouffalo Lab BL61x: [`hazard3-bl61x-hal` README](hazard3-bl61x-hal/README.md) and
+  [`hazard3-bl61x-pac` README](hazard3-bl61x-pac/README.md)
+  (target `riscv32imafc-unknown-none-elf`).
 
 ## RISC-V networking
 
@@ -213,6 +245,13 @@ exhaustive peripheral or hardware-support matrix.
   `riscv32imac-unknown-none-elf`, including a release check for `rp235xa`.
   The HAL has also been tested on RP2350 hardware. PSRAM support is not
   implemented.
+- **ESP32-C3 HAL:** release builds on `riscv32imc-unknown-none-elf` (see the
+  [`hazard3-esp32-c3-hal` README](hazard3-esp32-c3-hal/README.md) for the
+  tested examples).
+- **BL61x PAC:** release builds for `bl616` and `bl618`, with and without `rt`,
+  on `riscv32imafc-unknown-none-elf`, plus an SVD/IRQ consistency check and a
+  `riscv-rt` 0.18 link test. The HAL foundation is in place but has no
+  peripheral drivers yet.
 - **CYW43 and PIO:** bidirectional ESP-NOW PING/PONG communication with an
   ESP32-C3 Mini on Pico 2 W hardware. A 1,000-exchange run completed without
   transmission errors, invalid or unexpected PONGs, or timeouts. CYW43 LED and
@@ -239,7 +278,11 @@ copyright notices:
 
 The integrated [`hazard3-net`](hazard3-net/) and [`hazard3-net-driver`](hazard3-net/hazard3-net-driver/)
 sources retain the upstream 0-Clause BSD license. The `hazard3-rp-pac` register definitions are generated
-from the Pico SDK SVD files and keep their BSD-3-Clause license.
+from the Pico SDK SVD files and keep their BSD-3-Clause license. The
+[`hazard3-bl61x-pac`](hazard3-bl61x-pac/) SVD derives from Bouffalo Lab's
+[`bl-pac`](https://github.com/bouffalolab/bl-pac) (Mulan PSL v2) with additions from
+the [`bouffalo_sdk`](https://github.com/bouffalolab/bouffalo_sdk) headers (BSD-3-Clause);
+see its `NOTICE`.
 
 ## Acknowledgements
 
