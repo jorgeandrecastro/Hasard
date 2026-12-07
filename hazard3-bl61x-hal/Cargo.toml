@@ -1,6 +1,6 @@
 [package]
 name = "hazard3-bl61x-hal"
-version = "0.1.0"
+version = "0.2.0"
 edition = "2024"
 license = "MIT OR Apache-2.0"
 repository = "https://github.com/jorgeandrecastro/Hazard3"
@@ -31,7 +31,7 @@ executor-thread = [
 ]
 
 [dependencies]
-hazard3-bl61x-pac = { version = "0.1.0", path = "../hazard3-bl61x-pac", default-features = false }
+hazard3-bl61x-pac = { version = "0.2", path = "../hazard3-bl61x-pac", default-features = false }
 riscv-rt = { version = "0.18", optional = true }
 hazard3-time = { version = "0.5.2", path = "../hazard3-time", optional = true }
 hazard3-executor = { version = "0.4.2", path = "../hazard3-executor", optional = true }

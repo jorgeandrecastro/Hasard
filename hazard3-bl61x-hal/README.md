@@ -3,6 +3,8 @@
 HAL foundation for Bouffalo Lab BL616 and BL618 microcontrollers based on
 [`hazard3-bl61x-pac`](../hazard3-bl61x-pac/).
 
+See [CHANGELOG.md](CHANGELOG.md) for release history.
+
 This crate currently establishes the chip and runtime feature selection and
 provides access to the PAC. Peripheral drivers will be added as they are
 implemented and validated.
