@@ -13,11 +13,6 @@ hazard3-esp32-c3-hal = { version = "0.3", features = ["esp32c3", "rt"] }
 
 See [CHANGELOG.md](CHANGELOG.md) for the changes in each release.
 
-## Version 0.3.3
-
-Version 0.3.3 updates the optional Hazard3 executor, time, and timer-queue
-dependencies to their latest patch releases.
-
 ## Peripherals
 
 | Peripheral | Status |
@@ -25,7 +20,7 @@ dependencies to their latest patch releases.
 | GPIO       | Available |
 | SYSTIMER time driver | Available (`time-driver`) |
 | I2C master (`I2C0`) | Available: blocking and async, shared bus, bus recovery, software timeout, address vs. data NACK. Validated on hardware (SSD1306, BMP280) |
-| UART (`UART1`) | Available: blocking, `nb` and async (`uart-irq`). Validated on hardware (GPIO4–GPIO5 loopback and LD2410C at 256 000 baud) |
+| UART (`UART1`) | Available: blocking, `nb` and async (`uart-irq`). Validated on hardware (GPIO4 to GPIO5 loopback and LD2410C at 256 000 baud) |
 
 ## Blinky
 
@@ -313,6 +308,53 @@ espflash flash --monitor \
   examples/esp32-c3-blinky/target/riscv32imc-unknown-none-elf/release/bmp280_oled
 ```
 
+### GC9A01 SPI display
+
+Uses [`hazard3-gc9a01`](https://crates.io/crates/hazard3-gc9a01). SPI mode 0,
+MSB first, 10 MHz initial speed. No `MISO` connection is needed; `Spi2` still
+requires a free `miso` GPIO number. `SCL` and `SDA` on the display are SPI
+clock and data output, not I2C.
+
+| GC9A01 pin | ESP32-C3 connection |
+|------------|---------------------|
+| `SCL` | GPIO2 (SPI clock) |
+| `SDA` | GPIO3 (SPI data output) |
+| `CS` | GPIO8 (chip select) |
+| `DC` | GPIO9 (data/command) |
+| `RST` / `RES` | GPIO10 (hardware reset) |
+| `VCC` / `GND` | Module power and common ground according to its datasheet |
+
+If the module has a `BL` / `LED` backlight pin, connect it according to its
+datasheet; it is not used by this example.
+
+```sh
+cd hazard3-esp32-c3-hal
+
+cargo build --release \
+  --manifest-path examples/esp32-c3-blinky/Cargo.toml \
+  --target riscv32imc-unknown-none-elf \
+  --bin gc9a01
+
+espflash flash --monitor \
+  examples/esp32-c3-blinky/target/riscv32imc-unknown-none-elf/release/gc9a01
+```
+
+### `uart_loopback`
+
+UART transmit/receive test. Connect **GPIO4 (TX)** to **GPIO5 (RX)**.
+
+```sh
+cd hazard3-esp32-c3-hal
+
+cargo build --release \
+  --manifest-path examples/esp32-c3-blinky/Cargo.toml \
+  --target riscv32imc-unknown-none-elf \
+  --bin uart_loopback
+
+espflash flash --monitor \
+  examples/esp32-c3-blinky/target/riscv32imc-unknown-none-elf/release/uart_loopback
+```
+
 ### UART: LD2410C radar + SSD1306
 
 Reads the frames of an LD2410C 24 GHz presence sensor on `UART1` at 256 000
@@ -340,7 +382,7 @@ espflash flash --monitor \
 
 ### Validated on hardware
 
-UART: tested on an ESP32-C3 with a GPIO4–GPIO5 loopback bridge (with and
+UART: tested on an ESP32-C3 with a GPIO4 to GPIO5 loopback bridge (with and
 without `uart-irq`) and with an LD2410C radar at 256 000 baud (8N1):
 
 - TX and `flush` (`write_all` + `flush`) with loopback verification;
@@ -350,7 +392,7 @@ without `uart-irq`) and with an LD2410C radar at 256 000 baud (8N1):
 - continuous async reception and OLED rendering with the `ld2410c` example.
 
 Blocking and `nb` traits, as well as parity/framing errors with an external
-peer, remain to be tested with a second UART device[cite: 1, 2, 3].
+peer, remain to be tested with a second UART device.
 
 I2C: tested on an ESP32-C3 with a real SSD1306 module and a BMP280 sensor:
 

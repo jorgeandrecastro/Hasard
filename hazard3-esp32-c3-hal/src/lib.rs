@@ -18,6 +18,8 @@ pub mod cpu;
 pub mod gpio;
 pub mod i2c;
 pub mod rcc;
+pub mod spi;
+mod spi_clock;
 pub mod time;
 pub mod uart;
 
