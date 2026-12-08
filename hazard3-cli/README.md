@@ -6,12 +6,15 @@ GC9A01 round SPI display, a standalone SSD1306 starter, or a Quirky mascot
 sprite on the SSD1306. It also supports a Pico 2 with an SSD1306 and a Pico 2 W
 with an ST7789V using hardware SPI or PIO.
 
-## Version 0.7.1
+## Version 0.8.0
 
 All templates use the current Hazard3 patch releases: `hazard3-rp` 0.9.1,
 `hazard3-cyw43` 0.7.2, `hazard3-cyw43-pio` 0.9.1,
-`hazard3-esp32-c3-hal` 0.3.3, `hazard3-executor` 0.4.2, and
+`hazard3-esp32-c3-hal` 0.4.0, `hazard3-executor` 0.4.2, and
 `hazard3-time` 0.5.2. These versions are available on crates.io.
+
+This release adds the ESP32-C3 `gc9a01` template for GC9A01 round SPI displays
+and updates generated templates to `hazard3-esp32-c3-hal` 0.4.0.
 
 ## Install
 
