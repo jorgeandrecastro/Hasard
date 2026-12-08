@@ -1,12 +1,11 @@
-
- //! SPI2 master driver for ESP32-C3.
- //!
- //! CPU-controlled, 1-bit, full-duplex SPI.
- //! The driver uses the GPIO matrix and software chip-select.
- //!
- //! Only one Spi2 instance may exist at a time.
- //!
- //! Transfers are split into chunks of at most 64 bytes.
+//! SPI2 master driver for ESP32-C3.
+//!
+//! CPU-controlled, 1-bit, full-duplex SPI.
+//! The driver uses the GPIO matrix and software chip-select.
+//!
+//! Only one Spi2 instance may exist at a time.
+//!
+//! Transfers are split into chunks of at most 64 bytes.
 
 use core::fmt;
 use core::future::poll_fn;
@@ -181,6 +180,8 @@ async fn wait_idle_async() -> Result<(), Error> {
     .await
 }
 
+/// Latches the APB-domain configuration registers (USER, MISC, CLOCK,
+/// MS_DLEN, ...) into the SPI module clock domain.
 fn sync_registers() -> Result<(), Error> {
     write_reg(REG_CMD, CMD_UPDATE);
 
@@ -194,6 +195,36 @@ fn sync_registers() -> Result<(), Error> {
     Err(Error::Timeout)
 }
 
+/// Loads `tx` into the CPU buffer, latches the configuration and starts
+/// the transfer.
+///
+/// `tx` must not be empty and must contain at most `FIFO_LEN` bytes.
+/// The previous operation must have completed before calling this.
+fn load_and_start(tx: &[u8]) -> Result<(), Error> {
+    for word_index in 0..(FIFO_LEN / 4) {
+        let mut bytes = [0u8; 4];
+
+        for byte_index in 0..4 {
+            let index = word_index * 4 + byte_index;
+            if index < tx.len() {
+                bytes[byte_index] = tx[index];
+            }
+        }
+
+        write_reg(REG_W0 + word_index * 4, u32::from_le_bytes(bytes));
+    }
+
+    write_reg(REG_MS_DLEN, (tx.len() as u32 * 8) - 1);
+
+    // MS_DLEN lives in the APB domain: it must be latched with
+    // SPI_UPDATE before USR, otherwise the hardware keeps the old length.
+    sync_registers()?;
+
+    write_reg(REG_CMD, CMD_USR);
+
+    Ok(())
+}
+
 fn configure_output_pin(pin: u8, signal: u8) {
     let io_mux = unsafe { pac::IO_MUX::steal() };
     let gpio = unsafe { pac::GPIO::steal() };
@@ -202,9 +233,11 @@ fn configure_output_pin(pin: u8, signal: u8) {
         w.mcu_sel().bits(1)
     });
 
+    // Output enable is driven by the GPIO enable register (set below),
+    // not by the peripheral.
     gpio.func_out_sel_cfg(pin as usize).write(|w| unsafe {
         w.out_sel().bits(signal);
-        w.oen_sel().clear_bit()
+        w.oen_sel().set_bit()
     });
 
     gpio.enable_w1ts().write(|w| unsafe {
@@ -335,25 +368,7 @@ impl Spi2 {
         // The previous operation must have completed before touching
         // the shared CPU buffer.
         wait_idle_blocking()?;
-
-        for word_index in 0..(FIFO_LEN / 4) {
-            let mut bytes = [0u8; 4];
-
-            for byte_index in 0..4 {
-                let index = word_index * 4 + byte_index;
-                if index < tx.len() {
-                    bytes[byte_index] = tx[index];
-                }
-            }
-
-            let word = u32::from_le_bytes(bytes);
-            write_reg(REG_W0 + word_index * 4, word);
-        }
-
-        write_reg(REG_MS_DLEN, (tx.len() as u32 * 8) - 1);
-        write_reg(REG_CMD, CMD_USR);
-
-        Ok(())
+        load_and_start(tx)
     }
 
     fn read_transfer(&self, rx: &mut [u8]) {
@@ -394,26 +409,7 @@ impl Spi2 {
         }
 
         wait_idle_async().await?;
-
-        for word_index in 0..(FIFO_LEN / 4) {
-            let mut bytes = [0u8; 4];
-
-            for byte_index in 0..4 {
-                let index = word_index * 4 + byte_index;
-                if index < tx.len() {
-                    bytes[byte_index] = tx[index];
-                }
-            }
-
-            write_reg(
-                REG_W0 + word_index * 4,
-                u32::from_le_bytes(bytes),
-            );
-        }
-
-        write_reg(REG_MS_DLEN, (tx.len() as u32 * 8) - 1);
-        write_reg(REG_CMD, CMD_USR);
-
+        load_and_start(tx)?;
         wait_idle_async().await?;
         self.read_transfer(rx);
 

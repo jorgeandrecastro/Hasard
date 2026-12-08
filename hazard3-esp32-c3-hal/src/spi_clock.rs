@@ -1,4 +1,3 @@
-
 /// ESP32-C3 GP-SPI2 clock source.
 ///
 /// The first implementation assumes the standard 80 MHz GP-SPI2 source.
