@@ -18,8 +18,9 @@ MERCHANTABILITY OR FIT FOR A PARTICULAR PURPOSE.
 See the Mulan PSL v2 for more details.
 
 Peripheral definitions of AON, CCI, MCU_MISC, TZC_SEC, TZC_NSEC and the registers added to
-GLB, HBN and PDS are derived from bouffalo_sdk *_reg.h headers,
-Copyright (c) Bouffalo Lab, BSD-3-Clause (see NOTICE).
+GLB, HBN and PDS are derived from bouffalo_sdk *_reg.h headers, and the DMA and IR
+registers from the bouffalo_sdk lhal headers, Copyright (c) Bouffalo Lab,
+BSD-3-Clause (see NOTICE).
 </licenseText>
   <addressUnitBits>8</addressUnitBits>
   <width>32</width>
@@ -43,6 +44,7 @@ Copyright (c) Bouffalo Lab, BSD-3-Clause (see NOTICE).
           <description>soc_info0 register</description>
           <addressOffset>0x000</addressOffset>
           <resetValue>0x60000000</resetValue>
+          <access>read-only</access>
           <fields>
             <field>
               <name>chip_rdy</name>
@@ -63,6 +65,7 @@ Copyright (c) Bouffalo Lab, BSD-3-Clause (see NOTICE).
           <description>core_cfg16 register</description>
           <addressOffset>0x050</addressOffset>
           <resetValue>0x00000000</resetValue>
+          <access>read-only</access>
           <fields>
             <field>
               <name>np_int_sta0</name>
@@ -77,6 +80,7 @@ Copyright (c) Bouffalo Lab, BSD-3-Clause (see NOTICE).
           <description>core_cfg17 register</description>
           <addressOffset>0x054</addressOffset>
           <resetValue>0x00000000</resetValue>
+          <access>read-only</access>
           <fields>
             <field>
               <name>np_int_sta1</name>
@@ -119,6 +123,7 @@ Copyright (c) Bouffalo Lab, BSD-3-Clause (see NOTICE).
           <description>core_cfg20 register</description>
           <addressOffset>0x060</addressOffset>
           <resetValue>0x00000000</resetValue>
+          <access>write-only</access>
           <fields>
             <field>
               <name>np_int_clr0</name>
@@ -134,6 +139,7 @@ Copyright (c) Bouffalo Lab, BSD-3-Clause (see NOTICE).
           <description>core_cfg21 register</description>
           <addressOffset>0x064</addressOffset>
           <resetValue>0x00000000</resetValue>
+          <access>write-only</access>
           <fields>
             <field>
               <name>np_int_clr1</name>
@@ -1417,6 +1423,7 @@ Copyright (c) Bouffalo Lab, BSD-3-Clause (see NOTICE).
           <description>bmx_cfg4 register</description>
           <addressOffset>0x330</addressOffset>
           <resetValue>0x00000000</resetValue>
+          <access>read-only</access>
           <fields>
             <field>
               <name>sts_bmx_berr_src</name>
@@ -1443,6 +1450,7 @@ Copyright (c) Bouffalo Lab, BSD-3-Clause (see NOTICE).
           <description>bmx_cfg5 register</description>
           <addressOffset>0x334</addressOffset>
           <resetValue>0x00000000</resetValue>
+          <access>read-only</access>
           <fields>
             <field>
               <name>sts_bmx_berr_addr</name>
@@ -1457,6 +1465,7 @@ Copyright (c) Bouffalo Lab, BSD-3-Clause (see NOTICE).
           <description>bmx_cfg6 register</description>
           <addressOffset>0x338</addressOffset>
           <resetValue>0x00000000</resetValue>
+          <access>read-only</access>
           <fields>
             <field>
               <name>sts_mcu_berr_addr</name>
@@ -1657,6 +1666,7 @@ Copyright (c) Bouffalo Lab, BSD-3-Clause (see NOTICE).
           <description>tzc_cfg0 register</description>
           <addressOffset>0x490</addressOffset>
           <resetValue>0x00000000</resetValue>
+          <access>read-only</access>
           <fields>
             <field>
               <name>tzc_glb_pwron_rst_lock</name>
@@ -8493,6 +8503,7 @@ Copyright (c) Bouffalo Lab, BSD-3-Clause (see NOTICE).
           <description>gpio_cfg128 register</description>
           <addressOffset>0xAC4</addressOffset>
           <resetValue>0x00000000</resetValue>
+          <access>read-only</access>
           <fields>
             <field>
               <name>reg2_gpio_0_i</name>
@@ -8693,6 +8704,7 @@ Copyright (c) Bouffalo Lab, BSD-3-Clause (see NOTICE).
           <description>gpio_cfg129 register</description>
           <addressOffset>0xAC8</addressOffset>
           <resetValue>0x00000000</resetValue>
+          <access>read-only</access>
           <fields>
             <field>
               <name>reg2_gpio_32_i</name>
@@ -9559,6 +9571,7 @@ Copyright (c) Bouffalo Lab, BSD-3-Clause (see NOTICE).
           <description>gpio_cfg144 register</description>
           <addressOffset>0xB04</addressOffset>
           <resetValue>0x00000000</resetValue>
+          <access>write-only</access>
           <fields>
             <field>
               <name>gpio_tx_data_to_fifo</name>
@@ -9576,7 +9589,7 @@ Copyright (c) Bouffalo Lab, BSD-3-Clause (see NOTICE).
       <baseAddress>0x20002000</baseAddress>
       <addressBlock>
         <offset>0</offset>
-        <size>0x1000</size>
+        <size>0x400</size>
         <usage>registers</usage>
       </addressBlock>
       <registers>
@@ -12998,7 +13011,7 @@ DMA request will not be asserted if `receive_available` is less than this value<
       <baseAddress>0x2000A500</baseAddress>
       <addressBlock>
         <offset>0</offset>
-        <size>0x1000</size>
+        <size>0x100</size>
         <usage>registers</usage>
       </addressBlock>
       <registers>
@@ -13745,43 +13758,10 @@ DMA request will not be asserted if `receive_available` is less than this value<
       </addressBlock>
       <registers>
         <register>
-          <name>transmit_config</name>
-          <description>??</description>
-          <addressOffset>0x00</addressOffset>
-          <fields>
-            
-          </fields>
-        </register>
-        <register>
-          <name>transmit_interrupt</name>
-          <description>??</description>
-          <addressOffset>0x04</addressOffset>
-          <fields>
-            
-          </fields>
-        </register>
-        <register>
-          <dim>2</dim>
-          <dimIncrement>0x04</dimIncrement>
-          <name>transmit_data[%s]</name>
-          <description>??</description>
-          <addressOffset>0x08</addressOffset>
-          <fields>
-            
-          </fields>
-        </register>
-        <register>
-          <name>transmit_width</name>
-          <description>??</description>
-          <addressOffset>0x10</addressOffset>
-          <fields>
-            
-          </fields>
-        </register>
-        <register>
           <name>irrx_config</name>
           <description>irrx_config (from bouffalo_sdk lhal)</description>
           <addressOffset>0x040</addressOffset>
+          <resetValue>0x00000002</resetValue>
           <fields>
             <field>
               <name>ir_cr_irrx_en</name>
@@ -13819,24 +13799,25 @@ DMA request will not be asserted if `receive_available` is less than this value<
           <name>irrx_int_sts</name>
           <description>irrx_int_sts (from bouffalo_sdk lhal)</description>
           <addressOffset>0x044</addressOffset>
+          <resetValue>0x07000700</resetValue>
           <fields>
             <field>
               <name>irrx_end_int</name>
               <lsb>0</lsb>
               <msb>0</msb>
-              <access>read-write</access>
+              <access>read-only</access>
             </field>
             <field>
               <name>irrx_frdy_int</name>
               <lsb>1</lsb>
               <msb>1</msb>
-              <access>read-write</access>
+              <access>read-only</access>
             </field>
             <field>
               <name>irrx_fer_int</name>
               <lsb>2</lsb>
               <msb>2</msb>
-              <access>read-write</access>
+              <access>read-only</access>
             </field>
             <field>
               <name>ir_cr_irrx_end_mask</name>
@@ -13861,6 +13842,7 @@ DMA request will not be asserted if `receive_available` is less than this value<
               <lsb>16</lsb>
               <msb>16</msb>
               <access>read-write</access>
+              <modifiedWriteValues>oneToClear</modifiedWriteValues>
             </field>
             <field>
               <name>ir_cr_irrx_end_en</name>
@@ -13886,6 +13868,7 @@ DMA request will not be asserted if `receive_available` is less than this value<
           <name>irrx_pw_config</name>
           <description>irrx_pw_config (from bouffalo_sdk lhal)</description>
           <addressOffset>0x048</addressOffset>
+          <resetValue>0x23270D47</resetValue>
           <fields>
             <field>
               <name>ir_cr_irrx_data_th</name>
@@ -13905,12 +13888,13 @@ DMA request will not be asserted if `receive_available` is less than this value<
           <name>irrx_data_count</name>
           <description>irrx_data_count (from bouffalo_sdk lhal)</description>
           <addressOffset>0x050</addressOffset>
+          <access>read-only</access>
           <fields>
             <field>
               <name>ir_sts_irrx_data_cnt</name>
               <lsb>0</lsb>
               <msb>6</msb>
-              <access>read-write</access>
+              <access>read-only</access>
             </field>
           </fields>
         </register>
@@ -13918,12 +13902,13 @@ DMA request will not be asserted if `receive_available` is less than this value<
           <name>irrx_data_word0</name>
           <description>irrx_data_word0 (from bouffalo_sdk lhal)</description>
           <addressOffset>0x054</addressOffset>
+          <access>read-only</access>
           <fields>
             <field>
               <name>ir_sts_irrx_data_word0</name>
               <lsb>0</lsb>
               <msb>31</msb>
-              <access>read-write</access>
+              <access>read-only</access>
             </field>
           </fields>
         </register>
@@ -13931,91 +13916,73 @@ DMA request will not be asserted if `receive_available` is less than this value<
           <name>irrx_data_word1</name>
           <description>irrx_data_word1 (from bouffalo_sdk lhal)</description>
           <addressOffset>0x058</addressOffset>
+          <access>read-only</access>
           <fields>
             <field>
               <name>ir_sts_irrx_data_word1</name>
               <lsb>0</lsb>
               <msb>31</msb>
-              <access>read-write</access>
+              <access>read-only</access>
             </field>
           </fields>
         </register>
         <register>
-          <name>receive_config</name>
-          <description>??</description>
-          <addressOffset>0x80</addressOffset>
+          <name>ir_fifo_config_0</name>
+          <description>ir_fifo_config_0 (from bouffalo_sdk lhal)</description>
+          <addressOffset>0x080</addressOffset>
           <fields>
             <field>
               <name>ir_rx_fifo_clr</name>
               <lsb>3</lsb>
               <msb>3</msb>
+              <access>read-write</access>
+              <modifiedWriteValues>oneToClear</modifiedWriteValues>
             </field>
             <field>
               <name>ir_rx_fifo_overflow</name>
               <lsb>6</lsb>
               <msb>6</msb>
+              <access>read-only</access>
             </field>
             <field>
               <name>ir_rx_fifo_underflow</name>
               <lsb>7</lsb>
               <msb>7</msb>
+              <access>read-only</access>
             </field>
           </fields>
         </register>
         <register>
-          <name>receive_interrupt</name>
-          <description>??</description>
-          <addressOffset>0x84</addressOffset>
+          <name>ir_fifo_config_1</name>
+          <description>ir_fifo_config_1 (from bouffalo_sdk lhal)</description>
+          <addressOffset>0x084</addressOffset>
           <fields>
             <field>
               <name>ir_rx_fifo_cnt</name>
               <lsb>8</lsb>
               <msb>14</msb>
+              <access>read-only</access>
             </field>
             <field>
               <name>ir_rx_fifo_th</name>
               <lsb>24</lsb>
               <msb>29</msb>
+              <access>read-write</access>
             </field>
-          </fields>
-        </register>
-        <register>
-          <name>receive_width</name>
-          <description>??</description>
-          <addressOffset>0x88</addressOffset>
-          <fields>
-            
           </fields>
         </register>
         <register>
           <name>ir_fifo_rdata</name>
           <description>ir_fifo_rdata (from bouffalo_sdk lhal)</description>
           <addressOffset>0x08C</addressOffset>
+          <access>read-only</access>
           <fields>
             <field>
               <name>ir_rx_fifo_rdata</name>
               <lsb>0</lsb>
               <msb>15</msb>
-              <access>read-write</access>
+              <access>read-only</access>
             </field>
-          </fields>
-        </register>
-        <register>
-          <name>receive_bit_count</name>
-          <description>??</description>
-          <addressOffset>0x90</addressOffset>
-          <fields>
-            
-          </fields>
-        </register>
-        <register>
-          <dim>2</dim>
-          <dimIncrement>0x04</dimIncrement>
-          <name>receive_data[%s]</name>
-          <description>??</description>
-          <addressOffset>0x94</addressOffset>
-          <fields>
-            
           </fields>
         </register>
       </registers>
@@ -14558,176 +14525,938 @@ DMA request will not be asserted if `transmit_available` is less than this value
       </addressBlock>
       <registers>
         <register>
-          <name>interrupt_state</name>
-          <description>??</description>
-          <addressOffset>0x00</addressOffset>
+          <name>dma_intstatus</name>
+          <description>dma_intstatus (from bouffalo_sdk lhal)</description>
+          <addressOffset>0x000</addressOffset>
+          <access>read-only</access>
           <fields>
             <field>
               <name>dma_intstatus</name>
               <lsb>0</lsb>
               <msb>7</msb>
+              <access>read-only</access>
             </field>
           </fields>
         </register>
         <register>
-          <name>terminate_state</name>
-          <description>??</description>
-          <addressOffset>0x04</addressOffset>
+          <name>dma_inttcstatus</name>
+          <description>dma_inttcstatus (from bouffalo_sdk lhal)</description>
+          <addressOffset>0x004</addressOffset>
+          <access>read-only</access>
           <fields>
             <field>
               <name>dma_inttcstatus</name>
               <lsb>0</lsb>
               <msb>7</msb>
+              <access>read-only</access>
             </field>
           </fields>
         </register>
         <register>
-          <name>terminate_clear</name>
-          <description>??</description>
-          <addressOffset>0x08</addressOffset>
+          <name>dma_inttcclear</name>
+          <description>dma_inttcclear (from bouffalo_sdk lhal)</description>
+          <addressOffset>0x008</addressOffset>
+          <access>write-only</access>
           <fields>
             <field>
               <name>dma_inttcclear</name>
               <lsb>0</lsb>
               <msb>7</msb>
+              <access>write-only</access>
             </field>
           </fields>
         </register>
         <register>
-          <name>error_state</name>
-          <description>??</description>
-          <addressOffset>0x0C</addressOffset>
+          <name>dma_interrorstatus</name>
+          <description>dma_interrorstatus (from bouffalo_sdk lhal)</description>
+          <addressOffset>0x00C</addressOffset>
+          <access>read-only</access>
           <fields>
             <field>
               <name>dma_interrorstatus</name>
               <lsb>0</lsb>
               <msb>7</msb>
+              <access>read-only</access>
             </field>
           </fields>
         </register>
         <register>
-          <name>error_clear</name>
-          <description>??</description>
-          <addressOffset>0x10</addressOffset>
+          <name>dma_interrclr</name>
+          <description>dma_interrclr (from bouffalo_sdk lhal)</description>
+          <addressOffset>0x010</addressOffset>
+          <access>write-only</access>
           <fields>
             <field>
               <name>dma_interrclr</name>
               <lsb>0</lsb>
               <msb>7</msb>
+              <access>write-only</access>
             </field>
           </fields>
         </register>
         <register>
-          <name>terminate_state_raw</name>
-          <description>??</description>
-          <addressOffset>0x14</addressOffset>
+          <name>dma_rawinttcstatus</name>
+          <description>dma_rawinttcstatus (from bouffalo_sdk lhal)</description>
+          <addressOffset>0x014</addressOffset>
+          <access>read-only</access>
           <fields>
             <field>
               <name>dma_rawinttcstatus</name>
               <lsb>0</lsb>
               <msb>7</msb>
+              <access>read-only</access>
             </field>
           </fields>
         </register>
         <register>
-          <name>error_state_raw</name>
-          <description>??</description>
-          <addressOffset>0x18</addressOffset>
+          <name>dma_rawinterrorstatus</name>
+          <description>dma_rawinterrorstatus (from bouffalo_sdk lhal)</description>
+          <addressOffset>0x018</addressOffset>
+          <access>read-only</access>
           <fields>
             <field>
               <name>dma_rawinterrorstatus</name>
               <lsb>0</lsb>
               <msb>7</msb>
+              <access>read-only</access>
             </field>
           </fields>
         </register>
         <register>
-          <name>channel_state</name>
-          <description>??</description>
-          <addressOffset>0x1C</addressOffset>
+          <name>dma_enbldchns</name>
+          <description>dma_enbldchns (from bouffalo_sdk lhal)</description>
+          <addressOffset>0x01C</addressOffset>
+          <access>read-only</access>
           <fields>
             <field>
               <name>dma_enabledchannels</name>
               <lsb>0</lsb>
               <msb>7</msb>
+              <access>read-only</access>
             </field>
           </fields>
         </register>
         <register>
-          <name>burst_request</name>
-          <description>??</description>
-          <addressOffset>0x20</addressOffset>
+          <name>dma_softbreq</name>
+          <description>dma_softbreq (from bouffalo_sdk lhal)</description>
+          <addressOffset>0x020</addressOffset>
           <fields>
             <field>
               <name>dma_softbreq</name>
               <lsb>0</lsb>
               <msb>31</msb>
+              <access>read-write</access>
             </field>
           </fields>
         </register>
         <register>
-          <name>single_request</name>
-          <description>??</description>
-          <addressOffset>0x24</addressOffset>
+          <name>dma_softsreq</name>
+          <description>dma_softsreq (from bouffalo_sdk lhal)</description>
+          <addressOffset>0x024</addressOffset>
           <fields>
             <field>
               <name>dma_softsreq</name>
               <lsb>0</lsb>
               <msb>31</msb>
+              <access>read-write</access>
             </field>
           </fields>
         </register>
         <register>
-          <name>last_burst_request</name>
-          <description>??</description>
-          <addressOffset>0x28</addressOffset>
+          <name>dma_softlbreq</name>
+          <description>dma_softlbreq (from bouffalo_sdk lhal)</description>
+          <addressOffset>0x028</addressOffset>
           <fields>
             <field>
               <name>dma_softlbreq</name>
               <lsb>0</lsb>
               <msb>31</msb>
+              <access>read-write</access>
             </field>
           </fields>
         </register>
         <register>
-          <name>last_single_request</name>
-          <description>??</description>
-          <addressOffset>0x2C</addressOffset>
+          <name>dma_softlsreq</name>
+          <description>dma_softlsreq (from bouffalo_sdk lhal)</description>
+          <addressOffset>0x02C</addressOffset>
           <fields>
             <field>
               <name>dma_softlsreq</name>
               <lsb>0</lsb>
               <msb>31</msb>
+              <access>read-write</access>
             </field>
           </fields>
         </register>
         <register>
-          <name>config</name>
-          <description>??</description>
-          <addressOffset>0x30</addressOffset>
+          <name>dma_top_config</name>
+          <description>dma_top_config (from bouffalo_sdk lhal)</description>
+          <addressOffset>0x030</addressOffset>
           <fields>
             <field>
-              <name>function</name>
-              <description>Enable or disable DMA peripheral</description>
+              <name>dma_e</name>
               <lsb>0</lsb>
               <msb>0</msb>
+              <access>read-write</access>
             </field>
             <field>
               <name>dma_m</name>
               <lsb>1</lsb>
               <msb>1</msb>
+              <access>read-write</access>
             </field>
           </fields>
         </register>
         <register>
-          <name>synchronize</name>
-          <description>??</description>
-          <addressOffset>0x34</addressOffset>
+          <name>dma_sync</name>
+          <description>dma_sync (from bouffalo_sdk lhal)</description>
+          <addressOffset>0x034</addressOffset>
           <fields>
             <field>
               <name>dma_sync</name>
               <lsb>0</lsb>
               <msb>31</msb>
+              <access>read-write</access>
+            </field>
+          </fields>
+        </register>
+        <register>
+          <name>dma_c0srcaddr</name>
+          <description>DMA channel 0 source address (from bouffalo_sdk lhal)</description>
+          <addressOffset>0x100</addressOffset>
+          <fields>
+            <field>
+              <name>dma_srcaddr</name>
+              <lsb>0</lsb>
+              <msb>31</msb>
+              <access>read-write</access>
+            </field>
+          </fields>
+        </register>
+        <register>
+          <name>dma_c0dstaddr</name>
+          <description>DMA channel 0 destination address (from bouffalo_sdk lhal)</description>
+          <addressOffset>0x104</addressOffset>
+          <fields>
+            <field>
+              <name>dma_dstaddr</name>
+              <lsb>0</lsb>
+              <msb>31</msb>
+              <access>read-write</access>
+            </field>
+          </fields>
+        </register>
+        <register>
+          <name>dma_c0lli</name>
+          <description>DMA channel 0 linked list item (from bouffalo_sdk lhal)</description>
+          <addressOffset>0x108</addressOffset>
+          <fields>
+            <field>
+              <name>dma_lli</name>
+              <lsb>0</lsb>
+              <msb>31</msb>
+              <access>read-write</access>
+            </field>
+          </fields>
+        </register>
+        <register>
+          <name>dma_c0control</name>
+          <description>DMA channel 0 control (from bouffalo_sdk lhal)</description>
+          <addressOffset>0x10C</addressOffset>
+          <fields>
+            <field>
+              <name>dma_transfersize</name>
+              <lsb>0</lsb>
+              <msb>11</msb>
+              <access>read-write</access>
+            </field>
+            <field>
+              <name>dma_sbsize</name>
+              <lsb>12</lsb>
+              <msb>13</msb>
+              <access>read-write</access>
+            </field>
+            <field>
+              <name>dma_dst_min_mode</name>
+              <lsb>14</lsb>
+              <msb>14</msb>
+              <access>read-write</access>
+            </field>
+            <field>
+              <name>dma_dbsize</name>
+              <lsb>15</lsb>
+              <msb>16</msb>
+              <access>read-write</access>
+            </field>
+            <field>
+              <name>dma_dst_add_mode</name>
+              <lsb>17</lsb>
+              <msb>17</msb>
+              <access>read-write</access>
+            </field>
+            <field>
+              <name>dma_swidth</name>
+              <lsb>18</lsb>
+              <msb>19</msb>
+              <access>read-write</access>
+            </field>
+            <field>
+              <name>dma_dwidth</name>
+              <lsb>21</lsb>
+              <msb>22</msb>
+              <access>read-write</access>
+            </field>
+            <field>
+              <name>dma_fix_cnt</name>
+              <lsb>23</lsb>
+              <msb>25</msb>
+              <access>read-write</access>
+            </field>
+            <field>
+              <name>dma_si</name>
+              <lsb>26</lsb>
+              <msb>26</msb>
+              <access>read-write</access>
+            </field>
+            <field>
+              <name>dma_di</name>
+              <lsb>27</lsb>
+              <msb>27</msb>
+              <access>read-write</access>
+            </field>
+            <field>
+              <name>dma_prot</name>
+              <lsb>28</lsb>
+              <msb>30</msb>
+              <access>read-write</access>
+            </field>
+            <field>
+              <name>dma_i</name>
+              <lsb>31</lsb>
+              <msb>31</msb>
+              <access>read-write</access>
+            </field>
+          </fields>
+        </register>
+        <register>
+          <name>dma_c0config</name>
+          <description>DMA channel 0 configuration (from bouffalo_sdk lhal)</description>
+          <addressOffset>0x110</addressOffset>
+          <fields>
+            <field>
+              <name>dma_e</name>
+              <lsb>0</lsb>
+              <msb>0</msb>
+              <access>read-write</access>
+            </field>
+            <field>
+              <name>dma_srcperipheral</name>
+              <lsb>1</lsb>
+              <msb>5</msb>
+              <access>read-write</access>
+            </field>
+            <field>
+              <name>dma_dstperipheral</name>
+              <lsb>6</lsb>
+              <msb>10</msb>
+              <access>read-write</access>
+            </field>
+            <field>
+              <name>dma_flowcntrl</name>
+              <lsb>11</lsb>
+              <msb>13</msb>
+              <access>read-write</access>
+            </field>
+            <field>
+              <name>dma_ie</name>
+              <lsb>14</lsb>
+              <msb>14</msb>
+              <access>read-write</access>
+            </field>
+            <field>
+              <name>dma_itc</name>
+              <lsb>15</lsb>
+              <msb>15</msb>
+              <access>read-write</access>
+            </field>
+            <field>
+              <name>dma_l</name>
+              <lsb>16</lsb>
+              <msb>16</msb>
+              <access>read-write</access>
+            </field>
+            <field>
+              <name>dma_a</name>
+              <lsb>17</lsb>
+              <msb>17</msb>
+              <access>read-write</access>
+            </field>
+            <field>
+              <name>dma_h</name>
+              <lsb>18</lsb>
+              <msb>18</msb>
+              <access>read-write</access>
+            </field>
+            <field>
+              <name>dma_llicounter</name>
+              <lsb>20</lsb>
+              <msb>29</msb>
+              <access>read-write</access>
+            </field>
+          </fields>
+        </register>
+        <register>
+          <name>dma_c1srcaddr</name>
+          <description>DMA channel 1 source address (from bouffalo_sdk lhal)</description>
+          <addressOffset>0x200</addressOffset>
+          <fields>
+            <field>
+              <name>dma_srcaddr</name>
+              <lsb>0</lsb>
+              <msb>31</msb>
+              <access>read-write</access>
+            </field>
+          </fields>
+        </register>
+        <register>
+          <name>dma_c1dstaddr</name>
+          <description>DMA channel 1 destination address (from bouffalo_sdk lhal)</description>
+          <addressOffset>0x204</addressOffset>
+          <fields>
+            <field>
+              <name>dma_dstaddr</name>
+              <lsb>0</lsb>
+              <msb>31</msb>
+              <access>read-write</access>
+            </field>
+          </fields>
+        </register>
+        <register>
+          <name>dma_c1lli</name>
+          <description>DMA channel 1 linked list item (from bouffalo_sdk lhal)</description>
+          <addressOffset>0x208</addressOffset>
+          <fields>
+            <field>
+              <name>dma_lli</name>
+              <lsb>0</lsb>
+              <msb>31</msb>
+              <access>read-write</access>
+            </field>
+          </fields>
+        </register>
+        <register>
+          <name>dma_c1control</name>
+          <description>DMA channel 1 control (from bouffalo_sdk lhal)</description>
+          <addressOffset>0x20C</addressOffset>
+          <fields>
+            <field>
+              <name>dma_transfersize</name>
+              <lsb>0</lsb>
+              <msb>11</msb>
+              <access>read-write</access>
+            </field>
+            <field>
+              <name>dma_sbsize</name>
+              <lsb>12</lsb>
+              <msb>13</msb>
+              <access>read-write</access>
+            </field>
+            <field>
+              <name>dma_dst_min_mode</name>
+              <lsb>14</lsb>
+              <msb>14</msb>
+              <access>read-write</access>
+            </field>
+            <field>
+              <name>dma_dbsize</name>
+              <lsb>15</lsb>
+              <msb>16</msb>
+              <access>read-write</access>
+            </field>
+            <field>
+              <name>dma_dst_add_mode</name>
+              <lsb>17</lsb>
+              <msb>17</msb>
+              <access>read-write</access>
+            </field>
+            <field>
+              <name>dma_swidth</name>
+              <lsb>18</lsb>
+              <msb>19</msb>
+              <access>read-write</access>
+            </field>
+            <field>
+              <name>dma_dwidth</name>
+              <lsb>21</lsb>
+              <msb>22</msb>
+              <access>read-write</access>
+            </field>
+            <field>
+              <name>dma_fix_cnt</name>
+              <lsb>23</lsb>
+              <msb>25</msb>
+              <access>read-write</access>
+            </field>
+            <field>
+              <name>dma_si</name>
+              <lsb>26</lsb>
+              <msb>26</msb>
+              <access>read-write</access>
+            </field>
+            <field>
+              <name>dma_di</name>
+              <lsb>27</lsb>
+              <msb>27</msb>
+              <access>read-write</access>
+            </field>
+            <field>
+              <name>dma_prot</name>
+              <lsb>28</lsb>
+              <msb>30</msb>
+              <access>read-write</access>
+            </field>
+            <field>
+              <name>dma_i</name>
+              <lsb>31</lsb>
+              <msb>31</msb>
+              <access>read-write</access>
+            </field>
+          </fields>
+        </register>
+        <register>
+          <name>dma_c1config</name>
+          <description>DMA channel 1 configuration (from bouffalo_sdk lhal)</description>
+          <addressOffset>0x210</addressOffset>
+          <fields>
+            <field>
+              <name>dma_e</name>
+              <lsb>0</lsb>
+              <msb>0</msb>
+              <access>read-write</access>
+            </field>
+            <field>
+              <name>dma_srcperipheral</name>
+              <lsb>1</lsb>
+              <msb>5</msb>
+              <access>read-write</access>
+            </field>
+            <field>
+              <name>dma_dstperipheral</name>
+              <lsb>6</lsb>
+              <msb>10</msb>
+              <access>read-write</access>
+            </field>
+            <field>
+              <name>dma_flowcntrl</name>
+              <lsb>11</lsb>
+              <msb>13</msb>
+              <access>read-write</access>
+            </field>
+            <field>
+              <name>dma_ie</name>
+              <lsb>14</lsb>
+              <msb>14</msb>
+              <access>read-write</access>
+            </field>
+            <field>
+              <name>dma_itc</name>
+              <lsb>15</lsb>
+              <msb>15</msb>
+              <access>read-write</access>
+            </field>
+            <field>
+              <name>dma_l</name>
+              <lsb>16</lsb>
+              <msb>16</msb>
+              <access>read-write</access>
+            </field>
+            <field>
+              <name>dma_a</name>
+              <lsb>17</lsb>
+              <msb>17</msb>
+              <access>read-write</access>
+            </field>
+            <field>
+              <name>dma_h</name>
+              <lsb>18</lsb>
+              <msb>18</msb>
+              <access>read-write</access>
+            </field>
+            <field>
+              <name>dma_llicounter</name>
+              <lsb>20</lsb>
+              <msb>29</msb>
+              <access>read-write</access>
+            </field>
+          </fields>
+        </register>
+        <register>
+          <name>dma_c2srcaddr</name>
+          <description>DMA channel 2 source address (from bouffalo_sdk lhal)</description>
+          <addressOffset>0x300</addressOffset>
+          <fields>
+            <field>
+              <name>dma_srcaddr</name>
+              <lsb>0</lsb>
+              <msb>31</msb>
+              <access>read-write</access>
+            </field>
+          </fields>
+        </register>
+        <register>
+          <name>dma_c2dstaddr</name>
+          <description>DMA channel 2 destination address (from bouffalo_sdk lhal)</description>
+          <addressOffset>0x304</addressOffset>
+          <fields>
+            <field>
+              <name>dma_dstaddr</name>
+              <lsb>0</lsb>
+              <msb>31</msb>
+              <access>read-write</access>
+            </field>
+          </fields>
+        </register>
+        <register>
+          <name>dma_c2lli</name>
+          <description>DMA channel 2 linked list item (from bouffalo_sdk lhal)</description>
+          <addressOffset>0x308</addressOffset>
+          <fields>
+            <field>
+              <name>dma_lli</name>
+              <lsb>0</lsb>
+              <msb>31</msb>
+              <access>read-write</access>
+            </field>
+          </fields>
+        </register>
+        <register>
+          <name>dma_c2control</name>
+          <description>DMA channel 2 control (from bouffalo_sdk lhal)</description>
+          <addressOffset>0x30C</addressOffset>
+          <fields>
+            <field>
+              <name>dma_transfersize</name>
+              <lsb>0</lsb>
+              <msb>11</msb>
+              <access>read-write</access>
+            </field>
+            <field>
+              <name>dma_sbsize</name>
+              <lsb>12</lsb>
+              <msb>13</msb>
+              <access>read-write</access>
+            </field>
+            <field>
+              <name>dma_dst_min_mode</name>
+              <lsb>14</lsb>
+              <msb>14</msb>
+              <access>read-write</access>
+            </field>
+            <field>
+              <name>dma_dbsize</name>
+              <lsb>15</lsb>
+              <msb>16</msb>
+              <access>read-write</access>
+            </field>
+            <field>
+              <name>dma_dst_add_mode</name>
+              <lsb>17</lsb>
+              <msb>17</msb>
+              <access>read-write</access>
+            </field>
+            <field>
+              <name>dma_swidth</name>
+              <lsb>18</lsb>
+              <msb>19</msb>
+              <access>read-write</access>
+            </field>
+            <field>
+              <name>dma_dwidth</name>
+              <lsb>21</lsb>
+              <msb>22</msb>
+              <access>read-write</access>
+            </field>
+            <field>
+              <name>dma_fix_cnt</name>
+              <lsb>23</lsb>
+              <msb>25</msb>
+              <access>read-write</access>
+            </field>
+            <field>
+              <name>dma_si</name>
+              <lsb>26</lsb>
+              <msb>26</msb>
+              <access>read-write</access>
+            </field>
+            <field>
+              <name>dma_di</name>
+              <lsb>27</lsb>
+              <msb>27</msb>
+              <access>read-write</access>
+            </field>
+            <field>
+              <name>dma_prot</name>
+              <lsb>28</lsb>
+              <msb>30</msb>
+              <access>read-write</access>
+            </field>
+            <field>
+              <name>dma_i</name>
+              <lsb>31</lsb>
+              <msb>31</msb>
+              <access>read-write</access>
+            </field>
+          </fields>
+        </register>
+        <register>
+          <name>dma_c2config</name>
+          <description>DMA channel 2 configuration (from bouffalo_sdk lhal)</description>
+          <addressOffset>0x310</addressOffset>
+          <fields>
+            <field>
+              <name>dma_e</name>
+              <lsb>0</lsb>
+              <msb>0</msb>
+              <access>read-write</access>
+            </field>
+            <field>
+              <name>dma_srcperipheral</name>
+              <lsb>1</lsb>
+              <msb>5</msb>
+              <access>read-write</access>
+            </field>
+            <field>
+              <name>dma_dstperipheral</name>
+              <lsb>6</lsb>
+              <msb>10</msb>
+              <access>read-write</access>
+            </field>
+            <field>
+              <name>dma_flowcntrl</name>
+              <lsb>11</lsb>
+              <msb>13</msb>
+              <access>read-write</access>
+            </field>
+            <field>
+              <name>dma_ie</name>
+              <lsb>14</lsb>
+              <msb>14</msb>
+              <access>read-write</access>
+            </field>
+            <field>
+              <name>dma_itc</name>
+              <lsb>15</lsb>
+              <msb>15</msb>
+              <access>read-write</access>
+            </field>
+            <field>
+              <name>dma_l</name>
+              <lsb>16</lsb>
+              <msb>16</msb>
+              <access>read-write</access>
+            </field>
+            <field>
+              <name>dma_a</name>
+              <lsb>17</lsb>
+              <msb>17</msb>
+              <access>read-write</access>
+            </field>
+            <field>
+              <name>dma_h</name>
+              <lsb>18</lsb>
+              <msb>18</msb>
+              <access>read-write</access>
+            </field>
+            <field>
+              <name>dma_llicounter</name>
+              <lsb>20</lsb>
+              <msb>29</msb>
+              <access>read-write</access>
+            </field>
+          </fields>
+        </register>
+        <register>
+          <name>dma_c3srcaddr</name>
+          <description>DMA channel 3 source address (from bouffalo_sdk lhal)</description>
+          <addressOffset>0x400</addressOffset>
+          <fields>
+            <field>
+              <name>dma_srcaddr</name>
+              <lsb>0</lsb>
+              <msb>31</msb>
+              <access>read-write</access>
+            </field>
+          </fields>
+        </register>
+        <register>
+          <name>dma_c3dstaddr</name>
+          <description>DMA channel 3 destination address (from bouffalo_sdk lhal)</description>
+          <addressOffset>0x404</addressOffset>
+          <fields>
+            <field>
+              <name>dma_dstaddr</name>
+              <lsb>0</lsb>
+              <msb>31</msb>
+              <access>read-write</access>
+            </field>
+          </fields>
+        </register>
+        <register>
+          <name>dma_c3lli</name>
+          <description>DMA channel 3 linked list item (from bouffalo_sdk lhal)</description>
+          <addressOffset>0x408</addressOffset>
+          <fields>
+            <field>
+              <name>dma_lli</name>
+              <lsb>0</lsb>
+              <msb>31</msb>
+              <access>read-write</access>
+            </field>
+          </fields>
+        </register>
+        <register>
+          <name>dma_c3control</name>
+          <description>DMA channel 3 control (from bouffalo_sdk lhal)</description>
+          <addressOffset>0x40C</addressOffset>
+          <fields>
+            <field>
+              <name>dma_transfersize</name>
+              <lsb>0</lsb>
+              <msb>11</msb>
+              <access>read-write</access>
+            </field>
+            <field>
+              <name>dma_sbsize</name>
+              <lsb>12</lsb>
+              <msb>13</msb>
+              <access>read-write</access>
+            </field>
+            <field>
+              <name>dma_dst_min_mode</name>
+              <lsb>14</lsb>
+              <msb>14</msb>
+              <access>read-write</access>
+            </field>
+            <field>
+              <name>dma_dbsize</name>
+              <lsb>15</lsb>
+              <msb>16</msb>
+              <access>read-write</access>
+            </field>
+            <field>
+              <name>dma_dst_add_mode</name>
+              <lsb>17</lsb>
+              <msb>17</msb>
+              <access>read-write</access>
+            </field>
+            <field>
+              <name>dma_swidth</name>
+              <lsb>18</lsb>
+              <msb>19</msb>
+              <access>read-write</access>
+            </field>
+            <field>
+              <name>dma_dwidth</name>
+              <lsb>21</lsb>
+              <msb>22</msb>
+              <access>read-write</access>
+            </field>
+            <field>
+              <name>dma_fix_cnt</name>
+              <lsb>23</lsb>
+              <msb>25</msb>
+              <access>read-write</access>
+            </field>
+            <field>
+              <name>dma_si</name>
+              <lsb>26</lsb>
+              <msb>26</msb>
+              <access>read-write</access>
+            </field>
+            <field>
+              <name>dma_di</name>
+              <lsb>27</lsb>
+              <msb>27</msb>
+              <access>read-write</access>
+            </field>
+            <field>
+              <name>dma_prot</name>
+              <lsb>28</lsb>
+              <msb>30</msb>
+              <access>read-write</access>
+            </field>
+            <field>
+              <name>dma_i</name>
+              <lsb>31</lsb>
+              <msb>31</msb>
+              <access>read-write</access>
+            </field>
+          </fields>
+        </register>
+        <register>
+          <name>dma_c3config</name>
+          <description>DMA channel 3 configuration (from bouffalo_sdk lhal)</description>
+          <addressOffset>0x410</addressOffset>
+          <fields>
+            <field>
+              <name>dma_e</name>
+              <lsb>0</lsb>
+              <msb>0</msb>
+              <access>read-write</access>
+            </field>
+            <field>
+              <name>dma_srcperipheral</name>
+              <lsb>1</lsb>
+              <msb>5</msb>
+              <access>read-write</access>
+            </field>
+            <field>
+              <name>dma_dstperipheral</name>
+              <lsb>6</lsb>
+              <msb>10</msb>
+              <access>read-write</access>
+            </field>
+            <field>
+              <name>dma_flowcntrl</name>
+              <lsb>11</lsb>
+              <msb>13</msb>
+              <access>read-write</access>
+            </field>
+            <field>
+              <name>dma_ie</name>
+              <lsb>14</lsb>
+              <msb>14</msb>
+              <access>read-write</access>
+            </field>
+            <field>
+              <name>dma_itc</name>
+              <lsb>15</lsb>
+              <msb>15</msb>
+              <access>read-write</access>
+            </field>
+            <field>
+              <name>dma_l</name>
+              <lsb>16</lsb>
+              <msb>16</msb>
+              <access>read-write</access>
+            </field>
+            <field>
+              <name>dma_a</name>
+              <lsb>17</lsb>
+              <msb>17</msb>
+              <access>read-write</access>
+            </field>
+            <field>
+              <name>dma_h</name>
+              <lsb>18</lsb>
+              <msb>18</msb>
+              <access>read-write</access>
+            </field>
+            <field>
+              <name>dma_llicounter</name>
+              <lsb>20</lsb>
+              <msb>29</msb>
+              <access>read-write</access>
             </field>
           </fields>
         </register>
@@ -15519,6 +16248,7 @@ DMA request will not be asserted if `transmit_available` is less than this value
           <description>pds_gpio_stat register</description>
           <addressOffset>0x044</addressOffset>
           <resetValue>0x00000000</resetValue>
+          <access>read-only</access>
           <fields>
             <field>
               <name>pds_gpio_int_stat</name>
@@ -16077,6 +16807,7 @@ DMA request will not be asserted if `transmit_available` is less than this value
           <description>RTC_TIME_L register</description>
           <addressOffset>0x00C</addressOffset>
           <resetValue>0x00000000</resetValue>
+          <access>read-only</access>
           <fields>
             <field>
               <name>rtc_time_latch_l</name>
@@ -16167,6 +16898,7 @@ DMA request will not be asserted if `transmit_available` is less than this value
           <description>HBN_IRQ_STAT register</description>
           <addressOffset>0x018</addressOffset>
           <resetValue>0x00000000</resetValue>
+          <access>read-only</access>
           <fields>
             <field>
               <name>irq_stat</name>
@@ -16181,6 +16913,7 @@ DMA request will not be asserted if `transmit_available` is less than this value
           <description>HBN_IRQ_CLR register</description>
           <addressOffset>0x01C</addressOffset>
           <resetValue>0x00000000</resetValue>
+          <access>write-only</access>
           <fields>
             <field>
               <name>irq_clr</name>
@@ -18271,6 +19004,7 @@ DMA request will not be asserted if `transmit_available` is less than this value
           <description>gpadc_reg_result register</description>
           <addressOffset>0x130</addressOffset>
           <resetValue>0x01EF0000</resetValue>
+          <access>read-only</access>
           <fields>
             <field>
               <name>gpadc_data_out</name>
@@ -18285,6 +19019,7 @@ DMA request will not be asserted if `transmit_available` is less than this value
           <description>gpadc_reg_raw_result register</description>
           <addressOffset>0x134</addressOffset>
           <resetValue>0x00000000</resetValue>
+          <access>read-only</access>
           <fields>
             <field>
               <name>gpadc_raw_data</name>
@@ -18915,6 +19650,7 @@ DMA request will not be asserted if `transmit_available` is less than this value
           <description>cci_rdata register</description>
           <addressOffset>0x00C</addressOffset>
           <resetValue>0x00000000</resetValue>
+          <access>read-only</access>
           <fields>
             <field>
               <name>apb_cci_rdata</name>
@@ -18929,6 +19665,7 @@ DMA request will not be asserted if `transmit_available` is less than this value
           <description>cci_ctl register</description>
           <addressOffset>0x010</addressOffset>
           <resetValue>0x00000000</resetValue>
+          <access>read-only</access>
           <fields>
             <field>
               <name>cci_write_flag</name>
@@ -19641,6 +20378,7 @@ DMA request will not be asserted if `transmit_available` is less than this value
           <description>mcu1_log1 register</description>
           <addressOffset>0x110</addressOffset>
           <resetValue>0x00000000</resetValue>
+          <access>read-only</access>
           <fields>
             <field>
               <name>sts_mcu1_mcause</name>
@@ -19655,6 +20393,7 @@ DMA request will not be asserted if `transmit_available` is less than this value
           <description>mcu1_log2 register</description>
           <addressOffset>0x114</addressOffset>
           <resetValue>0x00000000</resetValue>
+          <access>read-only</access>
           <fields>
             <field>
               <name>sts_mcu1_mintstatus</name>
@@ -19669,6 +20408,7 @@ DMA request will not be asserted if `transmit_available` is less than this value
           <description>mcu1_log3 register</description>
           <addressOffset>0x118</addressOffset>
           <resetValue>0x00000000</resetValue>
+          <access>read-only</access>
           <fields>
             <field>
               <name>sts_mcu1_mstatus</name>
@@ -19683,6 +20423,7 @@ DMA request will not be asserted if `transmit_available` is less than this value
           <description>mcu1_log4 register</description>
           <addressOffset>0x11C</addressOffset>
           <resetValue>0x00000000</resetValue>
+          <access>read-only</access>
           <fields>
             <field>
               <name>sts_mcu1_sp</name>
@@ -19703,6 +20444,7 @@ DMA request will not be asserted if `transmit_available` is less than this value
           <description>mcu1_log5 register</description>
           <addressOffset>0x120</addressOffset>
           <resetValue>0x00000000</resetValue>
+          <access>read-only</access>
           <fields>
             <field>
               <name>sts_mcu1_lockup</name>
@@ -19785,6 +20527,7 @@ DMA request will not be asserted if `transmit_available` is less than this value
           <description>irom1_misr_dataout_0 register</description>
           <addressOffset>0x208</addressOffset>
           <resetValue>0x00000000</resetValue>
+          <access>read-only</access>
           <fields>
             <field>
               <name>irom_misr_dataout_0</name>
@@ -19799,6 +20542,7 @@ DMA request will not be asserted if `transmit_available` is less than this value
           <description>irom1_misr_dataout_1 register</description>
           <addressOffset>0x20C</addressOffset>
           <resetValue>0x00000000</resetValue>
+          <access>read-only</access>
           <fields>
             <field>
               <name>irom_misr_dataout_1</name>
@@ -22215,6 +22959,7 @@ DMA request will not be asserted if `transmit_available` is less than this value
           <description>tzc_rom_tzsrg_ctrl register</description>
           <addressOffset>0x040</addressOffset>
           <resetValue>0x0000FFFF</resetValue>
+          <access>read-only</access>
           <fields>
             <field>
               <name>tzc_rom_tzsrg_r0_id_en</name>
@@ -22313,6 +23058,7 @@ DMA request will not be asserted if `transmit_available` is less than this value
           <description>tzc_rom_tzsrg_adr_mask register</description>
           <addressOffset>0x044</addressOffset>
           <resetValue>0x00000000</resetValue>
+          <access>read-only</access>
           <fields>
             <field>
               <name>tzc_rom_tzsrg_adr_mask</name>
@@ -22333,6 +23079,7 @@ DMA request will not be asserted if `transmit_available` is less than this value
           <description>tzc_rom_tzsrg_r0 register</description>
           <addressOffset>0x048</addressOffset>
           <resetValue>0x000003FF</resetValue>
+          <access>read-only</access>
           <fields>
             <field>
               <name>tzc_rom_tzsrg_r0_end</name>
@@ -22353,6 +23100,7 @@ DMA request will not be asserted if `transmit_available` is less than this value
           <description>tzc_rom_tzsrg_r1 register</description>
           <addressOffset>0x04C</addressOffset>
           <resetValue>0x000003FF</resetValue>
+          <access>read-only</access>
           <fields>
             <field>
               <name>tzc_rom_tzsrg_r1_end</name>
@@ -22373,6 +23121,7 @@ DMA request will not be asserted if `transmit_available` is less than this value
           <description>tzc_rom_tzsrg_r2 register</description>
           <addressOffset>0x050</addressOffset>
           <resetValue>0x000003FF</resetValue>
+          <access>read-only</access>
           <fields>
             <field>
               <name>tzc_rom_tzsrg_r2_end</name>
@@ -22399,6 +23148,7 @@ DMA request will not be asserted if `transmit_available` is less than this value
           <description>tzc_bmx_tzmid register</description>
           <addressOffset>0x100</addressOffset>
           <resetValue>0x09FC0000</resetValue>
+          <access>read-only</access>
           <fields>
             <field>
               <name>tzc_usb_tzmid</name>
@@ -22503,6 +23253,7 @@ DMA request will not be asserted if `transmit_available` is less than this value
           <description>tzc_bmx_tzmid_lock register</description>
           <addressOffset>0x104</addressOffset>
           <resetValue>0x00000000</resetValue>
+          <access>read-only</access>
           <fields>
             <field>
               <name>tzc_usb_tzmid_lock</name>
@@ -22559,6 +23310,7 @@ DMA request will not be asserted if `transmit_available` is less than this value
           <description>tzc_bmx_s0 register</description>
           <addressOffset>0x108</addressOffset>
           <resetValue>0x00003FCC</resetValue>
+          <access>read-only</access>
           <fields>
             <field>
               <name>tzc_bmx_dma_tzsid_en</name>
@@ -22627,6 +23379,7 @@ DMA request will not be asserted if `transmit_available` is less than this value
           <description>tzc_bmx_s1 register</description>
           <addressOffset>0x10C</addressOffset>
           <resetValue>0xFFFFFFFF</resetValue>
+          <access>read-only</access>
           <fields>
             <field>
               <name>tzc_bmx_s10_tzsid_en</name>
@@ -22731,6 +23484,7 @@ DMA request will not be asserted if `transmit_available` is less than this value
           <description>tzc_bmx_s2 register</description>
           <addressOffset>0x110</addressOffset>
           <resetValue>0xFFFFFFFF</resetValue>
+          <access>read-only</access>
           <fields>
             <field>
               <name>tzc_bmx_s20_tzsid_en</name>
@@ -22835,6 +23589,7 @@ DMA request will not be asserted if `transmit_available` is less than this value
           <description>tzc_bmx_s_lock register</description>
           <addressOffset>0x114</addressOffset>
           <resetValue>0x00000000</resetValue>
+          <access>read-only</access>
           <fields>
             <field>
               <name>tzc_bmx_s10_tzsid_lock</name>
@@ -23035,6 +23790,7 @@ DMA request will not be asserted if `transmit_available` is less than this value
           <description>tzc_bmx_s1a register</description>
           <addressOffset>0x118</addressOffset>
           <resetValue>0xFFFFFFFF</resetValue>
+          <access>read-only</access>
           <fields>
             <field>
               <name>tzc_bmx_s1a0_tzsid_en</name>
@@ -23139,6 +23895,7 @@ DMA request will not be asserted if `transmit_available` is less than this value
           <description>tzc_bmx_s1a_lock register</description>
           <addressOffset>0x11C</addressOffset>
           <resetValue>0x00000000</resetValue>
+          <access>read-only</access>
           <fields>
             <field>
               <name>tzc_bmx_s1a0_tzsid_lock</name>
@@ -23243,6 +24000,7 @@ DMA request will not be asserted if `transmit_available` is less than this value
           <description>tzc_ocram_tzsrg_ctrl register</description>
           <addressOffset>0x140</addressOffset>
           <resetValue>0x0000FFFF</resetValue>
+          <access>read-only</access>
           <fields>
             <field>
               <name>tzc_ocram_tzsrg_r0_id_en</name>
@@ -23323,6 +24081,7 @@ DMA request will not be asserted if `transmit_available` is less than this value
           <description>tzc_ocram_tzsrg_adr_mask register</description>
           <addressOffset>0x144</addressOffset>
           <resetValue>0x00000000</resetValue>
+          <access>read-only</access>
           <fields>
             <field>
               <name>tzc_ocram_tzsrg_adr_mask</name>
@@ -23343,6 +24102,7 @@ DMA request will not be asserted if `transmit_available` is less than this value
           <description>tzc_ocram_tzsrg_r0 register</description>
           <addressOffset>0x148</addressOffset>
           <resetValue>0x000003FF</resetValue>
+          <access>read-only</access>
           <fields>
             <field>
               <name>tzc_ocram_tzsrg_r0_end</name>
@@ -23363,6 +24123,7 @@ DMA request will not be asserted if `transmit_available` is less than this value
           <description>tzc_ocram_tzsrg_r1 register</description>
           <addressOffset>0x14C</addressOffset>
           <resetValue>0x000003FF</resetValue>
+          <access>read-only</access>
           <fields>
             <field>
               <name>tzc_ocram_tzsrg_r1_end</name>
@@ -23383,6 +24144,7 @@ DMA request will not be asserted if `transmit_available` is less than this value
           <description>tzc_ocram_tzsrg_r2 register</description>
           <addressOffset>0x150</addressOffset>
           <resetValue>0x000003FF</resetValue>
+          <access>read-only</access>
           <fields>
             <field>
               <name>tzc_ocram_tzsrg_r2_end</name>
@@ -23409,6 +24171,7 @@ DMA request will not be asserted if `transmit_available` is less than this value
           <description>tzc_wram_tzsrg_ctrl register</description>
           <addressOffset>0x180</addressOffset>
           <resetValue>0x0000FFFF</resetValue>
+          <access>read-only</access>
           <fields>
             <field>
               <name>tzc_wram_tzsrg_r0_id_en</name>
@@ -23489,6 +24252,7 @@ DMA request will not be asserted if `transmit_available` is less than this value
           <description>tzc_wram_tzsrg_adr_mask register</description>
           <addressOffset>0x184</addressOffset>
           <resetValue>0x00000000</resetValue>
+          <access>read-only</access>
           <fields>
             <field>
               <name>tzc_wram_tzsrg_adr_mask</name>
@@ -23509,6 +24273,7 @@ DMA request will not be asserted if `transmit_available` is less than this value
           <description>tzc_wram_tzsrg_r0 register</description>
           <addressOffset>0x188</addressOffset>
           <resetValue>0x000003FF</resetValue>
+          <access>read-only</access>
           <fields>
             <field>
               <name>tzc_wram_tzsrg_r0_end</name>
@@ -23529,6 +24294,7 @@ DMA request will not be asserted if `transmit_available` is less than this value
           <description>tzc_wram_tzsrg_r1 register</description>
           <addressOffset>0x18C</addressOffset>
           <resetValue>0x000003FF</resetValue>
+          <access>read-only</access>
           <fields>
             <field>
               <name>tzc_wram_tzsrg_r1_end</name>
@@ -23549,6 +24315,7 @@ DMA request will not be asserted if `transmit_available` is less than this value
           <description>tzc_wram_tzsrg_r2 register</description>
           <addressOffset>0x190</addressOffset>
           <resetValue>0x000003FF</resetValue>
+          <access>read-only</access>
           <fields>
             <field>
               <name>tzc_wram_tzsrg_r2_end</name>
@@ -23575,6 +24342,7 @@ DMA request will not be asserted if `transmit_available` is less than this value
           <description>tzc_wifi_dbg register</description>
           <addressOffset>0x198</addressOffset>
           <resetValue>0x00000001</resetValue>
+          <access>read-only</access>
           <fields>
             <field>
               <name>tzc_mac_dbg_dis</name>
@@ -23619,6 +24387,7 @@ DMA request will not be asserted if `transmit_available` is less than this value
           <description>tzc_sf_tzsrg_ctrl register</description>
           <addressOffset>0x280</addressOffset>
           <resetValue>0x000FFFFF</resetValue>
+          <access>read-only</access>
           <fields>
             <field>
               <name>tzc_sf_tzsrg_r0_id_en</name>
@@ -23717,6 +24486,7 @@ DMA request will not be asserted if `transmit_available` is less than this value
           <description>tzc_sf_tzsrg_adr_mask register</description>
           <addressOffset>0x284</addressOffset>
           <resetValue>0x00000000</resetValue>
+          <access>read-only</access>
           <fields>
             <field>
               <name>tzc_sf_tzsrg_adr_mask</name>
@@ -23737,6 +24507,7 @@ DMA request will not be asserted if `transmit_available` is less than this value
           <description>tzc_sf_tzsrg_r0 register</description>
           <addressOffset>0x288</addressOffset>
           <resetValue>0x0000FFFF</resetValue>
+          <access>read-only</access>
           <fields>
             <field>
               <name>tzc_sf_tzsrg_r0_end</name>
@@ -23757,6 +24528,7 @@ DMA request will not be asserted if `transmit_available` is less than this value
           <description>tzc_sf_tzsrg_r1 register</description>
           <addressOffset>0x28C</addressOffset>
           <resetValue>0x0000FFFF</resetValue>
+          <access>read-only</access>
           <fields>
             <field>
               <name>tzc_sf_tzsrg_r1_end</name>
@@ -23777,6 +24549,7 @@ DMA request will not be asserted if `transmit_available` is less than this value
           <description>tzc_sf_tzsrg_r2 register</description>
           <addressOffset>0x290</addressOffset>
           <resetValue>0x0000FFFF</resetValue>
+          <access>read-only</access>
           <fields>
             <field>
               <name>tzc_sf_tzsrg_r2_end</name>
@@ -23797,6 +24570,7 @@ DMA request will not be asserted if `transmit_available` is less than this value
           <description>tzc_sf_tzsrg_r3 register</description>
           <addressOffset>0x294</addressOffset>
           <resetValue>0x0000FFFF</resetValue>
+          <access>read-only</access>
           <fields>
             <field>
               <name>tzc_sf_tzsrg_r3_end</name>
@@ -23817,6 +24591,7 @@ DMA request will not be asserted if `transmit_available` is less than this value
           <description>tzc_sf_tzsrg_msb register</description>
           <addressOffset>0x298</addressOffset>
           <resetValue>0x00000000</resetValue>
+          <access>read-only</access>
           <fields>
             <field>
               <name>tzc_sf_tzsrg_r0_end_msb</name>
@@ -23873,6 +24648,7 @@ DMA request will not be asserted if `transmit_available` is less than this value
           <description>tzc_mm_bmx_tzmid register</description>
           <addressOffset>0x300</addressOffset>
           <resetValue>0x00040000</resetValue>
+          <access>read-only</access>
           <fields>
             <field>
               <name>tzc_codec_tzmid</name>
@@ -23893,6 +24669,7 @@ DMA request will not be asserted if `transmit_available` is less than this value
           <description>tzc_mm_bmx_tzmid_lock register</description>
           <addressOffset>0x304</addressOffset>
           <resetValue>0x00000000</resetValue>
+          <access>read-only</access>
           <fields>
             <field>
               <name>tzc_codec_tzmid_lock</name>
@@ -24045,6 +24822,7 @@ DMA request will not be asserted if `transmit_available` is less than this value
           <description>tzc_psramb_tzsrg_ctrl register</description>
           <addressOffset>0x3A0</addressOffset>
           <resetValue>0x0000FFFF</resetValue>
+          <access>read-only</access>
           <fields>
             <field>
               <name>tzc_psramb_tzsrg_r0_id_en</name>
@@ -24125,6 +24903,7 @@ DMA request will not be asserted if `transmit_available` is less than this value
           <description>tzc_psramb_tzsrg_adr_mask register</description>
           <addressOffset>0x3A4</addressOffset>
           <resetValue>0x00000000</resetValue>
+          <access>read-only</access>
           <fields>
             <field>
               <name>tzc_psramb_tzsrg_adr_mask</name>
@@ -24145,6 +24924,7 @@ DMA request will not be asserted if `transmit_available` is less than this value
           <description>tzc_psramb_tzsrg_r0 register</description>
           <addressOffset>0x3A8</addressOffset>
           <resetValue>0x0000FFFF</resetValue>
+          <access>read-only</access>
           <fields>
             <field>
               <name>tzc_psramb_tzsrg_r0_end</name>
@@ -24165,6 +24945,7 @@ DMA request will not be asserted if `transmit_available` is less than this value
           <description>tzc_psramb_tzsrg_r1 register</description>
           <addressOffset>0x3AC</addressOffset>
           <resetValue>0x0000FFFF</resetValue>
+          <access>read-only</access>
           <fields>
             <field>
               <name>tzc_psramb_tzsrg_r1_end</name>
@@ -24185,6 +24966,7 @@ DMA request will not be asserted if `transmit_available` is less than this value
           <description>tzc_psramb_tzsrg_r2 register</description>
           <addressOffset>0x3B0</addressOffset>
           <resetValue>0x0000FFFF</resetValue>
+          <access>read-only</access>
           <fields>
             <field>
               <name>tzc_psramb_tzsrg_r2_end</name>
@@ -24247,6 +25029,7 @@ DMA request will not be asserted if `transmit_available` is less than this value
           <description>tzc_glb_ctrl_0 register</description>
           <addressOffset>0xF00</addressOffset>
           <resetValue>0x03FFFFFF</resetValue>
+          <access>read-only</access>
           <fields>
             <field>
               <name>tzc_glb_pwron_rst_tzsid_en</name>
@@ -24339,6 +25122,7 @@ DMA request will not be asserted if `transmit_available` is less than this value
           <description>tzc_glb_ctrl_2 register</description>
           <addressOffset>0xF08</addressOffset>
           <resetValue>0x00000000</resetValue>
+          <access>read-only</access>
           <fields>
             <field>
               <name>tzc_glb_pwron_rst_tzsid_lock</name>
@@ -24443,6 +25227,7 @@ DMA request will not be asserted if `transmit_available` is less than this value
           <description>tzc_se_ctrl_0 register</description>
           <addressOffset>0xF40</addressOffset>
           <resetValue>0x00050FFF</resetValue>
+          <access>read-only</access>
           <fields>
             <field>
               <name>tzc_se_sha_tzsid_en</name>
@@ -24499,6 +25284,7 @@ DMA request will not be asserted if `transmit_available` is less than this value
           <description>tzc_se_ctrl_1 register</description>
           <addressOffset>0xF44</addressOffset>
           <resetValue>0x0000000F</resetValue>
+          <access>read-only</access>
           <fields>
             <field>
               <name>tzc_sf_cr_tzsid_en</name>
@@ -24525,6 +25311,7 @@ DMA request will not be asserted if `transmit_available` is less than this value
           <description>tzc_se_ctrl_2 register</description>
           <addressOffset>0xF48</addressOffset>
           <resetValue>0x00000000</resetValue>
+          <access>read-only</access>
           <fields>
             <field>
               <name>tzc_se_sha_tzsid_lock</name>

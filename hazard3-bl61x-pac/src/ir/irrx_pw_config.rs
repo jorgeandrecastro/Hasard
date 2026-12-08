@@ -45,5 +45,7 @@ impl crate::Readable for IrrxPwConfigSpec {}
 impl crate::Writable for IrrxPwConfigSpec {
     type Safety = crate::Unsafe;
 }
-#[doc = "`reset()` method sets irrx_pw_config to value 0"]
-impl crate::Resettable for IrrxPwConfigSpec {}
+#[doc = "`reset()` method sets irrx_pw_config to value 0x2327_0d47"]
+impl crate::Resettable for IrrxPwConfigSpec {
+    const RESET_VALUE: u32 = 0x2327_0d47;
+}

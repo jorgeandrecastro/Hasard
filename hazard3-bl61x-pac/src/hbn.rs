@@ -171,7 +171,7 @@ pub mod hbn_time_l;
 pub type HbnTimeH = crate::Reg<hbn_time_h::HbnTimeHSpec>;
 #[doc = "HBN_TIME_H register"]
 pub mod hbn_time_h;
-#[doc = "rtc_time_l (rw) register accessor: RTC_TIME_L register\n\nYou can [`read`](crate::Reg::read) this register and get [`rtc_time_l::R`]. You can [`reset`](crate::Reg::reset), [`write`](crate::Reg::write), [`write_with_zero`](crate::Reg::write_with_zero) this register using [`rtc_time_l::W`]. You can also [`modify`](crate::Reg::modify) this register. See [API](https://docs.rs/svd2rust/#read--modify--write-api).\n\nFor information about available fields see [`mod@rtc_time_l`] module"]
+#[doc = "rtc_time_l (r) register accessor: RTC_TIME_L register\n\nYou can [`read`](crate::Reg::read) this register and get [`rtc_time_l::R`]. See [API](https://docs.rs/svd2rust/#read--modify--write-api).\n\nFor information about available fields see [`mod@rtc_time_l`] module"]
 #[doc(alias = "rtc_time_l")]
 pub type RtcTimeL = crate::Reg<rtc_time_l::RtcTimeLSpec>;
 #[doc = "RTC_TIME_L register"]
@@ -186,12 +186,12 @@ pub mod rtc_time_h;
 pub type HbnIrqMode = crate::Reg<hbn_irq_mode::HbnIrqModeSpec>;
 #[doc = "HBN_IRQ_MODE register"]
 pub mod hbn_irq_mode;
-#[doc = "hbn_irq_stat (rw) register accessor: HBN_IRQ_STAT register\n\nYou can [`read`](crate::Reg::read) this register and get [`hbn_irq_stat::R`]. You can [`reset`](crate::Reg::reset), [`write`](crate::Reg::write), [`write_with_zero`](crate::Reg::write_with_zero) this register using [`hbn_irq_stat::W`]. You can also [`modify`](crate::Reg::modify) this register. See [API](https://docs.rs/svd2rust/#read--modify--write-api).\n\nFor information about available fields see [`mod@hbn_irq_stat`] module"]
+#[doc = "hbn_irq_stat (r) register accessor: HBN_IRQ_STAT register\n\nYou can [`read`](crate::Reg::read) this register and get [`hbn_irq_stat::R`]. See [API](https://docs.rs/svd2rust/#read--modify--write-api).\n\nFor information about available fields see [`mod@hbn_irq_stat`] module"]
 #[doc(alias = "hbn_irq_stat")]
 pub type HbnIrqStat = crate::Reg<hbn_irq_stat::HbnIrqStatSpec>;
 #[doc = "HBN_IRQ_STAT register"]
 pub mod hbn_irq_stat;
-#[doc = "hbn_irq_clr (rw) register accessor: HBN_IRQ_CLR register\n\nYou can [`read`](crate::Reg::read) this register and get [`hbn_irq_clr::R`]. You can [`reset`](crate::Reg::reset), [`write`](crate::Reg::write), [`write_with_zero`](crate::Reg::write_with_zero) this register using [`hbn_irq_clr::W`]. You can also [`modify`](crate::Reg::modify) this register. See [API](https://docs.rs/svd2rust/#read--modify--write-api).\n\nFor information about available fields see [`mod@hbn_irq_clr`] module"]
+#[doc = "hbn_irq_clr (w) register accessor: HBN_IRQ_CLR register\n\nYou can [`reset`](crate::Reg::reset), [`write`](crate::Reg::write), [`write_with_zero`](crate::Reg::write_with_zero) this register using [`hbn_irq_clr::W`]. See [API](https://docs.rs/svd2rust/#read--modify--write-api).\n\nFor information about available fields see [`mod@hbn_irq_clr`] module"]
 #[doc(alias = "hbn_irq_clr")]
 pub type HbnIrqClr = crate::Reg<hbn_irq_clr::HbnIrqClrSpec>;
 #[doc = "HBN_IRQ_CLR register"]

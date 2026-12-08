@@ -1083,17 +1083,17 @@ impl RegisterBlock {
         &self.gpio_cfg144
     }
 }
-#[doc = "soc_info0 (rw) register accessor: soc_info0 register\n\nYou can [`read`](crate::Reg::read) this register and get [`soc_info0::R`]. You can [`reset`](crate::Reg::reset), [`write`](crate::Reg::write), [`write_with_zero`](crate::Reg::write_with_zero) this register using [`soc_info0::W`]. You can also [`modify`](crate::Reg::modify) this register. See [API](https://docs.rs/svd2rust/#read--modify--write-api).\n\nFor information about available fields see [`mod@soc_info0`] module"]
+#[doc = "soc_info0 (r) register accessor: soc_info0 register\n\nYou can [`read`](crate::Reg::read) this register and get [`soc_info0::R`]. See [API](https://docs.rs/svd2rust/#read--modify--write-api).\n\nFor information about available fields see [`mod@soc_info0`] module"]
 #[doc(alias = "soc_info0")]
 pub type SocInfo0 = crate::Reg<soc_info0::SocInfo0Spec>;
 #[doc = "soc_info0 register"]
 pub mod soc_info0;
-#[doc = "core_cfg16 (rw) register accessor: core_cfg16 register\n\nYou can [`read`](crate::Reg::read) this register and get [`core_cfg16::R`]. You can [`reset`](crate::Reg::reset), [`write`](crate::Reg::write), [`write_with_zero`](crate::Reg::write_with_zero) this register using [`core_cfg16::W`]. You can also [`modify`](crate::Reg::modify) this register. See [API](https://docs.rs/svd2rust/#read--modify--write-api).\n\nFor information about available fields see [`mod@core_cfg16`] module"]
+#[doc = "core_cfg16 (r) register accessor: core_cfg16 register\n\nYou can [`read`](crate::Reg::read) this register and get [`core_cfg16::R`]. See [API](https://docs.rs/svd2rust/#read--modify--write-api).\n\nFor information about available fields see [`mod@core_cfg16`] module"]
 #[doc(alias = "core_cfg16")]
 pub type CoreCfg16 = crate::Reg<core_cfg16::CoreCfg16Spec>;
 #[doc = "core_cfg16 register"]
 pub mod core_cfg16;
-#[doc = "core_cfg17 (rw) register accessor: core_cfg17 register\n\nYou can [`read`](crate::Reg::read) this register and get [`core_cfg17::R`]. You can [`reset`](crate::Reg::reset), [`write`](crate::Reg::write), [`write_with_zero`](crate::Reg::write_with_zero) this register using [`core_cfg17::W`]. You can also [`modify`](crate::Reg::modify) this register. See [API](https://docs.rs/svd2rust/#read--modify--write-api).\n\nFor information about available fields see [`mod@core_cfg17`] module"]
+#[doc = "core_cfg17 (r) register accessor: core_cfg17 register\n\nYou can [`read`](crate::Reg::read) this register and get [`core_cfg17::R`]. See [API](https://docs.rs/svd2rust/#read--modify--write-api).\n\nFor information about available fields see [`mod@core_cfg17`] module"]
 #[doc(alias = "core_cfg17")]
 pub type CoreCfg17 = crate::Reg<core_cfg17::CoreCfg17Spec>;
 #[doc = "core_cfg17 register"]
@@ -1108,12 +1108,12 @@ pub mod core_cfg18;
 pub type CoreCfg19 = crate::Reg<core_cfg19::CoreCfg19Spec>;
 #[doc = "core_cfg19 register"]
 pub mod core_cfg19;
-#[doc = "core_cfg20 (rw) register accessor: core_cfg20 register\n\nYou can [`read`](crate::Reg::read) this register and get [`core_cfg20::R`]. You can [`reset`](crate::Reg::reset), [`write`](crate::Reg::write), [`write_with_zero`](crate::Reg::write_with_zero) this register using [`core_cfg20::W`]. You can also [`modify`](crate::Reg::modify) this register. See [API](https://docs.rs/svd2rust/#read--modify--write-api).\n\nFor information about available fields see [`mod@core_cfg20`] module"]
+#[doc = "core_cfg20 (w) register accessor: core_cfg20 register\n\nYou can [`reset`](crate::Reg::reset), [`write`](crate::Reg::write), [`write_with_zero`](crate::Reg::write_with_zero) this register using [`core_cfg20::W`]. See [API](https://docs.rs/svd2rust/#read--modify--write-api).\n\nFor information about available fields see [`mod@core_cfg20`] module"]
 #[doc(alias = "core_cfg20")]
 pub type CoreCfg20 = crate::Reg<core_cfg20::CoreCfg20Spec>;
 #[doc = "core_cfg20 register"]
 pub mod core_cfg20;
-#[doc = "core_cfg21 (rw) register accessor: core_cfg21 register\n\nYou can [`read`](crate::Reg::read) this register and get [`core_cfg21::R`]. You can [`reset`](crate::Reg::reset), [`write`](crate::Reg::write), [`write_with_zero`](crate::Reg::write_with_zero) this register using [`core_cfg21::W`]. You can also [`modify`](crate::Reg::modify) this register. See [API](https://docs.rs/svd2rust/#read--modify--write-api).\n\nFor information about available fields see [`mod@core_cfg21`] module"]
+#[doc = "core_cfg21 (w) register accessor: core_cfg21 register\n\nYou can [`reset`](crate::Reg::reset), [`write`](crate::Reg::write), [`write_with_zero`](crate::Reg::write_with_zero) this register using [`core_cfg21::W`]. See [API](https://docs.rs/svd2rust/#read--modify--write-api).\n\nFor information about available fields see [`mod@core_cfg21`] module"]
 #[doc(alias = "core_cfg21")]
 pub type CoreCfg21 = crate::Reg<core_cfg21::CoreCfg21Spec>;
 #[doc = "core_cfg21 register"]
@@ -1318,17 +1318,17 @@ pub mod bmx_cfg2;
 pub type BmxCfg3 = crate::Reg<bmx_cfg3::BmxCfg3Spec>;
 #[doc = "bmx_cfg3 register"]
 pub mod bmx_cfg3;
-#[doc = "bmx_cfg4 (rw) register accessor: bmx_cfg4 register\n\nYou can [`read`](crate::Reg::read) this register and get [`bmx_cfg4::R`]. You can [`reset`](crate::Reg::reset), [`write`](crate::Reg::write), [`write_with_zero`](crate::Reg::write_with_zero) this register using [`bmx_cfg4::W`]. You can also [`modify`](crate::Reg::modify) this register. See [API](https://docs.rs/svd2rust/#read--modify--write-api).\n\nFor information about available fields see [`mod@bmx_cfg4`] module"]
+#[doc = "bmx_cfg4 (r) register accessor: bmx_cfg4 register\n\nYou can [`read`](crate::Reg::read) this register and get [`bmx_cfg4::R`]. See [API](https://docs.rs/svd2rust/#read--modify--write-api).\n\nFor information about available fields see [`mod@bmx_cfg4`] module"]
 #[doc(alias = "bmx_cfg4")]
 pub type BmxCfg4 = crate::Reg<bmx_cfg4::BmxCfg4Spec>;
 #[doc = "bmx_cfg4 register"]
 pub mod bmx_cfg4;
-#[doc = "bmx_cfg5 (rw) register accessor: bmx_cfg5 register\n\nYou can [`read`](crate::Reg::read) this register and get [`bmx_cfg5::R`]. You can [`reset`](crate::Reg::reset), [`write`](crate::Reg::write), [`write_with_zero`](crate::Reg::write_with_zero) this register using [`bmx_cfg5::W`]. You can also [`modify`](crate::Reg::modify) this register. See [API](https://docs.rs/svd2rust/#read--modify--write-api).\n\nFor information about available fields see [`mod@bmx_cfg5`] module"]
+#[doc = "bmx_cfg5 (r) register accessor: bmx_cfg5 register\n\nYou can [`read`](crate::Reg::read) this register and get [`bmx_cfg5::R`]. See [API](https://docs.rs/svd2rust/#read--modify--write-api).\n\nFor information about available fields see [`mod@bmx_cfg5`] module"]
 #[doc(alias = "bmx_cfg5")]
 pub type BmxCfg5 = crate::Reg<bmx_cfg5::BmxCfg5Spec>;
 #[doc = "bmx_cfg5 register"]
 pub mod bmx_cfg5;
-#[doc = "bmx_cfg6 (rw) register accessor: bmx_cfg6 register\n\nYou can [`read`](crate::Reg::read) this register and get [`bmx_cfg6::R`]. You can [`reset`](crate::Reg::reset), [`write`](crate::Reg::write), [`write_with_zero`](crate::Reg::write_with_zero) this register using [`bmx_cfg6::W`]. You can also [`modify`](crate::Reg::modify) this register. See [API](https://docs.rs/svd2rust/#read--modify--write-api).\n\nFor information about available fields see [`mod@bmx_cfg6`] module"]
+#[doc = "bmx_cfg6 (r) register accessor: bmx_cfg6 register\n\nYou can [`read`](crate::Reg::read) this register and get [`bmx_cfg6::R`]. See [API](https://docs.rs/svd2rust/#read--modify--write-api).\n\nFor information about available fields see [`mod@bmx_cfg6`] module"]
 #[doc(alias = "bmx_cfg6")]
 pub type BmxCfg6 = crate::Reg<bmx_cfg6::BmxCfg6Spec>;
 #[doc = "bmx_cfg6 register"]
@@ -1363,7 +1363,7 @@ pub mod sdh_cfg0;
 pub type SdioCfg0 = crate::Reg<sdio_cfg0::SdioCfg0Spec>;
 #[doc = "sdio_cfg0 register"]
 pub mod sdio_cfg0;
-#[doc = "tzc_cfg0 (rw) register accessor: tzc_cfg0 register\n\nYou can [`read`](crate::Reg::read) this register and get [`tzc_cfg0::R`]. You can [`reset`](crate::Reg::reset), [`write`](crate::Reg::write), [`write_with_zero`](crate::Reg::write_with_zero) this register using [`tzc_cfg0::W`]. You can also [`modify`](crate::Reg::modify) this register. See [API](https://docs.rs/svd2rust/#read--modify--write-api).\n\nFor information about available fields see [`mod@tzc_cfg0`] module"]
+#[doc = "tzc_cfg0 (r) register accessor: tzc_cfg0 register\n\nYou can [`read`](crate::Reg::read) this register and get [`tzc_cfg0::R`]. See [API](https://docs.rs/svd2rust/#read--modify--write-api).\n\nFor information about available fields see [`mod@tzc_cfg0`] module"]
 #[doc(alias = "tzc_cfg0")]
 pub type TzcCfg0 = crate::Reg<tzc_cfg0::TzcCfg0Spec>;
 #[doc = "tzc_cfg0 register"]
@@ -1893,12 +1893,12 @@ pub mod gpio_cfg62;
 pub type GpioCfg63 = crate::Reg<gpio_cfg63::GpioCfg63Spec>;
 #[doc = "gpio_cfg63 register"]
 pub mod gpio_cfg63;
-#[doc = "gpio_cfg128 (rw) register accessor: gpio_cfg128 register\n\nYou can [`read`](crate::Reg::read) this register and get [`gpio_cfg128::R`]. You can [`reset`](crate::Reg::reset), [`write`](crate::Reg::write), [`write_with_zero`](crate::Reg::write_with_zero) this register using [`gpio_cfg128::W`]. You can also [`modify`](crate::Reg::modify) this register. See [API](https://docs.rs/svd2rust/#read--modify--write-api).\n\nFor information about available fields see [`mod@gpio_cfg128`] module"]
+#[doc = "gpio_cfg128 (r) register accessor: gpio_cfg128 register\n\nYou can [`read`](crate::Reg::read) this register and get [`gpio_cfg128::R`]. See [API](https://docs.rs/svd2rust/#read--modify--write-api).\n\nFor information about available fields see [`mod@gpio_cfg128`] module"]
 #[doc(alias = "gpio_cfg128")]
 pub type GpioCfg128 = crate::Reg<gpio_cfg128::GpioCfg128Spec>;
 #[doc = "gpio_cfg128 register"]
 pub mod gpio_cfg128;
-#[doc = "gpio_cfg129 (rw) register accessor: gpio_cfg129 register\n\nYou can [`read`](crate::Reg::read) this register and get [`gpio_cfg129::R`]. You can [`reset`](crate::Reg::reset), [`write`](crate::Reg::write), [`write_with_zero`](crate::Reg::write_with_zero) this register using [`gpio_cfg129::W`]. You can also [`modify`](crate::Reg::modify) this register. See [API](https://docs.rs/svd2rust/#read--modify--write-api).\n\nFor information about available fields see [`mod@gpio_cfg129`] module"]
+#[doc = "gpio_cfg129 (r) register accessor: gpio_cfg129 register\n\nYou can [`read`](crate::Reg::read) this register and get [`gpio_cfg129::R`]. See [API](https://docs.rs/svd2rust/#read--modify--write-api).\n\nFor information about available fields see [`mod@gpio_cfg129`] module"]
 #[doc(alias = "gpio_cfg129")]
 pub type GpioCfg129 = crate::Reg<gpio_cfg129::GpioCfg129Spec>;
 #[doc = "gpio_cfg129 register"]
@@ -1943,7 +1943,7 @@ pub mod gpio_cfg142;
 pub type GpioCfg143 = crate::Reg<gpio_cfg143::GpioCfg143Spec>;
 #[doc = "gpio_cfg143 register"]
 pub mod gpio_cfg143;
-#[doc = "gpio_cfg144 (rw) register accessor: gpio_cfg144 register\n\nYou can [`read`](crate::Reg::read) this register and get [`gpio_cfg144::R`]. You can [`reset`](crate::Reg::reset), [`write`](crate::Reg::write), [`write_with_zero`](crate::Reg::write_with_zero) this register using [`gpio_cfg144::W`]. You can also [`modify`](crate::Reg::modify) this register. See [API](https://docs.rs/svd2rust/#read--modify--write-api).\n\nFor information about available fields see [`mod@gpio_cfg144`] module"]
+#[doc = "gpio_cfg144 (w) register accessor: gpio_cfg144 register\n\nYou can [`reset`](crate::Reg::reset), [`write`](crate::Reg::write), [`write_with_zero`](crate::Reg::write_with_zero) this register using [`gpio_cfg144::W`]. See [API](https://docs.rs/svd2rust/#read--modify--write-api).\n\nFor information about available fields see [`mod@gpio_cfg144`] module"]
 #[doc(alias = "gpio_cfg144")]
 pub type GpioCfg144 = crate::Reg<gpio_cfg144::GpioCfg144Spec>;
 #[doc = "gpio_cfg144 register"]

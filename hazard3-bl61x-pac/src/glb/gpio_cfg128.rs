@@ -1,7 +1,5 @@
 #[doc = "Register `gpio_cfg128` reader"]
 pub type R = crate::R<GpioCfg128Spec>;
-#[doc = "Register `gpio_cfg128` writer"]
-pub type W = crate::W<GpioCfg128Spec>;
 #[doc = "Field `reg2_gpio_0_i` reader - "]
 pub type Reg2Gpio0IR = crate::BitReader;
 #[doc = "Field `reg2_gpio_1_i` reader - "]
@@ -228,17 +226,12 @@ impl R {
         Reg2Gpio31IR::new(((self.bits >> 31) & 1) != 0)
     }
 }
-impl W {}
-#[doc = "gpio_cfg128 register\n\nYou can [`read`](crate::Reg::read) this register and get [`gpio_cfg128::R`](R). You can [`reset`](crate::Reg::reset), [`write`](crate::Reg::write), [`write_with_zero`](crate::Reg::write_with_zero) this register using [`gpio_cfg128::W`](W). You can also [`modify`](crate::Reg::modify) this register. See [API](https://docs.rs/svd2rust/#read--modify--write-api)."]
+#[doc = "gpio_cfg128 register\n\nYou can [`read`](crate::Reg::read) this register and get [`gpio_cfg128::R`](R). See [API](https://docs.rs/svd2rust/#read--modify--write-api)."]
 pub struct GpioCfg128Spec;
 impl crate::RegisterSpec for GpioCfg128Spec {
     type Ux = u32;
 }
 #[doc = "`read()` method returns [`gpio_cfg128::R`](R) reader structure"]
 impl crate::Readable for GpioCfg128Spec {}
-#[doc = "`write(|w| ..)` method takes [`gpio_cfg128::W`](W) writer structure"]
-impl crate::Writable for GpioCfg128Spec {
-    type Safety = crate::Unsafe;
-}
 #[doc = "`reset()` method sets gpio_cfg128 to value 0"]
 impl crate::Resettable for GpioCfg128Spec {}

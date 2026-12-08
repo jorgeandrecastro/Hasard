@@ -95,10 +95,12 @@ if __name__ == "__main__":
     print(acc)
 
 
-def parse_lhal(path, chip_defs=("BL616",)):
+def parse_lhal(path, chip_defs=("BL616",), comments_as_registers=False):
     """Lit un en-tête lhal à macros (`*_OFFSET`, `*_SHIFT`/`*_MASK`) après prétraitement pour la puce.
 
     Ces en-têtes n'indiquent ni accès ni valeur de reset : les champs sont rendus `r/w`, reset 0.
+    Si `comments_as_registers` est vrai, un commentaire `/* 0xNNN : nom */` sans `_OFFSET`
+    crée le registre correspondant (utile pour les canaux DMA, décrits par un offset relatif).
     """
     import subprocess
     cmd = ["gcc", "-E", "-dD", "-C", "-P", "-undef", "-nostdinc"] + [f"-D{d}" for d in chip_defs] + [str(path)]
@@ -116,6 +118,10 @@ def parse_lhal(path, chip_defs=("BL616",)):
         if m:
             off = int(m.group(1), 16)
             cur = regs.get(off)
+            if cur is None and comments_as_registers:
+                name = m.group(2).lower()
+                cur = Register(off, name, name)
+                regs[off] = cur
             continue
         if cur is None:
             continue

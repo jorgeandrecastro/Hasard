@@ -101,27 +101,27 @@ pub mod mcu_e907_rtc;
 pub type McuCfg1 = crate::Reg<mcu_cfg1::McuCfg1Spec>;
 #[doc = "mcu_cfg1 register"]
 pub mod mcu_cfg1;
-#[doc = "mcu1_log1 (rw) register accessor: mcu1_log1 register\n\nYou can [`read`](crate::Reg::read) this register and get [`mcu1_log1::R`]. You can [`reset`](crate::Reg::reset), [`write`](crate::Reg::write), [`write_with_zero`](crate::Reg::write_with_zero) this register using [`mcu1_log1::W`]. You can also [`modify`](crate::Reg::modify) this register. See [API](https://docs.rs/svd2rust/#read--modify--write-api).\n\nFor information about available fields see [`mod@mcu1_log1`] module"]
+#[doc = "mcu1_log1 (r) register accessor: mcu1_log1 register\n\nYou can [`read`](crate::Reg::read) this register and get [`mcu1_log1::R`]. See [API](https://docs.rs/svd2rust/#read--modify--write-api).\n\nFor information about available fields see [`mod@mcu1_log1`] module"]
 #[doc(alias = "mcu1_log1")]
 pub type Mcu1Log1 = crate::Reg<mcu1_log1::Mcu1Log1Spec>;
 #[doc = "mcu1_log1 register"]
 pub mod mcu1_log1;
-#[doc = "mcu1_log2 (rw) register accessor: mcu1_log2 register\n\nYou can [`read`](crate::Reg::read) this register and get [`mcu1_log2::R`]. You can [`reset`](crate::Reg::reset), [`write`](crate::Reg::write), [`write_with_zero`](crate::Reg::write_with_zero) this register using [`mcu1_log2::W`]. You can also [`modify`](crate::Reg::modify) this register. See [API](https://docs.rs/svd2rust/#read--modify--write-api).\n\nFor information about available fields see [`mod@mcu1_log2`] module"]
+#[doc = "mcu1_log2 (r) register accessor: mcu1_log2 register\n\nYou can [`read`](crate::Reg::read) this register and get [`mcu1_log2::R`]. See [API](https://docs.rs/svd2rust/#read--modify--write-api).\n\nFor information about available fields see [`mod@mcu1_log2`] module"]
 #[doc(alias = "mcu1_log2")]
 pub type Mcu1Log2 = crate::Reg<mcu1_log2::Mcu1Log2Spec>;
 #[doc = "mcu1_log2 register"]
 pub mod mcu1_log2;
-#[doc = "mcu1_log3 (rw) register accessor: mcu1_log3 register\n\nYou can [`read`](crate::Reg::read) this register and get [`mcu1_log3::R`]. You can [`reset`](crate::Reg::reset), [`write`](crate::Reg::write), [`write_with_zero`](crate::Reg::write_with_zero) this register using [`mcu1_log3::W`]. You can also [`modify`](crate::Reg::modify) this register. See [API](https://docs.rs/svd2rust/#read--modify--write-api).\n\nFor information about available fields see [`mod@mcu1_log3`] module"]
+#[doc = "mcu1_log3 (r) register accessor: mcu1_log3 register\n\nYou can [`read`](crate::Reg::read) this register and get [`mcu1_log3::R`]. See [API](https://docs.rs/svd2rust/#read--modify--write-api).\n\nFor information about available fields see [`mod@mcu1_log3`] module"]
 #[doc(alias = "mcu1_log3")]
 pub type Mcu1Log3 = crate::Reg<mcu1_log3::Mcu1Log3Spec>;
 #[doc = "mcu1_log3 register"]
 pub mod mcu1_log3;
-#[doc = "mcu1_log4 (rw) register accessor: mcu1_log4 register\n\nYou can [`read`](crate::Reg::read) this register and get [`mcu1_log4::R`]. You can [`reset`](crate::Reg::reset), [`write`](crate::Reg::write), [`write_with_zero`](crate::Reg::write_with_zero) this register using [`mcu1_log4::W`]. You can also [`modify`](crate::Reg::modify) this register. See [API](https://docs.rs/svd2rust/#read--modify--write-api).\n\nFor information about available fields see [`mod@mcu1_log4`] module"]
+#[doc = "mcu1_log4 (r) register accessor: mcu1_log4 register\n\nYou can [`read`](crate::Reg::read) this register and get [`mcu1_log4::R`]. See [API](https://docs.rs/svd2rust/#read--modify--write-api).\n\nFor information about available fields see [`mod@mcu1_log4`] module"]
 #[doc(alias = "mcu1_log4")]
 pub type Mcu1Log4 = crate::Reg<mcu1_log4::Mcu1Log4Spec>;
 #[doc = "mcu1_log4 register"]
 pub mod mcu1_log4;
-#[doc = "mcu1_log5 (rw) register accessor: mcu1_log5 register\n\nYou can [`read`](crate::Reg::read) this register and get [`mcu1_log5::R`]. You can [`reset`](crate::Reg::reset), [`write`](crate::Reg::write), [`write_with_zero`](crate::Reg::write_with_zero) this register using [`mcu1_log5::W`]. You can also [`modify`](crate::Reg::modify) this register. See [API](https://docs.rs/svd2rust/#read--modify--write-api).\n\nFor information about available fields see [`mod@mcu1_log5`] module"]
+#[doc = "mcu1_log5 (r) register accessor: mcu1_log5 register\n\nYou can [`read`](crate::Reg::read) this register and get [`mcu1_log5::R`]. See [API](https://docs.rs/svd2rust/#read--modify--write-api).\n\nFor information about available fields see [`mod@mcu1_log5`] module"]
 #[doc(alias = "mcu1_log5")]
 pub type Mcu1Log5 = crate::Reg<mcu1_log5::Mcu1Log5Spec>;
 #[doc = "mcu1_log5 register"]
@@ -131,12 +131,12 @@ pub mod mcu1_log5;
 pub type CpuMbist = crate::Reg<cpu_mbist::CpuMbistSpec>;
 #[doc = "cpu_mbist register"]
 pub mod cpu_mbist;
-#[doc = "irom1_misr_dataout_0 (rw) register accessor: irom1_misr_dataout_0 register\n\nYou can [`read`](crate::Reg::read) this register and get [`irom1_misr_dataout_0::R`]. You can [`reset`](crate::Reg::reset), [`write`](crate::Reg::write), [`write_with_zero`](crate::Reg::write_with_zero) this register using [`irom1_misr_dataout_0::W`]. You can also [`modify`](crate::Reg::modify) this register. See [API](https://docs.rs/svd2rust/#read--modify--write-api).\n\nFor information about available fields see [`mod@irom1_misr_dataout_0`] module"]
+#[doc = "irom1_misr_dataout_0 (r) register accessor: irom1_misr_dataout_0 register\n\nYou can [`read`](crate::Reg::read) this register and get [`irom1_misr_dataout_0::R`]. See [API](https://docs.rs/svd2rust/#read--modify--write-api).\n\nFor information about available fields see [`mod@irom1_misr_dataout_0`] module"]
 #[doc(alias = "irom1_misr_dataout_0")]
 pub type Irom1MisrDataout0 = crate::Reg<irom1_misr_dataout_0::Irom1MisrDataout0Spec>;
 #[doc = "irom1_misr_dataout_0 register"]
 pub mod irom1_misr_dataout_0;
-#[doc = "irom1_misr_dataout_1 (rw) register accessor: irom1_misr_dataout_1 register\n\nYou can [`read`](crate::Reg::read) this register and get [`irom1_misr_dataout_1::R`]. You can [`reset`](crate::Reg::reset), [`write`](crate::Reg::write), [`write_with_zero`](crate::Reg::write_with_zero) this register using [`irom1_misr_dataout_1::W`]. You can also [`modify`](crate::Reg::modify) this register. See [API](https://docs.rs/svd2rust/#read--modify--write-api).\n\nFor information about available fields see [`mod@irom1_misr_dataout_1`] module"]
+#[doc = "irom1_misr_dataout_1 (r) register accessor: irom1_misr_dataout_1 register\n\nYou can [`read`](crate::Reg::read) this register and get [`irom1_misr_dataout_1::R`]. See [API](https://docs.rs/svd2rust/#read--modify--write-api).\n\nFor information about available fields see [`mod@irom1_misr_dataout_1`] module"]
 #[doc(alias = "irom1_misr_dataout_1")]
 pub type Irom1MisrDataout1 = crate::Reg<irom1_misr_dataout_1::Irom1MisrDataout1Spec>;
 #[doc = "irom1_misr_dataout_1 register"]

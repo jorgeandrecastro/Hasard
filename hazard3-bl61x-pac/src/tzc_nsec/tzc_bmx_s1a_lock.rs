@@ -1,7 +1,5 @@
 #[doc = "Register `tzc_bmx_s1a_lock` reader"]
 pub type R = crate::R<TzcBmxS1aLockSpec>;
-#[doc = "Register `tzc_bmx_s1a_lock` writer"]
-pub type W = crate::W<TzcBmxS1aLockSpec>;
 #[doc = "Field `tzc_bmx_s1a0_tzsid_lock` reader - "]
 pub type TzcBmxS1a0TzsidLockR = crate::BitReader;
 #[doc = "Field `tzc_bmx_s1a1_tzsid_lock` reader - "]
@@ -116,17 +114,12 @@ impl R {
         TzcBmxS1afTzsidLockR::new(((self.bits >> 15) & 1) != 0)
     }
 }
-impl W {}
-#[doc = "tzc_bmx_s1a_lock register\n\nYou can [`read`](crate::Reg::read) this register and get [`tzc_bmx_s1a_lock::R`](R). You can [`reset`](crate::Reg::reset), [`write`](crate::Reg::write), [`write_with_zero`](crate::Reg::write_with_zero) this register using [`tzc_bmx_s1a_lock::W`](W). You can also [`modify`](crate::Reg::modify) this register. See [API](https://docs.rs/svd2rust/#read--modify--write-api)."]
+#[doc = "tzc_bmx_s1a_lock register\n\nYou can [`read`](crate::Reg::read) this register and get [`tzc_bmx_s1a_lock::R`](R). See [API](https://docs.rs/svd2rust/#read--modify--write-api)."]
 pub struct TzcBmxS1aLockSpec;
 impl crate::RegisterSpec for TzcBmxS1aLockSpec {
     type Ux = u32;
 }
 #[doc = "`read()` method returns [`tzc_bmx_s1a_lock::R`](R) reader structure"]
 impl crate::Readable for TzcBmxS1aLockSpec {}
-#[doc = "`write(|w| ..)` method takes [`tzc_bmx_s1a_lock::W`](W) writer structure"]
-impl crate::Writable for TzcBmxS1aLockSpec {
-    type Safety = crate::Unsafe;
-}
 #[doc = "`reset()` method sets tzc_bmx_s1a_lock to value 0"]
 impl crate::Resettable for TzcBmxS1aLockSpec {}

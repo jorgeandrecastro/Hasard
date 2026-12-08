@@ -529,27 +529,27 @@ impl RegisterBlock {
         &self.tzc_se_ctrl_2
     }
 }
-#[doc = "tzc_rom_tzsrg_ctrl (rw) register accessor: tzc_rom_tzsrg_ctrl register\n\nYou can [`read`](crate::Reg::read) this register and get [`tzc_rom_tzsrg_ctrl::R`]. You can [`reset`](crate::Reg::reset), [`write`](crate::Reg::write), [`write_with_zero`](crate::Reg::write_with_zero) this register using [`tzc_rom_tzsrg_ctrl::W`]. You can also [`modify`](crate::Reg::modify) this register. See [API](https://docs.rs/svd2rust/#read--modify--write-api).\n\nFor information about available fields see [`mod@tzc_rom_tzsrg_ctrl`] module"]
+#[doc = "tzc_rom_tzsrg_ctrl (r) register accessor: tzc_rom_tzsrg_ctrl register\n\nYou can [`read`](crate::Reg::read) this register and get [`tzc_rom_tzsrg_ctrl::R`]. See [API](https://docs.rs/svd2rust/#read--modify--write-api).\n\nFor information about available fields see [`mod@tzc_rom_tzsrg_ctrl`] module"]
 #[doc(alias = "tzc_rom_tzsrg_ctrl")]
 pub type TzcRomTzsrgCtrl = crate::Reg<tzc_rom_tzsrg_ctrl::TzcRomTzsrgCtrlSpec>;
 #[doc = "tzc_rom_tzsrg_ctrl register"]
 pub mod tzc_rom_tzsrg_ctrl;
-#[doc = "tzc_rom_tzsrg_adr_mask (rw) register accessor: tzc_rom_tzsrg_adr_mask register\n\nYou can [`read`](crate::Reg::read) this register and get [`tzc_rom_tzsrg_adr_mask::R`]. You can [`reset`](crate::Reg::reset), [`write`](crate::Reg::write), [`write_with_zero`](crate::Reg::write_with_zero) this register using [`tzc_rom_tzsrg_adr_mask::W`]. You can also [`modify`](crate::Reg::modify) this register. See [API](https://docs.rs/svd2rust/#read--modify--write-api).\n\nFor information about available fields see [`mod@tzc_rom_tzsrg_adr_mask`] module"]
+#[doc = "tzc_rom_tzsrg_adr_mask (r) register accessor: tzc_rom_tzsrg_adr_mask register\n\nYou can [`read`](crate::Reg::read) this register and get [`tzc_rom_tzsrg_adr_mask::R`]. See [API](https://docs.rs/svd2rust/#read--modify--write-api).\n\nFor information about available fields see [`mod@tzc_rom_tzsrg_adr_mask`] module"]
 #[doc(alias = "tzc_rom_tzsrg_adr_mask")]
 pub type TzcRomTzsrgAdrMask = crate::Reg<tzc_rom_tzsrg_adr_mask::TzcRomTzsrgAdrMaskSpec>;
 #[doc = "tzc_rom_tzsrg_adr_mask register"]
 pub mod tzc_rom_tzsrg_adr_mask;
-#[doc = "tzc_rom_tzsrg_r0 (rw) register accessor: tzc_rom_tzsrg_r0 register\n\nYou can [`read`](crate::Reg::read) this register and get [`tzc_rom_tzsrg_r0::R`]. You can [`reset`](crate::Reg::reset), [`write`](crate::Reg::write), [`write_with_zero`](crate::Reg::write_with_zero) this register using [`tzc_rom_tzsrg_r0::W`]. You can also [`modify`](crate::Reg::modify) this register. See [API](https://docs.rs/svd2rust/#read--modify--write-api).\n\nFor information about available fields see [`mod@tzc_rom_tzsrg_r0`] module"]
+#[doc = "tzc_rom_tzsrg_r0 (r) register accessor: tzc_rom_tzsrg_r0 register\n\nYou can [`read`](crate::Reg::read) this register and get [`tzc_rom_tzsrg_r0::R`]. See [API](https://docs.rs/svd2rust/#read--modify--write-api).\n\nFor information about available fields see [`mod@tzc_rom_tzsrg_r0`] module"]
 #[doc(alias = "tzc_rom_tzsrg_r0")]
 pub type TzcRomTzsrgR0 = crate::Reg<tzc_rom_tzsrg_r0::TzcRomTzsrgR0Spec>;
 #[doc = "tzc_rom_tzsrg_r0 register"]
 pub mod tzc_rom_tzsrg_r0;
-#[doc = "tzc_rom_tzsrg_r1 (rw) register accessor: tzc_rom_tzsrg_r1 register\n\nYou can [`read`](crate::Reg::read) this register and get [`tzc_rom_tzsrg_r1::R`]. You can [`reset`](crate::Reg::reset), [`write`](crate::Reg::write), [`write_with_zero`](crate::Reg::write_with_zero) this register using [`tzc_rom_tzsrg_r1::W`]. You can also [`modify`](crate::Reg::modify) this register. See [API](https://docs.rs/svd2rust/#read--modify--write-api).\n\nFor information about available fields see [`mod@tzc_rom_tzsrg_r1`] module"]
+#[doc = "tzc_rom_tzsrg_r1 (r) register accessor: tzc_rom_tzsrg_r1 register\n\nYou can [`read`](crate::Reg::read) this register and get [`tzc_rom_tzsrg_r1::R`]. See [API](https://docs.rs/svd2rust/#read--modify--write-api).\n\nFor information about available fields see [`mod@tzc_rom_tzsrg_r1`] module"]
 #[doc(alias = "tzc_rom_tzsrg_r1")]
 pub type TzcRomTzsrgR1 = crate::Reg<tzc_rom_tzsrg_r1::TzcRomTzsrgR1Spec>;
 #[doc = "tzc_rom_tzsrg_r1 register"]
 pub mod tzc_rom_tzsrg_r1;
-#[doc = "tzc_rom_tzsrg_r2 (rw) register accessor: tzc_rom_tzsrg_r2 register\n\nYou can [`read`](crate::Reg::read) this register and get [`tzc_rom_tzsrg_r2::R`]. You can [`reset`](crate::Reg::reset), [`write`](crate::Reg::write), [`write_with_zero`](crate::Reg::write_with_zero) this register using [`tzc_rom_tzsrg_r2::W`]. You can also [`modify`](crate::Reg::modify) this register. See [API](https://docs.rs/svd2rust/#read--modify--write-api).\n\nFor information about available fields see [`mod@tzc_rom_tzsrg_r2`] module"]
+#[doc = "tzc_rom_tzsrg_r2 (r) register accessor: tzc_rom_tzsrg_r2 register\n\nYou can [`read`](crate::Reg::read) this register and get [`tzc_rom_tzsrg_r2::R`]. See [API](https://docs.rs/svd2rust/#read--modify--write-api).\n\nFor information about available fields see [`mod@tzc_rom_tzsrg_r2`] module"]
 #[doc(alias = "tzc_rom_tzsrg_r2")]
 pub type TzcRomTzsrgR2 = crate::Reg<tzc_rom_tzsrg_r2::TzcRomTzsrgR2Spec>;
 #[doc = "tzc_rom_tzsrg_r2 register"]
@@ -559,67 +559,67 @@ pub mod tzc_rom_tzsrg_r2;
 pub type TzcRomTzsrgR3 = crate::Reg<tzc_rom_tzsrg_r3::TzcRomTzsrgR3Spec>;
 #[doc = "tzc_rom_tzsrg_r3 register"]
 pub mod tzc_rom_tzsrg_r3;
-#[doc = "tzc_bmx_tzmid (rw) register accessor: tzc_bmx_tzmid register\n\nYou can [`read`](crate::Reg::read) this register and get [`tzc_bmx_tzmid::R`]. You can [`reset`](crate::Reg::reset), [`write`](crate::Reg::write), [`write_with_zero`](crate::Reg::write_with_zero) this register using [`tzc_bmx_tzmid::W`]. You can also [`modify`](crate::Reg::modify) this register. See [API](https://docs.rs/svd2rust/#read--modify--write-api).\n\nFor information about available fields see [`mod@tzc_bmx_tzmid`] module"]
+#[doc = "tzc_bmx_tzmid (r) register accessor: tzc_bmx_tzmid register\n\nYou can [`read`](crate::Reg::read) this register and get [`tzc_bmx_tzmid::R`]. See [API](https://docs.rs/svd2rust/#read--modify--write-api).\n\nFor information about available fields see [`mod@tzc_bmx_tzmid`] module"]
 #[doc(alias = "tzc_bmx_tzmid")]
 pub type TzcBmxTzmid = crate::Reg<tzc_bmx_tzmid::TzcBmxTzmidSpec>;
 #[doc = "tzc_bmx_tzmid register"]
 pub mod tzc_bmx_tzmid;
-#[doc = "tzc_bmx_tzmid_lock (rw) register accessor: tzc_bmx_tzmid_lock register\n\nYou can [`read`](crate::Reg::read) this register and get [`tzc_bmx_tzmid_lock::R`]. You can [`reset`](crate::Reg::reset), [`write`](crate::Reg::write), [`write_with_zero`](crate::Reg::write_with_zero) this register using [`tzc_bmx_tzmid_lock::W`]. You can also [`modify`](crate::Reg::modify) this register. See [API](https://docs.rs/svd2rust/#read--modify--write-api).\n\nFor information about available fields see [`mod@tzc_bmx_tzmid_lock`] module"]
+#[doc = "tzc_bmx_tzmid_lock (r) register accessor: tzc_bmx_tzmid_lock register\n\nYou can [`read`](crate::Reg::read) this register and get [`tzc_bmx_tzmid_lock::R`]. See [API](https://docs.rs/svd2rust/#read--modify--write-api).\n\nFor information about available fields see [`mod@tzc_bmx_tzmid_lock`] module"]
 #[doc(alias = "tzc_bmx_tzmid_lock")]
 pub type TzcBmxTzmidLock = crate::Reg<tzc_bmx_tzmid_lock::TzcBmxTzmidLockSpec>;
 #[doc = "tzc_bmx_tzmid_lock register"]
 pub mod tzc_bmx_tzmid_lock;
-#[doc = "tzc_bmx_s0 (rw) register accessor: tzc_bmx_s0 register\n\nYou can [`read`](crate::Reg::read) this register and get [`tzc_bmx_s0::R`]. You can [`reset`](crate::Reg::reset), [`write`](crate::Reg::write), [`write_with_zero`](crate::Reg::write_with_zero) this register using [`tzc_bmx_s0::W`]. You can also [`modify`](crate::Reg::modify) this register. See [API](https://docs.rs/svd2rust/#read--modify--write-api).\n\nFor information about available fields see [`mod@tzc_bmx_s0`] module"]
+#[doc = "tzc_bmx_s0 (r) register accessor: tzc_bmx_s0 register\n\nYou can [`read`](crate::Reg::read) this register and get [`tzc_bmx_s0::R`]. See [API](https://docs.rs/svd2rust/#read--modify--write-api).\n\nFor information about available fields see [`mod@tzc_bmx_s0`] module"]
 #[doc(alias = "tzc_bmx_s0")]
 pub type TzcBmxS0 = crate::Reg<tzc_bmx_s0::TzcBmxS0Spec>;
 #[doc = "tzc_bmx_s0 register"]
 pub mod tzc_bmx_s0;
-#[doc = "tzc_bmx_s1 (rw) register accessor: tzc_bmx_s1 register\n\nYou can [`read`](crate::Reg::read) this register and get [`tzc_bmx_s1::R`]. You can [`reset`](crate::Reg::reset), [`write`](crate::Reg::write), [`write_with_zero`](crate::Reg::write_with_zero) this register using [`tzc_bmx_s1::W`]. You can also [`modify`](crate::Reg::modify) this register. See [API](https://docs.rs/svd2rust/#read--modify--write-api).\n\nFor information about available fields see [`mod@tzc_bmx_s1`] module"]
+#[doc = "tzc_bmx_s1 (r) register accessor: tzc_bmx_s1 register\n\nYou can [`read`](crate::Reg::read) this register and get [`tzc_bmx_s1::R`]. See [API](https://docs.rs/svd2rust/#read--modify--write-api).\n\nFor information about available fields see [`mod@tzc_bmx_s1`] module"]
 #[doc(alias = "tzc_bmx_s1")]
 pub type TzcBmxS1 = crate::Reg<tzc_bmx_s1::TzcBmxS1Spec>;
 #[doc = "tzc_bmx_s1 register"]
 pub mod tzc_bmx_s1;
-#[doc = "tzc_bmx_s2 (rw) register accessor: tzc_bmx_s2 register\n\nYou can [`read`](crate::Reg::read) this register and get [`tzc_bmx_s2::R`]. You can [`reset`](crate::Reg::reset), [`write`](crate::Reg::write), [`write_with_zero`](crate::Reg::write_with_zero) this register using [`tzc_bmx_s2::W`]. You can also [`modify`](crate::Reg::modify) this register. See [API](https://docs.rs/svd2rust/#read--modify--write-api).\n\nFor information about available fields see [`mod@tzc_bmx_s2`] module"]
+#[doc = "tzc_bmx_s2 (r) register accessor: tzc_bmx_s2 register\n\nYou can [`read`](crate::Reg::read) this register and get [`tzc_bmx_s2::R`]. See [API](https://docs.rs/svd2rust/#read--modify--write-api).\n\nFor information about available fields see [`mod@tzc_bmx_s2`] module"]
 #[doc(alias = "tzc_bmx_s2")]
 pub type TzcBmxS2 = crate::Reg<tzc_bmx_s2::TzcBmxS2Spec>;
 #[doc = "tzc_bmx_s2 register"]
 pub mod tzc_bmx_s2;
-#[doc = "tzc_bmx_s_lock (rw) register accessor: tzc_bmx_s_lock register\n\nYou can [`read`](crate::Reg::read) this register and get [`tzc_bmx_s_lock::R`]. You can [`reset`](crate::Reg::reset), [`write`](crate::Reg::write), [`write_with_zero`](crate::Reg::write_with_zero) this register using [`tzc_bmx_s_lock::W`]. You can also [`modify`](crate::Reg::modify) this register. See [API](https://docs.rs/svd2rust/#read--modify--write-api).\n\nFor information about available fields see [`mod@tzc_bmx_s_lock`] module"]
+#[doc = "tzc_bmx_s_lock (r) register accessor: tzc_bmx_s_lock register\n\nYou can [`read`](crate::Reg::read) this register and get [`tzc_bmx_s_lock::R`]. See [API](https://docs.rs/svd2rust/#read--modify--write-api).\n\nFor information about available fields see [`mod@tzc_bmx_s_lock`] module"]
 #[doc(alias = "tzc_bmx_s_lock")]
 pub type TzcBmxSLock = crate::Reg<tzc_bmx_s_lock::TzcBmxSLockSpec>;
 #[doc = "tzc_bmx_s_lock register"]
 pub mod tzc_bmx_s_lock;
-#[doc = "tzc_bmx_s1a (rw) register accessor: tzc_bmx_s1a register\n\nYou can [`read`](crate::Reg::read) this register and get [`tzc_bmx_s1a::R`]. You can [`reset`](crate::Reg::reset), [`write`](crate::Reg::write), [`write_with_zero`](crate::Reg::write_with_zero) this register using [`tzc_bmx_s1a::W`]. You can also [`modify`](crate::Reg::modify) this register. See [API](https://docs.rs/svd2rust/#read--modify--write-api).\n\nFor information about available fields see [`mod@tzc_bmx_s1a`] module"]
+#[doc = "tzc_bmx_s1a (r) register accessor: tzc_bmx_s1a register\n\nYou can [`read`](crate::Reg::read) this register and get [`tzc_bmx_s1a::R`]. See [API](https://docs.rs/svd2rust/#read--modify--write-api).\n\nFor information about available fields see [`mod@tzc_bmx_s1a`] module"]
 #[doc(alias = "tzc_bmx_s1a")]
 pub type TzcBmxS1a = crate::Reg<tzc_bmx_s1a::TzcBmxS1aSpec>;
 #[doc = "tzc_bmx_s1a register"]
 pub mod tzc_bmx_s1a;
-#[doc = "tzc_bmx_s1a_lock (rw) register accessor: tzc_bmx_s1a_lock register\n\nYou can [`read`](crate::Reg::read) this register and get [`tzc_bmx_s1a_lock::R`]. You can [`reset`](crate::Reg::reset), [`write`](crate::Reg::write), [`write_with_zero`](crate::Reg::write_with_zero) this register using [`tzc_bmx_s1a_lock::W`]. You can also [`modify`](crate::Reg::modify) this register. See [API](https://docs.rs/svd2rust/#read--modify--write-api).\n\nFor information about available fields see [`mod@tzc_bmx_s1a_lock`] module"]
+#[doc = "tzc_bmx_s1a_lock (r) register accessor: tzc_bmx_s1a_lock register\n\nYou can [`read`](crate::Reg::read) this register and get [`tzc_bmx_s1a_lock::R`]. See [API](https://docs.rs/svd2rust/#read--modify--write-api).\n\nFor information about available fields see [`mod@tzc_bmx_s1a_lock`] module"]
 #[doc(alias = "tzc_bmx_s1a_lock")]
 pub type TzcBmxS1aLock = crate::Reg<tzc_bmx_s1a_lock::TzcBmxS1aLockSpec>;
 #[doc = "tzc_bmx_s1a_lock register"]
 pub mod tzc_bmx_s1a_lock;
-#[doc = "tzc_ocram_tzsrg_ctrl (rw) register accessor: tzc_ocram_tzsrg_ctrl register\n\nYou can [`read`](crate::Reg::read) this register and get [`tzc_ocram_tzsrg_ctrl::R`]. You can [`reset`](crate::Reg::reset), [`write`](crate::Reg::write), [`write_with_zero`](crate::Reg::write_with_zero) this register using [`tzc_ocram_tzsrg_ctrl::W`]. You can also [`modify`](crate::Reg::modify) this register. See [API](https://docs.rs/svd2rust/#read--modify--write-api).\n\nFor information about available fields see [`mod@tzc_ocram_tzsrg_ctrl`] module"]
+#[doc = "tzc_ocram_tzsrg_ctrl (r) register accessor: tzc_ocram_tzsrg_ctrl register\n\nYou can [`read`](crate::Reg::read) this register and get [`tzc_ocram_tzsrg_ctrl::R`]. See [API](https://docs.rs/svd2rust/#read--modify--write-api).\n\nFor information about available fields see [`mod@tzc_ocram_tzsrg_ctrl`] module"]
 #[doc(alias = "tzc_ocram_tzsrg_ctrl")]
 pub type TzcOcramTzsrgCtrl = crate::Reg<tzc_ocram_tzsrg_ctrl::TzcOcramTzsrgCtrlSpec>;
 #[doc = "tzc_ocram_tzsrg_ctrl register"]
 pub mod tzc_ocram_tzsrg_ctrl;
-#[doc = "tzc_ocram_tzsrg_adr_mask (rw) register accessor: tzc_ocram_tzsrg_adr_mask register\n\nYou can [`read`](crate::Reg::read) this register and get [`tzc_ocram_tzsrg_adr_mask::R`]. You can [`reset`](crate::Reg::reset), [`write`](crate::Reg::write), [`write_with_zero`](crate::Reg::write_with_zero) this register using [`tzc_ocram_tzsrg_adr_mask::W`]. You can also [`modify`](crate::Reg::modify) this register. See [API](https://docs.rs/svd2rust/#read--modify--write-api).\n\nFor information about available fields see [`mod@tzc_ocram_tzsrg_adr_mask`] module"]
+#[doc = "tzc_ocram_tzsrg_adr_mask (r) register accessor: tzc_ocram_tzsrg_adr_mask register\n\nYou can [`read`](crate::Reg::read) this register and get [`tzc_ocram_tzsrg_adr_mask::R`]. See [API](https://docs.rs/svd2rust/#read--modify--write-api).\n\nFor information about available fields see [`mod@tzc_ocram_tzsrg_adr_mask`] module"]
 #[doc(alias = "tzc_ocram_tzsrg_adr_mask")]
 pub type TzcOcramTzsrgAdrMask = crate::Reg<tzc_ocram_tzsrg_adr_mask::TzcOcramTzsrgAdrMaskSpec>;
 #[doc = "tzc_ocram_tzsrg_adr_mask register"]
 pub mod tzc_ocram_tzsrg_adr_mask;
-#[doc = "tzc_ocram_tzsrg_r0 (rw) register accessor: tzc_ocram_tzsrg_r0 register\n\nYou can [`read`](crate::Reg::read) this register and get [`tzc_ocram_tzsrg_r0::R`]. You can [`reset`](crate::Reg::reset), [`write`](crate::Reg::write), [`write_with_zero`](crate::Reg::write_with_zero) this register using [`tzc_ocram_tzsrg_r0::W`]. You can also [`modify`](crate::Reg::modify) this register. See [API](https://docs.rs/svd2rust/#read--modify--write-api).\n\nFor information about available fields see [`mod@tzc_ocram_tzsrg_r0`] module"]
+#[doc = "tzc_ocram_tzsrg_r0 (r) register accessor: tzc_ocram_tzsrg_r0 register\n\nYou can [`read`](crate::Reg::read) this register and get [`tzc_ocram_tzsrg_r0::R`]. See [API](https://docs.rs/svd2rust/#read--modify--write-api).\n\nFor information about available fields see [`mod@tzc_ocram_tzsrg_r0`] module"]
 #[doc(alias = "tzc_ocram_tzsrg_r0")]
 pub type TzcOcramTzsrgR0 = crate::Reg<tzc_ocram_tzsrg_r0::TzcOcramTzsrgR0Spec>;
 #[doc = "tzc_ocram_tzsrg_r0 register"]
 pub mod tzc_ocram_tzsrg_r0;
-#[doc = "tzc_ocram_tzsrg_r1 (rw) register accessor: tzc_ocram_tzsrg_r1 register\n\nYou can [`read`](crate::Reg::read) this register and get [`tzc_ocram_tzsrg_r1::R`]. You can [`reset`](crate::Reg::reset), [`write`](crate::Reg::write), [`write_with_zero`](crate::Reg::write_with_zero) this register using [`tzc_ocram_tzsrg_r1::W`]. You can also [`modify`](crate::Reg::modify) this register. See [API](https://docs.rs/svd2rust/#read--modify--write-api).\n\nFor information about available fields see [`mod@tzc_ocram_tzsrg_r1`] module"]
+#[doc = "tzc_ocram_tzsrg_r1 (r) register accessor: tzc_ocram_tzsrg_r1 register\n\nYou can [`read`](crate::Reg::read) this register and get [`tzc_ocram_tzsrg_r1::R`]. See [API](https://docs.rs/svd2rust/#read--modify--write-api).\n\nFor information about available fields see [`mod@tzc_ocram_tzsrg_r1`] module"]
 #[doc(alias = "tzc_ocram_tzsrg_r1")]
 pub type TzcOcramTzsrgR1 = crate::Reg<tzc_ocram_tzsrg_r1::TzcOcramTzsrgR1Spec>;
 #[doc = "tzc_ocram_tzsrg_r1 register"]
 pub mod tzc_ocram_tzsrg_r1;
-#[doc = "tzc_ocram_tzsrg_r2 (rw) register accessor: tzc_ocram_tzsrg_r2 register\n\nYou can [`read`](crate::Reg::read) this register and get [`tzc_ocram_tzsrg_r2::R`]. You can [`reset`](crate::Reg::reset), [`write`](crate::Reg::write), [`write_with_zero`](crate::Reg::write_with_zero) this register using [`tzc_ocram_tzsrg_r2::W`]. You can also [`modify`](crate::Reg::modify) this register. See [API](https://docs.rs/svd2rust/#read--modify--write-api).\n\nFor information about available fields see [`mod@tzc_ocram_tzsrg_r2`] module"]
+#[doc = "tzc_ocram_tzsrg_r2 (r) register accessor: tzc_ocram_tzsrg_r2 register\n\nYou can [`read`](crate::Reg::read) this register and get [`tzc_ocram_tzsrg_r2::R`]. See [API](https://docs.rs/svd2rust/#read--modify--write-api).\n\nFor information about available fields see [`mod@tzc_ocram_tzsrg_r2`] module"]
 #[doc(alias = "tzc_ocram_tzsrg_r2")]
 pub type TzcOcramTzsrgR2 = crate::Reg<tzc_ocram_tzsrg_r2::TzcOcramTzsrgR2Spec>;
 #[doc = "tzc_ocram_tzsrg_r2 register"]
@@ -629,27 +629,27 @@ pub mod tzc_ocram_tzsrg_r2;
 pub type TzcOcramTzsrgR3 = crate::Reg<tzc_ocram_tzsrg_r3::TzcOcramTzsrgR3Spec>;
 #[doc = "tzc_ocram_tzsrg_r3 register"]
 pub mod tzc_ocram_tzsrg_r3;
-#[doc = "tzc_wram_tzsrg_ctrl (rw) register accessor: tzc_wram_tzsrg_ctrl register\n\nYou can [`read`](crate::Reg::read) this register and get [`tzc_wram_tzsrg_ctrl::R`]. You can [`reset`](crate::Reg::reset), [`write`](crate::Reg::write), [`write_with_zero`](crate::Reg::write_with_zero) this register using [`tzc_wram_tzsrg_ctrl::W`]. You can also [`modify`](crate::Reg::modify) this register. See [API](https://docs.rs/svd2rust/#read--modify--write-api).\n\nFor information about available fields see [`mod@tzc_wram_tzsrg_ctrl`] module"]
+#[doc = "tzc_wram_tzsrg_ctrl (r) register accessor: tzc_wram_tzsrg_ctrl register\n\nYou can [`read`](crate::Reg::read) this register and get [`tzc_wram_tzsrg_ctrl::R`]. See [API](https://docs.rs/svd2rust/#read--modify--write-api).\n\nFor information about available fields see [`mod@tzc_wram_tzsrg_ctrl`] module"]
 #[doc(alias = "tzc_wram_tzsrg_ctrl")]
 pub type TzcWramTzsrgCtrl = crate::Reg<tzc_wram_tzsrg_ctrl::TzcWramTzsrgCtrlSpec>;
 #[doc = "tzc_wram_tzsrg_ctrl register"]
 pub mod tzc_wram_tzsrg_ctrl;
-#[doc = "tzc_wram_tzsrg_adr_mask (rw) register accessor: tzc_wram_tzsrg_adr_mask register\n\nYou can [`read`](crate::Reg::read) this register and get [`tzc_wram_tzsrg_adr_mask::R`]. You can [`reset`](crate::Reg::reset), [`write`](crate::Reg::write), [`write_with_zero`](crate::Reg::write_with_zero) this register using [`tzc_wram_tzsrg_adr_mask::W`]. You can also [`modify`](crate::Reg::modify) this register. See [API](https://docs.rs/svd2rust/#read--modify--write-api).\n\nFor information about available fields see [`mod@tzc_wram_tzsrg_adr_mask`] module"]
+#[doc = "tzc_wram_tzsrg_adr_mask (r) register accessor: tzc_wram_tzsrg_adr_mask register\n\nYou can [`read`](crate::Reg::read) this register and get [`tzc_wram_tzsrg_adr_mask::R`]. See [API](https://docs.rs/svd2rust/#read--modify--write-api).\n\nFor information about available fields see [`mod@tzc_wram_tzsrg_adr_mask`] module"]
 #[doc(alias = "tzc_wram_tzsrg_adr_mask")]
 pub type TzcWramTzsrgAdrMask = crate::Reg<tzc_wram_tzsrg_adr_mask::TzcWramTzsrgAdrMaskSpec>;
 #[doc = "tzc_wram_tzsrg_adr_mask register"]
 pub mod tzc_wram_tzsrg_adr_mask;
-#[doc = "tzc_wram_tzsrg_r0 (rw) register accessor: tzc_wram_tzsrg_r0 register\n\nYou can [`read`](crate::Reg::read) this register and get [`tzc_wram_tzsrg_r0::R`]. You can [`reset`](crate::Reg::reset), [`write`](crate::Reg::write), [`write_with_zero`](crate::Reg::write_with_zero) this register using [`tzc_wram_tzsrg_r0::W`]. You can also [`modify`](crate::Reg::modify) this register. See [API](https://docs.rs/svd2rust/#read--modify--write-api).\n\nFor information about available fields see [`mod@tzc_wram_tzsrg_r0`] module"]
+#[doc = "tzc_wram_tzsrg_r0 (r) register accessor: tzc_wram_tzsrg_r0 register\n\nYou can [`read`](crate::Reg::read) this register and get [`tzc_wram_tzsrg_r0::R`]. See [API](https://docs.rs/svd2rust/#read--modify--write-api).\n\nFor information about available fields see [`mod@tzc_wram_tzsrg_r0`] module"]
 #[doc(alias = "tzc_wram_tzsrg_r0")]
 pub type TzcWramTzsrgR0 = crate::Reg<tzc_wram_tzsrg_r0::TzcWramTzsrgR0Spec>;
 #[doc = "tzc_wram_tzsrg_r0 register"]
 pub mod tzc_wram_tzsrg_r0;
-#[doc = "tzc_wram_tzsrg_r1 (rw) register accessor: tzc_wram_tzsrg_r1 register\n\nYou can [`read`](crate::Reg::read) this register and get [`tzc_wram_tzsrg_r1::R`]. You can [`reset`](crate::Reg::reset), [`write`](crate::Reg::write), [`write_with_zero`](crate::Reg::write_with_zero) this register using [`tzc_wram_tzsrg_r1::W`]. You can also [`modify`](crate::Reg::modify) this register. See [API](https://docs.rs/svd2rust/#read--modify--write-api).\n\nFor information about available fields see [`mod@tzc_wram_tzsrg_r1`] module"]
+#[doc = "tzc_wram_tzsrg_r1 (r) register accessor: tzc_wram_tzsrg_r1 register\n\nYou can [`read`](crate::Reg::read) this register and get [`tzc_wram_tzsrg_r1::R`]. See [API](https://docs.rs/svd2rust/#read--modify--write-api).\n\nFor information about available fields see [`mod@tzc_wram_tzsrg_r1`] module"]
 #[doc(alias = "tzc_wram_tzsrg_r1")]
 pub type TzcWramTzsrgR1 = crate::Reg<tzc_wram_tzsrg_r1::TzcWramTzsrgR1Spec>;
 #[doc = "tzc_wram_tzsrg_r1 register"]
 pub mod tzc_wram_tzsrg_r1;
-#[doc = "tzc_wram_tzsrg_r2 (rw) register accessor: tzc_wram_tzsrg_r2 register\n\nYou can [`read`](crate::Reg::read) this register and get [`tzc_wram_tzsrg_r2::R`]. You can [`reset`](crate::Reg::reset), [`write`](crate::Reg::write), [`write_with_zero`](crate::Reg::write_with_zero) this register using [`tzc_wram_tzsrg_r2::W`]. You can also [`modify`](crate::Reg::modify) this register. See [API](https://docs.rs/svd2rust/#read--modify--write-api).\n\nFor information about available fields see [`mod@tzc_wram_tzsrg_r2`] module"]
+#[doc = "tzc_wram_tzsrg_r2 (r) register accessor: tzc_wram_tzsrg_r2 register\n\nYou can [`read`](crate::Reg::read) this register and get [`tzc_wram_tzsrg_r2::R`]. See [API](https://docs.rs/svd2rust/#read--modify--write-api).\n\nFor information about available fields see [`mod@tzc_wram_tzsrg_r2`] module"]
 #[doc(alias = "tzc_wram_tzsrg_r2")]
 pub type TzcWramTzsrgR2 = crate::Reg<tzc_wram_tzsrg_r2::TzcWramTzsrgR2Spec>;
 #[doc = "tzc_wram_tzsrg_r2 register"]
@@ -659,7 +659,7 @@ pub mod tzc_wram_tzsrg_r2;
 pub type TzcWramTzsrgR3 = crate::Reg<tzc_wram_tzsrg_r3::TzcWramTzsrgR3Spec>;
 #[doc = "tzc_wram_tzsrg_r3 register"]
 pub mod tzc_wram_tzsrg_r3;
-#[doc = "tzc_wifi_dbg (rw) register accessor: tzc_wifi_dbg register\n\nYou can [`read`](crate::Reg::read) this register and get [`tzc_wifi_dbg::R`]. You can [`reset`](crate::Reg::reset), [`write`](crate::Reg::write), [`write_with_zero`](crate::Reg::write_with_zero) this register using [`tzc_wifi_dbg::W`]. You can also [`modify`](crate::Reg::modify) this register. See [API](https://docs.rs/svd2rust/#read--modify--write-api).\n\nFor information about available fields see [`mod@tzc_wifi_dbg`] module"]
+#[doc = "tzc_wifi_dbg (r) register accessor: tzc_wifi_dbg register\n\nYou can [`read`](crate::Reg::read) this register and get [`tzc_wifi_dbg::R`]. See [API](https://docs.rs/svd2rust/#read--modify--write-api).\n\nFor information about available fields see [`mod@tzc_wifi_dbg`] module"]
 #[doc(alias = "tzc_wifi_dbg")]
 pub type TzcWifiDbg = crate::Reg<tzc_wifi_dbg::TzcWifiDbgSpec>;
 #[doc = "tzc_wifi_dbg register"]
@@ -689,47 +689,47 @@ pub mod tzc_timer_ctrl;
 pub type TzcI2sCtrl = crate::Reg<tzc_i2s_ctrl::TzcI2sCtrlSpec>;
 #[doc = "tzc_i2s_ctrl register"]
 pub mod tzc_i2s_ctrl;
-#[doc = "tzc_sf_tzsrg_ctrl (rw) register accessor: tzc_sf_tzsrg_ctrl register\n\nYou can [`read`](crate::Reg::read) this register and get [`tzc_sf_tzsrg_ctrl::R`]. You can [`reset`](crate::Reg::reset), [`write`](crate::Reg::write), [`write_with_zero`](crate::Reg::write_with_zero) this register using [`tzc_sf_tzsrg_ctrl::W`]. You can also [`modify`](crate::Reg::modify) this register. See [API](https://docs.rs/svd2rust/#read--modify--write-api).\n\nFor information about available fields see [`mod@tzc_sf_tzsrg_ctrl`] module"]
+#[doc = "tzc_sf_tzsrg_ctrl (r) register accessor: tzc_sf_tzsrg_ctrl register\n\nYou can [`read`](crate::Reg::read) this register and get [`tzc_sf_tzsrg_ctrl::R`]. See [API](https://docs.rs/svd2rust/#read--modify--write-api).\n\nFor information about available fields see [`mod@tzc_sf_tzsrg_ctrl`] module"]
 #[doc(alias = "tzc_sf_tzsrg_ctrl")]
 pub type TzcSfTzsrgCtrl = crate::Reg<tzc_sf_tzsrg_ctrl::TzcSfTzsrgCtrlSpec>;
 #[doc = "tzc_sf_tzsrg_ctrl register"]
 pub mod tzc_sf_tzsrg_ctrl;
-#[doc = "tzc_sf_tzsrg_adr_mask (rw) register accessor: tzc_sf_tzsrg_adr_mask register\n\nYou can [`read`](crate::Reg::read) this register and get [`tzc_sf_tzsrg_adr_mask::R`]. You can [`reset`](crate::Reg::reset), [`write`](crate::Reg::write), [`write_with_zero`](crate::Reg::write_with_zero) this register using [`tzc_sf_tzsrg_adr_mask::W`]. You can also [`modify`](crate::Reg::modify) this register. See [API](https://docs.rs/svd2rust/#read--modify--write-api).\n\nFor information about available fields see [`mod@tzc_sf_tzsrg_adr_mask`] module"]
+#[doc = "tzc_sf_tzsrg_adr_mask (r) register accessor: tzc_sf_tzsrg_adr_mask register\n\nYou can [`read`](crate::Reg::read) this register and get [`tzc_sf_tzsrg_adr_mask::R`]. See [API](https://docs.rs/svd2rust/#read--modify--write-api).\n\nFor information about available fields see [`mod@tzc_sf_tzsrg_adr_mask`] module"]
 #[doc(alias = "tzc_sf_tzsrg_adr_mask")]
 pub type TzcSfTzsrgAdrMask = crate::Reg<tzc_sf_tzsrg_adr_mask::TzcSfTzsrgAdrMaskSpec>;
 #[doc = "tzc_sf_tzsrg_adr_mask register"]
 pub mod tzc_sf_tzsrg_adr_mask;
-#[doc = "tzc_sf_tzsrg_r0 (rw) register accessor: tzc_sf_tzsrg_r0 register\n\nYou can [`read`](crate::Reg::read) this register and get [`tzc_sf_tzsrg_r0::R`]. You can [`reset`](crate::Reg::reset), [`write`](crate::Reg::write), [`write_with_zero`](crate::Reg::write_with_zero) this register using [`tzc_sf_tzsrg_r0::W`]. You can also [`modify`](crate::Reg::modify) this register. See [API](https://docs.rs/svd2rust/#read--modify--write-api).\n\nFor information about available fields see [`mod@tzc_sf_tzsrg_r0`] module"]
+#[doc = "tzc_sf_tzsrg_r0 (r) register accessor: tzc_sf_tzsrg_r0 register\n\nYou can [`read`](crate::Reg::read) this register and get [`tzc_sf_tzsrg_r0::R`]. See [API](https://docs.rs/svd2rust/#read--modify--write-api).\n\nFor information about available fields see [`mod@tzc_sf_tzsrg_r0`] module"]
 #[doc(alias = "tzc_sf_tzsrg_r0")]
 pub type TzcSfTzsrgR0 = crate::Reg<tzc_sf_tzsrg_r0::TzcSfTzsrgR0Spec>;
 #[doc = "tzc_sf_tzsrg_r0 register"]
 pub mod tzc_sf_tzsrg_r0;
-#[doc = "tzc_sf_tzsrg_r1 (rw) register accessor: tzc_sf_tzsrg_r1 register\n\nYou can [`read`](crate::Reg::read) this register and get [`tzc_sf_tzsrg_r1::R`]. You can [`reset`](crate::Reg::reset), [`write`](crate::Reg::write), [`write_with_zero`](crate::Reg::write_with_zero) this register using [`tzc_sf_tzsrg_r1::W`]. You can also [`modify`](crate::Reg::modify) this register. See [API](https://docs.rs/svd2rust/#read--modify--write-api).\n\nFor information about available fields see [`mod@tzc_sf_tzsrg_r1`] module"]
+#[doc = "tzc_sf_tzsrg_r1 (r) register accessor: tzc_sf_tzsrg_r1 register\n\nYou can [`read`](crate::Reg::read) this register and get [`tzc_sf_tzsrg_r1::R`]. See [API](https://docs.rs/svd2rust/#read--modify--write-api).\n\nFor information about available fields see [`mod@tzc_sf_tzsrg_r1`] module"]
 #[doc(alias = "tzc_sf_tzsrg_r1")]
 pub type TzcSfTzsrgR1 = crate::Reg<tzc_sf_tzsrg_r1::TzcSfTzsrgR1Spec>;
 #[doc = "tzc_sf_tzsrg_r1 register"]
 pub mod tzc_sf_tzsrg_r1;
-#[doc = "tzc_sf_tzsrg_r2 (rw) register accessor: tzc_sf_tzsrg_r2 register\n\nYou can [`read`](crate::Reg::read) this register and get [`tzc_sf_tzsrg_r2::R`]. You can [`reset`](crate::Reg::reset), [`write`](crate::Reg::write), [`write_with_zero`](crate::Reg::write_with_zero) this register using [`tzc_sf_tzsrg_r2::W`]. You can also [`modify`](crate::Reg::modify) this register. See [API](https://docs.rs/svd2rust/#read--modify--write-api).\n\nFor information about available fields see [`mod@tzc_sf_tzsrg_r2`] module"]
+#[doc = "tzc_sf_tzsrg_r2 (r) register accessor: tzc_sf_tzsrg_r2 register\n\nYou can [`read`](crate::Reg::read) this register and get [`tzc_sf_tzsrg_r2::R`]. See [API](https://docs.rs/svd2rust/#read--modify--write-api).\n\nFor information about available fields see [`mod@tzc_sf_tzsrg_r2`] module"]
 #[doc(alias = "tzc_sf_tzsrg_r2")]
 pub type TzcSfTzsrgR2 = crate::Reg<tzc_sf_tzsrg_r2::TzcSfTzsrgR2Spec>;
 #[doc = "tzc_sf_tzsrg_r2 register"]
 pub mod tzc_sf_tzsrg_r2;
-#[doc = "tzc_sf_tzsrg_r3 (rw) register accessor: tzc_sf_tzsrg_r3 register\n\nYou can [`read`](crate::Reg::read) this register and get [`tzc_sf_tzsrg_r3::R`]. You can [`reset`](crate::Reg::reset), [`write`](crate::Reg::write), [`write_with_zero`](crate::Reg::write_with_zero) this register using [`tzc_sf_tzsrg_r3::W`]. You can also [`modify`](crate::Reg::modify) this register. See [API](https://docs.rs/svd2rust/#read--modify--write-api).\n\nFor information about available fields see [`mod@tzc_sf_tzsrg_r3`] module"]
+#[doc = "tzc_sf_tzsrg_r3 (r) register accessor: tzc_sf_tzsrg_r3 register\n\nYou can [`read`](crate::Reg::read) this register and get [`tzc_sf_tzsrg_r3::R`]. See [API](https://docs.rs/svd2rust/#read--modify--write-api).\n\nFor information about available fields see [`mod@tzc_sf_tzsrg_r3`] module"]
 #[doc(alias = "tzc_sf_tzsrg_r3")]
 pub type TzcSfTzsrgR3 = crate::Reg<tzc_sf_tzsrg_r3::TzcSfTzsrgR3Spec>;
 #[doc = "tzc_sf_tzsrg_r3 register"]
 pub mod tzc_sf_tzsrg_r3;
-#[doc = "tzc_sf_tzsrg_msb (rw) register accessor: tzc_sf_tzsrg_msb register\n\nYou can [`read`](crate::Reg::read) this register and get [`tzc_sf_tzsrg_msb::R`]. You can [`reset`](crate::Reg::reset), [`write`](crate::Reg::write), [`write_with_zero`](crate::Reg::write_with_zero) this register using [`tzc_sf_tzsrg_msb::W`]. You can also [`modify`](crate::Reg::modify) this register. See [API](https://docs.rs/svd2rust/#read--modify--write-api).\n\nFor information about available fields see [`mod@tzc_sf_tzsrg_msb`] module"]
+#[doc = "tzc_sf_tzsrg_msb (r) register accessor: tzc_sf_tzsrg_msb register\n\nYou can [`read`](crate::Reg::read) this register and get [`tzc_sf_tzsrg_msb::R`]. See [API](https://docs.rs/svd2rust/#read--modify--write-api).\n\nFor information about available fields see [`mod@tzc_sf_tzsrg_msb`] module"]
 #[doc(alias = "tzc_sf_tzsrg_msb")]
 pub type TzcSfTzsrgMsb = crate::Reg<tzc_sf_tzsrg_msb::TzcSfTzsrgMsbSpec>;
 #[doc = "tzc_sf_tzsrg_msb register"]
 pub mod tzc_sf_tzsrg_msb;
-#[doc = "tzc_mm_bmx_tzmid (rw) register accessor: tzc_mm_bmx_tzmid register\n\nYou can [`read`](crate::Reg::read) this register and get [`tzc_mm_bmx_tzmid::R`]. You can [`reset`](crate::Reg::reset), [`write`](crate::Reg::write), [`write_with_zero`](crate::Reg::write_with_zero) this register using [`tzc_mm_bmx_tzmid::W`]. You can also [`modify`](crate::Reg::modify) this register. See [API](https://docs.rs/svd2rust/#read--modify--write-api).\n\nFor information about available fields see [`mod@tzc_mm_bmx_tzmid`] module"]
+#[doc = "tzc_mm_bmx_tzmid (r) register accessor: tzc_mm_bmx_tzmid register\n\nYou can [`read`](crate::Reg::read) this register and get [`tzc_mm_bmx_tzmid::R`]. See [API](https://docs.rs/svd2rust/#read--modify--write-api).\n\nFor information about available fields see [`mod@tzc_mm_bmx_tzmid`] module"]
 #[doc(alias = "tzc_mm_bmx_tzmid")]
 pub type TzcMmBmxTzmid = crate::Reg<tzc_mm_bmx_tzmid::TzcMmBmxTzmidSpec>;
 #[doc = "tzc_mm_bmx_tzmid register"]
 pub mod tzc_mm_bmx_tzmid;
-#[doc = "tzc_mm_bmx_tzmid_lock (rw) register accessor: tzc_mm_bmx_tzmid_lock register\n\nYou can [`read`](crate::Reg::read) this register and get [`tzc_mm_bmx_tzmid_lock::R`]. You can [`reset`](crate::Reg::reset), [`write`](crate::Reg::write), [`write_with_zero`](crate::Reg::write_with_zero) this register using [`tzc_mm_bmx_tzmid_lock::W`]. You can also [`modify`](crate::Reg::modify) this register. See [API](https://docs.rs/svd2rust/#read--modify--write-api).\n\nFor information about available fields see [`mod@tzc_mm_bmx_tzmid_lock`] module"]
+#[doc = "tzc_mm_bmx_tzmid_lock (r) register accessor: tzc_mm_bmx_tzmid_lock register\n\nYou can [`read`](crate::Reg::read) this register and get [`tzc_mm_bmx_tzmid_lock::R`]. See [API](https://docs.rs/svd2rust/#read--modify--write-api).\n\nFor information about available fields see [`mod@tzc_mm_bmx_tzmid_lock`] module"]
 #[doc(alias = "tzc_mm_bmx_tzmid_lock")]
 pub type TzcMmBmxTzmidLock = crate::Reg<tzc_mm_bmx_tzmid_lock::TzcMmBmxTzmidLockSpec>;
 #[doc = "tzc_mm_bmx_tzmid_lock register"]
@@ -849,27 +849,27 @@ pub mod tzc_psrama_tzsrg_r2;
 pub type TzcPsramaTzsrgR3 = crate::Reg<tzc_psrama_tzsrg_r3::TzcPsramaTzsrgR3Spec>;
 #[doc = "tzc_psrama_tzsrg_r3 register"]
 pub mod tzc_psrama_tzsrg_r3;
-#[doc = "tzc_psramb_tzsrg_ctrl (rw) register accessor: tzc_psramb_tzsrg_ctrl register\n\nYou can [`read`](crate::Reg::read) this register and get [`tzc_psramb_tzsrg_ctrl::R`]. You can [`reset`](crate::Reg::reset), [`write`](crate::Reg::write), [`write_with_zero`](crate::Reg::write_with_zero) this register using [`tzc_psramb_tzsrg_ctrl::W`]. You can also [`modify`](crate::Reg::modify) this register. See [API](https://docs.rs/svd2rust/#read--modify--write-api).\n\nFor information about available fields see [`mod@tzc_psramb_tzsrg_ctrl`] module"]
+#[doc = "tzc_psramb_tzsrg_ctrl (r) register accessor: tzc_psramb_tzsrg_ctrl register\n\nYou can [`read`](crate::Reg::read) this register and get [`tzc_psramb_tzsrg_ctrl::R`]. See [API](https://docs.rs/svd2rust/#read--modify--write-api).\n\nFor information about available fields see [`mod@tzc_psramb_tzsrg_ctrl`] module"]
 #[doc(alias = "tzc_psramb_tzsrg_ctrl")]
 pub type TzcPsrambTzsrgCtrl = crate::Reg<tzc_psramb_tzsrg_ctrl::TzcPsrambTzsrgCtrlSpec>;
 #[doc = "tzc_psramb_tzsrg_ctrl register"]
 pub mod tzc_psramb_tzsrg_ctrl;
-#[doc = "tzc_psramb_tzsrg_adr_mask (rw) register accessor: tzc_psramb_tzsrg_adr_mask register\n\nYou can [`read`](crate::Reg::read) this register and get [`tzc_psramb_tzsrg_adr_mask::R`]. You can [`reset`](crate::Reg::reset), [`write`](crate::Reg::write), [`write_with_zero`](crate::Reg::write_with_zero) this register using [`tzc_psramb_tzsrg_adr_mask::W`]. You can also [`modify`](crate::Reg::modify) this register. See [API](https://docs.rs/svd2rust/#read--modify--write-api).\n\nFor information about available fields see [`mod@tzc_psramb_tzsrg_adr_mask`] module"]
+#[doc = "tzc_psramb_tzsrg_adr_mask (r) register accessor: tzc_psramb_tzsrg_adr_mask register\n\nYou can [`read`](crate::Reg::read) this register and get [`tzc_psramb_tzsrg_adr_mask::R`]. See [API](https://docs.rs/svd2rust/#read--modify--write-api).\n\nFor information about available fields see [`mod@tzc_psramb_tzsrg_adr_mask`] module"]
 #[doc(alias = "tzc_psramb_tzsrg_adr_mask")]
 pub type TzcPsrambTzsrgAdrMask = crate::Reg<tzc_psramb_tzsrg_adr_mask::TzcPsrambTzsrgAdrMaskSpec>;
 #[doc = "tzc_psramb_tzsrg_adr_mask register"]
 pub mod tzc_psramb_tzsrg_adr_mask;
-#[doc = "tzc_psramb_tzsrg_r0 (rw) register accessor: tzc_psramb_tzsrg_r0 register\n\nYou can [`read`](crate::Reg::read) this register and get [`tzc_psramb_tzsrg_r0::R`]. You can [`reset`](crate::Reg::reset), [`write`](crate::Reg::write), [`write_with_zero`](crate::Reg::write_with_zero) this register using [`tzc_psramb_tzsrg_r0::W`]. You can also [`modify`](crate::Reg::modify) this register. See [API](https://docs.rs/svd2rust/#read--modify--write-api).\n\nFor information about available fields see [`mod@tzc_psramb_tzsrg_r0`] module"]
+#[doc = "tzc_psramb_tzsrg_r0 (r) register accessor: tzc_psramb_tzsrg_r0 register\n\nYou can [`read`](crate::Reg::read) this register and get [`tzc_psramb_tzsrg_r0::R`]. See [API](https://docs.rs/svd2rust/#read--modify--write-api).\n\nFor information about available fields see [`mod@tzc_psramb_tzsrg_r0`] module"]
 #[doc(alias = "tzc_psramb_tzsrg_r0")]
 pub type TzcPsrambTzsrgR0 = crate::Reg<tzc_psramb_tzsrg_r0::TzcPsrambTzsrgR0Spec>;
 #[doc = "tzc_psramb_tzsrg_r0 register"]
 pub mod tzc_psramb_tzsrg_r0;
-#[doc = "tzc_psramb_tzsrg_r1 (rw) register accessor: tzc_psramb_tzsrg_r1 register\n\nYou can [`read`](crate::Reg::read) this register and get [`tzc_psramb_tzsrg_r1::R`]. You can [`reset`](crate::Reg::reset), [`write`](crate::Reg::write), [`write_with_zero`](crate::Reg::write_with_zero) this register using [`tzc_psramb_tzsrg_r1::W`]. You can also [`modify`](crate::Reg::modify) this register. See [API](https://docs.rs/svd2rust/#read--modify--write-api).\n\nFor information about available fields see [`mod@tzc_psramb_tzsrg_r1`] module"]
+#[doc = "tzc_psramb_tzsrg_r1 (r) register accessor: tzc_psramb_tzsrg_r1 register\n\nYou can [`read`](crate::Reg::read) this register and get [`tzc_psramb_tzsrg_r1::R`]. See [API](https://docs.rs/svd2rust/#read--modify--write-api).\n\nFor information about available fields see [`mod@tzc_psramb_tzsrg_r1`] module"]
 #[doc(alias = "tzc_psramb_tzsrg_r1")]
 pub type TzcPsrambTzsrgR1 = crate::Reg<tzc_psramb_tzsrg_r1::TzcPsrambTzsrgR1Spec>;
 #[doc = "tzc_psramb_tzsrg_r1 register"]
 pub mod tzc_psramb_tzsrg_r1;
-#[doc = "tzc_psramb_tzsrg_r2 (rw) register accessor: tzc_psramb_tzsrg_r2 register\n\nYou can [`read`](crate::Reg::read) this register and get [`tzc_psramb_tzsrg_r2::R`]. You can [`reset`](crate::Reg::reset), [`write`](crate::Reg::write), [`write_with_zero`](crate::Reg::write_with_zero) this register using [`tzc_psramb_tzsrg_r2::W`]. You can also [`modify`](crate::Reg::modify) this register. See [API](https://docs.rs/svd2rust/#read--modify--write-api).\n\nFor information about available fields see [`mod@tzc_psramb_tzsrg_r2`] module"]
+#[doc = "tzc_psramb_tzsrg_r2 (r) register accessor: tzc_psramb_tzsrg_r2 register\n\nYou can [`read`](crate::Reg::read) this register and get [`tzc_psramb_tzsrg_r2::R`]. See [API](https://docs.rs/svd2rust/#read--modify--write-api).\n\nFor information about available fields see [`mod@tzc_psramb_tzsrg_r2`] module"]
 #[doc(alias = "tzc_psramb_tzsrg_r2")]
 pub type TzcPsrambTzsrgR2 = crate::Reg<tzc_psramb_tzsrg_r2::TzcPsrambTzsrgR2Spec>;
 #[doc = "tzc_psramb_tzsrg_r2 register"]
@@ -909,7 +909,7 @@ pub mod tzc_xram_tzsrg_r2;
 pub type TzcXramTzsrgR3 = crate::Reg<tzc_xram_tzsrg_r3::TzcXramTzsrgR3Spec>;
 #[doc = "tzc_xram_tzsrg_r3 register"]
 pub mod tzc_xram_tzsrg_r3;
-#[doc = "tzc_glb_ctrl_0 (rw) register accessor: tzc_glb_ctrl_0 register\n\nYou can [`read`](crate::Reg::read) this register and get [`tzc_glb_ctrl_0::R`]. You can [`reset`](crate::Reg::reset), [`write`](crate::Reg::write), [`write_with_zero`](crate::Reg::write_with_zero) this register using [`tzc_glb_ctrl_0::W`]. You can also [`modify`](crate::Reg::modify) this register. See [API](https://docs.rs/svd2rust/#read--modify--write-api).\n\nFor information about available fields see [`mod@tzc_glb_ctrl_0`] module"]
+#[doc = "tzc_glb_ctrl_0 (r) register accessor: tzc_glb_ctrl_0 register\n\nYou can [`read`](crate::Reg::read) this register and get [`tzc_glb_ctrl_0::R`]. See [API](https://docs.rs/svd2rust/#read--modify--write-api).\n\nFor information about available fields see [`mod@tzc_glb_ctrl_0`] module"]
 #[doc(alias = "tzc_glb_ctrl_0")]
 pub type TzcGlbCtrl0 = crate::Reg<tzc_glb_ctrl_0::TzcGlbCtrl0Spec>;
 #[doc = "tzc_glb_ctrl_0 register"]
@@ -919,7 +919,7 @@ pub mod tzc_glb_ctrl_0;
 pub type TzcGlbCtrl1 = crate::Reg<tzc_glb_ctrl_1::TzcGlbCtrl1Spec>;
 #[doc = "tzc_glb_ctrl_1 register"]
 pub mod tzc_glb_ctrl_1;
-#[doc = "tzc_glb_ctrl_2 (rw) register accessor: tzc_glb_ctrl_2 register\n\nYou can [`read`](crate::Reg::read) this register and get [`tzc_glb_ctrl_2::R`]. You can [`reset`](crate::Reg::reset), [`write`](crate::Reg::write), [`write_with_zero`](crate::Reg::write_with_zero) this register using [`tzc_glb_ctrl_2::W`]. You can also [`modify`](crate::Reg::modify) this register. See [API](https://docs.rs/svd2rust/#read--modify--write-api).\n\nFor information about available fields see [`mod@tzc_glb_ctrl_2`] module"]
+#[doc = "tzc_glb_ctrl_2 (r) register accessor: tzc_glb_ctrl_2 register\n\nYou can [`read`](crate::Reg::read) this register and get [`tzc_glb_ctrl_2::R`]. See [API](https://docs.rs/svd2rust/#read--modify--write-api).\n\nFor information about available fields see [`mod@tzc_glb_ctrl_2`] module"]
 #[doc(alias = "tzc_glb_ctrl_2")]
 pub type TzcGlbCtrl2 = crate::Reg<tzc_glb_ctrl_2::TzcGlbCtrl2Spec>;
 #[doc = "tzc_glb_ctrl_2 register"]
@@ -939,17 +939,17 @@ pub mod tzc_mm_ctrl_1;
 pub type TzcMmCtrl2 = crate::Reg<tzc_mm_ctrl_2::TzcMmCtrl2Spec>;
 #[doc = "tzc_mm_ctrl_2 register"]
 pub mod tzc_mm_ctrl_2;
-#[doc = "tzc_se_ctrl_0 (rw) register accessor: tzc_se_ctrl_0 register\n\nYou can [`read`](crate::Reg::read) this register and get [`tzc_se_ctrl_0::R`]. You can [`reset`](crate::Reg::reset), [`write`](crate::Reg::write), [`write_with_zero`](crate::Reg::write_with_zero) this register using [`tzc_se_ctrl_0::W`]. You can also [`modify`](crate::Reg::modify) this register. See [API](https://docs.rs/svd2rust/#read--modify--write-api).\n\nFor information about available fields see [`mod@tzc_se_ctrl_0`] module"]
+#[doc = "tzc_se_ctrl_0 (r) register accessor: tzc_se_ctrl_0 register\n\nYou can [`read`](crate::Reg::read) this register and get [`tzc_se_ctrl_0::R`]. See [API](https://docs.rs/svd2rust/#read--modify--write-api).\n\nFor information about available fields see [`mod@tzc_se_ctrl_0`] module"]
 #[doc(alias = "tzc_se_ctrl_0")]
 pub type TzcSeCtrl0 = crate::Reg<tzc_se_ctrl_0::TzcSeCtrl0Spec>;
 #[doc = "tzc_se_ctrl_0 register"]
 pub mod tzc_se_ctrl_0;
-#[doc = "tzc_se_ctrl_1 (rw) register accessor: tzc_se_ctrl_1 register\n\nYou can [`read`](crate::Reg::read) this register and get [`tzc_se_ctrl_1::R`]. You can [`reset`](crate::Reg::reset), [`write`](crate::Reg::write), [`write_with_zero`](crate::Reg::write_with_zero) this register using [`tzc_se_ctrl_1::W`]. You can also [`modify`](crate::Reg::modify) this register. See [API](https://docs.rs/svd2rust/#read--modify--write-api).\n\nFor information about available fields see [`mod@tzc_se_ctrl_1`] module"]
+#[doc = "tzc_se_ctrl_1 (r) register accessor: tzc_se_ctrl_1 register\n\nYou can [`read`](crate::Reg::read) this register and get [`tzc_se_ctrl_1::R`]. See [API](https://docs.rs/svd2rust/#read--modify--write-api).\n\nFor information about available fields see [`mod@tzc_se_ctrl_1`] module"]
 #[doc(alias = "tzc_se_ctrl_1")]
 pub type TzcSeCtrl1 = crate::Reg<tzc_se_ctrl_1::TzcSeCtrl1Spec>;
 #[doc = "tzc_se_ctrl_1 register"]
 pub mod tzc_se_ctrl_1;
-#[doc = "tzc_se_ctrl_2 (rw) register accessor: tzc_se_ctrl_2 register\n\nYou can [`read`](crate::Reg::read) this register and get [`tzc_se_ctrl_2::R`]. You can [`reset`](crate::Reg::reset), [`write`](crate::Reg::write), [`write_with_zero`](crate::Reg::write_with_zero) this register using [`tzc_se_ctrl_2::W`]. You can also [`modify`](crate::Reg::modify) this register. See [API](https://docs.rs/svd2rust/#read--modify--write-api).\n\nFor information about available fields see [`mod@tzc_se_ctrl_2`] module"]
+#[doc = "tzc_se_ctrl_2 (r) register accessor: tzc_se_ctrl_2 register\n\nYou can [`read`](crate::Reg::read) this register and get [`tzc_se_ctrl_2::R`]. See [API](https://docs.rs/svd2rust/#read--modify--write-api).\n\nFor information about available fields see [`mod@tzc_se_ctrl_2`] module"]
 #[doc(alias = "tzc_se_ctrl_2")]
 pub type TzcSeCtrl2 = crate::Reg<tzc_se_ctrl_2::TzcSeCtrl2Spec>;
 #[doc = "tzc_se_ctrl_2 register"]

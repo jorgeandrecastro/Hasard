@@ -11,6 +11,7 @@ if [ -n "${BOUFFALO_SDK:-}" ]; then python3 tools/sdk2svd.py "$BOUFFALO_SDK"; fi
 [ -f "$SVD" ] || { echo "Manque $SVD (voir svd/README.md)"; exit 1; }
 [ -f "$SETTINGS" ] || { echo "Manque $SETTINGS"; exit 1; }
 python3 tools/check_svd.py "$SVD"
+python3 tools/check_memory_map.py
 python3 tools/check_todos.py --svd-only "$SVD"
 
 command -v svd2rust  >/dev/null || cargo install svd2rust  --locked
@@ -34,6 +35,7 @@ grep -q "pub mod memory_map" src/lib.rs || printf '\npub mod memory_map;\n' >> s
 
 cargo fmt
 python3 tools/fix_self_reexports.py src
+python3 tools/gate_bl618.py src/lib.rs
 cargo fmt
 python3 tools/check_todos.py "$SVD"
 python3 tools/check_interrupts.py

@@ -122,12 +122,12 @@ pub mod cci_addr;
 pub type CciWdata = crate::Reg<cci_wdata::CciWdataSpec>;
 #[doc = "cci_wdata register"]
 pub mod cci_wdata;
-#[doc = "cci_rdata (rw) register accessor: cci_rdata register\n\nYou can [`read`](crate::Reg::read) this register and get [`cci_rdata::R`]. You can [`reset`](crate::Reg::reset), [`write`](crate::Reg::write), [`write_with_zero`](crate::Reg::write_with_zero) this register using [`cci_rdata::W`]. You can also [`modify`](crate::Reg::modify) this register. See [API](https://docs.rs/svd2rust/#read--modify--write-api).\n\nFor information about available fields see [`mod@cci_rdata`] module"]
+#[doc = "cci_rdata (r) register accessor: cci_rdata register\n\nYou can [`read`](crate::Reg::read) this register and get [`cci_rdata::R`]. See [API](https://docs.rs/svd2rust/#read--modify--write-api).\n\nFor information about available fields see [`mod@cci_rdata`] module"]
 #[doc(alias = "cci_rdata")]
 pub type CciRdata = crate::Reg<cci_rdata::CciRdataSpec>;
 #[doc = "cci_rdata register"]
 pub mod cci_rdata;
-#[doc = "cci_ctl (rw) register accessor: cci_ctl register\n\nYou can [`read`](crate::Reg::read) this register and get [`cci_ctl::R`]. You can [`reset`](crate::Reg::reset), [`write`](crate::Reg::write), [`write_with_zero`](crate::Reg::write_with_zero) this register using [`cci_ctl::W`]. You can also [`modify`](crate::Reg::modify) this register. See [API](https://docs.rs/svd2rust/#read--modify--write-api).\n\nFor information about available fields see [`mod@cci_ctl`] module"]
+#[doc = "cci_ctl (r) register accessor: cci_ctl register\n\nYou can [`read`](crate::Reg::read) this register and get [`cci_ctl::R`]. See [API](https://docs.rs/svd2rust/#read--modify--write-api).\n\nFor information about available fields see [`mod@cci_ctl`] module"]
 #[doc(alias = "cci_ctl")]
 pub type CciCtl = crate::Reg<cci_ctl::CciCtlSpec>;
 #[doc = "cci_ctl register"]

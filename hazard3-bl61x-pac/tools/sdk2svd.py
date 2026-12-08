@@ -14,7 +14,7 @@ import xml.etree.ElementTree as ET
 from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).parent))
-from sdkparse import parse, parse_lhal  # noqa: E402
+from sdkparse import Field, Register, parse, parse_lhal  # noqa: E402
 
 ROOT = Path(__file__).resolve().parent.parent
 XS = "http://www.w3.org/2001/XMLSchema-instance"
@@ -32,16 +32,95 @@ PERIPHS = [
     ("TZC_NSEC", "tzc_nsec", "tzc_nsec_reg", 0x2000_6000, "add", "TrustZone controller, non-secure view"),
 ]
 
-# Périphériques à macros (drivers/lhal) : on ajoute seulement ce qui manque au SVD officiel.
-LHAL = [("UART[%s]", "uart_reg.h"), ("SPI[%s]", "spi_reg.h"), ("I2C[%s]", "i2c_reg.h"),
-        ("TIMER", "timer_reg.h"), ("DMA", "dma_reg.h"), ("PWM", "pwm_v2_reg.h"), ("IR", "ir_reg.h")]
+# Périphériques à macros (drivers/lhal) : "merge" ajoute seulement ce qui manque au SVD
+# officiel ; "replace" remplace tous les registres (le SVD officiel est faux ou trop pauvre).
+LHAL = [("UART[%s]", "uart_reg.h", "merge"), ("SPI[%s]", "spi_reg.h", "merge"),
+        ("I2C[%s]", "i2c_reg.h", "merge"), ("TIMER", "timer_reg.h", "merge"),
+        ("DMA", "dma_reg.h", "replace"), ("PWM", "pwm_v2_reg.h", "merge"),
+        ("IR", "ir_reg.h", "replace")]
 
 ACCESS = {"r/w": "read-write", "r": "read-only", "w": "write-only",
           "w1c": "read-write", "w1p": "read-write", "None": "read-write"}
 
+# Tailles de blocs corrigées d'après le datasheet v2.5 : le SVD officiel donne la taille des
+# registres, pas celle du bloc, ce qui crée des chevauchements (TIMER recouvrait IR, GPIP AGC).
+BLOCK_SIZES = {"GPIP": 0x400, "TIMER": 0x100}
+
+# Accès et resets confirmés dans le manuel (RM 0.95), pour les registres lhal qui n'en ont pas.
+# Les autres champs lhal restent r/w reset 0 (voir README).
+LHAL_META = {
+    "IR": {
+        "irrx_config": {"ir_cr_irrx_in_inv": ("r/w", 1)},
+        "irrx_int_sts": {
+            "irrx_end_int": ("r", 0), "irrx_frdy_int": ("r", 0), "irrx_fer_int": ("r", 0),
+            "ir_cr_irrx_end_mask": ("r/w", 1), "ir_cr_irrx_frdy_mask": ("r/w", 1),
+            "ir_cr_irrx_fer_mask": ("r/w", 1), "ir_cr_irrx_end_clr": ("w1c", 0),
+            "ir_cr_irrx_end_en": ("r/w", 1), "ir_cr_irrx_frdy_en": ("r/w", 1),
+            "ir_cr_irrx_fer_en": ("r/w", 1),
+        },
+        "irrx_pw_config": {"ir_cr_irrx_data_th": ("r/w", 3399), "ir_cr_irrx_end_th": ("r/w", 8999)},
+        "irrx_data_count": {"ir_sts_irrx_data_cnt": ("r", 0)},
+        "irrx_data_word0": {"ir_sts_irrx_data_word0": ("r", 0)},
+        "irrx_data_word1": {"ir_sts_irrx_data_word1": ("r", 0)},
+        "ir_fifo_config_0": {
+            "ir_rx_fifo_clr": ("w1c", 0), "ir_rx_fifo_overflow": ("r", 0),
+            "ir_rx_fifo_underflow": ("r", 0),
+        },
+        "ir_fifo_config_1": {"ir_rx_fifo_cnt": ("r", 0), "ir_rx_fifo_th": ("r/w", 0)},
+        "ir_fifo_rdata": {"ir_rx_fifo_rdata": ("r", 0)},
+    },
+    "DMA": {
+        "dma_intstatus": {"dma_intstatus": ("r", 0)},
+        "dma_inttcstatus": {"dma_inttcstatus": ("r", 0)},
+        "dma_inttcclear": {"dma_inttcclear": ("w", 0)},
+        "dma_interrorstatus": {"dma_interrorstatus": ("r", 0)},
+        "dma_interrclr": {"dma_interrclr": ("w", 0)},
+        "dma_rawinttcstatus": {"dma_rawinttcstatus": ("r", 0)},
+        "dma_rawinterrorstatus": {"dma_rawinterrorstatus": ("r", 0)},
+        "dma_enbldchns": {"dma_enabledchannels": ("r", 0)},
+    },
+}
+
+
+DMA_CHANNEL_LABELS = {
+    0x100: "DMA channel {ch} source address",
+    0x104: "DMA channel {ch} destination address",
+    0x108: "DMA channel {ch} linked list item",
+    0x10C: "DMA channel {ch} control",
+    0x110: "DMA channel {ch} configuration",
+}
+
+
+def expand_dma_channels(regs):
+    """Réplique les registres de canal Cx (0x100..0x110) sur les canaux 1..3 du BL616."""
+    by_offset = {r.offset: r for r in regs}
+    template = {off: by_offset[off] for off in DMA_CHANNEL_LABELS if off in by_offset}
+    if len(template) != 5:
+        return regs
+    for off, r in template.items():
+        r.comment_name = DMA_CHANNEL_LABELS[off].format(ch=0)
+        r.name = r.name.replace("cx", "c0")
+    for ch in range(1, 4):
+        for off, r in template.items():
+            nr = Register(off + 0x100 * ch, DMA_CHANNEL_LABELS[off].format(ch=ch),
+                          r.name.replace("c0", f"c{ch}"))
+            nr.fields = [Field(f.name, f.lsb, f.width, f.access, f.reset) for f in r.fields]
+            by_offset[nr.offset] = nr
+    return sorted(by_offset.values(), key=lambda r: r.offset)
+
+
+def apply_lhal_meta(name, regs):
+    meta = LHAL_META.get(name, {})
+    for r in regs:
+        fields = meta.get(r.name.lower(), {})
+        for f in r.fields:
+            if f.name.lower() in fields:
+                f.access, f.reset = fields[f.name.lower()]
+
 BSD_NOTE = ("\nPeripheral definitions of AON, CCI, MCU_MISC, TZC_SEC, TZC_NSEC and the registers added to\n"
-            "GLB, HBN and PDS are derived from bouffalo_sdk *_reg.h headers,\n"
-            "Copyright (c) Bouffalo Lab, BSD-3-Clause (see NOTICE).\n")
+            "GLB, HBN and PDS are derived from bouffalo_sdk *_reg.h headers, and the DMA and IR\n"
+            "registers from the bouffalo_sdk lhal headers, Copyright (c) Bouffalo Lab,\n"
+            "BSD-3-Clause (see NOTICE).\n")
 
 
 def sub(parent, tag, text=None):
@@ -59,6 +138,11 @@ def build_register(parent, r, shift, report):
     sub(reg, "addressOffset", f"0x{r.offset - shift:03X}")
     sub(reg, "resetValue", f"0x{r.reset:08X}")
     fields = sorted((f for f in r.fields if f.access != "rsvd"), key=lambda f: f.lsb)
+    accesses = {f.access for f in fields}
+    if accesses == {"r"}:
+        sub(reg, "access", "read-only")
+    elif accesses and accesses <= {"w", "w1c"}:
+        sub(reg, "access", "write-only")
     if fields:
         fs = sub(reg, "fields")
         top = -1
@@ -157,6 +241,21 @@ def add_missing(p, regs, report):
     return new_regs, new_fields
 
 
+def replace_registers(p, regs, report):
+    """Remplace tous les registres de `p` par `regs` (définitions lhal, sans valeur de reset)."""
+    rs = p.find("registers")
+    for e in list(rs):
+        rs.remove(e)
+    for r in sorted(regs, key=lambda x: x.offset):
+        build_register(rs, r, 0, report)
+        e = rs.findall("register")[-1]
+        e.find("description").text = f"{r.comment_name} (from bouffalo_sdk lhal)"
+        rv = e.find("resetValue")
+        if rv is not None and r.reset == 0:
+            e.remove(rv)
+    return len(regs)
+
+
 def interrupts(sdk, out):
     txt = (sdk / "drivers/soc/bl616/std/include/hardware/bl616.h").read_text(errors="replace")
     items = [(m.group(1), 16 + int(m.group(2)))
@@ -229,15 +328,29 @@ def main():
             print(f"{name:9s} SDK {len(regs):3d} regs | base 0x{base + shift:08X}")
 
     lhal = sdk / "drivers/lhal/include/hardware"
-    for name, hdr in LHAL:
-        regs = parse_lhal(lhal / hdr)
-        nr, nf = add_missing(by_name[name], regs, report)
-        print(f"{name:9s} lhal {len(regs):3d} regs | ajoutés : {nr:3d} registres, {nf:3d} champs")
+    for name, hdr, mode in LHAL:
+        regs = parse_lhal(lhal / hdr, comments_as_registers=(name == "DMA"))
+        if name == "DMA":
+            regs = expand_dma_channels(regs)
+        apply_lhal_meta(name, regs)
+        if mode == "replace":
+            n = replace_registers(by_name[name], regs, report)
+            print(f"{name:9s} lhal {len(regs):3d} regs | remplacés : {n:3d} registres")
+        else:
+            nr, nf = add_missing(by_name[name], regs, report)
+            print(f"{name:9s} lhal {len(regs):3d} regs | ajoutés : {nr:3d} registres, {nf:3d} champs")
 
     # PERMIT (1 registre) recouvre TZC_SEC à la même adresse : TZC_SEC le remplace.
     if "PERMIT" in by_name:
         peripherals.remove(by_name["PERMIT"])
         print("PERMIT    retiré (remplacé par TZC_SEC, même base 0x20005000)")
+
+    for name, size in BLOCK_SIZES.items():
+        ab = by_name[name].find("addressBlock")
+        old = int(ab.findtext("size"), 0)
+        if old != size:
+            ab.find("size").text = f"0x{size:X}"
+            print(f"{name:9s} taille du bloc 0x{old:X} -> 0x{size:X} (datasheet)")
 
     # Le SVD officiel déclare width=64 pour un bus 32 bits.
     w = dev.find("width")

@@ -301,7 +301,7 @@ pub mod pds_gpio_pd_set;
 pub type PdsGpioInt = crate::Reg<pds_gpio_int::PdsGpioIntSpec>;
 #[doc = "pds_gpio_int register"]
 pub mod pds_gpio_int;
-#[doc = "pds_gpio_stat (rw) register accessor: pds_gpio_stat register\n\nYou can [`read`](crate::Reg::read) this register and get [`pds_gpio_stat::R`]. You can [`reset`](crate::Reg::reset), [`write`](crate::Reg::write), [`write_with_zero`](crate::Reg::write_with_zero) this register using [`pds_gpio_stat::W`]. You can also [`modify`](crate::Reg::modify) this register. See [API](https://docs.rs/svd2rust/#read--modify--write-api).\n\nFor information about available fields see [`mod@pds_gpio_stat`] module"]
+#[doc = "pds_gpio_stat (r) register accessor: pds_gpio_stat register\n\nYou can [`read`](crate::Reg::read) this register and get [`pds_gpio_stat::R`]. See [API](https://docs.rs/svd2rust/#read--modify--write-api).\n\nFor information about available fields see [`mod@pds_gpio_stat`] module"]
 #[doc(alias = "pds_gpio_stat")]
 pub type PdsGpioStat = crate::Reg<pds_gpio_stat::PdsGpioStatSpec>;
 #[doc = "pds_gpio_stat register"]

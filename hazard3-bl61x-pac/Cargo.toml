@@ -1,6 +1,6 @@
 [package]
 name = "hazard3-bl61x-pac"
-version = "0.2.0"
+version = "0.3.0"
 edition = "2021"
 description = "Peripheral Access Crate (PAC) for the Bouffalo Lab BL616/BL618 (RISC-V E907), part of the Hazard3 ecosystem"
 authors = ["jorgeandrecastro"]
@@ -28,7 +28,7 @@ critical-section = ["dep:critical-section", "riscv/critical-section-single-hart"
 memory-x = ["riscv-rt?/memory"]
 ## Puce BL616 : périphériques communs uniquement
 bl616 = []
-## Puce BL618 : ajoute EMAC, MJPEG, DVP, Display, Audio ADC/DAC, PSRAM
+## Puce BL618 : ajoute EMAC, AUADC et AUDAC (MJPEG/DVP/PSRAM n'ont pas de registres SVD)
 bl618 = ["bl616"]
 
 [package.metadata.docs.rs]

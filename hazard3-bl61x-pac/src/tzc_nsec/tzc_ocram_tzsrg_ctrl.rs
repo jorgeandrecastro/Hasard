@@ -1,7 +1,5 @@
 #[doc = "Register `tzc_ocram_tzsrg_ctrl` reader"]
 pub type R = crate::R<TzcOcramTzsrgCtrlSpec>;
-#[doc = "Register `tzc_ocram_tzsrg_ctrl` writer"]
-pub type W = crate::W<TzcOcramTzsrgCtrlSpec>;
 #[doc = "Field `tzc_ocram_tzsrg_r0_id_en` reader - "]
 pub type TzcOcramTzsrgR0IdEnR = crate::FieldReader;
 #[doc = "Field `tzc_ocram_tzsrg_r1_id_en` reader - "]
@@ -88,18 +86,13 @@ impl R {
         TzcOcramTzsrgRxLockR::new(((self.bits >> 23) & 1) != 0)
     }
 }
-impl W {}
-#[doc = "tzc_ocram_tzsrg_ctrl register\n\nYou can [`read`](crate::Reg::read) this register and get [`tzc_ocram_tzsrg_ctrl::R`](R). You can [`reset`](crate::Reg::reset), [`write`](crate::Reg::write), [`write_with_zero`](crate::Reg::write_with_zero) this register using [`tzc_ocram_tzsrg_ctrl::W`](W). You can also [`modify`](crate::Reg::modify) this register. See [API](https://docs.rs/svd2rust/#read--modify--write-api)."]
+#[doc = "tzc_ocram_tzsrg_ctrl register\n\nYou can [`read`](crate::Reg::read) this register and get [`tzc_ocram_tzsrg_ctrl::R`](R). See [API](https://docs.rs/svd2rust/#read--modify--write-api)."]
 pub struct TzcOcramTzsrgCtrlSpec;
 impl crate::RegisterSpec for TzcOcramTzsrgCtrlSpec {
     type Ux = u32;
 }
 #[doc = "`read()` method returns [`tzc_ocram_tzsrg_ctrl::R`](R) reader structure"]
 impl crate::Readable for TzcOcramTzsrgCtrlSpec {}
-#[doc = "`write(|w| ..)` method takes [`tzc_ocram_tzsrg_ctrl::W`](W) writer structure"]
-impl crate::Writable for TzcOcramTzsrgCtrlSpec {
-    type Safety = crate::Unsafe;
-}
 #[doc = "`reset()` method sets tzc_ocram_tzsrg_ctrl to value 0xffff"]
 impl crate::Resettable for TzcOcramTzsrgCtrlSpec {
     const RESET_VALUE: u32 = 0xffff;

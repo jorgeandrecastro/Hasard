@@ -118,13 +118,16 @@ impl core::fmt::Debug for I2s {
 }
 #[doc = "Inter-IC Sound controller"]
 pub mod i2s;
+#[cfg(feature = "bl618")]
 #[doc = "Analog-to-Digital or Pulse-Density audio input"]
 pub type Auadc = crate::Periph<auadc::RegisterBlock, 0x2000_ac00>;
+#[cfg(feature = "bl618")]
 impl core::fmt::Debug for Auadc {
     fn fmt(&self, f: &mut core::fmt::Formatter) -> core::fmt::Result {
         f.debug_struct("Auadc").finish()
     }
 }
+#[cfg(feature = "bl618")]
 #[doc = "Analog-to-Digital or Pulse-Density audio input"]
 pub mod auadc;
 #[doc = "Direct Memory Access module"]
@@ -163,22 +166,28 @@ impl core::fmt::Debug for Aon {
 }
 #[doc = "Always-on registers (PMU, LDO, DCDC, GPADC)"]
 pub mod aon;
+#[cfg(feature = "bl618")]
 #[doc = "Pulse-Width or Digital-to-Analog audio output"]
 pub type Audac = crate::Periph<audac::RegisterBlock, 0x2005_5000>;
+#[cfg(feature = "bl618")]
 impl core::fmt::Debug for Audac {
     fn fmt(&self, f: &mut core::fmt::Formatter) -> core::fmt::Result {
         f.debug_struct("Audac").finish()
     }
 }
+#[cfg(feature = "bl618")]
 #[doc = "Pulse-Width or Digital-to-Analog audio output"]
 pub mod audac;
+#[cfg(feature = "bl618")]
 #[doc = "Ethernet Media Access Control"]
 pub type Emac = crate::Periph<emac::RegisterBlock, 0x2007_0000>;
+#[cfg(feature = "bl618")]
 impl core::fmt::Debug for Emac {
     fn fmt(&self, f: &mut core::fmt::Formatter) -> core::fmt::Result {
         f.debug_struct("Emac").finish()
     }
 }
+#[cfg(feature = "bl618")]
 #[doc = "Ethernet Media Access Control"]
 pub mod emac;
 #[doc = "Universal Serial Bus host"]
@@ -255,6 +264,7 @@ pub struct Peripherals {
     pub crc: Crc,
     #[doc = "I2S"]
     pub i2s: I2s,
+    #[cfg(feature = "bl618")]
     #[doc = "AUADC"]
     pub auadc: Auadc,
     #[doc = "DMA"]
@@ -265,8 +275,10 @@ pub struct Peripherals {
     pub hbn: Hbn,
     #[doc = "AON"]
     pub aon: Aon,
+    #[cfg(feature = "bl618")]
     #[doc = "AUDAC"]
     pub audac: Audac,
+    #[cfg(feature = "bl618")]
     #[doc = "EMAC"]
     pub emac: Emac,
     #[doc = "USB"]
@@ -313,12 +325,15 @@ impl Peripherals {
             ir: Ir::steal(),
             crc: Crc::steal(),
             i2s: I2s::steal(),
+            #[cfg(feature = "bl618")]
             auadc: Auadc::steal(),
             dma: Dma::steal(),
             pds: Pds::steal(),
             hbn: Hbn::steal(),
             aon: Aon::steal(),
+            #[cfg(feature = "bl618")]
             audac: Audac::steal(),
+            #[cfg(feature = "bl618")]
             emac: Emac::steal(),
             usb: Usb::steal(),
             cci: Cci::steal(),

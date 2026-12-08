@@ -323,12 +323,12 @@ pub mod gpadc_reg_status;
 pub type GpadcRegIsr = crate::Reg<gpadc_reg_isr::GpadcRegIsrSpec>;
 #[doc = "gpadc_reg_isr register"]
 pub mod gpadc_reg_isr;
-#[doc = "gpadc_reg_result (rw) register accessor: gpadc_reg_result register\n\nYou can [`read`](crate::Reg::read) this register and get [`gpadc_reg_result::R`]. You can [`reset`](crate::Reg::reset), [`write`](crate::Reg::write), [`write_with_zero`](crate::Reg::write_with_zero) this register using [`gpadc_reg_result::W`]. You can also [`modify`](crate::Reg::modify) this register. See [API](https://docs.rs/svd2rust/#read--modify--write-api).\n\nFor information about available fields see [`mod@gpadc_reg_result`] module"]
+#[doc = "gpadc_reg_result (r) register accessor: gpadc_reg_result register\n\nYou can [`read`](crate::Reg::read) this register and get [`gpadc_reg_result::R`]. See [API](https://docs.rs/svd2rust/#read--modify--write-api).\n\nFor information about available fields see [`mod@gpadc_reg_result`] module"]
 #[doc(alias = "gpadc_reg_result")]
 pub type GpadcRegResult = crate::Reg<gpadc_reg_result::GpadcRegResultSpec>;
 #[doc = "gpadc_reg_result register"]
 pub mod gpadc_reg_result;
-#[doc = "gpadc_reg_raw_result (rw) register accessor: gpadc_reg_raw_result register\n\nYou can [`read`](crate::Reg::read) this register and get [`gpadc_reg_raw_result::R`]. You can [`reset`](crate::Reg::reset), [`write`](crate::Reg::write), [`write_with_zero`](crate::Reg::write_with_zero) this register using [`gpadc_reg_raw_result::W`]. You can also [`modify`](crate::Reg::modify) this register. See [API](https://docs.rs/svd2rust/#read--modify--write-api).\n\nFor information about available fields see [`mod@gpadc_reg_raw_result`] module"]
+#[doc = "gpadc_reg_raw_result (r) register accessor: gpadc_reg_raw_result register\n\nYou can [`read`](crate::Reg::read) this register and get [`gpadc_reg_raw_result::R`]. See [API](https://docs.rs/svd2rust/#read--modify--write-api).\n\nFor information about available fields see [`mod@gpadc_reg_raw_result`] module"]
 #[doc(alias = "gpadc_reg_raw_result")]
 pub type GpadcRegRawResult = crate::Reg<gpadc_reg_raw_result::GpadcRegRawResultSpec>;
 #[doc = "gpadc_reg_raw_result register"]

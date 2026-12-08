@@ -1,5 +1,17 @@
 # Changelog
 
+## 0.3.0
+- P1 DMA : 34 registres (14 globaux + 4 canaux × 5), canaux `C0..C3` à `0x100 + 0x100*n`,
+  accès/reset confirmés par le RM BL616/BL618 0.95.
+- P1 IR : bloc BL602 remplacé par les 9 registres du récepteur IR BL616/BL618 ; les registres
+  d'émission, absents du manuel, sont retirés.
+- P1 gating : `EMAC`, `AUADC`, `AUDAC` passent derrière `#[cfg(feature = "bl618")]`.
+- P1 carte mémoire : `tools/check_memory_map.py` compare `memory_map.rs` au SVD et vérifie les
+  blocs hors SVD ; `DVP2AXI1_BASE` et les tailles GPIP/TIMER sont corrigés.
+- P1 accès : les registres dont tous les champs sont en lecture sont générés en lecture seule,
+  et ceux dont tous les champs sont en écriture en écriture seule.
+- Documentation : limites DMA/IR/lhal et runtime CLIC précisées dans les READMEs.
+
 ## 0.1.0
 - SVD complété depuis le bouffalo_sdk (GLB, HBN, PDS, AON, CCI, MCU_MISC, TZC, TIMER, PWM, ...), table des IRQ.
 - Squelette de la PAC : carte mémoire (datasheet v2.5), features `bl616` / `bl618`,

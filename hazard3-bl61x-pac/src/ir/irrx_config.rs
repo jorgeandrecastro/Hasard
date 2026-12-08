@@ -87,5 +87,7 @@ impl crate::Readable for IrrxConfigSpec {}
 impl crate::Writable for IrrxConfigSpec {
     type Safety = crate::Unsafe;
 }
-#[doc = "`reset()` method sets irrx_config to value 0"]
-impl crate::Resettable for IrrxConfigSpec {}
+#[doc = "`reset()` method sets irrx_config to value 0x02"]
+impl crate::Resettable for IrrxConfigSpec {
+    const RESET_VALUE: u32 = 0x02;
+}

@@ -73,8 +73,12 @@ pub const AON_BASE: usize = HBN_BASE + 0x800;
 pub const MM_MISC_BASE: usize = 0x2005_0000;
 
 // ------------------------------------------------------------- BL618 seul
+/// DVP2AXI0 (port caméra AXI 0) : nom court conservé pour compatibilité.
 #[cfg(feature = "bl618")]
-pub const DVP1_BASE: usize = 0x2005_8000;
+pub const DVP2AXI0_BASE: usize = 0x2005_7000;
+/// DVP2AXI1 (port caméra AXI 1) : absent du SVD officiel, défini dans bl616.h.
+#[cfg(feature = "bl618")]
+pub const DVP2AXI1_BASE: usize = 0x2005_8000;
 #[cfg(feature = "bl618")]
 pub const PSRAM_BASE: usize = 0xA800_0000;
 #[cfg(feature = "bl618")]
@@ -88,7 +92,9 @@ pub const PSRAM_CTRL_BASE: usize = 0x2005_2000;
 #[cfg(feature = "bl618")]
 pub const AUDIO_DAC_BASE: usize = 0x2005_5000;
 #[cfg(feature = "bl618")]
-pub const DVP_BASE: usize = 0x2005_7000;
+pub const DVP_BASE: usize = DVP2AXI0_BASE;
+#[cfg(feature = "bl618")]
+pub const DVP1_BASE: usize = DVP2AXI1_BASE;
 #[cfg(feature = "bl618")]
 pub const MJPEG_BASE: usize = 0x2005_9000;
 #[cfg(feature = "bl618")]

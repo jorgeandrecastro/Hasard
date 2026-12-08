@@ -8,22 +8,33 @@ Embassy's RISC-V fork: it replaces an older, unmaintained BL616 PAC and serves a
 basis for `hazard3-bl61x-hal`, usable with `hazard3-executor`,
 `hazard3-time`, and `hazard3-sync`.
 
-## Status: 0.2.0, PAC generated
+## Status: 0.3.0, PAC generated
 
 | Item | State |
 |---|---|
-| Memory map and base addresses (datasheet v2.5 + SDK) | done, `src/memory_map.rs` |
-| SVD completed from the SDK | done, `svd/bl616-sdk.svd` (33 SVD peripherals, 651 registers, 3040 fields; 12 `todo` placeholders removed), checked by `tools/check_svd.py` |
+| Memory map and base addresses (datasheet v2.5 + SDK) | done, `src/memory_map.rs`, checked against the SVD by `tools/check_memory_map.py` |
+| SVD completed from the SDK | done, `svd/bl616-sdk.svd` (33 SVD peripherals, 664 registers, 3140 fields; all `todo` placeholders removed), checked by `tools/check_svd.py` |
+| DMA | done, 34 registers (14 global + 4 channels × 5), names/access/reset from SDK + RM |
+| IR | done, 9 BL616/BL618 receiver registers from the RM (BL602 transmit registers removed) |
 | External interrupts | done, 61 named IRQs over 64 CLIC lines (`patches/interrupts.yaml`), `ExternalInterrupt` enum and `device.x`, checked by `tools/check_interrupts.py` |
 | `svd2rust` generation | done, `./generate.sh` (svd2rust 0.37.1 + settings + form), self re-exports fixed |
 | TODO placeholders | done, no `todo` register or module; `tools/check_todos.py` in CI |
 | Release build (`bl616` / `bl618`, with/without `rt`) | done |
 | Link test with `riscv-rt` 0.18 | done, minimal binary + `#[external_interrupt]` + `memory.x` (`REGION_*`) |
-| CLIC startup / runtime | to do |
-| `bl616` / `bl618` register features | to do (memory map only) |
+| CLIC startup / runtime | to do: `riscv-rt` 0.18 has no CLIC or external-interrupt dispatch; needs a runtime and a hardware test |
+| `bl616` / `bl618` register features | done: EMAC, AUADC and AUDAC are gated behind `bl618` |
 | Test on real hardware | to do |
 
 See `svd/README.md` for details on what was fixed and the remaining limitations.
+
+## What's new in 0.3.0
+
+- DMA is complete: 34 registers, 4 channels (`C0..C3`), per-channel source/destination/LLI/control/config, with access and reset from the BL616/BL618 RM.
+- IR now models the BL616/BL618 receiver only: 9 IRRX registers. The BL602 transmit registers have been removed.
+- EMAC, AUADC and AUDAC are gated behind the `bl618` feature.
+- `tools/check_memory_map.py` checks the hand-written memory map against the SVD, block sizes and extra SDK blocks. `DVP2AXI1_BASE`, GPIP and TIMER block sizes are fixed.
+- Register-level access is derived from field access: all-read registers are read-only and all-write registers are write-only.
+- The CLIC runtime limitation is documented below; no unvalidated runtime is included.
 
 ## Origin and licenses
 
@@ -36,7 +47,7 @@ GPL-3.0-only: none of its files are used here.
 
 ```toml
 [dependencies]
-hazard3-bl61x-pac = { version = "0.2", features = ["bl616"] } # or "bl618"
+hazard3-bl61x-pac = { version = "0.3", features = ["bl616"] } # or "bl618"
 ```
 
 Rust target: `riscv32imafc-unknown-none-elf`.
@@ -60,10 +71,30 @@ entries are written to `device.x`.
 | Feature | Effect |
 |---|---|
 | `bl616` (default) | common peripherals |
-| `bl618` | BL618 target flag; register gating is still to do (EMAC and audio are currently generated for both targets) |
+| `bl618` | BL618 target flag; enables EMAC, AUADC and AUDAC (the SVD has no registers for DVP, MJPEG or PSRAM) |
 | `rt` (default) | `riscv-rt` runtime and `device.x` |
 | `critical-section` | single-hart implementation |
 | `memory-x` | provides `memory.x` to the linker |
+
+## CLIC runtime limitation
+
+`riscv-rt` 0.18 only supports the standard RISC-V trap modes: it writes `mtvec` in direct
+or vectored mode (0 or 1), does not program `mtvt` or CLIC mode 3, and routes external
+interrupts through `_dispatch_core_interrupt` instead of the `__EXTERNAL_INTERRUPTS` table
+generated from `ExternalInterrupt`.
+
+The BL616/BL618 CLIC is at `0xE080_0000`. The SDK sets `mtvec = handler | 3`, `mtvt`
+(CSR 0x307), `CLICCFG`, `MINTTHRESH` and the `CLICINT` entries. Using the generated
+`ExternalInterrupt` enum with CLIC therefore requires a custom runtime:
+
+- configure CLIC mode and `mtvt`;
+- enable the used lines through `CLICINT[i].IE` and set priorities;
+- override `_dispatch_core_interrupt` or provide a custom trap entry so IDs 16..79 reach
+  `_dispatch_external_interrupt`;
+- validate at least one IRQ on hardware.
+
+This is documented but not implemented here: no BL616/BL618 board is available for the
+required validation. The PAC itself (registers, interrupt enum, `device.x`) is complete.
 
 ## License
 
