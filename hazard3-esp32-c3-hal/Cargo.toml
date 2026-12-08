@@ -1,6 +1,6 @@
 [package]
 name = "hazard3-esp32-c3-hal"
-version = "0.3.3"
+version = "0.4.0"
 edition = "2024"
 license = "MIT OR Apache-2.0"
 repository = "https://github.com/jorgeandrecastro/Hazard3"
@@ -61,11 +61,6 @@ log = { version = "0.4.14", optional = true }
 embedded-io = "0.7.1"
 embedded-io-async = "0.7.0"
 embedded-hal-nb = "1.0"
-
-[dev-dependencies]
-esp-backtrace = { version = "0.20.0", features = ["esp32c3", "panic-handler", "println"] }
-esp-println = { version = "0.18.0", default-features = false, features = ["esp32c3", "auto"] }
-esp-hal = { version = "1.2.3", features = ["esp32c3", "rt"] }
 
 [package.metadata.docs.rs]
 default-target = "riscv32imc-unknown-none-elf"

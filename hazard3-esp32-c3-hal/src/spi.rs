@@ -3,13 +3,25 @@
 //! CPU-controlled, 1-bit, full-duplex SPI.
 //! The driver uses the GPIO matrix and software chip-select.
 //!
-//! Only one Spi2 instance may exist at a time.
+//! * Only one [`Spi2`] instance may exist at a time. Creating a second one
+//!   returns [`Error::InUse`]. Dropping the instance releases the pins and
+//!   the peripheral clock.
+//! * Transfers are split into chunks of at most 64 bytes.
+//! * [`Spi2::new_tx_only`] creates a write-only bus (no MISO pin), which is
+//!   all that displays such as the GC9A01 need.
+//! * [`Spi2::set_config`] changes frequency and mode at run time.
 //!
-//! Transfers are split into chunks of at most 64 bytes.
+//! # Frequency
+//!
+//! Because the GPIO matrix is used, the frequency is limited to
+//! [`MAX_FREQUENCY_HZ`]. This is a conservative limit; reading MISO reliably
+//! at the upper end of the range may require lower frequencies, so validate
+//! full-duplex operation with a loopback test on your hardware.
 
 use core::fmt;
 use core::future::poll_fn;
 use core::hint::spin_loop;
+use core::sync::atomic::{AtomicBool, Ordering};
 use core::task::Poll;
 
 use crate::pac;
@@ -18,10 +30,15 @@ const MAX_PIN: u8 = 21;
 const FIFO_LEN: usize = 64;
 const SPIN_BUDGET: usize = 2_000_000;
 
+/// Highest frequency accepted when routing SPI through the GPIO matrix.
+pub const MAX_FREQUENCY_HZ: u32 = 40_000_000;
+
 // ESP32-C3 GPIO matrix signal indices.
 const SIG_FSPICLK: u8 = 63;
 const SIG_FSPIQ: u8 = 64;
 const SIG_FSPID: u8 = 65;
+/// Matrix output index meaning "plain GPIO output".
+const SIG_GPIO_OUT: u8 = 128;
 
 // GP-SPI2 register offsets.
 const REG_CMD: usize = 0x0000;
@@ -44,6 +61,21 @@ const MISC_CK_IDLE_EDGE: u32 = 1 << 29;
 const MISC_DISABLE_ALL_CS: u32 = 0x3F;
 
 const CLK_GATE_ENABLE_MASTER: u32 = (1 << 0) | (1 << 1) | (1 << 2);
+
+/// Guards against several `Spi2` instances.
+///
+/// The ESP32-C3 is a single-core RV32IMC part without atomic read-modify-write
+/// instructions, so a plain load/store pair is used. This is sufficient unless
+/// an interrupt handler creates a `Spi2` concurrently.
+static IN_USE: AtomicBool = AtomicBool::new(false);
+
+fn acquire() -> Result<(), Error> {
+    if IN_USE.load(Ordering::Acquire) {
+        return Err(Error::InUse);
+    }
+    IN_USE.store(true, Ordering::Release);
+    Ok(())
+}
 
 #[derive(Clone, Copy, Debug, Eq, PartialEq)]
 #[cfg_attr(feature = "defmt", derive(defmt::Format))]
@@ -104,8 +136,14 @@ impl Default for Config {
 #[derive(Clone, Copy, Debug, Eq, PartialEq)]
 #[cfg_attr(feature = "defmt", derive(defmt::Format))]
 pub enum Error {
+    /// Invalid pin, frequency or buffer length.
     InvalidArgument,
+    /// The peripheral did not become idle in time.
     Timeout,
+    /// `Spi2` is already instantiated.
+    InUse,
+    /// A read was requested on a bus created with [`Spi2::new_tx_only`].
+    RxDisabled,
 }
 
 impl fmt::Display for Error {
@@ -113,6 +151,8 @@ impl fmt::Display for Error {
         f.write_str(match self {
             Self::InvalidArgument => "invalid SPI argument",
             Self::Timeout => "SPI operation timed out",
+            Self::InUse => "SPI2 is already in use",
+            Self::RxDisabled => "SPI bus is configured TX-only",
         })
     }
 }
@@ -132,9 +172,7 @@ fn base() -> *mut u8 {
 /// Reads a 32-bit GP-SPI2 register.
 #[inline]
 fn read_reg(offset: usize) -> u32 {
-    unsafe {
-        core::ptr::read_volatile(base().add(offset).cast::<u32>())
-    }
+    unsafe { core::ptr::read_volatile(base().add(offset).cast::<u32>()) }
 }
 
 /// Writes a 32-bit GP-SPI2 register.
@@ -195,43 +233,29 @@ fn sync_registers() -> Result<(), Error> {
     Err(Error::Timeout)
 }
 
-/// Loads `tx` into the CPU buffer, latches the configuration and starts
-/// the transfer.
+/// GPIO usable for SPI: within range and not wired to the SPI flash.
 ///
-/// `tx` must not be empty and must contain at most `FIFO_LEN` bytes.
-/// The previous operation must have completed before calling this.
-fn load_and_start(tx: &[u8]) -> Result<(), Error> {
-    for word_index in 0..(FIFO_LEN / 4) {
-        let mut bytes = [0u8; 4];
+/// GPIO12..=GPIO17 are connected to the flash on almost all ESP32-C3 modules.
+fn pin_is_valid(pin: u8) -> bool {
+    pin <= MAX_PIN && !(12..=17).contains(&pin)
+}
 
-        for byte_index in 0..4 {
-            let index = word_index * 4 + byte_index;
-            if index < tx.len() {
-                bytes[byte_index] = tx[index];
-            }
-        }
-
-        write_reg(REG_W0 + word_index * 4, u32::from_le_bytes(bytes));
+fn divider_for(config: Config) -> Result<crate::spi_clock::Divider, Error> {
+    if config.frequency == 0 || config.frequency > MAX_FREQUENCY_HZ {
+        return Err(Error::InvalidArgument);
     }
 
-    write_reg(REG_MS_DLEN, (tx.len() as u32 * 8) - 1);
-
-    // MS_DLEN lives in the APB domain: it must be latched with
-    // SPI_UPDATE before USR, otherwise the hardware keeps the old length.
-    sync_registers()?;
-
-    write_reg(REG_CMD, CMD_USR);
-
-    Ok(())
+    crate::spi_clock::calculate(crate::spi_clock::SOURCE_HZ, config.frequency)
+        .ok_or(Error::InvalidArgument)
 }
 
 fn configure_output_pin(pin: u8, signal: u8) {
     let io_mux = unsafe { pac::IO_MUX::steal() };
     let gpio = unsafe { pac::GPIO::steal() };
 
-    io_mux.gpio(pin as usize).modify(|_, w| unsafe {
-        w.mcu_sel().bits(1)
-    });
+    io_mux
+        .gpio(pin as usize)
+        .modify(|_, w| unsafe { w.mcu_sel().bits(1) });
 
     // Output enable is driven by the GPIO enable register (set below),
     // not by the peripheral.
@@ -240,9 +264,7 @@ fn configure_output_pin(pin: u8, signal: u8) {
         w.oen_sel().set_bit()
     });
 
-    gpio.enable_w1ts().write(|w| unsafe {
-        w.bits(1 << pin)
-    });
+    gpio.enable_w1ts().write(|w| unsafe { w.bits(1 << pin) });
 }
 
 fn configure_input_pin(pin: u8, signal: u8) {
@@ -254,9 +276,7 @@ fn configure_input_pin(pin: u8, signal: u8) {
         w.fun_ie().set_bit()
     });
 
-    gpio.enable_w1tc().write(|w| unsafe {
-        w.bits(1 << pin)
-    });
+    gpio.enable_w1tc().write(|w| unsafe { w.bits(1 << pin) });
 
     gpio.func_in_sel_cfg(signal as usize).write(|w| unsafe {
         w.in_sel().bits(pin);
@@ -264,45 +284,119 @@ fn configure_input_pin(pin: u8, signal: u8) {
     });
 }
 
+/// Gives an output pin back to plain GPIO use and disables its output.
+fn release_output_pin(pin: u8) {
+    let gpio = unsafe { pac::GPIO::steal() };
+
+    gpio.func_out_sel_cfg(pin as usize).write(|w| unsafe {
+        w.out_sel().bits(SIG_GPIO_OUT);
+        w.oen_sel().clear_bit()
+    });
+
+    gpio.enable_w1tc().write(|w| unsafe { w.bits(1 << pin) });
+}
+
+/// Disconnects the MISO input.
+fn release_input_pin(pin: u8, signal: u8) {
+    let io_mux = unsafe { pac::IO_MUX::steal() };
+    let gpio = unsafe { pac::GPIO::steal() };
+
+    gpio.func_in_sel_cfg(signal as usize).write(|w| unsafe {
+        w.in_sel().bits(0);
+        w.sel().clear_bit()
+    });
+
+    io_mux
+        .gpio(pin as usize)
+        .modify(|_, w| w.fun_ie().clear_bit());
+}
+
 /// ESP32-C3 GP-SPI2 master.
 pub struct Spi2 {
+    sclk: u8,
+    mosi: u8,
+    miso: Option<u8>,
     actual_frequency: u32,
+    /// Value last latched into `MS_DLEN`, to skip redundant updates.
+    last_dlen: Option<u32>,
 }
 
 impl Spi2 {
-    /// Initializes GP-SPI2.
+    /// Initializes GP-SPI2 in full-duplex mode.
     ///
     /// `sclk`, `mosi`, and `miso` are GPIO numbers, not pin objects.
+    /// GPIO12..=GPIO17 (SPI flash) are rejected.
     ///
     /// Only one instance may exist at a time.
-    pub fn new(
-        sclk: u8,
-        mosi: u8,
-        miso: u8,
-        config: Config,
-    ) -> Result<Self, Error> {
-        if sclk > MAX_PIN
-            || mosi > MAX_PIN
-            || miso > MAX_PIN
-            || sclk == mosi
-            || sclk == miso
-            || mosi == miso
-        {
+    pub fn new(sclk: u8, mosi: u8, miso: u8, config: Config) -> Result<Self, Error> {
+        Self::create(sclk, mosi, Some(miso), config)
+    }
+
+    /// Initializes GP-SPI2 as a write-only bus (no MISO pin).
+    ///
+    /// Reads, `transfer` and `transfer_in_place` return [`Error::RxDisabled`].
+    pub fn new_tx_only(sclk: u8, mosi: u8, config: Config) -> Result<Self, Error> {
+        Self::create(sclk, mosi, None, config)
+    }
+
+    fn create(sclk: u8, mosi: u8, miso: Option<u8>, config: Config) -> Result<Self, Error> {
+        if !pin_is_valid(sclk) || !pin_is_valid(mosi) || sclk == mosi {
             return Err(Error::InvalidArgument);
         }
 
-        let divider = crate::spi_clock::calculate(
-            crate::spi_clock::SOURCE_HZ,
-            config.frequency,
-        )
-        .ok_or(Error::InvalidArgument)?;
+        if let Some(miso) = miso {
+            if !pin_is_valid(miso) || miso == sclk || miso == mosi {
+                return Err(Error::InvalidArgument);
+            }
+        }
+
+        let divider = divider_for(config)?;
+
+        acquire()?;
+
+        // From here on, dropping `spi` releases everything.
+        let mut spi = Self {
+            sclk,
+            mosi,
+            miso,
+            actual_frequency: divider.actual_hz,
+            last_dlen: None,
+        };
 
         Self::enable_peripheral();
 
         configure_output_pin(sclk, SIG_FSPICLK);
         configure_output_pin(mosi, SIG_FSPID);
-        configure_input_pin(miso, SIG_FSPIQ);
+        if let Some(miso) = miso {
+            configure_input_pin(miso, SIG_FSPIQ);
+        }
 
+        spi.apply(config, divider)?;
+
+        Ok(spi)
+    }
+
+    fn enable_peripheral() {
+        let system = unsafe { pac::SYSTEM::steal() };
+
+        system
+            .perip_clk_en0()
+            .modify(|_, w| w.spi2_clk_en().set_bit());
+
+        system
+            .perip_rst_en0()
+            .modify(|_, w| w.spi2_rst().set_bit());
+
+        system
+            .perip_rst_en0()
+            .modify(|_, w| w.spi2_rst().clear_bit());
+
+        let clk_gate = read_reg(REG_CLK_GATE);
+        write_reg(REG_CLK_GATE, clk_gate | CLK_GATE_ENABLE_MASTER);
+    }
+
+    /// Writes mode and clock registers and latches them.
+    fn apply(&mut self, config: Config, divider: crate::spi_clock::Divider) -> Result<(), Error> {
         let (cpol, cpha) = config.mode.polarity_phase();
 
         // Disable all hardware CS outputs: this implementation uses
@@ -312,45 +406,74 @@ impl Spi2 {
             misc |= MISC_CK_IDLE_EDGE;
         }
 
-        write_reg(REG_MISC, misc);
-
         let mut user = USER_DOUTDIN | USER_MOSI | USER_MISO;
         if cpha {
             user |= USER_CK_OUT_EDGE;
         }
 
+        write_reg(REG_MISC, misc);
         write_reg(REG_USER, user);
         write_reg(REG_CLOCK, divider.register);
 
         sync_registers()?;
 
-        Ok(Self {
-            actual_frequency: divider.actual_hz,
-        })
+        self.actual_frequency = divider.actual_hz;
+        self.last_dlen = None;
+
+        Ok(())
     }
 
-    fn enable_peripheral() {
-        let system = unsafe { pac::SYSTEM::steal() };
-
-        system.perip_clk_en0().modify(|_, w| {
-            w.spi2_clk_en().set_bit()
-        });
-
-        system.perip_rst_en0().modify(|_, w| {
-            w.spi2_rst().set_bit()
-        });
-
-        system.perip_rst_en0().modify(|_, w| {
-            w.spi2_rst().clear_bit()
-        });
-
-        let clk_gate = read_reg(REG_CLK_GATE);
-        write_reg(REG_CLK_GATE, clk_gate | CLK_GATE_ENABLE_MASTER);
+    /// Changes frequency and mode at run time.
+    ///
+    /// Waits for any running transfer to finish first. Chip-select handling is
+    /// not affected. On error the previous configuration may be partially
+    /// applied; call `set_config` again with a valid configuration.
+    pub fn set_config(&mut self, config: Config) -> Result<(), Error> {
+        let divider = divider_for(config)?;
+        wait_idle_blocking()?;
+        self.apply(config, divider)
     }
 
     /// Returns the actual SPI clock frequency.
     pub const fn actual_frequency(&self) -> u32 {
         self.actual_frequency
+    }
+
+    /// Returns `true` if the bus has no MISO pin.
+    pub const fn is_tx_only(&self) -> bool {
+        self.miso.is_none()
+    }
+
+    /// Loads `tx` into the CPU buffer, latches the length if it changed and
+    /// starts the transfer.
+    ///
+    /// `tx` must not be empty and must contain at most `FIFO_LEN` bytes.
+    /// The previous operation must have completed before calling this.
+    fn load_and_start(&mut self, tx: &[u8]) -> Result<(), Error> {
+        for word_index in 0..tx.len().div_ceil(4) {
+            let start = word_index * 4;
+            let end = (start + 4).min(tx.len());
+
+            let mut bytes = [0u8; 4];
+            bytes[..end - start].copy_from_slice(&tx[start..end]);
+
+            write_reg(REG_W0 + word_index * 4, u32::from_le_bytes(bytes));
+        }
+
+        let dlen = (tx.len() as u32 * 8) - 1;
+
+        // MS_DLEN lives in the APB domain: it must be latched with
+        // SPI_UPDATE before USR, otherwise the hardware keeps the old length.
+        // Skip the latch when the length is unchanged (typical for streaming).
+        if self.last_dlen != Some(dlen) {
+            write_reg(REG_MS_DLEN, dlen);
+            sync_registers()?;
+            self.last_dlen = Some(dlen);
+        }
+
+        write_reg(REG_CMD, CMD_USR);
+
+        Ok(())
     }
 
     /// Prepares and starts one full-duplex transaction.
@@ -368,10 +491,14 @@ impl Spi2 {
         // The previous operation must have completed before touching
         // the shared CPU buffer.
         wait_idle_blocking()?;
-        load_and_start(tx)
+        self.load_and_start(tx)
     }
 
     fn read_transfer(&self, rx: &mut [u8]) {
+        if self.miso.is_none() {
+            return;
+        }
+
         for word_index in 0..rx.len().div_ceil(4) {
             let word = read_reg(REG_W0 + word_index * 4);
             let bytes = word.to_le_bytes();
@@ -409,18 +536,18 @@ impl Spi2 {
         }
 
         wait_idle_async().await?;
-        load_and_start(tx)?;
+        self.load_and_start(tx)?;
         wait_idle_async().await?;
         self.read_transfer(rx);
 
         Ok(())
     }
 
-    fn transfer_blocking(
-        &mut self,
-        read: &mut [u8],
-        write: &[u8],
-    ) -> Result<(), Error> {
+    fn transfer_blocking(&mut self, read: &mut [u8], write: &[u8]) -> Result<(), Error> {
+        if !read.is_empty() && self.miso.is_none() {
+            return Err(Error::RxDisabled);
+        }
+
         let total = read.len().max(write.len());
         let mut offset = 0;
 
@@ -433,16 +560,14 @@ impl Spi2 {
 
             let write_count = write.len().saturating_sub(offset).min(count);
             if write_count > 0 {
-                tx[..write_count]
-                    .copy_from_slice(&write[offset..offset + write_count]);
+                tx[..write_count].copy_from_slice(&write[offset..offset + write_count]);
             }
 
             self.exchange_blocking(&tx[..count], &mut rx[..count])?;
 
             let read_count = read.len().saturating_sub(offset).min(count);
             if read_count > 0 {
-                read[offset..offset + read_count]
-                    .copy_from_slice(&rx[..read_count]);
+                read[offset..offset + read_count].copy_from_slice(&rx[..read_count]);
             }
 
             offset += count;
@@ -451,11 +576,11 @@ impl Spi2 {
         Ok(())
     }
 
-    async fn transfer_async(
-        &mut self,
-        read: &mut [u8],
-        write: &[u8],
-    ) -> Result<(), Error> {
+    async fn transfer_async(&mut self, read: &mut [u8], write: &[u8]) -> Result<(), Error> {
+        if !read.is_empty() && self.miso.is_none() {
+            return Err(Error::RxDisabled);
+        }
+
         let total = read.len().max(write.len());
         let mut offset = 0;
 
@@ -468,16 +593,14 @@ impl Spi2 {
 
             let write_count = write.len().saturating_sub(offset).min(count);
             if write_count > 0 {
-                tx[..write_count]
-                    .copy_from_slice(&write[offset..offset + write_count]);
+                tx[..write_count].copy_from_slice(&write[offset..offset + write_count]);
             }
 
             self.exchange_async(&tx[..count], &mut rx[..count]).await?;
 
             let read_count = read.len().saturating_sub(offset).min(count);
             if read_count > 0 {
-                read[offset..offset + read_count]
-                    .copy_from_slice(&rx[..read_count]);
+                read[offset..offset + read_count].copy_from_slice(&rx[..read_count]);
             }
 
             offset += count;
@@ -487,6 +610,10 @@ impl Spi2 {
     }
 
     fn transfer_in_place_blocking(&mut self, words: &mut [u8]) -> Result<(), Error> {
+        if !words.is_empty() && self.miso.is_none() {
+            return Err(Error::RxDisabled);
+        }
+
         let mut offset = 0;
         let mut tx = [0u8; FIFO_LEN];
         let mut rx = [0u8; FIFO_LEN];
@@ -505,6 +632,10 @@ impl Spi2 {
     }
 
     async fn transfer_in_place_async(&mut self, words: &mut [u8]) -> Result<(), Error> {
+        if !words.is_empty() && self.miso.is_none() {
+            return Err(Error::RxDisabled);
+        }
+
         let mut offset = 0;
         let mut tx = [0u8; FIFO_LEN];
         let mut rx = [0u8; FIFO_LEN];
@@ -523,6 +654,26 @@ impl Spi2 {
     }
 }
 
+impl Drop for Spi2 {
+    fn drop(&mut self) {
+        // Let a running transfer finish; ignore a timeout, we are shutting down.
+        let _ = wait_idle_blocking();
+
+        release_output_pin(self.sclk);
+        release_output_pin(self.mosi);
+        if let Some(miso) = self.miso {
+            release_input_pin(miso, SIG_FSPIQ);
+        }
+
+        let system = unsafe { pac::SYSTEM::steal() };
+        system
+            .perip_clk_en0()
+            .modify(|_, w| w.spi2_clk_en().clear_bit());
+
+        IN_USE.store(false, Ordering::Release);
+    }
+}
+
 impl embedded_hal_1::spi::ErrorType for Spi2 {
     type Error = Error;
 }
@@ -536,11 +687,7 @@ impl embedded_hal_1::spi::SpiBus<u8> for Spi2 {
         self.transfer_blocking(&mut [], words)
     }
 
-    fn transfer(
-        &mut self,
-        read: &mut [u8],
-        write: &[u8],
-    ) -> Result<(), Self::Error> {
+    fn transfer(&mut self, read: &mut [u8], write: &[u8]) -> Result<(), Self::Error> {
         self.transfer_blocking(read, write)
     }
 
@@ -562,11 +709,7 @@ impl embedded_hal_async::spi::SpiBus<u8> for Spi2 {
         self.transfer_async(&mut [], words).await
     }
 
-    async fn transfer(
-        &mut self,
-        read: &mut [u8],
-        write: &[u8],
-    ) -> Result<(), Self::Error> {
+    async fn transfer(&mut self, read: &mut [u8], write: &[u8]) -> Result<(), Self::Error> {
         self.transfer_async(read, write).await
     }
 

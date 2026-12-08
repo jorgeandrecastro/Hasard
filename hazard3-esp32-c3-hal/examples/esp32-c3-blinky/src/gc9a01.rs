@@ -1,3 +1,8 @@
+//! Démo GC9A01 avec le pilote SPI2 en mode TX-only (pas de MISO).
+//!
+//! Câblage : SCK = GPIO2, MOSI = GPIO3, CS = GPIO8, DC = GPIO9, RST = GPIO10.
+//! BLK : relier au 3V3, ou piloter une GPIO (voir plus bas).
+
 #![no_std]
 #![no_main]
 
@@ -12,6 +17,9 @@ use hazard3_gc9a01::{Color, Gc9a01};
 use hazard3_sync::{blocking_mutex::raw::NoopRawMutex, mutex::Mutex};
 
 esp_bootloader_esp_idf::esp_app_desc!();
+
+/// Fréquence SPI. Redescends à 1 MHz en cas de problème.
+const SPI_HZ: u32 = 10_000_000;
 
 struct Output<const N: u8> {
     pin: hal::gpio::Pin<N>,
@@ -65,8 +73,6 @@ macro_rules! check {
 async fn main(_spawner: hazard3_executor::Spawner) {
     println!("1. Entree dans main");
 
-    // Attention : esp_hal::init peut changer l'horloge CPU/APB (160 MHz par defaut).
-    // Ton pilote SPI doit calculer son diviseur a partir de l'horloge reelle.
     let _peripherals = esp_hal::init(esp_hal::Config::default());
     hal::time_driver::init();
     println!("2. HAL et time_driver initialises");
@@ -76,18 +82,16 @@ async fn main(_spawner: hazard3_executor::Spawner) {
     // Retroeclairage : a activer si BLK n'est PAS reliee au 3V3.
     // let _blk = Output::<5>::new(); // adapte le numero de GPIO
 
-    println!("3. Configuration SPI2");
-    let spi = hal::spi::Spi2::new(
-        2,
-        3,
-        7,
+    println!("3. Configuration SPI2 (TX-only)");
+    let spi = hal::spi::Spi2::new_tx_only(
+        2, // SCK
+        3, // MOSI
         hal::spi::Config::new()
-            // Commence lentement pour valider le pilote, puis monte a 10-40 MHz.
-            .frequency(1_000_000)
+            .frequency(SPI_HZ)
             .mode(hal::spi::Mode::Mode0),
     )
     .expect("SPI configuration");
-    println!("4. SPI2 OK");
+    println!("4. SPI2 OK, frequence reelle : {} Hz", spi.actual_frequency());
 
     let spi_bus = Mutex::<NoopRawMutex, _>::new(spi);
     let spi_device = SpiDevice::new(&spi_bus, Output::<8>::new()); // CS

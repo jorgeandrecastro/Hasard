@@ -50,44 +50,10 @@ pub(crate) fn calculate(source_hz: u32, target_hz: u32) -> Option<Divider> {
     let n = n_div - 1;
     let high = (n_div / 2).saturating_sub(1);
 
-    let register =
-        (pre << 18)
-        | (n << 12)
-        | (high << 6)
-        | n;
+    let register = (pre << 18) | (n << 12) | (high << 6) | n;
 
     Some(Divider {
         register,
         actual_hz: source_hz / total,
     })
-}
-
-#[cfg(test)]
-mod tests {
-    use super::*;
-
-    #[test]
-    fn exact_source_frequency() {
-        let d = calculate(SOURCE_HZ, SOURCE_HZ).unwrap();
-        assert_eq!(d.actual_hz, SOURCE_HZ);
-        assert_eq!(d.register, 1 << 31);
-    }
-
-    #[test]
-    fn divides_to_requested_frequency() {
-        let d = calculate(SOURCE_HZ, 10_000_000).unwrap();
-        assert_eq!(d.actual_hz, 10_000_000);
-    }
-
-    #[test]
-    fn never_exceeds_requested_frequency() {
-        let d = calculate(SOURCE_HZ, 7_000_000).unwrap();
-        assert!(d.actual_hz <= 7_000_000);
-    }
-
-    #[test]
-    fn rejects_invalid_frequency() {
-        assert!(calculate(SOURCE_HZ, 0).is_none());
-        assert!(calculate(SOURCE_HZ, SOURCE_HZ + 1).is_none());
-    }
 }

@@ -8,7 +8,7 @@ replacement PAC.
 
 ```toml
 [dependencies]
-hazard3-esp32-c3-hal = { version = "0.3", features = ["esp32c3", "rt"] }
+hazard3-esp32-c3-hal = { version = "0.4", features = ["esp32c3", "rt"] }
 ```
 
 See [CHANGELOG.md](CHANGELOG.md) for the changes in each release.
@@ -21,6 +21,7 @@ See [CHANGELOG.md](CHANGELOG.md) for the changes in each release.
 | SYSTIMER time driver | Available (`time-driver`) |
 | I2C master (`I2C0`) | Available: blocking and async, shared bus, bus recovery, software timeout, address vs. data NACK. Validated on hardware (SSD1306, BMP280) |
 | UART (`UART1`) | Available: blocking, `nb` and async (`uart-irq`). Validated on hardware (GPIO4 to GPIO5 loopback and LD2410C at 256 000 baud) |
+| SPI master (`SPI2`) | Available: blocking and async, full-duplex loopback and TX-only. Validated on hardware in four modes and at 1, 4, 10, 20 and 40 MHz |
 
 ## Blinky
 
@@ -39,7 +40,7 @@ The crate exposes optional integration with the shared Hazard3 runtime:
 
 ```toml
 hazard3-esp32-c3-hal = {
-    version = "0.3",
+    version = "0.4",
     features = [
         "esp32c3",
         "rt",
@@ -70,6 +71,44 @@ hazard3-esp32-c3-hal = {
 
 The time driver and network stack are separate features. `hazard3-net` is not
 enabled or required until the ESP32-C3 network/ESP-NOW integration is tested.
+
+## SPI master
+
+`hal::spi::Spi2` drives the ESP32-C3 `SPI2` controller with GPIO-matrix
+routing and software chip select. It implements blocking and async
+`embedded-hal` SPI traits and splits transfers into 64-byte FIFO blocks.
+
+```rust
+use hazard3_esp32_c3_hal::spi::{Config, Mode, Spi2};
+
+// Full-duplex: SCLK GPIO6, MOSI GPIO7, MISO GPIO2.
+let mut spi = Spi2::new(
+    6,
+    7,
+    2,
+    Config::new()
+        .frequency(10_000_000)
+        .mode(Mode::Mode0),
+)?;
+
+// TX-only: no MISO pin is allocated.
+let mut display_spi = Spi2::new_tx_only(
+    2,
+    3,
+    Config::new()
+        .frequency(10_000_000)
+        .mode(Mode::Mode0),
+)?;
+```
+
+`set_config` changes frequency or mode on an existing instance. The maximum
+accepted frequency is 40 MHz, subject to the hardware divider. Only one
+`Spi2` instance may exist; a second instance returns `Error::InUse`.
+Dropping the instance releases its pins, the SPI2 clock and the instance guard.
+
+`new_tx_only` has no MISO pin. Reads and full-duplex transfers return
+`Error::RxDisabled`; writes and `flush` remain available. GPIO12 through GPIO17
+are rejected because they are normally connected to the flash.
 
 ## I2C master
 
@@ -311,9 +350,8 @@ espflash flash --monitor \
 ### GC9A01 SPI display
 
 Uses [`hazard3-gc9a01`](https://crates.io/crates/hazard3-gc9a01). SPI mode 0,
-MSB first, 10 MHz initial speed. No `MISO` connection is needed; `Spi2` still
-requires a free `miso` GPIO number. `SCL` and `SDA` on the display are SPI
-clock and data output, not I2C.
+MSB first, 10 MHz initial speed. No `MISO` connection is needed. `SCL` and
+`SDA` on the display are SPI clock and data output, not I2C.
 
 | GC9A01 pin | ESP32-C3 connection |
 |------------|---------------------|
@@ -422,18 +460,9 @@ cargo check \
   --features esp32c3,rt,time,critical-section-impl,time-driver,executor-thread,i2c-irq,uart-irq
 ```
 
-The I2C bus timing and UART baud rate computations are pure and are tested on the
-host, without building the HAL:
-
-```sh
-rustc --test --edition 2021 \
-  hazard3-esp32-c3-hal/src/timing.rs -o /tmp/timing_tests
-/tmp/timing_tests
-
-rustc --test --edition 2024 \
-  hazard3-esp32-c3-hal/src/uart_baud.rs -o /tmp/baud_tests
-/tmp/baud_tests
-```
+Hardware validation of peripherals is performed with the target binaries in
+`examples/esp32-c3-blinky`. The SPI loopback test connects GPIO7 to GPIO2 and
+has passed modes 0 through 3 at 1, 4, 10, 20 and 40 MHz.
 
 ## License
 

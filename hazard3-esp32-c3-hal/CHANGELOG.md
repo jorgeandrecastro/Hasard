@@ -6,6 +6,33 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/). While
 the crate is below 1.0, a minor version may contain breaking changes.
 
+## [0.4.0] - 2026-12-08
+
+### Added
+
+- SPI2 master driver in the `spi` module, with blocking and async
+  `embedded-hal` implementations.
+- `Spi2::new_tx_only` for write-only displays and other TX-only peripherals.
+- `Spi2::set_config` for changing frequency and mode at runtime.
+- `Error::InUse` for duplicate SPI2 instances and `Error::RxDisabled` for
+  reads on TX-only buses.
+- Automatic 64-byte FIFO chunking, pin and flash-pin validation, and `Drop`
+  cleanup of GPIO routing and peripheral clock.
+- Hardware `spi_loopback` example covering modes 0 to 3, 1 to 40 MHz,
+  1-to-200-byte transfers, TX-only operation and instance guarding.
+- TX-only GC9A01 display example at 10 MHz.
+
+### Changed
+
+- GC9A01 examples now use `Spi2::new_tx_only`; no MISO GPIO is reserved.
+- `MS_DLEN` is synchronized only when the transfer length changes.
+
+### Notes
+
+- Hardware validation passed in all combinations of SPI modes 0, 1, 2 and 3
+  at 1, 4, 10, 20 and 40 MHz.
+- TX-only reads are rejected and TX-only writes plus `flush` pass.
+
 ## [0.3.3] - 2026-12-07
 
 ### Changed
