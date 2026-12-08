@@ -182,10 +182,18 @@ fn generates_pico2_quirky_and_rejects_other_examples() {
     assert!(output.status.success(), "{}", String::from_utf8_lossy(&output.stderr));
     assert!(String::from_utf8_lossy(&output.stdout).contains("pico2 / quirky"));
     let root = dir.join("my-pico2");
-    assert!(fs::read_to_string(root.join("Cargo.toml")).unwrap().contains("name = \"my-pico2\""));
+    assert!(
+        fs::read_to_string(root.join("Cargo.toml"))
+            .unwrap()
+            .contains("name = \"my-pico2\"")
+    );
     assert!(fs::read_to_string(root.join("README.md")).unwrap().contains("GP25"));
     assert!(root.join(".cargo/config.toml").is_file());
-    assert!(fs::read(root.join("assets/quirky.png")).unwrap().starts_with(b"\x89PNG\r\n\x1a\n"));
+    assert!(
+        fs::read(root.join("assets/quirky.png"))
+            .unwrap()
+            .starts_with(b"\x89PNG\r\n\x1a\n")
+    );
 
     #[cfg(unix)]
     {
@@ -196,8 +204,14 @@ fn generates_pico2_quirky_and_rejects_other_examples() {
         let bin = dir.join("bin");
         fs::create_dir(&bin).unwrap();
         for (name, contents) in [
-            ("cargo", "#!/bin/sh\nprintf 'cargo %s\\n' \"$*\" >> \"$LOG\"\n[ \"${FAIL_BUILD:-0}\" = 0 ] || exit 1\nmkdir -p target/riscv32imac-unknown-none-elf/release\nprintf elf > target/riscv32imac-unknown-none-elf/release/quirky\n"),
-            ("picotool", "#!/bin/sh\nprintf 'picotool %s\\n' \"$*\" >> \"$LOG\"\nif [ \"$1\" = uf2 ]; then printf uf2 > \"$6\"; fi\n"),
+            (
+                "cargo",
+                "#!/bin/sh\nprintf 'cargo %s\\n' \"$*\" >> \"$LOG\"\n[ \"${FAIL_BUILD:-0}\" = 0 ] || exit 1\nmkdir -p target/riscv32imac-unknown-none-elf/release\nprintf elf > target/riscv32imac-unknown-none-elf/release/quirky\n",
+            ),
+            (
+                "picotool",
+                "#!/bin/sh\nprintf 'picotool %s\\n' \"$*\" >> \"$LOG\"\nif [ \"$1\" = uf2 ]; then printf uf2 > \"$6\"; fi\n",
+            ),
             ("sudo", "#!/bin/sh\n\"$@\"\n"),
         ] {
             let path = bin.join(name);

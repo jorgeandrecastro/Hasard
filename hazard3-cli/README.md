@@ -1,10 +1,10 @@
 # hazard3-cli
 
 `hazard3-cli` creates starter projects for the Hazard3 embedded Rust ecosystem.
-It currently supports the ESP32-C3 with an LD2410C radar and SSD1306 display,
-a standalone SSD1306 starter, or a Quirky mascot sprite on the SSD1306.
-It also supports a Pico 2 with an SSD1306 and a Pico 2 W with an ST7789V
-using hardware SPI or PIO.
+It currently supports the ESP32-C3 with an LD2410C radar, SSD1306 display,
+GC9A01 round SPI display, a standalone SSD1306 starter, or a Quirky mascot
+sprite on the SSD1306. It also supports a Pico 2 with an SSD1306 and a Pico 2 W
+with an ST7789V using hardware SPI or PIO.
 
 ## Version 0.7.1
 
@@ -54,6 +54,21 @@ espflash flash --monitor target/riscv32imc-unknown-none-elf/release/ssd1306
 
 The starter displays `Hello Hazard3` while the ESP32-C3's GPIO 8 LED blinks.
 Connect the SSD1306 over I2C to GPIO 5 and GPIO 4 (address `0x3C`).
+
+## Generate the GC9A01 display project
+
+```sh
+hazard3-cli new my-gc9a01 --chip esp32-c3 --example gc9a01
+cd my-gc9a01
+rustup target add riscv32imc-unknown-none-elf
+cargo build --release --target riscv32imc-unknown-none-elf --bin gc9a01
+espflash flash --monitor target/riscv32imc-unknown-none-elf/release/gc9a01
+```
+
+Generated `README.md` contains the GC9A01 wiring. Defaults: `SCL` GPIO2,
+`SDA` GPIO3, `CS` GPIO8, `DC` GPIO9, `RST` GPIO10; no `MISO`, `BL`, or `BLK`
+pin is required if not present. SPI mode 0, MSB first; `VCC` according to
+module datasheet. Adjust pins in `src/gc9a01.rs`.
 
 ## Generate the Quirky sprite project
 

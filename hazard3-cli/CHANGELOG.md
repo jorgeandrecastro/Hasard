@@ -1,5 +1,13 @@
 # Changelog
 
+## Unreleased
+
+### Added
+
+- Add `esp32-c3` / `gc9a01` template using `hazard3-gc9a01` 0.4.
+  Includes SPI wiring, GC9A01 setup, display checks, and `cargo` / `espflash`
+  instructions.
+
 ## 0.7.1 - 2026-12-07
 
 ### Changed

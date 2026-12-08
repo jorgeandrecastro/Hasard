@@ -19,7 +19,9 @@ struct Cli {
 #[derive(Debug, Subcommand)]
 enum Command {
     /// Generate a new embedded project.
-    #[command(after_help = "Supported combinations:\n  esp32-c3: ld2410c, ssd1306, quirky\n  pico2:    quirky\n  pico2-w:  quirky, quirky-pio")]
+    #[command(
+        after_help = "Supported combinations:\n  esp32-c3: ld2410c, ssd1306, quirky, gc9a01\n  pico2:    quirky\n  pico2-w:  quirky, quirky-pio"
+    )]
     New(NewArgs),
     /// Display Quirky, the Hazard3 mascot.
     Quirky,
@@ -53,6 +55,8 @@ enum Example {
     Ld2410c,
     #[value(name = "ssd1306")]
     Ssd1306,
+    #[value(name = "gc9a01")]
+    Gc9a01,
     #[value(name = "quirky")]
     Quirky,
     #[value(name = "quirky-pio")]
@@ -139,6 +143,25 @@ fn generate_project(args: NewArgs) -> Result<(), Box<dyn Error>> {
                 ("src/main.rs", include_str!("../templates/esp32-c3/ssd1306/src/main.rs")),
             ],
         ),
+        (Chip::Esp32C3, Example::Gc9a01) => (
+            "esp32-c3",
+            "gc9a01",
+            [
+                (
+                    "Cargo.toml",
+                    include_str!("../templates/esp32-c3/gc9a01/Cargo.toml.template"),
+                ),
+                ("README.md", include_str!("../templates/esp32-c3/gc9a01/README.md")),
+                (
+                    ".cargo/config.toml",
+                    include_str!("../templates/esp32-c3/gc9a01/cargo-config.toml"),
+                ),
+                (
+                    "src/gc9a01.rs",
+                    include_str!("../templates/esp32-c3/gc9a01/src/gc9a01.rs"),
+                ),
+            ],
+        ),
         (Chip::Esp32C3, Example::Quirky) => (
             "esp32-c3",
             "quirky",
@@ -200,7 +223,10 @@ fn generate_project(args: NewArgs) -> Result<(), Box<dyn Error>> {
                     ".cargo/config.toml",
                     include_str!("../templates/pico2-w/quirky/cargo-config.toml"),
                 ),
-                ("src/main.rs", include_str!("../templates/pico2-w/quirky-pio/src/main.rs")),
+                (
+                    "src/main.rs",
+                    include_str!("../templates/pico2-w/quirky-pio/src/main.rs"),
+                ),
             ],
         ),
         (Chip::Esp32C3, Example::QuirkyPio) => {
@@ -299,6 +325,22 @@ mod tests {
                 "esp32-c3",
                 "--example",
                 "ssd1306",
+            ])
+            .is_ok()
+        );
+    }
+
+    #[test]
+    fn accepts_gc9a01_example() {
+        assert!(
+            Cli::try_parse_from([
+                "hazard3-cli",
+                "new",
+                "my-display",
+                "--chip",
+                "esp32-c3",
+                "--example",
+                "gc9a01",
             ])
             .is_ok()
         );
