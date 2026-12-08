@@ -26,7 +26,7 @@ embedded-hal = "1.0"
 embedded-hal-async = "1.0"
 embedded-io-async = "0.7"
 hazard3-embedded-hal = { version = "0.5.2", path = "../../../hazard3-embedded-hal" }
-hazard3-gc9a01 = "0.3"
+hazard3-gc9a01 = "0.4"
 hazard3-sync = { version = "0.3.2", path = "../../../hazard3-sync" }
 
 
