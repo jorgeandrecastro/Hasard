@@ -1,0 +1,9 @@
+[package]
+name = "bl616-ssd1306-example"
+version = "0.1.0"
+edition = "2024"
+publish = false
+
+[dependencies]
+hazard3-bl61x-hal = { path = "../..", default-features = false, features = ["bl616"] }
+hazard3-ssd1306 = { version = "0.8", default-features = false, features = ["riscv"] }

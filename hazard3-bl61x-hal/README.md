@@ -5,9 +5,8 @@ HAL foundation for Bouffalo Lab BL616 and BL618 microcontrollers based on
 
 See [CHANGELOG.md](CHANGELOG.md) for release history.
 
-This is the 0.3.0 release. The crate establishes the chip and runtime feature
-selection and provides access to the PAC. Peripheral drivers will be added as
-they are implemented and validated.
+The crate establishes the chip and runtime feature selection, provides access
+to the PAC, and includes an initial BL616 I2C0 driver.
 
 ```toml
 [dependencies]
@@ -17,7 +16,42 @@ hazard3-bl61x-hal = { version = "0.3", features = ["bl616", "rt"] }
 Select `bl616` or `bl618` (not both). The default chip is `bl616`; runtime
 support is enabled by default. The `critical-section-impl` feature provides
 the PAC's single-hart critical-section implementation. The PAC is available
-through `hazard3_bl61x_hal::pac`; driver APIs are not implemented yet.
+through `hazard3_bl61x_hal::pac`.
+
+## BL616 I2C and SSD1306
+
+The initial `i2c::I2c0` driver provides blocking and async embedded-hal I2C.
+Async transfers cooperatively poll; they do not use interrupts or allow the
+CPU to sleep. The driver owns I2C0 and GLB and uses GPIO14 for SCL and GPIO11
+for SDA, following the BL616DK SDK. Connect the OLED to 3.3 V and GND and
+provide suitable external pull-ups (typically 2.2–4.7 kΩ) on both bus lines.
+Check that these pins are available on your particular board.
+
+The constructor requires the actual frequency of an already running XCLK and
+configures the shared I2C clock from it. It supports standard mode up to
+100 kHz. The controller handles packets of 1–256 bytes, or a read preceded by
+1–4 write bytes and a repeated START. Other transaction shapes, including
+empty/address-only operations, return `Error::Unsupported` without starting a
+transfer. NACK, arbitration, FIFO errors and polling timeouts are reported.
+The polling timeout is not a wall-clock duration. Cancellation disables and
+clears the controller, but does not generate bus-clear pulses.
+
+[`examples/ssd1306`](examples/ssd1306/src/lib.rs) shows the integration with
+`hazard3-ssd1306` at address `0x3c`:
+
+```sh
+cargo check --manifest-path examples/ssd1306/Cargo.toml \
+  --target riscv32imafc-unknown-none-elf
+```
+
+This is an integration example, **not yet a flashable firmware**. A board
+startup must configure XCLK and flash, and the application must install a
+Hazard3 time driver before calling it: `Ssd1306::init()` uses a 200 ms timer.
+The existing runtime does not provide BL616 CLIC dispatch or a time driver,
+and the PAC's `memory.x` is only a template. A bootable Bouffalo image also
+requires the correct board-specific flash configuration and image header;
+do not flash this example as-is. The driver and wiring have not yet been
+validated on hardware. BL618 I2C is not implemented.
 
 ## PAC 0.3.0
 

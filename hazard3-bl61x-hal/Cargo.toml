@@ -15,7 +15,7 @@ exclude = ["target/", "Cargo.lock"]
 default = ["rt", "bl616"]
 
 # Select exactly one chip.
-bl616 = ["hazard3-bl61x-pac/bl616"]
+bl616 = ["hazard3-bl61x-pac/bl616", "dep:embedded-hal", "dep:embedded-hal-async"]
 bl618 = ["hazard3-bl61x-pac/bl618"]
 
 # Runtime support and the single-hart critical-section implementation.
@@ -35,6 +35,8 @@ hazard3-bl61x-pac = { version = "0.3", path = "../hazard3-bl61x-pac", default-fe
 riscv-rt = { version = "0.18", optional = true }
 hazard3-time = { version = "0.5.2", path = "../hazard3-time", optional = true }
 hazard3-executor = { version = "0.4.2", path = "../hazard3-executor", optional = true }
+embedded-hal = { version = "1.0", optional = true }
+embedded-hal-async = { version = "1.0", optional = true }
 
 [package.metadata.docs.rs]
 default-target = "riscv32imafc-unknown-none-elf"

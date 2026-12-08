@@ -1,7 +1,7 @@
 #![no_std]
 #![doc = include_str!("../README.md")]
 
-#[cfg(not(target_arch = "riscv32"))]
+#[cfg(all(not(target_arch = "riscv32"), not(test)))]
 compile_error!("hazard3-bl61x-hal supports only RISC-V targets");
 
 #[cfg(not(any(feature = "bl616", feature = "bl618")))]
@@ -16,6 +16,9 @@ pub use hazard3_bl61x_pac as pac;
 pub use riscv_rt::entry;
 
 pub mod time;
+
+#[cfg(feature = "bl616")]
+pub mod i2c;
 
 #[cfg(feature = "executor-thread")]
 pub mod executor {

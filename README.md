@@ -35,8 +35,8 @@ to a flashing, working firmware in one command.
 | Platform | Silicon | Rust support | Status |
 |---|---|---|---|
 | **RP235x** (Raspberry Pi Pico 2 / Pico 2 W) | RP2350, Hazard3 core (RV32IMAC + bit-manipulation) | [`hazard3-rp`](hazard3-rp/), [`hazard3-rp-pac`](hazard3-rp-pac/) | released 0.9.1, tested on hardware |
-| **ESP32-C3** | Espressif ESP32-C3 (RV32IMC) | [`hazard3-esp32-c3-hal`](hazard3-esp32-c3-hal/) | released 0.3.3 |
-| **Bouffalo Lab BL61x** | BL616 / BL618, T-Head E907 (RV32IMAFC + DSP, CLIC 64 IRQ) | [`hazard3-bl61x-pac`](hazard3-bl61x-pac/), [`hazard3-bl61x-hal`](hazard3-bl61x-hal/) | released 0.2.0, PAC complete, HAL foundation |
+| **ESP32-C3** | Espressif ESP32-C3 (RV32IMC) | [`hazard3-esp32-c3-hal`](hazard3-esp32-c3-hal/) | released 0.4.0 |
+| **Bouffalo Lab BL61x** | BL616 / BL618, T-Head E907 (RV32IMAFC + DSP, CLIC 64 IRQ) | [`hazard3-bl61x-pac`](hazard3-bl61x-pac/), [`hazard3-bl61x-hal`](hazard3-bl61x-hal/) | released 0.3.0, PAC complete, HAL foundation |
 
 Every platform HAL sits on the same `hazard3-*` core: see
 [Ecosystem](#ecosystem). Two of the three platforms are scaffolded by
@@ -64,17 +64,18 @@ Each generated project contains:
 
 - a `Cargo.toml` pinned to the current `hazard3-*` releases from crates.io;
 - `.cargo/config.toml` with the right target, linker and runner;
-- a working example firmware (Quirky sprite, SSD1306, LD2410C radar, …);
+- a working example firmware (Quirky sprite, SSD1306, LD2410C radar, GC9A01 display, …);
 - a `flash.sh` where the board needs `picotool`, and a README with wiring.
 
 | `--chip` | `--example` | Rust target |
 |---|---|---|
-| `esp32-c3` | `ld2410c`, `ssd1306`, `quirky` | `riscv32imc-unknown-none-elf` |
+| `esp32-c3` | `ld2410c`, `ssd1306`, `quirky`, `gc9a01` | `riscv32imc-unknown-none-elf` |
 | `pico2` | `quirky` | `riscv32imac-unknown-none-elf` |
 | `pico2-w` | `quirky`, `quirky-pio` | `riscv32imac-unknown-none-elf` |
 
 ```sh
 hazard3-cli new my-radar --chip esp32-c3 --example ld2410c  # radar + display
+hazard3-cli new my-display --chip esp32-c3 --example gc9a01  # GC9A01 round SPI display
 hazard3-cli quirky                                          # mascot in your terminal
 ```
 
@@ -109,8 +110,8 @@ in exactly what you need: nothing else.
 | [`hazard3-rp`](hazard3-rp/) | `hazard3_rp` | RP2350 HAL |
 | [`hazard3-rp-pac`](hazard3-rp-pac/) | `hazard3_rp_pac` | RP2350 PAC |
 | [`hazard3-esp32-c3-hal`](hazard3-esp32-c3-hal/) | `hazard3_esp32_c3_hal` | ESP32-C3 HAL |
-| [`hazard3-bl61x-pac`](hazard3-bl61x-pac/) | `hazard3_bl61x_pac` | Bouffalo Lab BL616/BL618 PAC (0.2.0) |
-| [`hazard3-bl61x-hal`](hazard3-bl61x-hal/) | `hazard3_bl61x_hal` | Bouffalo Lab BL616/BL618 HAL foundation (0.2.0) |
+| [`hazard3-bl61x-pac`](hazard3-bl61x-pac/) | `hazard3_bl61x_pac` | Bouffalo Lab BL616/BL618 PAC (0.3.0) |
+| [`hazard3-bl61x-hal`](hazard3-bl61x-hal/) | `hazard3_bl61x_hal` | Bouffalo Lab BL616/BL618 HAL foundation (0.3.0) |
 
 ### Core and service crates
 
@@ -145,11 +146,13 @@ For linking and flashing on the Pico 2 in RISC-V mode, use
 ### The wider `hazard3-*` namespace
 
 Beyond this repository, the same author publishes the display, sensor and
-application crates that the CLI templates use. There are 61 `hazard3-*`
+application crates that the CLI templates use. There are 62 `hazard3-*`
 packages in total on crates.io:
 
 - **Displays:** `hazard3-ssd1306` (`-graphics`, `-sprites`, `-3d`, `-physics`),
-  `hazard3-st7789v` (`-graphics`, `-plot`, `-sprite`)
+  `hazard3-st7789v` (`-graphics`, `-plot`, `-sprite`),
+  [`hazard3-gc9a01`](https://crates.io/crates/hazard3-gc9a01) 0.4.0
+  (GC9A01 round SPI TFT, RGB565, async `no_std`)
 - **Sensors:** `hazard3-am2302`, `hazard3-gy-bmi160`, `hazard3-hcsr04`,
   `hazard3-hcsr505`, `hazard3-gl5528`, `hazard3-max4466`, `hazard3-ttp223b`,
   `hazard3-ky023-joystick`, `hazard3-hall-analog`
@@ -210,9 +213,10 @@ The following versions are available on crates.io:
   `hazard3-crypto-test` 0.1.2.
 - USB: `hazard3-usb`, `hazard3-usb-dfu`, `hazard3-usb-driver`,
   `hazard3-usb-logger` and `hazard3-usb-synopsys-otg` 0.3.2.
-- ESP32-C3: `hazard3-esp32-c3-hal` 0.3.3.
-- CLI: `hazard3-cli` 0.7.1.
-- BL61x: `hazard3-bl61x-pac` 0.2.0 and `hazard3-bl61x-hal` 0.2.0.
+- ESP32-C3: `hazard3-esp32-c3-hal` 0.4.0.
+- Displays: `hazard3-gc9a01` 0.4.0.
+- CLI: `hazard3-cli` 0.8.0.
+- BL61x: `hazard3-bl61x-pac` 0.3.0 and `hazard3-bl61x-hal` 0.3.0.
 
 The `riscv` features were removed from `hazard3-rp` and
 `hazard3-hal-internal`; Hazard3 interrupt support is unconditional.
@@ -331,9 +335,17 @@ exhaustive peripheral or hardware-support matrix.
 - **ESP32-C3 HAL:** release builds on `riscv32imc-unknown-none-elf` (see the
   [`hazard3-esp32-c3-hal` README](hazard3-esp32-c3-hal/README.md) for the
   tested examples).
+- **GC9A01 display:** `hazard3-gc9a01` 0.4.0, `Spi2`, `gc9a01` HAL example,
+  and `hazard3-cli` `esp32-c3` / `gc9a01` template. SPI mode 0, MSB first;
+  `CS`, `DC`, `RST`, `SCL`, `SDA`, GND/VCC; no `MISO`, `BL`, or `BLK` if not
+  present. `CLK_GATE` is enabled so SPI transfers do not time out. Hardware
+  tested; generated `gc9a01` project checked against `hazard3-esp32-c3-hal`
+  0.4.0.
 - **BL61x PAC:** release builds for `bl616` and `bl618`, with and without `rt`,
-  on `riscv32imafc-unknown-none-elf`, plus an SVD/IRQ consistency check and a
-  `riscv-rt` 0.18 link test. The HAL foundation is in place but has no
+  on `riscv32imafc-unknown-none-elf`, plus SVD, memory map and IRQ consistency
+  checks and a `riscv-rt` 0.18 link test. DMA (4 channels) and the IR receiver
+  are complete; EMAC/AUADC/AUDAC are `bl618`-only. CLIC runtime and hardware
+  validation are still to do. The HAL foundation is in place but has no
   peripheral drivers yet.
 - **CYW43 and PIO:** bidirectional ESP-NOW PING/PONG communication with an
   ESP32-C3 Mini on Pico 2 W hardware. A 1,000-exchange run completed without
