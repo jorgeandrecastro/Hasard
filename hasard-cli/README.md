@@ -15,10 +15,16 @@ cd my-ch32-display
 ```
 
 The generated project uses I2C1 on PB6 (SCL) and PB7 (SDA), address `0x3C`.
-`flash.sh` builds the RISC-V ELF, creates the raw `.bin`, probes `wchisp`,
-and flashes the board in bootloader mode.
+`flash.sh` builds the RISC-V ELF, creates the raw `.bin`, and flashes the board
+with `wchisp` in bootloader mode.
 
-## Version 0.8.1
+If `wchisp` returns `Operation timed out`, the USB bootloader is detected but
+is not responding to commands. Put the board in BOOT/bootloader mode, press
+RESET, keep BOOT asserted while RESET is released, reconnect if necessary, and
+retry `./flash.sh`. Use a direct USB 2.0 port/cable and close other CH32
+flashing tools.
+
+## Version 0.9.1
 
 All templates use the current Hasard patch releases: `hasard-rp` 0.9.1,
 `hasard-cyw43` 0.7.2, `hasard-cyw43-pio` 0.9.1,

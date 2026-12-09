@@ -1,5 +1,12 @@
 # Changelog
 
+## 0.9.1 - 2026-12-09
+
+### Fixed
+
+- Improved CH32V203C8T6 flashing: removed the redundant USB probe and added
+  timeout recovery instructions to `flash.sh`.
+
 ## 0.8.1 - 2026-12-09
 
 ### Added

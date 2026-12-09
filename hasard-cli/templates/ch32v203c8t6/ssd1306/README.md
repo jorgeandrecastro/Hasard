@@ -30,3 +30,9 @@ Put the board in bootloader mode, connect it, then run:
 ```sh
 ./flash.sh
 ```
+
+If flashing stops with `Operation timed out`, the card is visible to USB but
+the bootloader did not answer. Put it in BOOT/bootloader mode, press RESET,
+keep BOOT asserted while RESET is released, reconnect only if needed, and
+retry `./flash.sh`. Use a direct USB 2.0 port/cable and close other WCHISP or
+CH32 flashing tools first.
