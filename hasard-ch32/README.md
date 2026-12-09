@@ -2,13 +2,13 @@
 
 RISC-V HAL for WCH CH32 microcontrollers.
 
-The initial implementation targets the exact `CH32V203C8T6` package using
-[`ch32-metapac`](https://crates.io/crates/ch32-metapac) for generated
-peripheral register access and `riscv-rt` for runtime support.
+This HAL targets the exact `CH32V203C8T6` package using
+[`ch32-metapac`](https://crates.io/crates/ch32-metapac) for peripheral
+register access and `riscv-rt` for runtime support.
 
 ```toml
 [dependencies]
-hasard-ch32 = { version = "0.2", features = ["ch32v203c8t6", "rt"] }
+hasard-ch32 = { version = "0.2.2", features = ["ch32v203c8t6", "rt"] }
 ```
 
 Enable the same ecosystem integrations as the ESP32-C3 and BL61x HALs:
@@ -16,8 +16,8 @@ Enable the same ecosystem integrations as the ESP32-C3 and BL61x HALs:
 ```toml
 [dependencies]
 hasard-ch32 = {
-    version = "0.2",
-    features = ["ch32v203c8t6", "rt", "time", "executor-thread"]
+    version = "0.2.2",
+    features = ["ch32v203c8t6", "rt", "time", "time-driver", "executor-thread"]
 }
 ```
 
@@ -30,7 +30,7 @@ cargo build --release \
   --features ch32v203c8t6,rt
 ```
 
-Supported in this first version:
+Supported in this release:
 
 - CH32V203C8T6 package selection
 - GPIOA, GPIOB, GPIOC and GPIOD peripheral clocks
@@ -40,6 +40,10 @@ Supported in this first version:
 - Optional `hasard-time` types
 - Optional `hasard-executor` re-export
 - Optional direct access to `ch32-metapac` through `unstable-pac`
+- I2C1 and I2C2 blocking/async master support
+- I2C1 pins PB6/PB7 and I2C2 pins PB10/PB11
+- Optional interrupt-driven I2C waits with `i2c-irq`
+- SYSTICK-backed `hasard-time` driver with `time-driver`
 
 No QingKe atomics feature is enabled. Atomics remain excluded until they are
 validated on physical hardware.
@@ -50,3 +54,31 @@ validated on physical hardware.
 - `time-driver`: initializes SYSTICK as the 1 MHz `hasard-time` clock.
 - `executor-thread`: re-exports `hasard-executor`.
 - `i2c-irq`: interrupt-driven I2C waits.
+
+## CH32V203C8T6 SSD1306 example
+
+The hardware example displays text and a border on a 128x64 SSD1306 OLED:
+
+- SCL: PB6, I2C1
+- SDA: PB7, I2C1
+- Address: `0x3C`
+- Pull-ups: 4.7 kOhm if they are not already present on the OLED module
+
+Build and create the raw firmware:
+
+```sh
+cd hasard-ch32/examples
+cargo build --release --bin ssd1306
+rust-objcopy -O binary \
+  target/riscv32imac-unknown-none-elf/release/ssd1306 \
+  target/riscv32imac-unknown-none-elf/release/ssd1306.bin
+```
+
+Flash it with:
+
+```sh
+wchisp probe
+wchisp flash target/riscv32imac-unknown-none-elf/release/ssd1306.bin
+```
+
+See [the example README](examples/README.md) for bootloader and wiring details.

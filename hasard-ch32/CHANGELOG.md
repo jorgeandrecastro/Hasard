@@ -5,8 +5,21 @@
 ### Added
 
 - Added the CH32V203C8T6 SSD1306 I2C hardware example.
-- Added the `i2c-irq` feature declaration and polling I2C compatibility fixes.
+- Added I2C1/I2C2 blocking and async master support.
+- Added I2C1 pins PB6/PB7 and I2C2 pins PB10/PB11.
+- Added the `i2c-irq` feature and polling I2C compatibility fixes.
 - Added the SYSTICK-backed `time-driver` configuration.
+- Added CH32 V4B-specific GPIO alternate/open-drain configuration fixes.
+
+### Changed
+
+- `ch32-metapac` now supplies the peripheral registers and memory metadata.
+- The crate requires an exact CH32V203C8T6 chip feature.
+
+### Publication
+
+- Version 0.2.2 is the first CH32 release prepared for crates.io after the
+  migration to `hasard-*` package names.
 
 ## 0.2.1 - 2026-12-09
 
@@ -32,7 +45,7 @@
 
 ### Changed
 
-- Renamed the ecosystem package and Rust library prefix from `hazard3-*` / `hazard3_*` to `hasard-*` / `hasard_*` for `hasard-ch32`. Package versions are unchanged.
+- Renamed the ecosystem package and Rust library prefix from `hazard3-*` / `hazard3_*` to `hasard-*` / `hazard_*` for `hasard-ch32`. Package versions are unchanged.
 ## 0.1.0
 
 - Initial CH32V203 HAL scaffold.
