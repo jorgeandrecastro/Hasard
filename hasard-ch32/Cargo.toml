@@ -1,6 +1,6 @@
 [package]
 name = "hasard-ch32"
-version = "0.2.1"
+version = "0.2.2"
 edition = "2024"
 license = "MIT OR Apache-2.0"
 repository = "https://github.com/jorgeandrecastro/Hasard"
@@ -33,6 +33,12 @@ ch32v203 = ["ch32v203c8t6"]
 
 # Hasard ecosystem integration.
 time = ["dep:hasard-time"]
+time-driver = [
+    "time",
+    "dep:hasard-time-driver",
+    "hasard-time/tick-hz-1_000_000",
+    "hasard-time-driver/tick-hz-1_000_000",
+]
 executor-thread = [
     "dep:hasard-executor",
     "hasard-executor/platform-riscv32",
@@ -49,6 +55,7 @@ riscv = "0.16.1"
 riscv-rt = { version = "0.18", optional = true }
 ch32-metapac = { version = "0.3.0", features = ["pac", "memory-x"] }
 hasard-time = { version = "0.5.2", path = "../hasard-time", optional = true }
+hasard-time-driver = { version = "0.3.1", path = "../hasard-time-driver", optional = true }
 hasard-executor = { version = "0.4.2", path = "../hasard-executor", optional = true }
 
 [package.metadata.docs.rs]

@@ -1,5 +1,13 @@
 # Changelog
 
+## 0.2.2 - 2026-12-09
+
+### Added
+
+- Added the CH32V203C8T6 SSD1306 I2C hardware example.
+- Added the `i2c-irq` feature declaration and polling I2C compatibility fixes.
+- Added the SYSTICK-backed `time-driver` configuration.
+
 ## 0.2.1 - 2026-12-09
 
 ### Added
@@ -9,6 +17,7 @@
 - Added optional `hasard-executor` integration through the `executor-thread`
   feature and `executor` module.
 - Added `unstable-pac` for applications that need direct `ch32-metapac` access.
+- Added the `time-driver` feature backed by the CH32V203C8T6 64-bit SYSTICK.
 
 ## 0.2.0 - 2026-12-09
 

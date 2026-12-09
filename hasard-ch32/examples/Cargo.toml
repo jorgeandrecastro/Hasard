@@ -1,0 +1,16 @@
+[package]
+name = "ch32v203c8t6-examples"
+version = "0.1.0"
+edition = "2024"
+
+[workspace]
+
+[[bin]]
+name = "ssd1306"
+path = "src/ssd1306.rs"
+
+[dependencies]
+hasard-ch32 = { path = "..", features = ["ch32v203c8t6", "rt", "time", "time-driver"] }
+hasard-ssd1306 = { version = "0.8", default-features = false, features = ["riscv"] }
+embedded-hal-async = "1.0"
+panic-halt = "1.0"

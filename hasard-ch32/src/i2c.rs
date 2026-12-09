@@ -105,9 +105,19 @@ impl Config {
         let f = self.frequency;
         let mhz = pclk / 1_000_000;
         if f <= 100_000 {
-            Timing { fast: false, ccr: pclk / (2 * f), trise: mhz + 1, mhz }
+            Timing {
+                fast: false,
+                ccr: pclk / (2 * f),
+                trise: mhz + 1,
+                mhz,
+            }
         } else {
-            Timing { fast: true, ccr: pclk / (3 * f), trise: mhz * 300 / 1000 + 1, mhz }
+            Timing {
+                fast: true,
+                ccr: pclk / (3 * f),
+                trise: mhz * 300 / 1000 + 1,
+                mhz,
+            }
         }
     }
 
@@ -220,15 +230,23 @@ impl Instance for I2c1 {
     const INDEX: usize = 0;
     const EV_IRQ: u16 = 47;
     const ER_IRQ: u16 = 48;
-    fn regs() -> Regs { I2C1 }
-    fn enable_clock() { crate::rcc::enable_i2c1() }
+    fn regs() -> Regs {
+        I2C1
+    }
+    fn enable_clock() {
+        crate::rcc::enable_i2c1()
+    }
 }
 impl Instance for I2c2 {
     const INDEX: usize = 1;
     const EV_IRQ: u16 = 49;
     const ER_IRQ: u16 = 50;
-    fn regs() -> Regs { I2C2 }
-    fn enable_clock() { crate::rcc::enable_i2c2() }
+    fn regs() -> Regs {
+        I2C2
+    }
+    fn enable_clock() {
+        crate::rcc::enable_i2c2()
+    }
 }
 
 /// Pin operations needed by the driver (alternate function + bit-banged bus clear).
@@ -541,7 +559,7 @@ impl<T: Instance, SCL: SclPin<T>, SDA: SdaPin<T>> I2c<T, SCL, SDA> {
             v.set_start(true);
         });
         self.wait(Wake::Event, |s| s.sb()).await?;
-        r.datar().write(|v| v.set_datar(((address << 1) | read as u8) as u16));
+        r.datar().write(|v| v.set_datar((address << 1) | read as u8));
         self.wait(Wake::Event, |s| s.addr()).await?;
         self.addr_phase = false;
         Ok(())
@@ -558,8 +576,8 @@ impl<T: Instance, SCL: SclPin<T>, SDA: SdaPin<T>> I2c<T, SCL, SDA> {
         for op in run {
             if let Operation::Write(data) = op {
                 for &b in data.iter() {
-                    self.wait(Wake::Buffer, |s| s.txe()).await?;
-                    r.datar().write(|v| v.set_datar(b as u16));
+                    self.wait(Wake::Buffer, |s| s.tx_e()).await?;
+                    r.datar().write(|v| v.set_datar(b));
                     sent = true;
                 }
             }
@@ -582,7 +600,11 @@ impl<T: Instance, SCL: SclPin<T>, SDA: SdaPin<T>> I2c<T, SCL, SDA> {
     async fn read_run(&mut self, address: u8, run: &mut [Operation<'_>], stop: bool) -> Result<(), Error> {
         let r = T::regs();
         let total: usize = run.iter().map(|op| op_info(op).1).sum();
-        let mut sink = Sink { ops: run, op: 0, pos: 0 };
+        let mut sink = Sink {
+            ops: run,
+            op: 0,
+            pos: 0,
+        };
 
         self.start_address(address, true).await?;
 
@@ -595,7 +617,7 @@ impl<T: Instance, SCL: SclPin<T>, SDA: SdaPin<T>> I2c<T, SCL, SDA> {
                         r.ctlr1().modify(|v| v.set_stop(true));
                     }
                 });
-                self.wait(Wake::Buffer, |s| s.rxne()).await?;
+                self.wait(Wake::Buffer, |s| s.rx_ne()).await?;
                 sink.put(r.datar().read().datar() as u8);
             }
             2 => {
@@ -617,7 +639,7 @@ impl<T: Instance, SCL: SclPin<T>, SDA: SdaPin<T>> I2c<T, SCL, SDA> {
             _ => {
                 Self::clear_addr(&r);
                 for _ in 0..total - 3 {
-                    self.wait(Wake::Buffer, |s| s.rxne()).await?;
+                    self.wait(Wake::Buffer, |s| s.rx_ne()).await?;
                     sink.put(r.datar().read().datar() as u8);
                 }
                 // N-2 in DR, N-1 in the shift register, SCL stretched.
@@ -632,7 +654,7 @@ impl<T: Instance, SCL: SclPin<T>, SDA: SdaPin<T>> I2c<T, SCL, SDA> {
                 });
                 sink.put(a);
                 sink.put(b);
-                self.wait(Wake::Buffer, |s| s.rxne()).await?;
+                self.wait(Wake::Buffer, |s| s.rx_ne()).await?;
                 sink.put(r.datar().read().datar() as u8);
             }
         }
@@ -705,11 +727,7 @@ impl<T: Instance, SCL: SclPin<T>, SDA: SdaPin<T>> I2c<T, SCL, SDA> {
     }
 }
 
-async fn wait_poll<T: Instance>(
-    mut polls: u32,
-    addr_phase: bool,
-    cond: impl Fn(Star1) -> bool,
-) -> Result<(), Error> {
+async fn wait_poll<T: Instance>(mut polls: u32, addr_phase: bool, cond: impl Fn(Star1) -> bool) -> Result<(), Error> {
     let r = T::regs();
     poll_fn(|cx| {
         let s = r.star1().read();
@@ -763,10 +781,8 @@ mod irq {
     use core::cell::RefCell;
     use critical_section::Mutex;
 
-    static WAKERS: [Mutex<RefCell<Option<Waker>>>; 2] = [
-        Mutex::new(RefCell::new(None)),
-        Mutex::new(RefCell::new(None)),
-    ];
+    static WAKERS: [Mutex<RefCell<Option<Waker>>>; 2] =
+        [Mutex::new(RefCell::new(None)), Mutex::new(RefCell::new(None))];
 
     pub(super) fn pfic_enable(irq: u16) {
         const IENR: *mut u32 = 0xE000_E100 as *mut u32;
@@ -823,11 +839,19 @@ mod irq {
     }
 
     #[unsafe(no_mangle)]
-    extern "C" fn I2C1_EV() { on_interrupt::<I2c1>() }
+    extern "C" fn I2C1_EV() {
+        on_interrupt::<I2c1>()
+    }
     #[unsafe(no_mangle)]
-    extern "C" fn I2C1_ER() { on_interrupt::<I2c1>() }
+    extern "C" fn I2C1_ER() {
+        on_interrupt::<I2c1>()
+    }
     #[unsafe(no_mangle)]
-    extern "C" fn I2C2_EV() { on_interrupt::<I2c2>() }
+    extern "C" fn I2C2_EV() {
+        on_interrupt::<I2c2>()
+    }
     #[unsafe(no_mangle)]
-    extern "C" fn I2C2_ER() { on_interrupt::<I2c2>() }
+    extern "C" fn I2C2_ER() {
+        on_interrupt::<I2c2>()
+    }
 }

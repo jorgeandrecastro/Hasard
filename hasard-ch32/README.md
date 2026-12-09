@@ -43,3 +43,10 @@ Supported in this first version:
 
 No QingKe atomics feature is enabled. Atomics remain excluded until they are
 validated on physical hardware.
+
+## Hasard ecosystem features
+
+- `time`: re-exports `hasard-time` types.
+- `time-driver`: initializes SYSTICK as the 1 MHz `hasard-time` clock.
+- `executor-thread`: re-exports `hasard-executor`.
+- `i2c-irq`: interrupt-driven I2C waits.
