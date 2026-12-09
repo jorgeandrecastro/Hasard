@@ -53,7 +53,7 @@ embedded-hal-async = "1.0"
 critical-section = "1.2"
 riscv = "0.16.1"
 riscv-rt = { version = "0.18", optional = true, features = ["memory", "device"] }
-ch32-metapac = { version = "0.3.0", features = ["pac", "memory-x"] }
+ch32-metapac = { version = "0.3.0", features = ["pac"] }
 hasard-time = { version = "0.5.2", path = "../hasard-time", optional = true }
 hasard-time-driver = { version = "0.3.1", path = "../hasard-time-driver", optional = true }
 hasard-executor = { version = "0.4.2", path = "../hasard-executor", optional = true }

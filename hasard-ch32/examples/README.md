@@ -27,13 +27,21 @@ Firmware:
 target/riscv32imac-unknown-none-elf/release/ssd1306
 ```
 
+Create a raw binary for `wchisp`:
+
+```sh
+rust-objcopy -O binary \
+  target/riscv32imac-unknown-none-elf/release/ssd1306 \
+  target/riscv32imac-unknown-none-elf/release/ssd1306.bin
+```
+
 ## Flash
 
 Put the board in its bootloader mode, connect it, then run:
 
 ```sh
 wchisp probe
-wchisp flash target/riscv32imac-unknown-none-elf/release/ssd1306
+wchisp flash target/riscv32imac-unknown-none-elf/release/ssd1306.bin
 ```
 
 If `wchisp probe` finds no device, hold BOOT0/BOOT, press RESET, and reconnect
