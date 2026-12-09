@@ -1,6 +1,13 @@
 //! Minimal GPIO support for CH32V203.
 
+use core::convert::Infallible;
 use core::marker::PhantomData;
+
+use embedded_hal::digital::{ErrorType, InputPin, OutputPin};
+
+use crate::pac::gpio::Gpio;
+use crate::pac::gpio::vals::{Cnf, Mode as PacMode};
+use crate::pac::{GPIOA, GPIOB, GPIOC, GPIOD};
 
 #[derive(Clone, Copy, Debug, Eq, PartialEq)]
 #[cfg_attr(feature = "defmt", derive(defmt::Format))]
@@ -34,39 +41,12 @@ pub enum Mode {
     Output(Speed),
 }
 
-const GPIOA_BASE: usize = 0x4001_0800;
-const GPIOC_BASE: usize = 0x4001_1000;
-
-struct GpioRegisters {
-    cfglr: *mut u32,
-    cfghr: *mut u32,
-    indr: *mut u32,
-    outdr: *mut u32,
-    bshr: *mut u32,
-    bcr: *mut u32,
-}
-
-impl GpioRegisters {
-    const fn for_port(port: Port) -> Self {
-        let base = match port {
-            Port::A => GPIOA_BASE,
-            Port::C => GPIOC_BASE,
-        };
-        Self {
-            cfglr: (base + 0x00) as *mut u32,
-            cfghr: (base + 0x04) as *mut u32,
-            indr: (base + 0x08) as *mut u32,
-            outdr: (base + 0x0c) as *mut u32,
-            bshr: (base + 0x10) as *mut u32,
-            bcr: (base + 0x14) as *mut u32,
-        }
-    }
-}
-
 #[derive(Clone, Copy, Debug, Eq, PartialEq)]
 pub enum Port {
     A,
+    B,
     C,
+    D,
 }
 
 /// A CH32V203 GPIO pin.
@@ -75,10 +55,12 @@ pub struct Pin<const PORT: u8, const NUMBER: u8> {
 }
 
 impl<const PORT: u8, const NUMBER: u8> Pin<PORT, NUMBER> {
-    const fn port() -> Port {
+    fn gpio() -> Gpio {
         match PORT {
-            0 => Port::A,
-            2 => Port::C,
+            0 => GPIOA,
+            1 => GPIOB,
+            2 => GPIOC,
+            3 => GPIOD,
             _ => panic!("unsupported GPIO port"),
         }
     }
@@ -86,7 +68,9 @@ impl<const PORT: u8, const NUMBER: u8> Pin<PORT, NUMBER> {
     pub fn new() -> Self {
         match PORT {
             0 => crate::rcc::enable_gpioa(),
+            1 => crate::rcc::enable_gpiob(),
             2 => crate::rcc::enable_gpioc(),
+            3 => crate::rcc::enable_gpiod(),
             _ => panic!("unsupported GPIO port"),
         }
         assert!(NUMBER < 16, "GPIO pin number must be less than 16");
@@ -94,52 +78,43 @@ impl<const PORT: u8, const NUMBER: u8> Pin<PORT, NUMBER> {
     }
 
     pub fn configure(&mut self, mode: Mode) {
-        let registers = GpioRegisters::for_port(Self::port());
-        let shift = (NUMBER % 8) * 4;
-        let mask = 0xfu32 << shift;
-        let cnf_mode = match mode {
-            Mode::Output(speed) => {
-                let mode = match speed {
-                    Speed::Mhz10 => 0b1,
-                    Speed::Mhz2 => 0b10,
-                    Speed::Mhz50 => 0b11,
-                };
-                mode << 0
-            }
-            Mode::Input(Pull::None) => 0b0100,
-            Mode::Input(Pull::Up) => 0b1000,
-            Mode::Input(Pull::Down) => 0b1000,
+        let gpio = Self::gpio();
+        let (pac_mode, cnf) = match mode {
+            Mode::Output(Speed::Mhz10) => (PacMode::OUTPUT_10MHZ, Cnf::ANALOG_IN__PUSH_PULL_OUT),
+            Mode::Output(Speed::Mhz2) => (PacMode::OUTPUT_2MHZ, Cnf::ANALOG_IN__PUSH_PULL_OUT),
+            Mode::Output(Speed::Mhz50) => (PacMode::OUTPUT_50MHZ, Cnf::ANALOG_IN__PUSH_PULL_OUT),
+            Mode::Input(Pull::None) => (PacMode::INPUT, Cnf::FLOATING_IN__OPEN_DRAIN_OUT),
+            Mode::Input(Pull::Up) => (PacMode::INPUT, Cnf::PULL_IN__AF_PUSH_PULL_OUT),
+            Mode::Input(Pull::Down) => (PacMode::INPUT, Cnf::PULL_IN__AF_PUSH_PULL_OUT),
         };
 
-        unsafe {
-            let config = if NUMBER < 8 {
-                core::ptr::read_volatile(registers.cfglr)
-            } else {
-                core::ptr::read_volatile(registers.cfghr)
-            };
-            let config = (config & !mask) | (cnf_mode << shift);
-            if NUMBER < 8 {
-                core::ptr::write_volatile(registers.cfglr, config);
-            } else {
-                core::ptr::write_volatile(registers.cfghr, config);
-            }
+        if NUMBER < 8 {
+            gpio.cfglr().modify(|v| {
+                v.set_mode(NUMBER as usize, pac_mode);
+                v.set_cnf(NUMBER as usize, cnf);
+            });
+        } else {
+            gpio.cfghr().modify(|v| {
+                v.set_mode((NUMBER - 8) as usize, pac_mode);
+                v.set_cnf((NUMBER - 8) as usize, cnf);
+            });
+        }
 
-            if let Mode::Input(Pull::Up) = mode {
-                core::ptr::write_volatile(registers.outdr, 1 << NUMBER);
-            } else if let Mode::Input(Pull::Down) = mode {
-                core::ptr::write_volatile(registers.outdr, core::ptr::read_volatile(registers.outdr) & !(1 << NUMBER));
-            }
+        match mode {
+            Mode::Input(Pull::Up) => gpio.outdr().modify(|v| v.set_odr(NUMBER as usize, true)),
+            Mode::Input(Pull::Down) => gpio.outdr().modify(|v| v.set_odr(NUMBER as usize, false)),
+            _ => {}
         }
     }
 
     pub fn set_high(&mut self) {
-        let registers = GpioRegisters::for_port(Self::port());
-        unsafe { core::ptr::write_volatile(registers.bshr, 1 << NUMBER) };
+        let gpio = Self::gpio();
+        gpio.bshr().write(|v| v.set_bs(NUMBER as usize, true));
     }
 
     pub fn set_low(&mut self) {
-        let registers = GpioRegisters::for_port(Self::port());
-        unsafe { core::ptr::write_volatile(registers.bcr, 1 << NUMBER) };
+        let gpio = Self::gpio();
+        gpio.bcr().write(|v| v.set_br(NUMBER as usize, true));
     }
 
     pub fn set_level(&mut self, level: Level) {
@@ -150,8 +125,7 @@ impl<const PORT: u8, const NUMBER: u8> Pin<PORT, NUMBER> {
     }
 
     pub fn is_high(&mut self) -> bool {
-        let registers = GpioRegisters::for_port(Self::port());
-        unsafe { core::ptr::read_volatile(registers.indr) & (1 << NUMBER) != 0 }
+        Self::gpio().indr().read().idr(NUMBER as usize)
     }
 
     pub fn is_low(&mut self) -> bool {
@@ -164,3 +138,29 @@ pub type PA1 = Pin<0, 1>;
 pub type PA13 = Pin<0, 13>;
 pub type PA15 = Pin<0, 15>;
 pub type PC13 = Pin<2, 13>;
+
+impl<const PORT: u8, const NUMBER: u8> ErrorType for Pin<PORT, NUMBER> {
+    type Error = Infallible;
+}
+
+impl<const PORT: u8, const NUMBER: u8> OutputPin for Pin<PORT, NUMBER> {
+    fn set_low(&mut self) -> Result<(), Infallible> {
+        Pin::set_low(self);
+        Ok(())
+    }
+
+    fn set_high(&mut self) -> Result<(), Infallible> {
+        Pin::set_high(self);
+        Ok(())
+    }
+}
+
+impl<const PORT: u8, const NUMBER: u8> InputPin for Pin<PORT, NUMBER> {
+    fn is_low(&mut self) -> Result<bool, Infallible> {
+        Ok(Pin::is_low(self))
+    }
+
+    fn is_high(&mut self) -> Result<bool, Infallible> {
+        Ok(Pin::is_high(self))
+    }
+}

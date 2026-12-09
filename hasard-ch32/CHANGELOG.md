@@ -1,5 +1,14 @@
 # Changelog
 
+## 0.2.0 - 2026-12-09
+
+### Changed
+
+- Replaced the previous direct-register scaffold with `ch32-metapac` 0.3.0.
+- Added exact `CH32V203C8T6` package support.
+- Added GPIO clock, GPIO configuration and `embedded-hal 1.0` GPIO traits.
+- Added `riscv-rt` runtime support without enabling the unvalidated QingKe atomics.
+
 ## Ecosystem rename - 2026-12-09
 
 ### Changed

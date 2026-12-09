@@ -1,6 +1,6 @@
 //! QingKe V4B CPU primitives.
 
-pub use qingke::riscv::asm::{nop, wfi};
+pub use riscv::asm::{nop, wfi};
 
 /// Wait for an interrupt or event.
 pub fn wfe() {
@@ -19,16 +19,15 @@ pub fn delay(cycles: u32) {
 
 /// Return whether global machine interrupts are enabled.
 pub fn interrupts_enabled() -> bool {
-    let gintenr = qingke::register::gintenr::read();
-    gintenr != 0
+    riscv::register::mstatus::read().mie()
 }
 
 /// Disable global machine interrupts.
 pub fn interrupt_disable() {
-    qingke::register::gintenr::set_disable();
+    riscv::interrupt::disable();
 }
 
 /// Enable global machine interrupts.
 pub fn interrupt_enable() {
-    unsafe { qingke::register::gintenr::set_enable() };
+    unsafe { riscv::interrupt::enable() };
 }

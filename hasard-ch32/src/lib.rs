@@ -6,13 +6,13 @@
 #[cfg(not(target_arch = "riscv32"))]
 compile_error!("hasard-ch32 supports only RISC-V targets");
 
-#[cfg(not(feature = "ch32v203"))]
-compile_error!("select exactly one CH32 chip feature");
+#[cfg(not(feature = "ch32v203c8t6"))]
+compile_error!("select the CH32V203C8T6 chip feature");
 
-pub use qingke;
+pub use ch32_metapac as pac;
 
 #[cfg(feature = "rt")]
-pub use qingke_rt::{entry, interrupt};
+pub use riscv_rt;
 
 pub mod cpu;
 pub mod gpio;

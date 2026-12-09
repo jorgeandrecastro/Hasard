@@ -2,28 +2,31 @@
 
 RISC-V HAL for WCH CH32 microcontrollers.
 
-The initial implementation targets the CH32V203 family and its QingKe V4B
-core. It deliberately does not depend on a separate peripheral access crate:
-register definitions and chip-specific implementations are developed directly
-in this crate.
+The initial implementation targets the exact `CH32V203C8T6` package using
+[`ch32-metapac`](https://crates.io/crates/ch32-metapac) for generated
+peripheral register access and `riscv-rt` for runtime support.
 
 ```toml
 [dependencies]
-hasard-ch32 = { version = "0.1", features = ["ch32v203", "critical-section-impl"] }
+hasard-ch32 = { version = "0.2", features = ["ch32v203c8t6", "rt"] }
 ```
 
-Build for QingKe V4B:
+Build for the CH32V203C8T6 QingKe V4B target:
 
 ```sh
 rustup target add riscv32imac-unknown-none-elf
 cargo build --release \
   --target riscv32imac-unknown-none-elf \
-  --features ch32v203,rt,critical-section-impl
+  --features ch32v203c8t6,rt
 ```
 
-Hardware support is provided only after validation on a physical CH32V203
-board. The family feature does not imply that every exact package or board
-has been tested.
+Supported in this first version:
 
-The `unsafe-trust-wch-atomics` feature is deliberately opt-in. WCH QingKe
-V4 atomics must be validated on the target board before enabling it.
+- CH32V203C8T6 package selection
+- GPIOA, GPIOB, GPIOC and GPIOD peripheral clocks
+- GPIO input/output configuration
+- `embedded-hal 1.0` GPIO input and output traits
+- QingKe machine interrupt enable/disable helpers
+
+No QingKe atomics feature is enabled. Atomics remain excluded until they are
+validated on physical hardware.

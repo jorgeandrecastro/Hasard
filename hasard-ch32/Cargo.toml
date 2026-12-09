@@ -1,6 +1,6 @@
 [package]
 name = "hasard-ch32"
-version = "0.1.0"
+version = "0.2.0"
 edition = "2024"
 license = "MIT OR Apache-2.0"
 repository = "https://github.com/jorgeandrecastro/Hasard"
@@ -14,31 +14,27 @@ exclude = ["target/", "Cargo.lock"]
 [lib]
 
 [features]
-default = ["rt", "ch32v203"]
+default = ["rt", "ch32v203c8t6"]
 
-rt = ["dep:qingke-rt"]
+rt = ["dep:riscv-rt", "ch32-metapac/rt"]
 defmt = ["dep:defmt"]
 log = ["dep:log"]
 
-critical-section-impl = ["qingke/critical-section-impl"]
-unsafe-trust-wch-atomics = [
-    "qingke/unsafe-trust-wch-atomics",
-    "qingke-rt/unsafe-trust-wch-atomics",
-]
+critical-section-impl = []
 
-# CH32V203 uses the QingKe V4B core. This feature targets the family, not
-# every exact chip package.
-ch32v203 = ["qingke/v4b", "qingke-rt/v4b"]
+ch32v203c8t6 = ["ch32-metapac/ch32v203c8t6"]
+ch32v203 = ["ch32v203c8t6"]
 
 [dependencies]
 defmt = { version = "1.0.1", optional = true }
 log = { version = "0.4.14", optional = true }
 embedded-hal = "1.0"
-qingke = { version = "0.8.4" }
-qingke-rt = { version = "0.8.4", optional = true }
+riscv = "0.16.1"
+riscv-rt = { version = "0.18", optional = true }
+ch32-metapac = { version = "0.3.0", features = ["pac", "memory-x"] }
 
 [package.metadata.docs.rs]
 default-target = "riscv32imac-unknown-none-elf"
 targets = ["riscv32imac-unknown-none-elf"]
 no-default-features = true
-features = ["rt", "ch32v203"]
+features = ["rt", "ch32v203c8t6"]
