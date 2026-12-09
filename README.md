@@ -3,6 +3,7 @@
 [![Crates.io: hasard-rp](https://img.shields.io/crates/v/hasard-rp.svg)](https://crates.io/crates/hasard-rp)
 [![Crates.io: hasard-esp32-c3-hal](https://img.shields.io/crates/v/hasard-esp32-c3-hal.svg)](https://crates.io/crates/hasard-esp32-c3-hal)
 [![Crates.io: hasard-bl61x-pac](https://img.shields.io/crates/v/hasard-bl61x-pac.svg)](https://crates.io/crates/hasard-bl61x-pac)
+[![Crates.io: hasard-ch32](https://img.shields.io/crates/v/hasard-ch32.svg)](https://crates.io/crates/hasard-ch32)
 [![Crates.io: hasard-cli](https://img.shields.io/crates/v/hasard-cli.svg)](https://crates.io/crates/hasard-cli)
 [![License: MIT OR Apache-2.0](https://img.shields.io/badge/license-MIT%20OR%20Apache--2.0-blue.svg)](LICENSE-MIT)
 
@@ -12,7 +13,7 @@
 
 <p align="center"><b>Quirky</b>, the Hasard ecosystem mascot</p>
 
-Hasard is an **async embedded Rust ecosystem for RISC-V**: three supported
+Hasard is an **async embedded Rust ecosystem for RISC-V**: four supported
 platforms, a shared crate stack, and `hasard-cli` to go from `cargo install`
 to a flashing, working firmware in one command.
 
@@ -31,13 +32,13 @@ le nom ancien ne se répande davantage : après cette période, une migration
 accumulerait une dette technique importante et deviendrait beaucoup plus
 difficile à réaliser.
 
-<p align="center"><b>3 platforms · 1 CLI · async Rust on RISC-V</b></p>
+<p align="center"><b>4 platforms · 1 CLI · async Rust on RISC-V</b></p>
 
 > **Unofficial, RISC-V-first fork.** Hasard is an independent fork of selected
 > [Embassy](https://github.com/embassy-rs/embassy) crates,
 > maintained by [Jorge Andre Castro](https://github.com/jorgeandrecastro) at
 > <https://github.com/jorgeandrecastro/Hasard>. Its focus is async embedded Rust
-> for three RISC-V platforms: RP235x, ESP32-C3 and Bouffalo Lab BL61x, including
+> for four RISC-V platforms: RP235x, ESP32-C3, Bouffalo Lab BL61x and WCH CH32, including
 > the RP2350 Hazard3 cores. Hasard is not affiliated with or endorsed by Embassy.
 >
 > Published Hasard crates use `hasard-*` package names and `hasard_*` Rust
@@ -52,9 +53,10 @@ difficile à réaliser.
 | **RP235x** (Raspberry Pi Pico 2 / Pico 2 W) | RP2350, Hazard3 core (RV32IMAC + bit-manipulation) | [`hasard-rp`](hasard-rp/), [`hasard-rp-pac`](hasard-rp-pac/) | 0.9.1, tested on hardware |
 | **ESP32-C3** | Espressif ESP32-C3 (RV32IMC) | [`hasard-esp32-c3-hal`](hasard-esp32-c3-hal/) | released 0.4.0 |
 | **Bouffalo Lab BL61x** | BL616 / BL618, T-Head E907 (RV32IMAFC + DSP, CLIC 64 IRQ) | [`hasard-bl61x-pac`](hasard-bl61x-pac/), [`hasard-bl61x-hal`](hasard-bl61x-hal/) | released 0.3.0, PAC complete, HAL foundation |
+| **WCH CH32** | CH32V203C8T6, QingKe V4B (RV32IMAC) | [`hasard-ch32`](hasard-ch32/) | released 0.2.2, HAL foundation |
 
 Every platform HAL sits on the same `hasard-*` core: see
-[Ecosystem](#ecosystem). Two of the three platforms are scaffolded by
+[Ecosystem](#ecosystem). Three of the four platforms are scaffolded by
 [`hasard-cli`](#hasard-cli-from-zero-to-firmware-in-one-command).
 
 <p align="center">
@@ -87,10 +89,12 @@ Each generated project contains:
 | `esp32-c3` | `ld2410c`, `ssd1306`, `quirky`, `gc9a01` | `riscv32imc-unknown-none-elf` |
 | `pico2` | `quirky` | `riscv32imac-unknown-none-elf` |
 | `pico2-w` | `quirky`, `quirky-pio` | `riscv32imac-unknown-none-elf` |
+| `ch32v203c8t6` | `ssd1306` | `riscv32imac-unknown-none-elf` |
 
 ```sh
 hasard-cli new my-radar --chip esp32-c3 --example ld2410c  # radar + display
 hasard-cli new my-display --chip esp32-c3 --example gc9a01  # GC9A01 round SPI display
+hasard-cli new my-ch32 --chip ch32v203c8t6 --example ssd1306  # CH32 SSD1306
 hasard-cli quirky                                          # mascot in your terminal
 ```
 
@@ -109,6 +113,7 @@ in exactly what you need: nothing else.
 │                                ▼ scaffolds                                 │
 ┌────────────────────────────────────────────────────────────────────────────┐
 │  PLATFORM  hasard-rp · hasard-esp32-c3-hal · hasard-bl61x-pac / -hal    │
+│            hasard-ch32                                                   │
 │                                   ▼ uses                                   │
 ┌────────────────────────────────────────────────────────────────────────────┐
 │  SERVICES  usb · net-async · cyw43 · crypto · boot · mqtt-lite             │
@@ -127,6 +132,7 @@ in exactly what you need: nothing else.
 | [`hasard-esp32-c3-hal`](hasard-esp32-c3-hal/) | `hasard_esp32_c3_hal` | ESP32-C3 HAL |
 | [`hasard-bl61x-pac`](hasard-bl61x-pac/) | `hasard_bl61x_pac` | Bouffalo Lab BL616/BL618 PAC (0.3.0) |
 | [`hasard-bl61x-hal`](hasard-bl61x-hal/) | `hasard_bl61x_hal` | Bouffalo Lab BL616/BL618 HAL foundation (0.3.0) |
+| [`hasard-ch32`](hasard-ch32/) | `hasard_ch32` | WCH CH32V203C8T6 HAL (0.2.2) |
 
 ### Core and service crates
 
@@ -195,8 +201,8 @@ with zero transmission errors, invalid PONGs, unexpected PONGs and timeouts.
 
 ## Vision
 
-Hasard is a **RISC-V-only** fork covering three platforms: the **RP235x**
-(Pico 2 / Pico 2 W), the **ESP32-C3**, and **Bouffalo Lab BL616 / BL618**.
+Hasard is a **RISC-V-only** fork covering four platforms: the **RP235x**
+(Pico 2 / Pico 2 W), the **ESP32-C3**, **Bouffalo Lab BL616 / BL618**, and **WCH CH32**.
 The goal is to make async embedded Rust with Embassy a first-class experience on
 RISC-V microcontrollers, starting with the Hazard3 cores of the RP2350.
 
@@ -232,6 +238,7 @@ The following versions are available on crates.io:
 - Displays: `hasard-gc9a01` 0.4.0.
 - CLI: `hasard-cli` 0.8.0.
 - BL61x: `hasard-bl61x-pac` 0.3.0 and `hasard-bl61x-hal` 0.3.0.
+- CH32: `hasard-ch32` 0.2.2.
 
 The `riscv` features were removed from `hasard-rp` and
 `hasard-hal-internal`; Hasard interrupt support is unconditional.
@@ -321,6 +328,8 @@ For the other platforms, start from the platform README:
 - Bouffalo Lab BL61x: [`hasard-bl61x-hal` README](hasard-bl61x-hal/README.md) and
   [`hasard-bl61x-pac` README](hasard-bl61x-pac/README.md)
   (target `riscv32imafc-unknown-none-elf`).
+- WCH CH32V203C8T6: [`hasard-ch32` README](hasard-ch32/README.md)
+  (target `riscv32imac-unknown-none-elf`).
 
 ## RISC-V networking
 
@@ -362,6 +371,10 @@ exhaustive peripheral or hardware-support matrix.
   are complete; EMAC/AUADC/AUDAC are `bl618`-only. CLIC runtime and hardware
   validation are still to do. The HAL foundation is in place but has no
   peripheral drivers yet.
+- **CH32V203C8T6 HAL:** `hasard-ch32` 0.2.2 builds for
+  `riscv32imac-unknown-none-elf`; GPIO, I2C1/I2C2 (blocking/async), SYSTICK
+  time-driver, and an SSD1306 CLI template are included. Hardware validation is
+  still in progress.
 - **CYW43 and PIO:** bidirectional ESP-NOW PING/PONG communication with an
   ESP32-C3 Mini on Pico 2 W hardware. A 1,000-exchange run completed without
   transmission errors, invalid or unexpected PONGs, or timeouts. CYW43 LED and
