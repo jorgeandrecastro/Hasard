@@ -7,7 +7,7 @@ publish = false
 
 [dependencies]
 # Change stm32f107rc to your chip name, if necessary.
-embassy-stm32 = { version = "0.6.0", path = "../../embassy-stm32", features = [ "defmt", "stm32f107rc", "unstable-pac", "memory-x", "time-driver-any" ]  }
+embassy-stm32 = { version = "0.6.0", path = "../../upstream/embassy-stm32", features = [ "defmt", "stm32f107rc", "unstable-pac", "memory-x", "time-driver-any" ]  }
 embassy-executor = { version = "0.10.0", path = "../../hasard-executor", features = ["platform-cortex-m", "executor-thread", "defmt"] }
 embassy-net = { version = "0.9.1", path = "../../hasard-net-async", features = ["defmt", "tcp", "tcp-listener", "dhcpv4", "icmp-ping-reply"] }
 

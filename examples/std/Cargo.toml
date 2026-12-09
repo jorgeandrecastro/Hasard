@@ -9,8 +9,8 @@ publish = false
 embassy-executor = { version = "0.10.0", path = "../../hasard-executor", features = ["platform-std", "executor-thread", "log"] }
 embassy-time = { version = "0.5.1", path = "../../hasard-time", features = ["log", "std", ] }
 embassy-net = { version = "0.9.1", path = "../../hasard-net-async", features=[ "log", "medium-ethernet", "medium-ip", "tcp", "tcp-listener", "udp", "dns", "dhcpv4", "ipv6", "icmp-ping-reply"] }
-embassy-net-tuntap = { version = "0.1.1", path = "../../embassy-net-tuntap" }
-embassy-net-ppp = { version = "0.3.0", path = "../../embassy-net-ppp", features = ["log"]}
+embassy-net-tuntap = { version = "0.1.1", path = "../../upstream/embassy-net-tuntap" }
+embassy-net-ppp = { version = "0.3.0", path = "../../upstream/embassy-net-ppp", features = ["log"]}
 embedded-io-async = { version = "0.7.0" }
 embedded-io-adapters = { version = "0.7.0", features = ["futures-03"] }
 critical-section = { version = "1.1", features = ["std"] }

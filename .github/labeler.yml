@@ -1,19 +1,19 @@
 e-boot:
   - changed-files:
       - any-glob-to-any-file:
-          - embassy-boot/**
-          - embassy-boot-nrf/**
-          - embassy-boot-rp/**
-          - embassy-boot-stm32/**
+          - upstream/embassy-boot/**
+          - upstream/embassy-boot-nrf/**
+          - upstream/embassy-boot-rp/**
+          - upstream/embassy-boot-stm32/**
           - hasard-boot/**
 
 e-crypto:
   - changed-files:
       - any-glob-to-any-file:
-          - embassy-crypto/**
-          - embassy-crypto-rand/**
-          - embassy-crypto-rustcrypto/**
-          - embassy-crypto-test/**
+          - upstream/embassy-crypto/**
+          - upstream/embassy-crypto-rand/**
+          - upstream/embassy-crypto-rustcrypto/**
+          - upstream/embassy-crypto-test/**
           - hasard-crypto/**
           - hasard-crypto-rand/**
           - hasard-crypto-rustcrypto/**
@@ -34,39 +34,39 @@ e-executor:
 
 e-futures:
   - changed-files:
-      - any-glob-to-any-file: "embassy-futures/**"
+      - any-glob-to-any-file: "upstream/embassy-futures/**"
 
 e-mcxa:
   - changed-files:
-      - any-glob-to-any-file: "embassy-mcxa/**"
+      - any-glob-to-any-file: "upstream/embassy-mcxa/**"
 
 e-mspm0:
   - changed-files:
-      - any-glob-to-any-file: "embassy-mspm0/**"
+      - any-glob-to-any-file: "upstream/embassy-mspm0/**"
 
 e-net:
   - changed-files:
       - any-glob-to-any-file:
           - hasard-net-async/**
-          - embassy-net-adin1110/**
+          - upstream/embassy-net-adin1110/**
           - hasard-net-driver-channel/**
-          - embassy-net-enc28j60/**
-          - embassy-net-nrf91/**
-          - embassy-net-pp/**
-          - embassy-net-tuntap/**
-          - embassy-net-wiznet/**
+          - upstream/embassy-net-enc28j60/**
+          - upstream/embassy-net-nrf91/**
+          - upstream/embassy-net-pp/**
+          - upstream/embassy-net-tuntap/**
+          - upstream/embassy-net-wiznet/**
 
 e-net-esp-hosted:
   - changed-files:
-      - any-glob-to-any-file: "embassy-net-esp-hosted/**"
+      - any-glob-to-any-file: "upstream/embassy-net-esp-hosted/**"
 
 e-nrf:
   - changed-files:
-      - any-glob-to-any-file: "embassy-nrf/**"
+      - any-glob-to-any-file: "upstream/embassy-nrf/**"
 
 e-nxp:
   - changed-files:
-      - any-glob-to-any-file: "embassy-nxp/**"
+      - any-glob-to-any-file: "upstream/embassy-nxp/**"
 
 e-rp:
   - changed-files:
@@ -75,12 +75,12 @@ e-rp:
 e-stm32:
   - changed-files:
       - any-glob-to-any-file:
-          - embassy-stm32/**
-          - embassy-stm32-neochrom/**
+          - upstream/embassy-stm32/**
+          - upstream/embassy-stm32-neochrom/**
 
 e-wpan:
   - changed-files:
-      - any-glob-to-any-file: "embassy-stm32-wpan/**"
+      - any-glob-to-any-file: "upstream/embassy-stm32-wpan/**"
 
 e-sync:
   - changed-files:
@@ -96,16 +96,16 @@ e-time:
 e-usb:
   - changed-files:
       - any-glob-to-any-file:
-          - embassy-usb/**
+          - upstream/embassy-usb/**
           - hasard-usb/**
-          - embassy-usb-dfu/**
+          - upstream/embassy-usb-dfu/**
           - hasard-usb-dfu/**
           - hasard-usb-driver/**
-          - embassy-usb-logger/**
+          - upstream/embassy-usb-logger/**
           - hasard-usb-logger/**
-          - embassy-usb-synopsys-otg/**
+          - upstream/embassy-usb-synopsys-otg/**
           - hasard-usb-synopsys-otg/**
 
 e-usb-host:
   - changed-files:
-      - any-glob-to-any-file: "embassy-usb-host/**"
+      - any-glob-to-any-file: "upstream/embassy-usb-host/**"

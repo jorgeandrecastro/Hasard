@@ -6,8 +6,8 @@ license = "MIT OR Apache-2.0"
 publish = false
 
 [dependencies]
-embassy-stm32 = { version = "0.6.0", path = "../../../embassy-stm32", features = ["stm32n657x0", "unstable-pac"] }
-embassy-boot-stm32 = { version = "0.8.0", path = "../../../embassy-boot-stm32" }
+embassy-stm32 = { version = "0.6.0", path = "../../../upstream/embassy-stm32", features = ["stm32n657x0", "unstable-pac"] }
+embassy-boot-stm32 = { version = "0.8.0", path = "../../../upstream/embassy-boot-stm32" }
 embassy-sync = { version = "0.8.0", path = "../../../hasard-sync" }
 
 cortex-m = { version = "0.7.7", features = ["inline-asm", "critical-section-single-core"] }

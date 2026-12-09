@@ -7,12 +7,12 @@ publish = false
 
 [dependencies]
 # Change stm32g491re to your chip name, if necessary.
-embassy-stm32 = { path = "../../embassy-stm32", features = [ "defmt", "time-driver-any", "stm32g491re", "memory-x", "unstable-pac", "exti"]  }
+embassy-stm32 = { path = "../../upstream/embassy-stm32", features = [ "defmt", "time-driver-any", "stm32g491re", "memory-x", "unstable-pac", "exti"]  }
 embassy-sync = { path = "../../hasard-sync", features = ["defmt"] }
 embassy-executor = { path = "../../hasard-executor", features = ["platform-cortex-m", "executor-thread", "defmt"] }
 embassy-time = { path = "../../hasard-time", features = ["defmt", "defmt-timestamp-uptime", "tick-hz-32_768"] }
-embassy-usb = { path = "../../embassy-usb", features = ["defmt"] }
-embassy-futures = { path = "../../embassy-futures" }
+embassy-usb = { path = "../../upstream/embassy-usb", features = ["defmt"] }
+embassy-futures = { path = "../../upstream/embassy-futures" }
 
 defmt = "1.0.1"
 defmt-rtt = "1.0.0"

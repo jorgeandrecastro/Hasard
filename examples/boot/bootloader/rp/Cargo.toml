@@ -11,7 +11,7 @@ defmt = { version = "1.0.1", optional = true }
 defmt-rtt = { version = "1.0.0", optional = true }
 
 embassy-rp = { path = "../../../../hasard-rp", features = ["rp2040"] }
-embassy-boot-rp = { path = "../../../../embassy-boot-rp" }
+embassy-boot-rp = { path = "../../../../upstream/embassy-boot-rp" }
 embassy-sync = { version = "0.8.0", path = "../../../../hasard-sync" }
 embassy-time = { path = "../../../../hasard-time", features = [] }
 

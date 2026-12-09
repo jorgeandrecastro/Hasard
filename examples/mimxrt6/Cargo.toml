@@ -12,8 +12,8 @@ defmt = "1.0.1"
 defmt-rtt = "1.0.0"
 
 embassy-executor = { version = "0.10.0", path = "../../hasard-executor", features = ["platform-cortex-m", "executor-thread", "executor-interrupt", "defmt"] }
-embassy-futures = { version = "0.1.2", path = "../../embassy-futures" }
-embassy-imxrt = { version = "0.1.0", path = "../../embassy-imxrt", features = ["defmt", "mimxrt685s", "unstable-pac", "time", "time-driver-os-timer"] }
+embassy-futures = { version = "0.1.2", path = "../../upstream/embassy-futures" }
+embassy-imxrt = { version = "0.1.0", path = "../../upstream/embassy-imxrt", features = ["defmt", "mimxrt685s", "unstable-pac", "time", "time-driver-os-timer"] }
 embassy-time = { version = "0.5.1", path = "../../hasard-time", features = ["defmt", "defmt-timestamp-uptime"] }
 
 mimxrt600-fcb = "0.2.2"

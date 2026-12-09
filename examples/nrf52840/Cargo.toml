@@ -6,16 +6,16 @@ license = "MIT OR Apache-2.0"
 publish = false
 
 [dependencies]
-embassy-futures = { version = "0.1.2", path = "../../embassy-futures" }
+embassy-futures = { version = "0.1.2", path = "../../upstream/embassy-futures" }
 embassy-sync = { version = "0.8.0", path = "../../hasard-sync", features = ["defmt"] }
 embassy-executor = { version = "0.10.0", path = "../../hasard-executor", features = ["platform-cortex-m", "executor-thread", "executor-interrupt", "defmt"] }
 embassy-time = { version = "0.5.1", path = "../../hasard-time", features = ["defmt", "defmt-timestamp-uptime"] }
-embassy-nrf = { version = "0.11.0", path = "../../embassy-nrf", features = ["defmt", "nrf52840", "time-driver-rtc1", "unstable-pac", "time", "net-driver"] }
+embassy-nrf = { version = "0.11.0", path = "../../upstream/embassy-nrf", features = ["defmt", "nrf52840", "time-driver-rtc1", "unstable-pac", "time", "net-driver"] }
 embassy-net = { version = "0.9.1", path = "../../hasard-net-async", features = ["defmt", "tcp", "tcp-listener", "dhcpv4", "medium-ethernet","udp", "medium-ieee802154", "ipv6", "icmp-ping-reply"] }
-embassy-usb = { version = "0.6.0", path = "../../embassy-usb", features = ["defmt"] }
+embassy-usb = { version = "0.6.0", path = "../../upstream/embassy-usb", features = ["defmt"] }
 embedded-io-async = { version = "0.7.0", features = ["defmt"] }
-embassy-net-esp-hosted = { version = "0.3.0", path = "../../embassy-net-esp-hosted", features = ["defmt", "esp-hosted-fg"] }
-embassy-net-enc28j60 = { version = "0.3.0", path = "../../embassy-net-enc28j60", features = ["defmt"] }
+embassy-net-esp-hosted = { version = "0.3.0", path = "../../upstream/embassy-net-esp-hosted", features = ["defmt", "esp-hosted-fg"] }
+embassy-net-enc28j60 = { version = "0.3.0", path = "../../upstream/embassy-net-enc28j60", features = ["defmt"] }
 
 defmt = "1.0.1"
 defmt-rtt = "1.0.0"

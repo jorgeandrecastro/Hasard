@@ -7,14 +7,14 @@ publish = false
 
 [dependencies]
 # Change stm32f429zi to your chip name, if necessary.
-embassy-stm32 = { version = "0.6.0", path = "../../embassy-stm32", features = ["defmt", "stm32f429zi", "unstable-pac", "memory-x", "time-driver-tim4", "exti", "jiff", "usb-host", "ptp"] }
+embassy-stm32 = { version = "0.6.0", path = "../../upstream/embassy-stm32", features = ["defmt", "stm32f429zi", "unstable-pac", "memory-x", "time-driver-tim4", "exti", "jiff", "usb-host", "ptp"] }
 embassy-sync = { version = "0.8.0", path = "../../hasard-sync", features = ["defmt"] }
 embassy-executor = { version = "0.10.0", path = "../../hasard-executor", features = ["platform-cortex-m", "executor-thread", "executor-interrupt", "defmt"] }
 embassy-time = { version = "0.5.1", path = "../../hasard-time", features = ["defmt", "defmt-timestamp-uptime", "tick-hz-32_768"] }
-embassy-usb = { version = "0.6.0", path = "../../embassy-usb", features = ["defmt" ] }
+embassy-usb = { version = "0.6.0", path = "../../upstream/embassy-usb", features = ["defmt" ] }
 embassy-net = { version = "0.9.1", path = "../../hasard-net-async", features = ["defmt", "tcp", "tcp-listener", "dhcpv4", "medium-ethernet", "udp", "packetmeta-timestamp", "icmp-ping-reply"] }
-embassy-net-wiznet = { version = "0.3.0", path = "../../embassy-net-wiznet", features = ["defmt"] }
-embassy-futures = { version = "0.1.2", path = "../../embassy-futures" }
+embassy-net-wiznet = { version = "0.3.0", path = "../../upstream/embassy-net-wiznet", features = ["defmt"] }
+embassy-futures = { version = "0.1.2", path = "../../upstream/embassy-futures" }
 
 defmt = "1.0.1"
 defmt-rtt = "1.0.0"

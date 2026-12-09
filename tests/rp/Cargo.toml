@@ -20,9 +20,9 @@ embassy-sync = { version = "0.8.0", path = "../../hasard-sync", features = ["def
 embassy-executor = { version = "0.10.0", path = "../../hasard-executor", features = ["platform-cortex-m", "executor-thread", "defmt"] }
 embassy-time = { version = "0.5.1", path = "../../hasard-time", features = ["defmt", ] }
 embassy-rp = { version = "0.10.0", path = "../../hasard-rp", features = [ "defmt", "unstable-pac", "time-driver", "critical-section-impl", "intrinsics", "rom-v2-intrinsics", "run-from-ram"]  }
-embassy-futures = { version = "0.1.2", path = "../../embassy-futures" }
+embassy-futures = { version = "0.1.2", path = "../../upstream/embassy-futures" }
 embassy-net = { version = "0.9.1", path = "../../hasard-net-async", features = ["defmt",  "tcp", "udp", "dhcpv4", "medium-ethernet"] }
-embassy-net-wiznet = { version = "0.3.0", path = "../../embassy-net-wiznet", features = ["defmt"] }
+embassy-net-wiznet = { version = "0.3.0", path = "../../upstream/embassy-net-wiznet", features = ["defmt"] }
 embassy-embedded-hal = { version = "0.6.0", path = "../../hasard-embedded-hal/"}
 cyw43 = { path = "../../hasard-cyw43", features = ["defmt", "firmware-logs"] }
 cyw43-pio = { path = "../../hasard-cyw43-pio", features = ["defmt"] }

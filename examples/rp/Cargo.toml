@@ -19,12 +19,12 @@ embassy-sync = { version = "0.8.0", path = "../../hasard-sync", features = ["def
 embassy-executor = { version = "0.10.0", path = "../../hasard-executor", features = ["defmt"] }
 embassy-time = { version = "0.5.1", path = "../../hasard-time", features = ["defmt", "defmt-timestamp-uptime"] }
 embassy-rp = { version = "0.10.0", path = "../../hasard-rp", features = ["defmt", "unstable-pac", "time-driver", "critical-section-impl", "rp2040", "executor-thread", "executor-interrupt", "jiff"] }
-embassy-usb = { version = "0.6.0", path = "../../embassy-usb", features = ["defmt", "block-device-driver"] }
+embassy-usb = { version = "0.6.0", path = "../../upstream/embassy-usb", features = ["defmt", "block-device-driver"] }
 embassy-usb-driver = { version = "0.2.2", path = "../../hasard-usb-driver" }
 embassy-net = { version = "0.9.1", path = "../../hasard-net-async", features = ["defmt", "tcp", "tcp-listener", "udp", "raw-ethernet", "raw-ip", "dhcpv4", "dhcpv4-server", "medium-ethernet", "dns", "embedded-nal", "ipv4", "ipv6", "multicast", "icmp-ping-reply"] }
-embassy-net-wiznet = { version = "0.3.0", path = "../../embassy-net-wiznet", features = ["defmt"] }
-embassy-futures = { version = "0.1.2", path = "../../embassy-futures" }
-embassy-usb-logger = { version = "0.6.0", path = "../../embassy-usb-logger" }
+embassy-net-wiznet = { version = "0.3.0", path = "../../upstream/embassy-net-wiznet", features = ["defmt"] }
+embassy-futures = { version = "0.1.2", path = "../../upstream/embassy-futures" }
+embassy-usb-logger = { version = "0.6.0", path = "../../upstream/embassy-usb-logger" }
 cyw43 = { version = "0.7.0", path = "../../hasard-cyw43", features = ["defmt", "firmware-logs"] }
 cyw43-pio = { version = "0.10.0", path = "../../hasard-cyw43-pio", features = ["defmt"] }
 

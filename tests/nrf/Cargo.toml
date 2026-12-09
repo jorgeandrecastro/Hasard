@@ -8,14 +8,14 @@ publish = false
 [dependencies]
 teleprobe-meta = "1"
 
-embassy-futures = { version = "0.1.2", path = "../../embassy-futures" }
+embassy-futures = { version = "0.1.2", path = "../../upstream/embassy-futures" }
 embassy-executor = { version = "0.10.0", path = "../../hasard-executor", features = ["platform-cortex-m", "executor-thread", "defmt"] }
 embassy-time = { version = "0.5.1", path = "../../hasard-time", features = ["defmt",  "defmt-timestamp-uptime"] }
-embassy-nrf = { version = "0.11.0", path = "../../embassy-nrf", features = ["defmt", "unstable-pac"] }
+embassy-nrf = { version = "0.11.0", path = "../../upstream/embassy-nrf", features = ["defmt", "unstable-pac"] }
 embedded-io-async = { version = "0.7.0", features = ["defmt"] }
 embassy-net = { version = "0.9.1", path = "../../hasard-net-async", features = ["defmt", "tcp", "dhcpv4", "medium-ethernet", ] }
-embassy-net-esp-hosted = { version = "0.3.0", path = "../../embassy-net-esp-hosted", features = ["defmt", "esp-hosted-fg"] }
-embassy-net-enc28j60 = { version = "0.3.0", path = "../../embassy-net-enc28j60", features = ["defmt"] }
+embassy-net-esp-hosted = { version = "0.3.0", path = "../../upstream/embassy-net-esp-hosted", features = ["defmt", "esp-hosted-fg"] }
+embassy-net-enc28j60 = { version = "0.3.0", path = "../../upstream/embassy-net-enc28j60", features = ["defmt"] }
 # Shrink the packet pool: the tests link everything into RAM, and the default 16 buffers don't fit.
 embedded-hal-bus = { version = "0.3", features = ["async"] }
 static_cell = "2"
@@ -28,9 +28,9 @@ cortex-m = { version = "0.7.6", features = ["critical-section-single-core"] }
 cortex-m-rt = "0.7.0"
 panic-probe = { version = "1.0.0", features = ["print-defmt"] }
 portable-atomic = { version = "1.6.0" }
-embassy-crypto = { version = "0.1.0", path = "../../embassy-crypto", features = ["defmt"] }
-embassy-crypto-test = { version = "0.1.0", path = "../../embassy-crypto-test", features = ["defmt", "rng"] }
-embassy-crypto-rustcrypto = { version = "0.1.0", path = "../../embassy-crypto-rustcrypto", features = ["embassy-crypto-chacha8", "embassy-crypto-chacha12", "embassy-crypto-chacha20"], optional = true }
+embassy-crypto = { version = "0.1.0", path = "../../upstream/embassy-crypto", features = ["defmt"] }
+embassy-crypto-test = { version = "0.1.0", path = "../../upstream/embassy-crypto-test", features = ["defmt", "rng"] }
+embassy-crypto-rustcrypto = { version = "0.1.0", path = "../../upstream/embassy-crypto-rustcrypto", features = ["embassy-crypto-chacha8", "embassy-crypto-chacha12", "embassy-crypto-chacha20"], optional = true }
 
 [features]
 nrf51422 = ["embassy-nrf/nrf51",         "embassy-nrf/time-driver-rtc1", "portable-atomic/unsafe-assume-single-core"]

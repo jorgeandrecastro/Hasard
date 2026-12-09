@@ -8,8 +8,8 @@ publish = false
 [dependencies]
 embassy-executor = { version = "0.10.0", path = "../../hasard-executor", features = ["platform-cortex-m", "executor-thread", "executor-interrupt", "defmt"] }
 embassy-time = { version = "0.5.1", path = "../../hasard-time", features = ["defmt", "defmt-timestamp-uptime"] }
-embassy-nrf = { version = "0.11.0", path = "../../embassy-nrf", features = ["defmt", "nrf9160-s", "time-driver-rtc1", "unstable-pac", "time"] }
-embassy-net-nrf91 = { version = "0.2.0", path = "../../embassy-net-nrf91", features = ["defmt"] }
+embassy-nrf = { version = "0.11.0", path = "../../upstream/embassy-nrf", features = ["defmt", "nrf9160-s", "time-driver-rtc1", "unstable-pac", "time"] }
+embassy-net-nrf91 = { version = "0.2.0", path = "../../upstream/embassy-net-nrf91", features = ["defmt"] }
 embassy-net = { version = "0.9.1", path = "../../hasard-net-async", features = ["defmt", "tcp", "ipv4", "medium-ip", "icmp-ping-reply"] }
 
 defmt = "1.0.1"

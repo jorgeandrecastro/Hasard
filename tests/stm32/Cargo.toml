@@ -123,13 +123,13 @@ teleprobe-meta = "1"
 
 embassy-executor = { version = "0.10.0", path = "../../hasard-executor", features = ["defmt"] }
 embassy-time = { version = "0.5.1", path = "../../hasard-time", features = ["defmt", "tick-hz-131_072", "defmt-timestamp-uptime"] }
-embassy-stm32 = { version = "0.6.0", path = "../../embassy-stm32", features = [ "defmt", "unstable-pac", "memory-x", "time-driver-any"]  }
-embassy-futures = { version = "0.1.2", path = "../../embassy-futures" }
+embassy-stm32 = { version = "0.6.0", path = "../../upstream/embassy-stm32", features = [ "defmt", "unstable-pac", "memory-x", "time-driver-any"]  }
+embassy-futures = { version = "0.1.2", path = "../../upstream/embassy-futures" }
 embedded-storage = "0.3.1"
 embedded-storage-async = "0.4.1"
-embassy-crypto = { version = "0.1.0", path = "../../embassy-crypto", features = ["defmt"] }
-embassy-crypto-test = { version = "0.1.0", path = "../../embassy-crypto-test", features = ["defmt"] }
-embassy-stm32-wpan = { version = "0.1.0", path = "../../embassy-stm32-wpan", optional = true, features = ["defmt"] }
+embassy-crypto = { version = "0.1.0", path = "../../upstream/embassy-crypto", features = ["defmt"] }
+embassy-crypto-test = { version = "0.1.0", path = "../../upstream/embassy-crypto-test", features = ["defmt"] }
+embassy-stm32-wpan = { version = "0.1.0", path = "../../upstream/embassy-stm32-wpan", optional = true, features = ["defmt"] }
 embassy-net = { version = "0.9.1", path = "../../hasard-net-async", features = ["defmt",  "tcp", "udp", "dhcpv4", "medium-ethernet"] }
 perf-client = { path = "../perf-client" }
 xarxa = { package = "hasard-net", version = "0.3.0", path = "../../hasard-net", default-features = false }

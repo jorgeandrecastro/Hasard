@@ -6,7 +6,7 @@ license = "MIT OR Apache-2.0"
 publish = false
 
 [dependencies]
-embassy-stm32 = { version = "0.6.0", path = "../../../embassy-stm32", features = ["unstable-pac", "stm32wba65ri", "trustzone-secure"] }
+embassy-stm32 = { version = "0.6.0", path = "../../../upstream/embassy-stm32", features = ["unstable-pac", "stm32wba65ri", "trustzone-secure"] }
 cortex-m = { version = "0.7.9", features = ["inline-asm", "critical-section-single-core"] }
 cortex-m-rt = "0.7.0"
 cortex-m-semihosting = "0.5"
