@@ -4,9 +4,21 @@
 It currently supports the ESP32-C3 with an LD2410C radar, SSD1306 display,
 GC9A01 round SPI display, a standalone SSD1306 starter, or a Quirky mascot
 sprite on the SSD1306. It also supports a Pico 2 with an SSD1306 and a Pico 2 W
-with an ST7789V using hardware SPI or PIO.
+with an ST7789V using hardware SPI or PIO, plus the CH32V203C8T6 with SSD1306.
 
-## Version 0.8.0
+## Generate the CH32V203C8T6 SSD1306 project
+
+```sh
+hasard-cli new my-ch32-display --chip ch32v203c8t6 --example ssd1306
+cd my-ch32-display
+./flash.sh
+```
+
+The generated project uses I2C1 on PB6 (SCL) and PB7 (SDA), address `0x3C`.
+`flash.sh` builds the RISC-V ELF, creates the raw `.bin`, probes `wchisp`,
+and flashes the board in bootloader mode.
+
+## Version 0.8.1
 
 All templates use the current Hasard patch releases: `hasard-rp` 0.9.1,
 `hasard-cyw43` 0.7.2, `hasard-cyw43-pio` 0.9.1,

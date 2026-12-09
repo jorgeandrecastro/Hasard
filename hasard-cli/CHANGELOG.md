@@ -1,5 +1,13 @@
 # Changelog
 
+## 0.8.1 - 2026-12-09
+
+### Added
+
+- Added `ch32v203c8t6` / `ssd1306` project generation for the CH32V203C8T6.
+- Added I2C1 PB6/PB7 wiring, build, linker memory, raw binary and `wchisp`
+  flashing support.
+
 ## Ecosystem rename - 2026-12-09
 
 ### Changed

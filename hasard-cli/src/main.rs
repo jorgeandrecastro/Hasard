@@ -9,7 +9,7 @@ use clap::{Args, Parser, Subcommand, ValueEnum};
 #[command(
     version,
     about,
-    after_help = "Examples:\n  hasard-cli help new\n  hasard-cli new my-project --chip pico2 --example quirky\n  hasard-cli new my-project --chip pico2-w --example quirky\n  hasard-cli new my-project --chip pico2-w --example quirky-pio\n  hasard-cli quirky"
+    after_help = "Examples:\n  hasard-cli help new\n  hasard-cli new my-project --chip pico2 --example quirky\n  hasard-cli new my-project --chip pico2-w --example quirky\n      hasard-cli new my-project --chip pico2-w --example quirky-pio\n  hasard-cli new my-project --chip ch32v203c8t6 --example ssd1306\n  hasard-cli quirky"
 )]
 struct Cli {
     #[command(subcommand)]
@@ -20,7 +20,7 @@ struct Cli {
 enum Command {
     /// Generate a new embedded project.
     #[command(
-        after_help = "Supported combinations:\n  esp32-c3: ld2410c, ssd1306, quirky, gc9a01\n  pico2:    quirky\n  pico2-w:  quirky, quirky-pio"
+        after_help = "Supported combinations:\n  esp32-c3:       ld2410c, ssd1306, quirky, gc9a01\n  pico2:          quirky\n  pico2-w:        quirky, quirky-pio\n  ch32v203c8t6:   ssd1306"
     )]
     New(NewArgs),
     /// Display Quirky, the Hasard mascot.
@@ -41,6 +41,8 @@ struct NewArgs {
 
 #[derive(Clone, Copy, Debug, ValueEnum)]
 enum Chip {
+    #[value(name = "ch32v203c8t6")]
+    Ch32v203c8t6,
     #[value(name = "esp32-c3")]
     Esp32C3,
     #[value(name = "pico2")]
@@ -111,6 +113,25 @@ fn generate_project(args: NewArgs) -> Result<(), Box<dyn Error>> {
     validate_project_name(&args.project_name)?;
 
     let (chip_name, example_name, files) = match (args.chip, args.example) {
+        (Chip::Ch32v203c8t6, Example::Ssd1306) => (
+            "ch32v203c8t6",
+            "ssd1306",
+            [
+                (
+                    "Cargo.toml",
+                    include_str!("../templates/ch32v203c8t6/ssd1306/Cargo.toml.template"),
+                ),
+                ("README.md", include_str!("../templates/ch32v203c8t6/ssd1306/README.md")),
+                (
+                    ".cargo/config.toml",
+                    include_str!("../templates/ch32v203c8t6/ssd1306/cargo-config.toml"),
+                ),
+                (
+                    "src/main.rs",
+                    include_str!("../templates/ch32v203c8t6/ssd1306/src/main.rs"),
+                ),
+            ],
+        ),
         (Chip::Esp32C3, Example::Ld2410c) => (
             "esp32-c3",
             "ld2410c",
@@ -232,6 +253,13 @@ fn generate_project(args: NewArgs) -> Result<(), Box<dyn Error>> {
         (Chip::Esp32C3, Example::QuirkyPio) => {
             return Err(io::Error::new(io::ErrorKind::InvalidInput, "quirky-pio is only available for pico2-w").into());
         }
+        (Chip::Ch32v203c8t6, _) => {
+            return Err(io::Error::new(
+                io::ErrorKind::InvalidInput,
+                "ch32v203c8t6 supports only the ssd1306 example",
+            )
+            .into());
+        }
         (Chip::Pico2, _) => {
             return Err(io::Error::new(io::ErrorKind::InvalidInput, "pico2 supports only the quirky example").into());
         }
@@ -253,6 +281,24 @@ fn generate_project(args: NewArgs) -> Result<(), Box<dyn Error>> {
             fs::create_dir_all(parent)?;
         }
         fs::write(destination, contents.replace("{{project-name}}", &args.project_name))?;
+    }
+
+    if matches!(args.chip, Chip::Ch32v203c8t6) {
+        fs::write(
+            root.join("build.rs"),
+            include_str!("../templates/ch32v203c8t6/ssd1306/build.rs"),
+        )?;
+        fs::write(
+            root.join("memory.x"),
+            include_str!("../templates/ch32v203c8t6/ssd1306/memory.x"),
+        )?;
+        let script = root.join("flash.sh");
+        fs::write(&script, include_str!("../templates/ch32v203c8t6/ssd1306/flash.sh"))?;
+        #[cfg(unix)]
+        {
+            use std::os::unix::fs::PermissionsExt;
+            fs::set_permissions(&script, fs::Permissions::from_mode(0o755))?;
+        }
     }
 
     if matches!(args.chip, Chip::Pico2 | Chip::Pico2W) {
@@ -323,6 +369,22 @@ mod tests {
                 "my-display",
                 "--chip",
                 "esp32-c3",
+                "--example",
+                "ssd1306",
+            ])
+            .is_ok()
+        );
+    }
+
+    #[test]
+    fn accepts_ch32v203c8t6_ssd1306_example() {
+        assert!(
+            Cli::try_parse_from([
+                "hasard-cli",
+                "new",
+                "my-ch32-display",
+                "--chip",
+                "ch32v203c8t6",
                 "--example",
                 "ssd1306",
             ])

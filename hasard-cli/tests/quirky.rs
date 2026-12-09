@@ -26,6 +26,51 @@ fn displays_quirky_and_help() {
 }
 
 #[test]
+fn generates_ch32v203c8t6_ssd1306_project() {
+    let nonce = SystemTime::now().duration_since(UNIX_EPOCH).unwrap().as_nanos();
+    let dir = std::env::temp_dir().join(format!("hasard-cli-ch32-{}-{nonce}", std::process::id()));
+    fs::create_dir(&dir).unwrap();
+    let output = Command::new(env!("CARGO_BIN_EXE_hasard-cli"))
+        .current_dir(&dir)
+        .args([
+            "new",
+            "my-ch32-display",
+            "--chip",
+            "ch32v203c8t6",
+            "--example",
+            "ssd1306",
+        ])
+        .output()
+        .unwrap();
+    assert!(output.status.success(), "{}", String::from_utf8_lossy(&output.stderr));
+    assert!(String::from_utf8_lossy(&output.stdout).contains("ch32v203c8t6 / ssd1306"));
+
+    let root = dir.join("my-ch32-display");
+    let manifest = fs::read_to_string(root.join("Cargo.toml")).unwrap();
+    assert!(manifest.contains("name = \"my-ch32-display\""));
+    assert!(manifest.contains("hasard-ch32 = { version = \"0.2.2\""));
+    assert!(manifest.contains("hasard-ssd1306"));
+    assert!(fs::read_to_string(root.join("src/main.rs")).unwrap().contains("PB6"));
+    assert!(fs::read_to_string(root.join("src/main.rs")).unwrap().contains("PB7"));
+    assert!(
+        fs::read_to_string(root.join("memory.x"))
+            .unwrap()
+            .contains("0x08000000")
+    );
+    assert!(root.join(".cargo/config.toml").is_file());
+    assert!(root.join("build.rs").is_file());
+
+    #[cfg(unix)]
+    {
+        use std::os::unix::fs::PermissionsExt;
+        let script = root.join("flash.sh");
+        assert_ne!(fs::metadata(&script).unwrap().permissions().mode() & 0o111, 0);
+    }
+
+    fs::remove_dir_all(dir).unwrap();
+}
+
+#[test]
 fn generates_quirky_project_with_image() {
     let nonce = SystemTime::now().duration_since(UNIX_EPOCH).unwrap().as_nanos();
     let dir = std::env::temp_dir().join(format!("hasard-cli-quirky-{}-{nonce}", std::process::id()));
