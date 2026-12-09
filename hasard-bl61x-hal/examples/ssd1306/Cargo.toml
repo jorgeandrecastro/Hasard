@@ -1,0 +1,9 @@
+[package]
+name = "bl616-ssd1306-example"
+version = "0.1.0"
+edition = "2024"
+publish = false
+
+[dependencies]
+hasard-bl61x-hal = { path = "../..", default-features = false, features = ["bl616"] }
+hasard-ssd1306 = { version = "0.8", default-features = false, features = ["riscv"] }

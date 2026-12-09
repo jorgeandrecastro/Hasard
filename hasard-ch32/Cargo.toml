@@ -1,0 +1,44 @@
+[package]
+name = "hasard-ch32"
+version = "0.1.0"
+edition = "2024"
+license = "MIT OR Apache-2.0"
+repository = "https://github.com/jorgeandrecastro/Hasard"
+documentation = "https://docs.rs/hasard-ch32"
+readme = "README.md"
+description = "Async and blocking HAL for WCH CH32 RISC-V microcontrollers."
+keywords = ["embedded", "async", "riscv", "wch", "ch32"]
+categories = ["embedded", "hardware-support", "no-std", "asynchronous"]
+exclude = ["target/", "Cargo.lock"]
+
+[lib]
+
+[features]
+default = ["rt", "ch32v203"]
+
+rt = ["dep:qingke-rt"]
+defmt = ["dep:defmt"]
+log = ["dep:log"]
+
+critical-section-impl = ["qingke/critical-section-impl"]
+unsafe-trust-wch-atomics = [
+    "qingke/unsafe-trust-wch-atomics",
+    "qingke-rt/unsafe-trust-wch-atomics",
+]
+
+# CH32V203 uses the QingKe V4B core. This feature targets the family, not
+# every exact chip package.
+ch32v203 = ["qingke/v4b", "qingke-rt/v4b"]
+
+[dependencies]
+defmt = { version = "1.0.1", optional = true }
+log = { version = "0.4.14", optional = true }
+embedded-hal = "1.0"
+qingke = { version = "0.8.4" }
+qingke-rt = { version = "0.8.4", optional = true }
+
+[package.metadata.docs.rs]
+default-target = "riscv32imac-unknown-none-elf"
+targets = ["riscv32imac-unknown-none-elf"]
+no-default-features = true
+features = ["rt", "ch32v203"]

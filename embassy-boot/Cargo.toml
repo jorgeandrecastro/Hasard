@@ -28,8 +28,8 @@ defmt = { version = "1.0.1", optional = true }
 document-features = "0.2.7"
 log = { version = "0.4", optional = true }
 embassy-crypto = { version = "0.1.0", path = "../embassy-crypto" }
-embassy-embedded-hal = { package = "hazard3-embedded-hal", version = "0.3.0", path = "../hazard3-embedded-hal" }
-embassy-sync = { package = "hazard3-sync", version = "0.3.0", path = "../hazard3-sync" }
+embassy-embedded-hal = { package = "hasard-embedded-hal", version = "0.3.0", path = "../hasard-embedded-hal" }
+embassy-sync = { package = "hasard-sync", version = "0.3.0", path = "../hasard-sync" }
 embedded-storage = "0.3.1"
 embedded-storage-async = { version = "0.4.1" }
 

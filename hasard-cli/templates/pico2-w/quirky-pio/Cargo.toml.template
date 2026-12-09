@@ -1,0 +1,27 @@
+[package]
+name = "{{project-name}}"
+version = "0.1.0"
+edition = "2024"
+
+[dependencies]
+hasard-rp = { version = "0.9.1", features = ["rp235xa", "time-driver", "critical-section-impl", "imagedef-none"] }
+hasard-executor = { version = "0.4.2", features = ["platform-riscv32", "executor-thread"] }
+hasard-time = "0.5.2"
+hasard-cyw43 = "0.7.2"
+hasard-cyw43-pio = "0.9.1"
+cyw43-setup = "1.0"
+embedded-sprites-macro = "0.2"
+static_cell = "2"
+panic-halt = "0.2"
+riscv-rt = "0.18"
+rp2350-riscv-linker = "1.0"
+
+[[bin]]
+name = "quirky_pio"
+path = "src/main.rs"
+
+[profile.release]
+opt-level = "z"
+lto = true
+codegen-units = 1
+panic = "abort"

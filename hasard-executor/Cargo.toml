@@ -1,0 +1,140 @@
+[package]
+name = "hasard-executor"
+version = "0.4.2"
+edition = "2024"
+license = "MIT OR Apache-2.0"
+description = "Async/await executor for RISC-V embedded systems."
+repository = "https://github.com/jorgeandrecastro/Hasard"
+documentation = "https://docs.rs/hasard-executor"
+readme = "README.md"
+exclude = ["target/", "Cargo.lock"]
+categories = [
+    "embedded",
+    "no-std",
+    "asynchronous",
+]
+
+[package.metadata.embassy]
+build = [
+    {target = "riscv32imac-unknown-none-elf", features = ["platform-riscv32"]},
+    {target = "riscv32imac-unknown-none-elf", features = ["platform-riscv32", "executor-thread"]},
+    {target = "riscv32imac-unknown-none-elf", features = ["platform-riscv32", "executor-thread", "trace"]},
+    {target = "riscv32imac-unknown-none-elf", features = ["platform-riscv32", "executor-thread", "hasard-time-driver", "scheduler-priority", "scheduler-deadline"]},
+    {target = "riscv32imc-unknown-none-elf", features = ["platform-riscv32", "executor-thread", "trace"]},
+    {target = "riscv32imac-unknown-none-elf", features = ["platform-spin"]},
+    {target = "riscv64imac-unknown-none-elf", features = ["platform-riscv64"]},
+    {target = "riscv64imac-unknown-none-elf", features = ["platform-riscv64", "executor-thread"]},
+    {target = "riscv64imac-unknown-none-elf", features = ["platform-riscv64", "executor-thread", "trace"]},
+    {target = "riscv64gc-unknown-none-elf", features = ["platform-riscv64"]},
+    {target = "riscv64gc-unknown-none-elf", features = ["platform-riscv64", "executor-thread"]},
+    {target = "riscv64gc-unknown-none-elf", features = ["platform-riscv64", "executor-thread", "trace"]},
+    # Nightly builds
+    {group = "nightly", target = "riscv32imac-unknown-none-elf", features = ["nightly", "platform-riscv32"]},
+    {group = "nightly", target = "riscv32imac-unknown-none-elf", features = ["nightly", "platform-riscv32", "executor-thread"]},
+    {group = "nightly", target = "riscv64imac-unknown-none-elf", features = ["nightly", "platform-riscv64"]},
+    {group = "nightly", target = "riscv64imac-unknown-none-elf", features = ["nightly", "platform-riscv64", "executor-thread"]},
+    {group = "nightly", target = "riscv64gc-unknown-none-elf", features = ["nightly", "platform-riscv64"]},
+    {group = "nightly", target = "riscv64gc-unknown-none-elf", features = ["nightly", "platform-riscv64", "executor-thread"]},
+]
+
+[package.metadata.embassy_docs]
+src_base = "https://github.com/jorgeandrecastro/Hasard/blob/main/hasard-executor/src/"
+src_base_git = "https://github.com/jorgeandrecastro/Hasard/blob/main/hasard-executor/src/"
+features = ["defmt", "scheduler-deadline", "scheduler-priority", "trace"]
+flavors = [
+    { name = "std",     target = "x86_64-unknown-linux-gnu",     features = ["platform-std", "executor-thread"] },
+    { name = "riscv32", target = "riscv32imac-unknown-none-elf", features = ["platform-riscv32", "executor-thread"] },
+    { name = "riscv64", target = "riscv64imac-unknown-none-elf", features = ["platform-riscv64", "executor-thread"] },
+]
+
+[package.metadata.docs.rs]
+default-target = "riscv32imac-unknown-none-elf"
+targets = ["riscv32imac-unknown-none-elf", "riscv64imac-unknown-none-elf"]
+features = ["defmt", "platform-riscv32", "executor-thread", "scheduler-deadline", "scheduler-priority", "hasard-time-driver", "trace"]
+
+[lib]
+
+[dependencies]
+defmt = { version = "1.0.1", optional = true }
+log = { version = "0.4.14", optional = true }
+
+hasard-executor-macros = { version = "0.3.2", path = "../hasard-executor-macros" }
+hasard-time-driver = { version = "0.3.1", path = "../hasard-time-driver", optional = true }
+hasard-executor-timer-queue = { version = "0.3.3", path = "../hasard-executor-timer-queue" }
+hasard-unitrait = { version = "0.3.2", path = "../hasard-unitrait" }
+critical-section = "1.1"
+
+document-features = "0.2.7"
+
+[dependencies.cordyceps]
+version = "0.3.5"
+features = ["no-cache-pad"]
+
+[[test]]
+name = "main_unwind"
+harness = false
+
+[dev-dependencies]
+critical-section = { version = "1.1", features = ["std"] }
+trybuild = "1.0"
+hasard-sync = { path = "../hasard-sync" }
+hasard-time-queue-utils = { path = "../hasard-time-queue-utils" }
+rustversion = "1.0.21"
+
+[features]
+
+## Enable nightly-only features
+nightly = ["hasard-executor-macros/nightly"]
+
+## Enable defmt logging
+defmt = ["dep:defmt"]
+
+## Enable log logging
+log = ["dep:log"]
+
+# Enables turbo wakers, which requires patching core.
+turbowakers = []
+
+#! ### Platform
+_platform = [] # some platform was picked
+## STD platform. Enables running the executor on top of `std` threading primitives (host tests).
+platform-std = ["_platform"]
+## RISC-V 32-bit platform. Uses WFI for the thread executor.
+##
+## - Only usable on **single-core chips** for now.
+## - Only usable on **bare-metal**.
+## - Only usable on **privileged mode**.
+platform-riscv32 = ["_platform"]
+## RISC-V 64-bit platform. Uses WFI for the thread executor.
+##
+## - Only usable on **single-core chips**.
+## - Only usable on **bare-metal**.
+## - Only usable on **privileged mode**.
+platform-riscv64 = ["_platform"]
+## Spin-loop platform. Polls constantly without sleeping. Mostly useful for debugging.
+platform-spin = ["_platform"]
+
+#! ### Metadata
+
+## Enable the `name` field in task metadata.
+metadata-name = ["hasard-executor-macros/metadata-name"]
+
+#! ### Executor
+
+## Enable the thread-mode executor (using WFI)
+executor-thread = []
+## Reserved for a future RISC-V interrupt executor (currently empty, kept for `hasard-rp`)
+executor-interrupt = []
+## Enable tracing hooks.
+trace = []
+
+## Enable "Earliest Deadline First" Scheduler, using soft-realtime "deadlines" to prioritize
+## tasks based on the remaining time before their deadline. Adds some overhead.
+scheduler-deadline = []
+
+## Enable "Highest Priority First" Scheduler. Adds some overhead.
+scheduler-priority = []
+
+## Enable the hasard-time-driver dependency.
+## This can unlock extra APIs, for example for the `scheduler-deadline`
+hasard-time-driver = ["dep:hasard-time-driver"]

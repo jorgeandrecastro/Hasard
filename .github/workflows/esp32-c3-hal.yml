@@ -1,22 +1,22 @@
-name: hazard3-esp32-c3-hal
+name: hasard-esp32-c3-hal
 
 on:
   push:
     branches: [main]
     paths:
-      - "hazard3-esp32-c3-hal/**"
-      - "hazard3-time/**"
-      - "hazard3-time-driver/**"
-      - "hazard3-time-queue-utils/**"
-      - "hazard3-executor/**"
+      - "hasard-esp32-c3-hal/**"
+      - "hasard-time/**"
+      - "hasard-time-driver/**"
+      - "hasard-time-queue-utils/**"
+      - "hasard-executor/**"
       - ".github/workflows/esp32-c3-hal.yml"
   pull_request:
     paths:
-      - "hazard3-esp32-c3-hal/**"
-      - "hazard3-time/**"
-      - "hazard3-time-driver/**"
-      - "hazard3-time-queue-utils/**"
-      - "hazard3-executor/**"
+      - "hasard-esp32-c3-hal/**"
+      - "hasard-time/**"
+      - "hasard-time-driver/**"
+      - "hasard-time-queue-utils/**"
+      - "hasard-executor/**"
       - ".github/workflows/esp32-c3-hal.yml"
 
 concurrency:
@@ -26,7 +26,7 @@ concurrency:
 env:
   CARGO_TERM_COLOR: always
   TARGET: riscv32imc-unknown-none-elf
-  HAL: hazard3-esp32-c3-hal
+  HAL: hasard-esp32-c3-hal
   # Features shared by every configuration.
   BASE_FEATURES: esp32c3,rt,time,critical-section-impl,time-driver,executor-thread
 

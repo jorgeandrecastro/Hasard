@@ -1,0 +1,52 @@
+[package]
+edition = "2024"
+name = "hasard-usb-dfu"
+version = "0.3.2"
+description = "USB DFU 1.1 updates for RISC-V embedded firmware using hasard-boot."
+license = "MIT OR Apache-2.0"
+repository = "https://github.com/jorgeandrecastro/Hasard"
+documentation = "https://docs.rs/hasard-usb-dfu"
+readme = "README.md"
+exclude = ["target/", "Cargo.lock"]
+categories = [
+    "embedded",
+    "no-std",
+    "asynchronous"
+]
+
+[package.metadata.hasard]
+build = [
+    { target = "riscv32imac-unknown-none-elf", features = [ "defmt", "dfu" ] },
+    { target = "riscv32imac-unknown-none-elf", features = [ "defmt", "application" ] },
+]
+
+[package.metadata.hasard_docs]
+src_base = "https://github.com/jorgeandrecastro/Hasard/blob/main/hasard-usb-dfu/src/"
+src_base_git = "https://github.com/jorgeandrecastro/Hasard/blob/$COMMIT/hasard-usb-dfu/src/"
+features = ["defmt"]
+target = "riscv32imac-unknown-none-elf"
+flavors = [
+    { name = "dfu",         features = [ "dfu" ] },
+    { name = "application", features = [ "application" ] },
+]
+
+[package.metadata.docs.rs]
+features = ["defmt", "dfu"]
+
+[dependencies]
+defmt = { version = "1.0.1", optional = true }
+log = { version = "0.4.17", optional = true }
+
+hasard-boot = { version = "0.3.2", path = "../hasard-boot" }
+hasard-usb = { version = "0.3.2", path = "../hasard-usb", default-features = false, features = ["device", "class-dfu"] }
+embedded-storage = { version = "0.3.1" }
+
+[dev-dependencies]
+dfu-core = { version = "0.11.1", features=["std"] }
+
+[features]
+dfu = []
+application = []
+defmt = ["dep:defmt", "hasard-boot/defmt", "hasard-usb/defmt"]
+log = ["dep:log"]
+verify = []

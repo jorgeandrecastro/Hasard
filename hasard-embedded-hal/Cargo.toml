@@ -1,0 +1,51 @@
+[package]
+name = "hasard-embedded-hal"
+version = "0.5.2"
+edition = "2024"
+license = "MIT OR Apache-2.0"
+description = "Async embedded-hal and embedded-storage adapters for RISC-V embedded Rust."
+repository = "https://github.com/jorgeandrecastro/Hasard"
+documentation = "https://docs.rs/hasard-embedded-hal"
+readme = "README.md"
+exclude = ["target/", "Cargo.lock"]
+categories = [
+    "embedded",
+    "no-std",
+    "asynchronous",
+]
+
+[package.metadata.embassy]
+build = [
+    {target = "riscv32imac-unknown-none-elf", features = []},
+    {target = "riscv32imac-unknown-none-elf", features = ["time"]},
+]
+
+
+[package.metadata.embassy_docs]
+src_base = "https://github.com/jorgeandrecastro/Hasard/blob/main/hasard-embedded-hal/src/"
+src_base_git = "https://github.com/jorgeandrecastro/Hasard/blob/main/hasard-embedded-hal/src/"
+target = "x86_64-unknown-linux-gnu"
+
+[features]
+defmt = ["dep:defmt"]
+time = ["dep:hasard-time"]
+
+[lib]
+
+[dependencies]
+hasard-futures = { version = "0.1.3", path = "../hasard-futures" }
+hasard-sync = { version = "0.3.1", path = "../hasard-sync" }
+hasard-time = { version = "0.5.1", path = "../hasard-time", optional = true }
+embedded-hal-02 = { package = "embedded-hal", version = "0.2.6", features = [
+    "unproven",
+] }
+embedded-hal-1 = { package = "embedded-hal", version = "1.0" }
+embedded-hal-async = { version = "1.0" }
+embedded-storage = "0.3.1"
+embedded-storage-async = { version = "0.4.1" }
+
+defmt = { version = "1.0.1", optional = true }
+
+[dev-dependencies]
+critical-section = { version = "1.1.1", features = ["std"] }
+futures-test = "0.3.17"

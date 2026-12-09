@@ -1,0 +1,122 @@
+[package]
+name = "hasard-crypto-rustcrypto"
+version = "0.1.2"
+edition = "2024"
+license = "MIT OR Apache-2.0"
+description = "RustCrypto software drivers for RISC-V embedded cryptography using hasard-crypto."
+repository = "https://github.com/jorgeandrecastro/Hasard"
+documentation = "https://docs.rs/hasard-crypto-rustcrypto"
+readme = "README.md"
+exclude = ["target/", "Cargo.lock"]
+categories = [
+    "embedded",
+    "no-std",
+    "cryptography",
+]
+
+[package.metadata.hasard_docs]
+src_base = "https://github.com/jorgeandrecastro/Hasard/blob/main/hasard-crypto-rustcrypto/src/"
+src_base_git = "https://github.com/jorgeandrecastro/Hasard/blob/$COMMIT/hasard-crypto-rustcrypto/src/"
+features = ["all"]
+target = "riscv32imac-unknown-none-elf"
+
+[package.metadata.docs.rs]
+features = ["all"]
+
+[package.metadata.hasard]
+build = [
+    {target = "riscv32imac-unknown-none-elf", features = ["all"]},
+    {target = "riscv32imac-unknown-none-elf", features = ["hasard-crypto-sha256", "hasard-crypto-aes128-gcm", "hasard-crypto-p256-ecdh"]},
+    {target = "riscv32imc-unknown-none-elf", features = ["all"]},
+]
+
+[dependencies]
+hasard-crypto = { version = "0.1.2", path = "../hasard-crypto" }
+
+digest = { version = "0.11", default-features = false, optional = true }
+cipher = { version = "0.5", default-features = false, optional = true }
+aead = { version = "0.6", default-features = false, optional = true }
+
+md-5 = { version = "0.11", default-features = false, optional = true }
+sha1 = { version = "0.11", default-features = false, optional = true }
+sha2 = { version = "0.11", default-features = false, optional = true }
+hmac = { version = "0.13", default-features = false, optional = true }
+aes = { version = "0.9", default-features = false, optional = true }
+cbc = { version = "0.2", default-features = false, optional = true }
+ctr = { version = "0.10", default-features = false, optional = true }
+aes-gcm = { version = "0.11", default-features = false, features = ["aes"], optional = true }
+cmac = { version = "0.8", default-features = false, optional = true }
+chacha20 = { version = "0.10", default-features = false, features = ["cipher"], optional = true }
+chacha20poly1305 = { version = "0.11", default-features = false, optional = true }
+
+elliptic-curve = { version = "0.14", default-features = false, features = ["arithmetic", "sec1", "ecdh"], optional = true }
+ecdsa = { version = "0.17", default-features = false, features = ["digest", "algorithm"], optional = true }
+p256 = { version = "0.14", default-features = false, features = ["arithmetic", "ecdh", "ecdsa"], optional = true }
+p384 = { version = "0.14", default-features = false, features = ["arithmetic", "ecdh", "ecdsa"], optional = true }
+x25519-dalek = { version = "3", default-features = false, features = ["static_secrets"], optional = true }
+ed25519-dalek = { version = "3", default-features = false, features = ["zeroize"], optional = true }
+
+[dev-dependencies]
+hasard-crypto-test = { version = "0.1.2", path = "../hasard-crypto-test", features = [ "rng" ] }
+
+[features]
+## Register every driver this crate can provide.
+all = [
+    "hasard-crypto-md5", "hasard-crypto-sha1", "hasard-crypto-sha224", "hasard-crypto-sha256",
+    "hasard-crypto-sha384", "hasard-crypto-sha512", "hasard-crypto-sha512-224", "hasard-crypto-sha512-256",
+    "hasard-crypto-hmac-sha1", "hasard-crypto-hmac-sha224", "hasard-crypto-hmac-sha256", "hasard-crypto-hmac-sha384",
+    "hasard-crypto-hmac-sha512", "hasard-crypto-hmac-sha512-224", "hasard-crypto-hmac-sha512-256",
+    "hasard-crypto-aes128-ecb", "hasard-crypto-aes128-cbc", "hasard-crypto-aes128-ctr",
+    "hasard-crypto-aes128-gcm", "hasard-crypto-aes128-ccm", "hasard-crypto-aes128-cmac",
+    "hasard-crypto-aes256-ecb", "hasard-crypto-aes256-cbc", "hasard-crypto-aes256-ctr",
+    "hasard-crypto-aes256-gcm", "hasard-crypto-aes256-ccm", "hasard-crypto-aes256-cmac",
+    "hasard-crypto-p256-arith", "hasard-crypto-p256-ecdh", "hasard-crypto-p256-ecdsa",
+    "hasard-crypto-p384-arith", "hasard-crypto-p384-ecdh", "hasard-crypto-p384-ecdsa",
+    "hasard-crypto-chacha8", "hasard-crypto-chacha12", "hasard-crypto-chacha20",
+    "hasard-crypto-chacha8-poly1305", "hasard-crypto-chacha12-poly1305", "hasard-crypto-chacha20-poly1305",
+    "hasard-crypto-x25519", "hasard-crypto-ed25519",
+]
+
+## One feature per `hasard-crypto` driver. Enabling it registers this crate's
+## implementation as the global driver for that operation.
+hasard-crypto-md5 = ["dep:md-5", "dep:digest"]
+hasard-crypto-sha1 = ["dep:sha1", "dep:digest"]
+hasard-crypto-sha224 = ["dep:sha2", "dep:digest"]
+hasard-crypto-sha256 = ["dep:sha2", "dep:digest"]
+hasard-crypto-sha384 = ["dep:sha2", "dep:digest"]
+hasard-crypto-sha512 = ["dep:sha2", "dep:digest"]
+hasard-crypto-sha512-224 = ["dep:sha2", "dep:digest"]
+hasard-crypto-sha512-256 = ["dep:sha2", "dep:digest"]
+hasard-crypto-hmac-sha1 = ["dep:hmac", "dep:sha1", "dep:digest"]
+hasard-crypto-hmac-sha224 = ["dep:hmac", "dep:sha2", "dep:digest"]
+hasard-crypto-hmac-sha256 = ["dep:hmac", "dep:sha2", "dep:digest"]
+hasard-crypto-hmac-sha384 = ["dep:hmac", "dep:sha2", "dep:digest"]
+hasard-crypto-hmac-sha512 = ["dep:hmac", "dep:sha2", "dep:digest"]
+hasard-crypto-hmac-sha512-224 = ["dep:hmac", "dep:sha2", "dep:digest"]
+hasard-crypto-hmac-sha512-256 = ["dep:hmac", "dep:sha2", "dep:digest"]
+hasard-crypto-aes128-ecb = ["dep:aes", "dep:cipher"]
+hasard-crypto-aes128-cbc = ["dep:aes", "dep:cbc", "dep:cipher"]
+hasard-crypto-aes128-ctr = ["dep:aes", "dep:ctr", "dep:cipher"]
+hasard-crypto-aes128-gcm = ["dep:aes", "dep:aes-gcm", "dep:aead", "dep:cipher"]
+hasard-crypto-aes128-ccm = ["dep:aes", "dep:cipher"]
+hasard-crypto-aes128-cmac = ["dep:aes", "dep:cmac", "dep:cipher", "dep:digest"]
+hasard-crypto-aes256-ecb = ["dep:aes", "dep:cipher"]
+hasard-crypto-aes256-cbc = ["dep:aes", "dep:cbc", "dep:cipher"]
+hasard-crypto-aes256-ctr = ["dep:aes", "dep:ctr", "dep:cipher"]
+hasard-crypto-aes256-gcm = ["dep:aes", "dep:aes-gcm", "dep:aead", "dep:cipher"]
+hasard-crypto-aes256-ccm = ["dep:aes", "dep:cipher"]
+hasard-crypto-aes256-cmac = ["dep:aes", "dep:cmac", "dep:cipher", "dep:digest"]
+hasard-crypto-chacha8 = ["dep:chacha20", "dep:cipher"]
+hasard-crypto-chacha12 = ["dep:chacha20", "dep:cipher"]
+hasard-crypto-chacha20 = ["dep:chacha20", "dep:cipher"]
+hasard-crypto-chacha8-poly1305 = ["dep:chacha20poly1305", "chacha20poly1305/reduced-round", "dep:aead"]
+hasard-crypto-chacha12-poly1305 = ["dep:chacha20poly1305", "chacha20poly1305/reduced-round", "dep:aead"]
+hasard-crypto-chacha20-poly1305 = ["dep:chacha20poly1305", "dep:aead"]
+hasard-crypto-p256-arith = ["dep:p256", "dep:elliptic-curve"]
+hasard-crypto-p256-ecdh = ["dep:p256", "dep:elliptic-curve"]
+hasard-crypto-p256-ecdsa = ["dep:p256", "dep:elliptic-curve", "dep:ecdsa"]
+hasard-crypto-p384-arith = ["dep:p384", "dep:elliptic-curve"]
+hasard-crypto-p384-ecdh = ["dep:p384", "dep:elliptic-curve"]
+hasard-crypto-p384-ecdsa = ["dep:p384", "dep:elliptic-curve", "dep:ecdsa"]
+hasard-crypto-x25519 = ["dep:x25519-dalek"]
+hasard-crypto-ed25519 = ["dep:ed25519-dalek"]

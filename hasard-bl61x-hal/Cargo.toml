@@ -1,0 +1,45 @@
+[package]
+name = "hasard-bl61x-hal"
+version = "0.3.0"
+edition = "2024"
+license = "MIT OR Apache-2.0"
+repository = "https://github.com/jorgeandrecastro/Hasard"
+documentation = "https://docs.rs/hasard-bl61x-hal"
+readme = "README.md"
+description = "HAL foundation for Bouffalo Lab BL616 and BL618 microcontrollers."
+keywords = ["embedded", "riscv", "bl616", "bl618", "bouffalo"]
+categories = ["embedded", "hardware-support", "no-std"]
+exclude = ["target/", "Cargo.lock"]
+
+[features]
+default = ["rt", "bl616"]
+
+# Select exactly one chip.
+bl616 = ["hasard-bl61x-pac/bl616", "dep:embedded-hal", "dep:embedded-hal-async"]
+bl618 = ["hasard-bl61x-pac/bl618"]
+
+# Runtime support and the single-hart critical-section implementation.
+rt = ["dep:riscv-rt", "hasard-bl61x-pac/rt"]
+critical-section-impl = ["hasard-bl61x-pac/critical-section"]
+
+# Hasard ecosystem integration.
+time = ["dep:hasard-time"]
+executor-thread = [
+    "dep:hasard-executor",
+    "hasard-executor/platform-riscv32",
+    "hasard-executor/executor-thread",
+]
+
+[dependencies]
+hasard-bl61x-pac = { version = "0.3", path = "../hasard-bl61x-pac", default-features = false }
+riscv-rt = { version = "0.18", optional = true }
+hasard-time = { version = "0.5.2", path = "../hasard-time", optional = true }
+hasard-executor = { version = "0.4.2", path = "../hasard-executor", optional = true }
+embedded-hal = { version = "1.0", optional = true }
+embedded-hal-async = { version = "1.0", optional = true }
+
+[package.metadata.docs.rs]
+default-target = "riscv32imafc-unknown-none-elf"
+targets = ["riscv32imafc-unknown-none-elf"]
+no-default-features = true
+features = ["rt", "bl616"]

@@ -9,9 +9,9 @@ export CARGO_HOME=/ci/cache/cargo
 export CARGO_TARGET_DIR=/ci/cache/target
 mv rust-toolchain-nightly.toml rust-toolchain.toml
 
-cargo test --manifest-path ./hazard3-executor/Cargo.toml
-cargo test --manifest-path ./hazard3-executor/Cargo.toml --features nightly
+cargo test --manifest-path ./hasard-executor/Cargo.toml
+cargo test --manifest-path ./hasard-executor/Cargo.toml --features nightly
 
-MIRIFLAGS=-Zmiri-ignore-leaks cargo miri test --manifest-path ./hazard3-executor/Cargo.toml
-MIRIFLAGS=-Zmiri-ignore-leaks cargo miri test --manifest-path ./hazard3-executor/Cargo.toml --features nightly
-MIRIFLAGS=-Zmiri-ignore-leaks cargo miri test --manifest-path ./hazard3-sync/Cargo.toml
+MIRIFLAGS=-Zmiri-ignore-leaks cargo miri test --manifest-path ./hasard-executor/Cargo.toml
+MIRIFLAGS=-Zmiri-ignore-leaks cargo miri test --manifest-path ./hasard-executor/Cargo.toml --features nightly
+MIRIFLAGS=-Zmiri-ignore-leaks cargo miri test --manifest-path ./hasard-sync/Cargo.toml

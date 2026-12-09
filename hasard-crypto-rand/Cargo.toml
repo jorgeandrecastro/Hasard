@@ -1,0 +1,23 @@
+[package]
+name = "hasard-crypto-rand"
+version = "0.1.2"
+edition = "2024"
+license = "MIT OR Apache-2.0"
+description = "getrandom-backed RNG driver for RISC-V embedded systems using hasard-crypto."
+repository = "https://github.com/jorgeandrecastro/Hasard"
+documentation = "https://docs.rs/hasard-crypto-rand"
+readme = "README.md"
+exclude = ["target/", "Cargo.lock"]
+categories = [
+    "cryptography",
+    "os",
+]
+
+[package.metadata.hasard_docs]
+src_base = "https://github.com/jorgeandrecastro/Hasard/blob/main/hasard-crypto-rand/src/"
+src_base_git = "https://github.com/jorgeandrecastro/Hasard/blob/$COMMIT/hasard-crypto-rand/src/"
+target = "x86_64-unknown-linux-gnu"
+
+[dependencies]
+hasard-crypto = { version = "0.1.2", path = "../hasard-crypto" }
+getrandom = "0.4"

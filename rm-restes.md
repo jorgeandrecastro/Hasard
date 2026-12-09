@@ -1,2 +1,2 @@
-PSRAM non testé sur matériel : notez-le dans le CHANGELOG de hazard3-rp à la prochaine release. Le test d'assembleur avant/après reste votre meilleur filet.
+PSRAM non testé sur matériel : notez-le dans le CHANGELOG de hasard-rp à la prochaine release. Le test d'assembleur avant/après reste votre meilleur filet.
 Modules ROM publics conservés par prudence : si vous voulez un jour retirer les variantes ARM restantes de rom_data, ce sera un changement d'API à faire dans une version dédiée.

@@ -5,7 +5,7 @@ e-boot:
           - embassy-boot-nrf/**
           - embassy-boot-rp/**
           - embassy-boot-stm32/**
-          - hazard3-boot/**
+          - hasard-boot/**
 
 e-crypto:
   - changed-files:
@@ -14,23 +14,23 @@ e-crypto:
           - embassy-crypto-rand/**
           - embassy-crypto-rustcrypto/**
           - embassy-crypto-test/**
-          - hazard3-crypto/**
-          - hazard3-crypto-rand/**
-          - hazard3-crypto-rustcrypto/**
-          - hazard3-crypto-test/**
+          - hasard-crypto/**
+          - hasard-crypto-rand/**
+          - hasard-crypto-rustcrypto/**
+          - hasard-crypto-test/**
 
 e-cyw43:
   - changed-files:
       - any-glob-to-any-file:
-          - hazard3-cyw43/**
-          - hazard3-cyw43-pio/**
+          - hasard-cyw43/**
+          - hasard-cyw43-pio/**
 
 e-executor:
   - changed-files:
       - any-glob-to-any-file:
-          - hazard3-executor/**
-          - hazard3-executor-macros/**
-          - hazard3-executor-timer-queue/**
+          - hasard-executor/**
+          - hasard-executor-macros/**
+          - hasard-executor-timer-queue/**
 
 e-futures:
   - changed-files:
@@ -47,9 +47,9 @@ e-mspm0:
 e-net:
   - changed-files:
       - any-glob-to-any-file:
-          - hazard3-net-async/**
+          - hasard-net-async/**
           - embassy-net-adin1110/**
-          - hazard3-net-driver-channel/**
+          - hasard-net-driver-channel/**
           - embassy-net-enc28j60/**
           - embassy-net-nrf91/**
           - embassy-net-pp/**
@@ -70,7 +70,7 @@ e-nxp:
 
 e-rp:
   - changed-files:
-      - any-glob-to-any-file: "hazard3-rp/**"
+      - any-glob-to-any-file: "hasard-rp/**"
 
 e-stm32:
   - changed-files:
@@ -84,27 +84,27 @@ e-wpan:
 
 e-sync:
   - changed-files:
-      - any-glob-to-any-file: "hazard3-sync/**"
+      - any-glob-to-any-file: "hasard-sync/**"
 
 e-time:
   - changed-files:
       - any-glob-to-any-file:
-          - hazard3-time/**
-          - hazard3-time-driver/**
-          - hazard3-time-queue-utils/**
+          - hasard-time/**
+          - hasard-time-driver/**
+          - hasard-time-queue-utils/**
 
 e-usb:
   - changed-files:
       - any-glob-to-any-file:
           - embassy-usb/**
-          - hazard3-usb/**
+          - hasard-usb/**
           - embassy-usb-dfu/**
-          - hazard3-usb-dfu/**
-          - hazard3-usb-driver/**
+          - hasard-usb-dfu/**
+          - hasard-usb-driver/**
           - embassy-usb-logger/**
-          - hazard3-usb-logger/**
+          - hasard-usb-logger/**
           - embassy-usb-synopsys-otg/**
-          - hazard3-usb-synopsys-otg/**
+          - hasard-usb-synopsys-otg/**
 
 e-usb-host:
   - changed-files:

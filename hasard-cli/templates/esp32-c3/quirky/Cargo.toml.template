@@ -1,0 +1,29 @@
+[package]
+name = "{{project-name}}"
+version = "0.1.0"
+edition = "2024"
+
+[dependencies]
+hasard-esp32-c3-hal = { version = "0.4.0", features = ["esp32c3", "rt", "time", "time-driver", "executor-thread", "i2c-irq"] }
+esp-backtrace = { version = "0.20", features = ["esp32c3", "panic-handler", "println"] }
+esp-println = { version = "0.18", default-features = false, features = ["esp32c3", "auto"] }
+esp-hal = { version = "1.2.3", features = ["esp32c3", "rt"] }
+esp-riscv-rt = { version = "0.15", features = ["no-mie-mip", "rtc-ram"] }
+esp-bootloader-esp-idf = { version = "0.6", features = ["esp32c3"] }
+hasard-executor = { version = "0.4.2", features = ["platform-riscv32", "executor-thread"] }
+hasard-time = "0.5.2"
+hasard-ssd1306 = { version = "0.8", default-features = false, features = ["riscv"] }
+hasard-ssd1306-sprites = { version = "0.2", default-features = false, features = ["riscv"] }
+embedded-sprites-macro = "0.2"
+embedded-hal-async = "1.0"
+
+[[bin]]
+name = "quirky"
+path = "src/main.rs"
+
+[profile.release]
+opt-level     = "z"
+lto           = true
+codegen-units = 1
+panic         = "abort"
+strip         = true

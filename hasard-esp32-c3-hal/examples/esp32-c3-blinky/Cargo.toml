@@ -1,0 +1,64 @@
+[package]
+name = "esp32-c3-blinky"
+version = "0.1.0"
+edition = "2021"
+
+[features]
+uart-irq = []
+
+[dependencies]
+hasard-esp32-c3-hal = {
+    path = "../..",
+    features = ["esp32c3", "rt", "time", "time-driver", "executor-thread", "i2c-irq", "uart-irq"]
+}
+
+
+esp-backtrace = { version = "0.19.0", features = ["esp32c3", "panic-handler", "println"] }
+esp-println = { version = "0.17.0", default-features = false, features = ["esp32c3", "auto"] }
+esp-hal = { version = "1.2.3", features = ["esp32c3", "rt"] }
+esp-riscv-rt = { version = "0.15.0", features = ["no-mie-mip", "rtc-ram"] }
+esp-bootloader-esp-idf = { version = "0.6.0", features = ["esp32c3"] }
+hasard-executor = { path = "../../../hasard-executor", features = ["platform-riscv32", "executor-thread"] }
+hasard-time = { path = "../../../hasard-time" }
+hasard-ssd1306 = { version = "0.8", default-features = false, features = ["riscv"] }
+Hasard-bmp280 = { version = "0.4", features = ["float"] }  
+embedded-hal = "1.0"
+embedded-hal-async = "1.0"
+embedded-io-async = "0.7"
+hasard-embedded-hal = { version = "0.5.2", path = "../../../hasard-embedded-hal" }
+hasard-gc9a01 = "0.4"
+hasard-sync = { version = "0.3.2", path = "../../../hasard-sync" }
+
+
+[[bin]]
+name = "async_timer"
+path = "src/async_timer.rs"
+
+[[bin]]
+name = "ssd1306"
+path = "src/ssd1306.rs"
+
+[[bin]]
+name = "bmp280_oled"
+path = "src/bmp280_oled.rs"
+
+[[bin]]
+name = "bmp280_oled_test_solidity"
+path = "src/bmp280_oled_test_solidity.rs"
+
+[[bin]]
+name = "ld2410c"
+path = "src/ld2410c.rs"
+
+
+[[bin]]
+name = "uart_loopback"
+path = "src/uart_loopback.rs"
+
+[[bin]]
+name = "gc9a01"
+path = "src/gc9a01.rs"
+
+[[bin]]
+name = "spi_loopback"
+path = "src/spi_loopback.rs"

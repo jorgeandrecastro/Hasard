@@ -1,0 +1,33 @@
+# Changelog
+
+## 0.3.2 - 2026-12-06
+
+### Changed
+
+- Correct version references in the README.
+
+## 0.3.1 - 2026-12-01
+
+### Changed
+
+- Clarify the crates.io description for RISC-V embedded systems, emphasizing async support where relevant.
+- Harmonize README and changelog attribution, credits, and original license notices.
+
+## 0.3.0 - 2026-11-28
+
+### Breaking changes
+
+- **Breaking:** rename the Rust library `xarxa_driver` to `hasard_net_driver`; update imports and macro paths.
+- Use matching new Hasard dependency versions where applicable.
+
+### Other changes
+
+- Rename package `xarxa-driver-riscv` to `hasard-net-driver`.
+
+## 0.1.0
+
+- Initial `xarxa-driver-riscv` release.
+- Republished the upstream `xarxa-driver` source pinned at revision `8f6f33b131deb9ff3290e0e01079537e1ed7b2ad`.
+- Published under the `xarxa-driver-riscv` package name while keeping the Rust library name `xarxa_driver`.
+- Reduced the `xarxa-riscv` Cargo feature count to comply with crates.io's 300-feature limit by removing the redundant `iface-count-7`, `iface-addr-count-7`, and `route-count-7` configuration variants.
+- Preserved the remaining network protocol features and configuration options.

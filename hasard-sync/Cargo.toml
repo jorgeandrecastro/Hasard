@@ -1,0 +1,57 @@
+[package]
+name = "hasard-sync"
+version = "0.3.2"
+edition = "2024"
+description = "no_std, no-alloc synchronization primitives for async RISC-V embedded systems."
+repository = "https://github.com/jorgeandrecastro/Hasard"
+documentation = "https://docs.rs/hasard-sync"
+readme = "README.md"
+license = "MIT OR Apache-2.0"
+exclude = ["target/", "Cargo.lock"]
+categories = [
+    "embedded",
+    "no-std",
+    "concurrency",
+    "asynchronous",
+]
+
+[package.metadata.embassy]
+build = [
+    {target = "riscv32imc-unknown-none-elf", features = ["defmt"]},
+]
+
+[package.metadata.embassy_docs]
+src_base = "https://github.com/jorgeandrecastro/Hasard/blob/main/hasard-sync/src/"
+src_base_git = "https://github.com/jorgeandrecastro/Hasard/blob/main/hasard-sync/src/"
+target = "riscv32imac-unknown-none-elf"
+
+[features]
+defmt = ["dep:defmt"]
+log = ["dep:log"]
+std = []
+turbowakers = []
+portable-atomic = ["dep:portable-atomic"]
+
+[lib]
+
+[dependencies]
+defmt = { version = "1.0.1", optional = true }
+log = { version = "0.4.14", optional = true }
+portable-atomic = { version = "1.5", optional = true }
+
+futures-sink = { version = "0.3", default-features = false, features = [] }
+futures-core = { version = "0.3.31", default-features = false }
+critical-section = "1.1"
+heapless = "0.9"
+embedded-io-async = { version = "0.7.0" }
+
+[dev-dependencies]
+futures-executor = { version = "0.3.17", features = [ "thread-pool" ] }
+futures-test = "0.3.17"
+futures-timer = "3.0.2"
+futures-util = { version = "0.3.17", features = [ "channel", "sink" ] }
+
+# Enable critical-section implementation for std, for tests
+critical-section = { version = "1.1", features = ["std"] }
+static_cell = { version = "2" }
+trybuild = "1.0.105"

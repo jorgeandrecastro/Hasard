@@ -1,0 +1,52 @@
+[package]
+edition = "2024"
+name = "hasard-boot"
+version = "0.3.2"
+description = "Power-fail-safe bootloader for RISC-V embedded firmware, with trial boots, updates, and rollback."
+license = "MIT OR Apache-2.0"
+repository = "https://github.com/jorgeandrecastro/Hasard"
+documentation = "https://docs.rs/hasard-boot"
+readme = "README.md"
+exclude = ["target/", "Cargo.lock"]
+categories = [
+    "embedded",
+    "no-std",
+    "asynchronous",
+]
+
+[package.metadata.hasard_docs]
+src_base = "https://github.com/jorgeandrecastro/Hasard/blob/main/hasard-boot/src/"
+src_base_git = "https://github.com/jorgeandrecastro/Hasard/blob/$COMMIT/hasard-boot/src/"
+target = "riscv32imac-unknown-none-elf"
+features = ["defmt"]
+
+[package.metadata.docs.rs]
+features = ["defmt"]
+
+[lib]
+
+[dependencies]
+defmt = { version = "1.0.1", optional = true }
+document-features = "0.2.7"
+log = { version = "0.4", optional = true }
+hasard-crypto = { version = "0.1.2", path = "../hasard-crypto" }
+hasard-embedded-hal = { version = "0.5.2", path = "../hasard-embedded-hal" }
+hasard-sync = { version = "0.3.1", path = "../hasard-sync" }
+embedded-storage = "0.3.1"
+embedded-storage-async = { version = "0.4.1" }
+
+[dev-dependencies]
+log = "0.4"
+hasard-futures = { version = "0.1.3", path = "../hasard-futures" }
+critical-section = { version = "1.1.1", features = ["std"] }
+hasard-crypto-rustcrypto = { version = "0.1.2", path = "../hasard-crypto-rustcrypto", features = ["hasard-crypto-sha1", "hasard-crypto-sha512", "hasard-crypto-ed25519"] }
+hasard-crypto-rand = { version = "0.1.1", path = "../hasard-crypto-rand" }
+
+[features]
+## Use [`defmt`](https://docs.rs/defmt/latest/defmt/) for logging
+defmt = ["dep:defmt", "hasard-sync/defmt", "hasard-crypto/defmt"]
+## Use log for logging
+log = ["dep:log"]
+
+## Enable for devices that set erased flash bytes to `0x00` instead of the usual `0xFF`
+flash-erase-zero = []

@@ -1,0 +1,33 @@
+[package]
+name = "hasard-futures"
+version = "0.1.3"
+edition = "2024"
+description = "no_std, no-alloc future utilities for async RISC-V embedded Rust."
+repository = "https://github.com/jorgeandrecastro/Hasard"
+documentation = "https://docs.rs/hasard-futures"
+readme = "README.md"
+license = "MIT OR Apache-2.0"
+exclude = ["target/", "Cargo.lock"]
+categories = [
+    "embedded",
+    "no-std",
+    "concurrency",
+    "asynchronous",
+]
+
+[package.metadata.hasard_docs]
+src_base = "https://github.com/jorgeandrecastro/Hasard/blob/main/hasard-futures/src/"
+src_base_git = "https://github.com/jorgeandrecastro/Hasard/blob/$COMMIT/hasard-futures/src/"
+features = ["defmt"]
+target = "riscv32imac-unknown-none-elf"
+
+[package.metadata.docs.rs]
+features = ["defmt"]
+
+[dependencies]
+defmt = { version = "1.0.1", optional = true }
+log = { version = "0.4.14", optional = true }
+
+[features]
+defmt = ["dep:defmt"]
+log = ["dep:log"]

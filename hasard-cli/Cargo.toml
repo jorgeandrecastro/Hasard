@@ -1,0 +1,32 @@
+[package]
+name = "hasard-cli"
+version = "0.8.0"
+edition = "2024"
+rust-version = "1.85"
+license = "MIT OR Apache-2.0"
+repository = "https://github.com/jorgeandrecastro/Hasard"
+readme = "README.md"
+description = "Project generator for the Hasard embedded Rust ecosystem."
+keywords = ["embedded", "riscv", "hasard", "esp32-c3", "project-generator"]
+categories = ["command-line-utilities", "embedded"]
+include = [
+    "src",
+    "templates/**/*.template",
+    "templates/**/*.md",
+    "templates/**/*.MD",
+    "templates/**/*.toml",
+    "templates/**/*.rs",
+    "templates/**/*.sh",
+    "templates/**/*.png",
+    "README.md",
+    "CHANGELOG.md",
+    "LICENSE-APACHE",
+    "LICENSE-MIT",
+]
+
+[[bin]]
+name = "hasard-cli"
+path = "src/main.rs"
+
+[dependencies]
+clap = { version = "4.5", features = ["derive"] }

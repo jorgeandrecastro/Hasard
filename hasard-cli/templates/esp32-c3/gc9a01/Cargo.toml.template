@@ -1,0 +1,29 @@
+[package]
+name = "{{project-name}}"
+version = "0.1.0"
+edition = "2024"
+
+[dependencies]
+hasard-esp32-c3-hal = { version = "0.4.0", features = ["esp32c3", "rt", "time", "time-driver", "executor-thread", "critical-section-impl"] }
+esp-backtrace = { version = "0.20", features = ["esp32c3", "panic-handler", "println"] }
+esp-println = { version = "0.18", default-features = false, features = ["esp32c3", "auto"] }
+esp-hal = { version = "1.2.3", features = ["esp32c3", "rt"] }
+esp-riscv-rt = { version = "0.15", features = ["no-mie-mip", "rtc-ram"] }
+esp-bootloader-esp-idf = { version = "0.6", features = ["esp32c3"] }
+hasard-executor = { version = "0.4.2", features = ["platform-riscv32", "executor-thread"] }
+hasard-time = "0.5.2"
+embedded-hal = "1.0"
+hasard-embedded-hal = { version = "0.5.2" }
+hasard-gc9a01 = { version = "0.4" }
+hasard-sync = { version = "0.3.2" }
+
+[[bin]]
+name = "gc9a01"
+path = "src/gc9a01.rs"
+
+[profile.release]
+opt-level     = "z"
+lto           = true
+codegen-units = 1
+panic         = "abort"
+strip         = true

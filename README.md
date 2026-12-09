@@ -1,68 +1,83 @@
-# Hazard3
+# Hasard
 
-[![Crates.io: hazard3-rp](https://img.shields.io/crates/v/hazard3-rp.svg)](https://crates.io/crates/hazard3-rp)
-[![Crates.io: hazard3-esp32-c3-hal](https://img.shields.io/crates/v/hazard3-esp32-c3-hal.svg)](https://crates.io/crates/hazard3-esp32-c3-hal)
-[![Crates.io: hazard3-bl61x-pac](https://img.shields.io/crates/v/hazard3-bl61x-pac.svg)](https://crates.io/crates/hazard3-bl61x-pac)
-[![Crates.io: hazard3-cli](https://img.shields.io/crates/v/hazard3-cli.svg)](https://crates.io/crates/hazard3-cli)
+[![Crates.io: hasard-rp](https://img.shields.io/crates/v/hasard-rp.svg)](https://crates.io/crates/hasard-rp)
+[![Crates.io: hasard-esp32-c3-hal](https://img.shields.io/crates/v/hasard-esp32-c3-hal.svg)](https://crates.io/crates/hasard-esp32-c3-hal)
+[![Crates.io: hasard-bl61x-pac](https://img.shields.io/crates/v/hasard-bl61x-pac.svg)](https://crates.io/crates/hasard-bl61x-pac)
+[![Crates.io: hasard-cli](https://img.shields.io/crates/v/hasard-cli.svg)](https://crates.io/crates/hasard-cli)
 [![License: MIT OR Apache-2.0](https://img.shields.io/badge/license-MIT%20OR%20Apache--2.0-blue.svg)](LICENSE-MIT)
 
 <p align="center">
-  <img src="hazard3-cli/templates/esp32-c3/ssd1306/Quirky.jpeg" alt="Quirky, the Hazard3 ecosystem mascot" width="300">
+  <img src="hasard-cli/templates/esp32-c3/ssd1306/Quirky.jpeg" alt="Quirky, the Hasard ecosystem mascot" width="300">
 </p>
 
-<p align="center"><b>Quirky</b>, the Hazard3 ecosystem mascot</p>
+<p align="center"><b>Quirky</b>, the Hasard ecosystem mascot</p>
 
-Hazard3 is an **async embedded Rust ecosystem for RISC-V**: three supported
-platforms, a shared crate stack, and `hazard3-cli` to go from `cargo install`
+Hasard is an **async embedded Rust ecosystem for RISC-V**: three supported
+platforms, a shared crate stack, and `hasard-cli` to go from `cargo install`
 to a flashing, working firmware in one command.
 
-<p align="center"><b>3 platforms · 61 crates on crates.io · 1 CLI · async Rust on RISC-V</b></p>
+## Renaming of the ecosystem
 
-> **Unofficial, RISC-V-first fork.** Hazard3 is an independent fork of selected
+As of 2026-12-09, the ecosystem is renamed from **Hazard3** to **Hasard**.
+The new package names use `hasard-*`, Rust library names use `hasard_*`,
+and crate directories use the same `hasard-*` spelling. Existing crate versions
+are kept unchanged. Update lockfiles and dependency declarations explicitly
+from `hazard3-*` / `hazard3_*` to `hasard-*` / `hasard_*`.
+
+Cette migration est effectuée pour éviter toute confusion avec les équipes
+Raspberry Pi et avec leurs projets. Elle évite également d’avoir à justifier
+le nom du projet à chaque fois. Cette décision est prise maintenant, avant que
+le nom ancien ne se répande davantage : après cette période, une migration
+accumulerait une dette technique importante et deviendrait beaucoup plus
+difficile à réaliser.
+
+<p align="center"><b>3 platforms · 1 CLI · async Rust on RISC-V</b></p>
+
+> **Unofficial, RISC-V-first fork.** Hasard is an independent fork of selected
 > [Embassy](https://github.com/embassy-rs/embassy) crates,
 > maintained by [Jorge Andre Castro](https://github.com/jorgeandrecastro) at
-> <https://github.com/jorgeandrecastro/Hazard3>. Its focus is async embedded Rust
+> <https://github.com/jorgeandrecastro/Hasard>. Its focus is async embedded Rust
 > for three RISC-V platforms: RP235x, ESP32-C3 and Bouffalo Lab BL61x, including
-> the RP2350 Hazard3 cores. Hazard3 is not affiliated with or endorsed by Embassy.
+> the RP2350 Hazard3 cores. Hasard is not affiliated with or endorsed by Embassy.
 >
-> Published Hazard3 crates use `hazard3-*` package names and `hazard3_*` Rust
+> Published Hasard crates use `hasard-*` package names and `hasard_*` Rust
 > library names. Check crates.io for each package's availability and current version.
 > Every release of the former `*-riscv` packages is yanked; existing lockfiles may
-> continue to use them, but new dependency resolution should use `hazard3-*`.
+> continue to use them, but new dependency resolution should use `hasard-*`.
 
 ## Supported platforms
 
 | Platform | Silicon | Rust support | Status |
 |---|---|---|---|
-| **RP235x** (Raspberry Pi Pico 2 / Pico 2 W) | RP2350, Hazard3 core (RV32IMAC + bit-manipulation) | [`hazard3-rp`](hazard3-rp/), [`hazard3-rp-pac`](hazard3-rp-pac/) | released 0.9.1, tested on hardware |
-| **ESP32-C3** | Espressif ESP32-C3 (RV32IMC) | [`hazard3-esp32-c3-hal`](hazard3-esp32-c3-hal/) | released 0.4.0 |
-| **Bouffalo Lab BL61x** | BL616 / BL618, T-Head E907 (RV32IMAFC + DSP, CLIC 64 IRQ) | [`hazard3-bl61x-pac`](hazard3-bl61x-pac/), [`hazard3-bl61x-hal`](hazard3-bl61x-hal/) | released 0.3.0, PAC complete, HAL foundation |
+| **RP235x** (Raspberry Pi Pico 2 / Pico 2 W) | RP2350, Hazard3 core (RV32IMAC + bit-manipulation) | [`hasard-rp`](hasard-rp/), [`hasard-rp-pac`](hasard-rp-pac/) | 0.9.1, tested on hardware |
+| **ESP32-C3** | Espressif ESP32-C3 (RV32IMC) | [`hasard-esp32-c3-hal`](hasard-esp32-c3-hal/) | released 0.4.0 |
+| **Bouffalo Lab BL61x** | BL616 / BL618, T-Head E907 (RV32IMAFC + DSP, CLIC 64 IRQ) | [`hasard-bl61x-pac`](hasard-bl61x-pac/), [`hasard-bl61x-hal`](hasard-bl61x-hal/) | released 0.3.0, PAC complete, HAL foundation |
 
-Every platform HAL sits on the same `hazard3-*` core: see
+Every platform HAL sits on the same `hasard-*` core: see
 [Ecosystem](#ecosystem). Two of the three platforms are scaffolded by
-[`hazard3-cli`](#hazard3-cli-from-zero-to-firmware-in-one-command).
+[`hasard-cli`](#hasard-cli-from-zero-to-firmware-in-one-command).
 
 <p align="center">
   <img src="pico2w.jpeg" alt="Raspberry Pi Pico 2 W running Embassy-RISCV" width="420">
 </p>
 
-## hazard3-cli: from zero to firmware in one command
+## hasard-cli: from zero to firmware in one command
 
-[`hazard3-cli`](hazard3-cli/) is the front door of the ecosystem. One command
-scaffolds a complete project wired to the current published `hazard3-*`
+[`hasard-cli`](hasard-cli/) is the front door of the ecosystem. One command
+scaffolds a complete project wired to the current published `hasard-*`
 releases: no copy-pasting dependency versions or linker flags.
 
 ```sh
-cargo install hazard3-cli
+cargo install hasard-cli
 
-hazard3-cli new my-pico2 --chip pico2 --example quirky
+hasard-cli new my-pico2 --chip pico2 --example quirky
 cd my-pico2
 ./flash.sh
 ```
 
 Each generated project contains:
 
-- a `Cargo.toml` pinned to the current `hazard3-*` releases from crates.io;
+- a `Cargo.toml` pinned to the current `hasard-*` releases from crates.io;
 - `.cargo/config.toml` with the right target, linker and runner;
 - a working example firmware (Quirky sprite, SSD1306, LD2410C radar, GC9A01 display, …);
 - a `flash.sh` where the board needs `picotool`, and a README with wiring.
@@ -74,26 +89,26 @@ Each generated project contains:
 | `pico2-w` | `quirky`, `quirky-pio` | `riscv32imac-unknown-none-elf` |
 
 ```sh
-hazard3-cli new my-radar --chip esp32-c3 --example ld2410c  # radar + display
-hazard3-cli new my-display --chip esp32-c3 --example gc9a01  # GC9A01 round SPI display
-hazard3-cli quirky                                          # mascot in your terminal
+hasard-cli new my-radar --chip esp32-c3 --example ld2410c  # radar + display
+hasard-cli new my-display --chip esp32-c3 --example gc9a01  # GC9A01 round SPI display
+hasard-cli quirky                                          # mascot in your terminal
 ```
 
 Full wiring, flashing and example details are in the
-[CLI README](hazard3-cli/README.md). BL61x templates are not available yet:
-start from the [`hazard3-bl61x-hal` README](hazard3-bl61x-hal/README.md).
+[CLI README](hasard-cli/README.md). BL61x templates are not available yet:
+start from the [`hasard-bl61x-hal` README](hasard-bl61x-hal/README.md).
 
 ## Ecosystem
 
-Everything is published as small, versioned `hazard3-*` crates so you can pull
+Everything is published as small, versioned `hasard-*` crates so you can pull
 in exactly what you need: nothing else.
 
 ```text
 ┌────────────────────────────────────────────────────────────────────────────┐
-│  TOOLING   hazard3-cli: `cargo install hazard3-cli`                        │
+│  TOOLING   hasard-cli: `cargo install hasard-cli`                        │
 │                                ▼ scaffolds                                 │
 ┌────────────────────────────────────────────────────────────────────────────┐
-│  PLATFORM  hazard3-rp · hazard3-esp32-c3-hal · hazard3-bl61x-pac / -hal    │
+│  PLATFORM  hasard-rp · hasard-esp32-c3-hal · hasard-bl61x-pac / -hal    │
 │                                   ▼ uses                                   │
 ┌────────────────────────────────────────────────────────────────────────────┐
 │  SERVICES  usb · net-async · cyw43 · crypto · boot · mqtt-lite             │
@@ -107,72 +122,72 @@ in exactly what you need: nothing else.
 
 | Package | Library name | Role |
 |---|---|---|
-| [`hazard3-rp`](hazard3-rp/) | `hazard3_rp` | RP2350 HAL |
-| [`hazard3-rp-pac`](hazard3-rp-pac/) | `hazard3_rp_pac` | RP2350 PAC |
-| [`hazard3-esp32-c3-hal`](hazard3-esp32-c3-hal/) | `hazard3_esp32_c3_hal` | ESP32-C3 HAL |
-| [`hazard3-bl61x-pac`](hazard3-bl61x-pac/) | `hazard3_bl61x_pac` | Bouffalo Lab BL616/BL618 PAC (0.3.0) |
-| [`hazard3-bl61x-hal`](hazard3-bl61x-hal/) | `hazard3_bl61x_hal` | Bouffalo Lab BL616/BL618 HAL foundation (0.3.0) |
+| [`hasard-rp`](hasard-rp/) | `hasard_rp` | RP2350 HAL |
+| [`hasard-rp-pac`](hasard-rp-pac/) | `hasard_rp_pac` | RP2350 PAC |
+| [`hasard-esp32-c3-hal`](hasard-esp32-c3-hal/) | `hasard_esp32_c3_hal` | ESP32-C3 HAL |
+| [`hasard-bl61x-pac`](hasard-bl61x-pac/) | `hasard_bl61x_pac` | Bouffalo Lab BL616/BL618 PAC (0.3.0) |
+| [`hasard-bl61x-hal`](hasard-bl61x-hal/) | `hasard_bl61x_hal` | Bouffalo Lab BL616/BL618 HAL foundation (0.3.0) |
 
 ### Core and service crates
 
 | Package | Library name | Role |
 |---|---|---|
-| [`hazard3-net-async`](hazard3-net-async/) | `hazard3_net_async` | Async networking stack |
-| [`hazard3-cyw43`](hazard3-cyw43/) | `hazard3_cyw43` | CYW43 WiFi and Bluetooth driver |
-| [`hazard3-cyw43-pio`](hazard3-cyw43-pio/) | `hazard3_cyw43_pio` | RP2350 PIO transport for CYW43 |
-| [`hazard3-net-driver-channel`](hazard3-net-driver-channel/) | `hazard3_net_driver_channel` | Channel-based network drivers |
-| [`hazard3-net`](hazard3-net/) | `hazard3_net` | Xarxa-derived network stack |
-| [`hazard3-net-driver`](hazard3-net/hazard3-net-driver/) | `hazard3_net_driver` | Network driver interface |
-| `hazard3-executor`, `hazard3-executor-macros`, `hazard3-executor-timer-queue` | `hazard3_executor`, `hazard3_executor_macros`, `hazard3_executor_timer_queue` | Executor |
-| `hazard3-time`, `hazard3-time-driver`, `hazard3-time-queue-utils` | `hazard3_time`, `hazard3_time_driver`, `hazard3_time_queue_utils` | Timekeeping |
-| `hazard3-sync` | `hazard3_sync` | Synchronization primitives |
-| [`hazard3-futures`](hazard3-futures/) | `hazard3_futures` | Future combinators and utilities |
-| `hazard3-embedded-hal` | `hazard3_embedded_hal` | `embedded-hal` adapters |
-| `hazard3-usb-driver` | `hazard3_usb_driver` | USB driver traits |
-| [`hazard3-usb`](hazard3-usb/) | `hazard3_usb` | Async USB device and host stack |
-| [`hazard3-usb-dfu`](hazard3-usb-dfu/) | `hazard3_usb_dfu` | USB DFU firmware updates |
-| [`hazard3-usb-logger`](hazard3-usb-logger/) | `hazard3_usb_logger` | USB serial logging |
-| [`hazard3-usb-synopsys-otg`](hazard3-usb-synopsys-otg/) | `hazard3_usb_synopsys_otg` | Synopsys OTG USB driver |
-| [`hazard3-boot`](hazard3-boot/) | `hazard3_boot` | Firmware bootloader and updates |
-| [`hazard3-crypto`](hazard3-crypto/) | `hazard3_crypto` | Embedded cryptography API |
-| [`hazard3-crypto-rand`](hazard3-crypto-rand/) | `hazard3_crypto_rand` | Operating-system random-number driver |
-| [`hazard3-crypto-rustcrypto`](hazard3-crypto-rustcrypto/) | `hazard3_crypto_rustcrypto` | RustCrypto software drivers |
-| `hazard3-hal-internal` | `hazard3_hal_internal` | HAL internals |
-| `hazard3-unitrait`, `hazard3-unitrait-macros` | `hazard3_unitrait`, `hazard3_unitrait_macros` | Global implementation traits |
+| [`hasard-net-async`](hasard-net-async/) | `hasard_net_async` | Async networking stack |
+| [`hasard-cyw43`](hasard-cyw43/) | `hasard_cyw43` | CYW43 WiFi and Bluetooth driver |
+| [`hasard-cyw43-pio`](hasard-cyw43-pio/) | `hasard_cyw43_pio` | RP2350 PIO transport for CYW43 |
+| [`hasard-net-driver-channel`](hasard-net-driver-channel/) | `hasard_net_driver_channel` | Channel-based network drivers |
+| [`hasard-net`](hasard-net/) | `hasard_net` | Xarxa-derived network stack |
+| [`hasard-net-driver`](hasard-net/hasard-net-driver/) | `hasard_net_driver` | Network driver interface |
+| `hasard-executor`, `hasard-executor-macros`, `hasard-executor-timer-queue` | `hasard_executor`, `hasard_executor_macros`, `hasard_executor_timer_queue` | Executor |
+| `hasard-time`, `hasard-time-driver`, `hasard-time-queue-utils` | `hasard_time`, `hasard_time_driver`, `hasard_time_queue_utils` | Timekeeping |
+| `hasard-sync` | `hasard_sync` | Synchronization primitives |
+| [`hasard-futures`](hasard-futures/) | `hasard_futures` | Future combinators and utilities |
+| `hasard-embedded-hal` | `hasard_embedded_hal` | `embedded-hal` adapters |
+| `hasard-usb-driver` | `hasard_usb_driver` | USB driver traits |
+| [`hasard-usb`](hasard-usb/) | `hasard_usb` | Async USB device and host stack |
+| [`hasard-usb-dfu`](hasard-usb-dfu/) | `hasard_usb_dfu` | USB DFU firmware updates |
+| [`hasard-usb-logger`](hasard-usb-logger/) | `hasard_usb_logger` | USB serial logging |
+| [`hasard-usb-synopsys-otg`](hasard-usb-synopsys-otg/) | `hasard_usb_synopsys_otg` | Synopsys OTG USB driver |
+| [`hasard-boot`](hasard-boot/) | `hasard_boot` | Firmware bootloader and updates |
+| [`hasard-crypto`](hasard-crypto/) | `hasard_crypto` | Embedded cryptography API |
+| [`hasard-crypto-rand`](hasard-crypto-rand/) | `hasard_crypto_rand` | Operating-system random-number driver |
+| [`hasard-crypto-rustcrypto`](hasard-crypto-rustcrypto/) | `hasard_crypto_rustcrypto` | RustCrypto software drivers |
+| `hasard-hal-internal` | `hasard_hal_internal` | HAL internals |
+| `hasard-unitrait`, `hasard-unitrait-macros` | `hasard_unitrait`, `hasard_unitrait_macros` | Global implementation traits |
 
 For linking and flashing on the Pico 2 in RISC-V mode, use
 [`rp2350-riscv-linker`](https://crates.io/crates/rp2350-riscv-linker) 0.2 or later.
 
-### The wider `hazard3-*` namespace
+### The wider `hasard-*` namespace
 
 Beyond this repository, the same author publishes the display, sensor and
-application crates that the CLI templates use. There are 62 `hazard3-*`
+application crates that the CLI templates use. There are 62 `hasard-*`
 packages in total on crates.io:
 
-- **Displays:** `hazard3-ssd1306` (`-graphics`, `-sprites`, `-3d`, `-physics`),
-  `hazard3-st7789v` (`-graphics`, `-plot`, `-sprite`),
-  [`hazard3-gc9a01`](https://crates.io/crates/hazard3-gc9a01) 0.4.0
+- **Displays:** `hasard-ssd1306` (`-graphics`, `-sprites`, `-3d`, `-physics`),
+  `hasard-st7789v` (`-graphics`, `-plot`, `-sprite`),
+  [`hasard-gc9a01`](https://crates.io/crates/hasard-gc9a01) 0.4.0
   (GC9A01 round SPI TFT, RGB565, async `no_std`)
-- **Sensors:** `hazard3-am2302`, `hazard3-gy-bmi160`, `hazard3-hcsr04`,
-  `hazard3-hcsr505`, `hazard3-gl5528`, `hazard3-max4466`, `hazard3-ttp223b`,
-  `hazard3-ky023-joystick`, `hazard3-hall-analog`
-- **Actuators:** `hazard3-l9110-motor`, `hazard3-piezo`, `hazard3-pwm-buzzer`
-- **Comms:** `hazard3-ld2410` (mmWave radar), `hazard3-rp-hc05` (Bluetooth),
-  `hazard3-mqtt-lite`
-- **Utilities:** `hazard3-async`, `hazard3-mcycle`, `hazard3-watchdog`
+- **Sensors:** `hasard-am2302`, `hasard-gy-bmi160`, `hasard-hcsr04`,
+  `hasard-hcsr505`, `hasard-gl5528`, `hasard-max4466`, `hasard-ttp223b`,
+  `hasard-ky023-joystick`, `hasard-hall-analog`
+- **Actuators:** `hasard-l9110-motor`, `hasard-piezo`, `hasard-pwm-buzzer`
+- **Comms:** `hasard-ld2410` (mmWave radar), `hasard-rp-hc05` (Bluetooth),
+  `hasard-mqtt-lite`
+- **Utilities:** `hasard-async`, `hasard-mcycle`, `hasard-watchdog`
 
 ## Flagship feature: ESP-NOW
 
-![CYW43-RISC-V ESP-NOW validation](hazard3-cyw43/cyw43-riscv-espnow.png)
+![CYW43-RISC-V ESP-NOW validation](hasard-cyw43/cyw43-riscv-espnow.png)
 
-[`hazard3-cyw43`](hazard3-cyw43/) and [`hazard3-cyw43-pio`](hazard3-cyw43-pio/) provide the fork's
+[`hasard-cyw43`](hasard-cyw43/) and [`hasard-cyw43-pio`](hasard-cyw43-pio/) provide the fork's
 main hardware feature: bidirectional ESP-NOW communication on the Raspberry Pi
 Pico 2 W. The Pico 2 W uses the RP2350 Hazard3 core and the CYW43439 radio
 through the RISC-V PIO transport, and communicates with an ESP32-C3 Mini using
 PING/PONG action frames.
 
-This ESP-NOW validation is available in `hazard3-cyw43` 0.7.2 and
-`hazard3-cyw43-pio` 0.9.1. It was introduced in the former `cyw43-riscv` 0.2.1
+This ESP-NOW validation is available in `hasard-cyw43` 0.7.2 and
+`hasard-cyw43-pio` 0.9.1. It was introduced in the former `cyw43-riscv` 0.2.1
 and `cyw43-pio-riscv` 0.2.1 packages. It was tested on hardware with sequence-number
 validation, PONG matching, timeout detection and round-trip-time measurements.
 In the recorded 1,000-exchange benchmark, all exchanges completed successfully
@@ -180,7 +195,7 @@ with zero transmission errors, invalid PONGs, unexpected PONGs and timeouts.
 
 ## Vision
 
-Hazard3 is a **RISC-V-only** fork covering three platforms: the **RP235x**
+Hasard is a **RISC-V-only** fork covering three platforms: the **RP235x**
 (Pico 2 / Pico 2 W), the **ESP32-C3**, and **Bouffalo Lab BL616 / BL618**.
 The goal is to make async embedded Rust with Embassy a first-class experience on
 RISC-V microcontrollers, starting with the Hazard3 cores of the RP2350.
@@ -189,93 +204,93 @@ RISC-V microcontrollers, starting with the Hazard3 cores of the RP2350.
   (which has no RISC-V cores). Some inherited ARM-related metadata and code
   remain in crates awaiting cleanup; they do not imply ARM support. For Arm or
   RP2040, use upstream Embassy.
-- **Published on crates.io.** Fork packages use the `hazard3-*` names; upstream
+- **Published on crates.io.** Fork packages use the `hasard-*` names; upstream
   crates outside this fork's published stack are not being renamed.
-- **Consistent names.** Each Rust library uses its `hazard3-*` package name, with
-  underscores in Rust imports (for example `hazard3_time`).
+- **Consistent names.** Each Rust library uses its `hasard-*` package name, with
+  underscores in Rust imports (for example `hasard_time`).
 
-Use the `hazard3-*` crates **together** to avoid duplicate or incompatible copies of Embassy
+Use the `hasard-*` crates **together** to avoid duplicate or incompatible copies of Embassy
 dependencies. Check crates.io for each package's availability.
 
 ### Recent releases
 
 The following versions are available on crates.io:
 
-- RP2350: `hazard3-rp` 0.9.1, `hazard3-hal-internal` 0.5.0,
-  `hazard3-cyw43` 0.7.2 and `hazard3-cyw43-pio` 0.9.1.
-- Core utilities: `hazard3-futures` 0.1.3, `hazard3-embedded-hal` 0.5.2,
-  `hazard3-executor` 0.4.2, `hazard3-executor-macros` 0.3.3,
-  `hazard3-executor-timer-queue` 0.3.3, `hazard3-sync` 0.3.2,
-  `hazard3-time` 0.5.2 and `hazard3-time-queue-utils` 0.3.3.
-- Networking: `hazard3-net-async` 0.9.2.
-- Boot and crypto: `hazard3-boot` 0.3.2 and `hazard3-crypto`,
-  `hazard3-crypto-rand`, `hazard3-crypto-rustcrypto` and
-  `hazard3-crypto-test` 0.1.2.
-- USB: `hazard3-usb`, `hazard3-usb-dfu`, `hazard3-usb-driver`,
-  `hazard3-usb-logger` and `hazard3-usb-synopsys-otg` 0.3.2.
-- ESP32-C3: `hazard3-esp32-c3-hal` 0.4.0.
-- Displays: `hazard3-gc9a01` 0.4.0.
-- CLI: `hazard3-cli` 0.8.0.
-- BL61x: `hazard3-bl61x-pac` 0.3.0 and `hazard3-bl61x-hal` 0.3.0.
+- RP2350: `hasard-rp` 0.9.1, `hasard-hal-internal` 0.5.0,
+  `hasard-cyw43` 0.7.2 and `hasard-cyw43-pio` 0.9.1.
+- Core utilities: `hasard-futures` 0.1.3, `hasard-embedded-hal` 0.5.2,
+  `hasard-executor` 0.4.2, `hasard-executor-macros` 0.3.3,
+  `hasard-executor-timer-queue` 0.3.3, `hasard-sync` 0.3.2,
+  `hasard-time` 0.5.2 and `hasard-time-queue-utils` 0.3.3.
+- Networking: `hasard-net-async` 0.9.2.
+- Boot and crypto: `hasard-boot` 0.3.2 and `hasard-crypto`,
+  `hasard-crypto-rand`, `hasard-crypto-rustcrypto` and
+  `hasard-crypto-test` 0.1.2.
+- USB: `hasard-usb`, `hasard-usb-dfu`, `hasard-usb-driver`,
+  `hasard-usb-logger` and `hasard-usb-synopsys-otg` 0.3.2.
+- ESP32-C3: `hasard-esp32-c3-hal` 0.4.0.
+- Displays: `hasard-gc9a01` 0.4.0.
+- CLI: `hasard-cli` 0.8.0.
+- BL61x: `hasard-bl61x-pac` 0.3.0 and `hasard-bl61x-hal` 0.3.0.
 
-The `riscv` features were removed from `hazard3-rp` and
-`hazard3-hal-internal`; Hazard3 interrupt support is unconditional.
-`hazard3-sync` exposes its thread-mode mutex types only with `std`, and
-`hazard3-executor-macros` no longer exposes the Cortex-M entry macro.
+The `riscv` features were removed from `hasard-rp` and
+`hasard-hal-internal`; Hasard interrupt support is unconditional.
+`hasard-sync` exposes its thread-mode mutex types only with `std`, and
+`hasard-executor-macros` no longer exposes the Cortex-M entry macro.
 
 ## Package migration
 
 <details>
-<summary>Former <code>*-riscv</code> packages → Hazard3 packages (click to expand)</summary>
+<summary>Former <code>*-riscv</code> packages → Hasard packages (click to expand)</summary>
 
-| Former package | Hazard3 package |
+| Former package | Hasard package |
 |---|---|
-| `embassy-rp-riscv` | `hazard3-rp` |
-| `rp-pac-riscv` | `hazard3-rp-pac` |
-| `embassy-net-riscv` | `hazard3-net-async` |
-| `xarxa-riscv` | `hazard3-net` |
-| `xarxa-driver-riscv` | `hazard3-net-driver` |
-| `embassy-net-driver-channel-riscv` | `hazard3-net-driver-channel` |
-| `cyw43-riscv` | `hazard3-cyw43` |
-| `cyw43-pio-riscv` | `hazard3-cyw43-pio` |
-| `embassy-executor-riscv` | `hazard3-executor` |
-| `embassy-executor-macros-riscv` | `hazard3-executor-macros` |
-| `embassy-executor-timer-queue-riscv` | `hazard3-executor-timer-queue` |
-| `embassy-time-riscv` | `hazard3-time` |
-| `embassy-time-driver-riscv` | `hazard3-time-driver` |
-| `embassy-time-queue-utils-riscv` | `hazard3-time-queue-utils` |
-| `embassy-sync-riscv` | `hazard3-sync` |
-| `embassy-embedded-hal-riscv` | `hazard3-embedded-hal` |
-| `embassy-usb-driver-riscv` | `hazard3-usb-driver` |
-| `embassy-usb` | `hazard3-usb` |
-| `embassy-usb-dfu` | `hazard3-usb-dfu` |
-| `embassy-usb-logger` | `hazard3-usb-logger` |
-| `embassy-usb-synopsys-otg` | `hazard3-usb-synopsys-otg` |
-| `embassy-boot` | `hazard3-boot` |
-| `embassy-crypto` | `hazard3-crypto` |
-| `embassy-crypto-rand` | `hazard3-crypto-rand` |
-| `embassy-crypto-rustcrypto` | `hazard3-crypto-rustcrypto` |
-| `embassy-hal-internal-riscv` | `hazard3-hal-internal` |
-| `unitrait-riscv` | `hazard3-unitrait` |
-| `unitrait-macros-riscv` | `hazard3-unitrait-macros` |
-| `embassy-futures` | `hazard3-futures` |
+| `embassy-rp-riscv` | `hasard-rp` |
+| `rp-pac-riscv` | `hasard-rp-pac` |
+| `embassy-net-riscv` | `hasard-net-async` |
+| `xarxa-riscv` | `hasard-net` |
+| `xarxa-driver-riscv` | `hasard-net-driver` |
+| `embassy-net-driver-channel-riscv` | `hasard-net-driver-channel` |
+| `cyw43-riscv` | `hasard-cyw43` |
+| `cyw43-pio-riscv` | `hasard-cyw43-pio` |
+| `embassy-executor-riscv` | `hasard-executor` |
+| `embassy-executor-macros-riscv` | `hasard-executor-macros` |
+| `embassy-executor-timer-queue-riscv` | `hasard-executor-timer-queue` |
+| `embassy-time-riscv` | `hasard-time` |
+| `embassy-time-driver-riscv` | `hasard-time-driver` |
+| `embassy-time-queue-utils-riscv` | `hasard-time-queue-utils` |
+| `embassy-sync-riscv` | `hasard-sync` |
+| `embassy-embedded-hal-riscv` | `hasard-embedded-hal` |
+| `embassy-usb-driver-riscv` | `hasard-usb-driver` |
+| `embassy-usb` | `hasard-usb` |
+| `embassy-usb-dfu` | `hasard-usb-dfu` |
+| `embassy-usb-logger` | `hasard-usb-logger` |
+| `embassy-usb-synopsys-otg` | `hasard-usb-synopsys-otg` |
+| `embassy-boot` | `hasard-boot` |
+| `embassy-crypto` | `hasard-crypto` |
+| `embassy-crypto-rand` | `hasard-crypto-rand` |
+| `embassy-crypto-rustcrypto` | `hasard-crypto-rustcrypto` |
+| `embassy-hal-internal-riscv` | `hasard-hal-internal` |
+| `unitrait-riscv` | `hasard-unitrait` |
+| `unitrait-macros-riscv` | `hasard-unitrait-macros` |
+| `embassy-futures` | `hasard-futures` |
 
 </details>
 
 The migration updates package names, Rust library names, internal dependencies,
-macros and examples to the `hazard3-*` namespace. Replace old dependency keys
+macros and examples to the `hasard-*` namespace. Replace old dependency keys
 and Rust imports, for example `embassy-time` and `embassy_time`, with
-`hazard3-time` and `hazard3_time`. This is a source-breaking change; update
+`hasard-time` and `hasard_time`. This is a source-breaking change; update
 feature lists as well as imports. The executor's `embassy-time-driver` feature
-is now `hazard3-time-driver`.
+is now `hasard-time-driver`.
 
-`hazard3-futures` is the forked futures crate used by the Hazard3 crates.
-`hazard3-time-queue-utils` also uses Hazard3 metadata and provides
-`from_hazard3_waker`; its historical ABI symbols are unchanged.
+`hasard-futures` is the forked futures crate used by the Hasard crates.
+`hasard-time-queue-utils` also uses Hasard metadata and provides
+`from_hasard_waker`; its historical ABI symbols are unchanged.
 
-`hazard3-usb` and its DFU, logger, and Synopsys OTG integrations use
-Hazard3-namespaced dependencies. The DFU crate uses `hazard3-boot` and
-`hazard3-crypto`; none of these packages depend on corresponding `embassy-*`
+`hasard-usb` and its DFU, logger, and Synopsys OTG integrations use
+Hasard-namespaced dependencies. The DFU crate uses `hasard-boot` and
+`hasard-crypto`; none of these packages depend on corresponding `embassy-*`
 packages.
 
 ## Quick start (RP235x)
@@ -284,11 +299,11 @@ Use these compatible dependency versions:
 
 ```toml
 [dependencies]
-hazard3-rp = { version = "0.9.1", features = ["rp235xa", "time-driver", "critical-section-impl", "imagedef-none"] }
-hazard3-hal-internal = "0.5"
-hazard3-time = "0.5"
-hazard3-executor = { version = "0.4", features = ["platform-riscv32", "executor-thread"] }
-hazard3-sync = "0.3"
+hasard-rp = { version = "0.9.1", features = ["rp235xa", "time-driver", "critical-section-impl", "imagedef-none"] }
+hasard-hal-internal = "0.5"
+hasard-time = "0.5"
+hasard-executor = { version = "0.4", features = ["platform-riscv32", "executor-thread"] }
+hasard-sync = "0.3"
 rp2350-riscv-linker = "1.0.0"
 ```
 
@@ -297,28 +312,28 @@ rustup target add riscv32imac-unknown-none-elf
 cargo build --release --target riscv32imac-unknown-none-elf
 ```
 
-See the [`hazard3-rp` README](hazard3-rp/README.md) for the full setup.
+See the [`hasard-rp` README](hasard-rp/README.md) for the full setup.
 
 For the other platforms, start from the platform README:
 
-- ESP32-C3: [`hazard3-esp32-c3-hal` README](hazard3-esp32-c3-hal/README.md)
+- ESP32-C3: [`hasard-esp32-c3-hal` README](hasard-esp32-c3-hal/README.md)
   (target `riscv32imc-unknown-none-elf`).
-- Bouffalo Lab BL61x: [`hazard3-bl61x-hal` README](hazard3-bl61x-hal/README.md) and
-  [`hazard3-bl61x-pac` README](hazard3-bl61x-pac/README.md)
+- Bouffalo Lab BL61x: [`hasard-bl61x-hal` README](hasard-bl61x-hal/README.md) and
+  [`hasard-bl61x-pac` README](hasard-bl61x-pac/README.md)
   (target `riscv32imafc-unknown-none-elf`).
 
 ## RISC-V networking
 
-[`hazard3-net-async`](hazard3-net-async/) brings Embassy networking to this RISC-V ecosystem.
+[`hasard-net-async`](hasard-net-async/) brings Embassy networking to this RISC-V ecosystem.
 It uses local, versioned network dependencies rather than Git dependencies.
 
-This repository also provides the pinned Xarxa sources needed by `hazard3-net-async`:
+This repository also provides the pinned Xarxa sources needed by `hasard-net-async`:
 
-- [`hazard3-net`](hazard3-net/): network stack package.
-- [`hazard3-net-driver`](hazard3-net/hazard3-net-driver/): driver interface package.
+- [`hasard-net`](hasard-net/): network stack package.
+- [`hasard-net-driver`](hasard-net/hasard-net-driver/): driver interface package.
 
-The Rust library names are `hazard3_net_async`, `hazard3_net`, and
-`hazard3_net_driver`, respectively.
+The Rust library names are `hasard_net_async`, `hasard_net`, and
+`hasard_net_driver`, respectively.
 
 These networking forks are published under the same repository and are not replacements for upstream
 Xarxa or upstream Embassy outside RISC-V projects.
@@ -333,13 +348,13 @@ exhaustive peripheral or hardware-support matrix.
   The HAL has also been tested on RP2350 hardware. PSRAM support is not
   implemented.
 - **ESP32-C3 HAL:** release builds on `riscv32imc-unknown-none-elf` (see the
-  [`hazard3-esp32-c3-hal` README](hazard3-esp32-c3-hal/README.md) for the
+  [`hasard-esp32-c3-hal` README](hasard-esp32-c3-hal/README.md) for the
   tested examples).
-- **GC9A01 display:** `hazard3-gc9a01` 0.4.0, `Spi2`, `gc9a01` HAL example,
-  and `hazard3-cli` `esp32-c3` / `gc9a01` template. SPI mode 0, MSB first;
+- **GC9A01 display:** `hasard-gc9a01` 0.4.0, `Spi2`, `gc9a01` HAL example,
+  and `hasard-cli` `esp32-c3` / `gc9a01` template. SPI mode 0, MSB first;
   `CS`, `DC`, `RST`, `SCL`, `SDA`, GND/VCC; no `MISO`, `BL`, or `BLK` if not
   present. `CLK_GATE` is enabled so SPI transfers do not time out. Hardware
-  tested; generated `gc9a01` project checked against `hazard3-esp32-c3-hal`
+  tested; generated `gc9a01` project checked against `hasard-esp32-c3-hal`
   0.4.0.
 - **BL61x PAC:** release builds for `bl616` and `bl618`, with and without `rt`,
   on `riscv32imafc-unknown-none-elf`, plus SVD, memory map and IRQ consistency
@@ -351,7 +366,7 @@ exhaustive peripheral or hardware-support matrix.
   ESP32-C3 Mini on Pico 2 W hardware. A 1,000-exchange run completed without
   transmission errors, invalid or unexpected PONGs, or timeouts. CYW43 LED and
   OLED use have also been exercised.
-- **Networking:** `hazard3-net-async` with `medium-ethernet,ipv4` has been
+- **Networking:** `hasard-net-async` with `medium-ethernet,ipv4` has been
   checked. This is not a hardware network integration test.
 - **Targeted crate tests:** executor and queue-waker behavior, unitrait/UI,
   time and queues, CYW43, and embedded-HAL checks have been exercised. These
@@ -359,29 +374,29 @@ exhaustive peripheral or hardware-support matrix.
 
 ## Contributing
 
-Issues and reports about odd behaviour, in particular on the Hazard3 interrupt code, are welcome in the
-[issue tracker](https://github.com/jorgeandrecastro/Hazard3/issues). Changes that reintroduce
+Issues and reports about odd behaviour, in particular on the Hasard interrupt code, are welcome in the
+[issue tracker](https://github.com/jorgeandrecastro/Hasard/issues). Changes that reintroduce
 Arm or RP2040 support are out of scope for this fork.
 
 ## License
 
-The Hazard3 crates forked from Embassy retain the original MIT OR Apache-2.0 license terms and
+The Hasard crates forked from Embassy retain the original MIT OR Apache-2.0 license terms and
 copyright notices:
 
 - Apache License, Version 2.0 ([LICENSE-APACHE](LICENSE-APACHE))
 - MIT license ([LICENSE-MIT](LICENSE-MIT))
 
-The integrated [`hazard3-net`](hazard3-net/) and [`hazard3-net-driver`](hazard3-net/hazard3-net-driver/)
-sources retain the upstream 0-Clause BSD license. The `hazard3-rp-pac` register definitions are generated
+The integrated [`hasard-net`](hasard-net/) and [`hasard-net-driver`](hasard-net/hasard-net-driver/)
+sources retain the upstream 0-Clause BSD license. The `hasard-rp-pac` register definitions are generated
 from the Pico SDK SVD files and keep their BSD-3-Clause license. The
-[`hazard3-bl61x-pac`](hazard3-bl61x-pac/) SVD derives from Bouffalo Lab's
+[`hasard-bl61x-pac`](hasard-bl61x-pac/) SVD derives from Bouffalo Lab's
 [`bl-pac`](https://github.com/bouffalolab/bl-pac) (Mulan PSL v2) with additions from
 the [`bouffalo_sdk`](https://github.com/bouffalolab/bouffalo_sdk) headers (BSD-3-Clause);
 see its `NOTICE`.
 
 ## Acknowledgements
 
-Hazard3 is an unofficial, independent project with a RISC-V-first philosophy. It is a fork of
+Hasard is an unofficial, independent project with a RISC-V-first philosophy. It is a fork of
 selected Embassy crates and includes the Xarxa network stack. Credit for the original work goes
 to their respective authors and contributors:
 
@@ -389,4 +404,4 @@ to their respective authors and contributors:
 - [Xarxa](https://github.com/embassy-rs/xarxa)
 
 The original copyright and license notices are preserved in the corresponding directories.
-Hazard3 is not affiliated with or endorsed by the Embassy or Xarxa projects
+Hasard is not affiliated with or endorsed by the Embassy or Xarxa projects
