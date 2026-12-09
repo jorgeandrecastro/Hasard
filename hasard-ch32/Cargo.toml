@@ -21,7 +21,12 @@ defmt = ["dep:defmt"]
 log = ["dep:log"]
 unstable-pac = []
 
-critical-section-impl = []
+# Single-hart critical-section implementation (disables machine interrupts).
+critical-section-impl = ["riscv/critical-section-single-hart"]
+
+# Interrupt-driven async I2C transfers (I2Cx_EV / I2Cx_ER).
+# Without it, async I2C uses cooperative polling.
+i2c-irq = []
 
 ch32v203c8t6 = ["ch32-metapac/ch32v203c8t6"]
 ch32v203 = ["ch32v203c8t6"]
@@ -38,6 +43,8 @@ executor-thread = [
 defmt = { version = "1.0.1", optional = true }
 log = { version = "0.4.14", optional = true }
 embedded-hal = "1.0"
+embedded-hal-async = "1.0"
+critical-section = "1.2"
 riscv = "0.16.1"
 riscv-rt = { version = "0.18", optional = true }
 ch32-metapac = { version = "0.3.0", features = ["pac", "memory-x"] }

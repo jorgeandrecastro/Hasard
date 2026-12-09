@@ -6,20 +6,32 @@ pub fn enable_gpioa() {
     rcc.apb2pcenr().modify(|v| v.set_iopaen(true));
 }
 
-/// Enable the GPIOC peripheral clock.
-pub fn enable_gpioc() {
-    let rcc = crate::pac::RCC;
-    rcc.apb2pcenr().modify(|v| v.set_iopcen(true));
-}
-
 /// Enable the GPIOB peripheral clock.
 pub fn enable_gpiob() {
     let rcc = crate::pac::RCC;
     rcc.apb2pcenr().modify(|v| v.set_iopben(true));
 }
 
+/// Enable the GPIOC peripheral clock.
+pub fn enable_gpioc() {
+    let rcc = crate::pac::RCC;
+    rcc.apb2pcenr().modify(|v| v.set_iopcen(true));
+}
+
 /// Enable the GPIOD peripheral clock.
 pub fn enable_gpiod() {
     let rcc = crate::pac::RCC;
     rcc.apb2pcenr().modify(|v| v.set_iopden(true));
+}
+
+/// Enable the I2C1 peripheral clock.
+pub fn enable_i2c1() {
+    let rcc = crate::pac::RCC;
+    rcc.apb1pcenr().modify(|v| v.set_i2c1en(true));
+}
+
+/// Enable the I2C2 peripheral clock.
+pub fn enable_i2c2() {
+    let rcc = crate::pac::RCC;
+    rcc.apb1pcenr().modify(|v| v.set_i2c2en(true));
 }

@@ -9,6 +9,10 @@ use crate::pac::gpio::Gpio;
 use crate::pac::gpio::vals::{Cnf, Mode as PacMode};
 use crate::pac::{GPIOA, GPIOB, GPIOC, GPIOD};
 
+/// CNF = 0b11 in output mode: alternate function, open-drain.
+/// Built from the raw bits so it does not depend on the PAC's variant name.
+const CNF_AF_OPEN_DRAIN: Cnf = Cnf::from_bits(0b11);
+
 #[derive(Clone, Copy, Debug, Eq, PartialEq)]
 #[cfg_attr(feature = "defmt", derive(defmt::Format))]
 pub enum Level {
@@ -38,7 +42,12 @@ pub enum Pull {
 #[derive(Clone, Copy, Debug)]
 pub enum Mode {
     Input(Pull),
+    /// General-purpose push-pull output.
     Output(Speed),
+    /// General-purpose open-drain output.
+    OutputOpenDrain(Speed),
+    /// Alternate function, open-drain (I2C).
+    AlternateOpenDrain(Speed),
 }
 
 #[derive(Clone, Copy, Debug, Eq, PartialEq)]
@@ -47,6 +56,14 @@ pub enum Port {
     B,
     C,
     D,
+}
+
+fn pac_speed(speed: Speed) -> PacMode {
+    match speed {
+        Speed::Mhz10 => PacMode::OUTPUT_10MHZ,
+        Speed::Mhz2 => PacMode::OUTPUT_2MHZ,
+        Speed::Mhz50 => PacMode::OUTPUT_50MHZ,
+    }
 }
 
 /// A CH32V203 GPIO pin.
@@ -80,9 +97,9 @@ impl<const PORT: u8, const NUMBER: u8> Pin<PORT, NUMBER> {
     pub fn configure(&mut self, mode: Mode) {
         let gpio = Self::gpio();
         let (pac_mode, cnf) = match mode {
-            Mode::Output(Speed::Mhz10) => (PacMode::OUTPUT_10MHZ, Cnf::ANALOG_IN__PUSH_PULL_OUT),
-            Mode::Output(Speed::Mhz2) => (PacMode::OUTPUT_2MHZ, Cnf::ANALOG_IN__PUSH_PULL_OUT),
-            Mode::Output(Speed::Mhz50) => (PacMode::OUTPUT_50MHZ, Cnf::ANALOG_IN__PUSH_PULL_OUT),
+            Mode::Output(s) => (pac_speed(s), Cnf::ANALOG_IN__PUSH_PULL_OUT),
+            Mode::OutputOpenDrain(s) => (pac_speed(s), Cnf::FLOATING_IN__OPEN_DRAIN_OUT),
+            Mode::AlternateOpenDrain(s) => (pac_speed(s), CNF_AF_OPEN_DRAIN),
             Mode::Input(Pull::None) => (PacMode::INPUT, Cnf::FLOATING_IN__OPEN_DRAIN_OUT),
             Mode::Input(Pull::Up) => (PacMode::INPUT, Cnf::PULL_IN__AF_PUSH_PULL_OUT),
             Mode::Input(Pull::Down) => (PacMode::INPUT, Cnf::PULL_IN__AF_PUSH_PULL_OUT),
@@ -137,6 +154,14 @@ pub type PA0 = Pin<0, 0>;
 pub type PA1 = Pin<0, 1>;
 pub type PA13 = Pin<0, 13>;
 pub type PA15 = Pin<0, 15>;
+
+pub type PB6 = Pin<1, 6>;
+pub type PB7 = Pin<1, 7>;
+pub type PB8 = Pin<1, 8>;
+pub type PB9 = Pin<1, 9>;
+pub type PB10 = Pin<1, 10>;
+pub type PB11 = Pin<1, 11>;
+
 pub type PC13 = Pin<2, 13>;
 
 impl<const PORT: u8, const NUMBER: u8> ErrorType for Pin<PORT, NUMBER> {

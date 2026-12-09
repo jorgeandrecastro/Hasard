@@ -19,6 +19,7 @@ pub use riscv_rt::entry;
 
 pub mod cpu;
 pub mod gpio;
+pub mod i2c;
 pub mod rcc;
 pub mod time;
 
