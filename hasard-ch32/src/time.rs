@@ -1,5 +1,8 @@
 //! Time units shared with the Hasard ecosystem.
 
+#[cfg(feature = "time")]
+pub use hasard_time::{Duration, Instant, Ticker, TimeoutError, Timer};
+
 #[derive(Eq, PartialEq, Ord, PartialOrd, Clone, Copy, Debug, Default)]
 pub struct Hertz(pub u32);
 

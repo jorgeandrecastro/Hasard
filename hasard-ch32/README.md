@@ -11,6 +11,16 @@ peripheral register access and `riscv-rt` for runtime support.
 hasard-ch32 = { version = "0.2", features = ["ch32v203c8t6", "rt"] }
 ```
 
+Enable the same ecosystem integrations as the ESP32-C3 and BL61x HALs:
+
+```toml
+[dependencies]
+hasard-ch32 = {
+    version = "0.2",
+    features = ["ch32v203c8t6", "rt", "time", "executor-thread"]
+}
+```
+
 Build for the CH32V203C8T6 QingKe V4B target:
 
 ```sh
@@ -27,6 +37,9 @@ Supported in this first version:
 - GPIO input/output configuration
 - `embedded-hal 1.0` GPIO input and output traits
 - QingKe machine interrupt enable/disable helpers
+- Optional `hasard-time` types
+- Optional `hasard-executor` re-export
+- Optional direct access to `ch32-metapac` through `unstable-pac`
 
 No QingKe atomics feature is enabled. Atomics remain excluded until they are
 validated on physical hardware.

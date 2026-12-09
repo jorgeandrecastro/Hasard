@@ -1,6 +1,6 @@
 [package]
 name = "hasard-ch32"
-version = "0.2.0"
+version = "0.2.1"
 edition = "2024"
 license = "MIT OR Apache-2.0"
 repository = "https://github.com/jorgeandrecastro/Hasard"
@@ -19,11 +19,20 @@ default = ["rt", "ch32v203c8t6"]
 rt = ["dep:riscv-rt", "ch32-metapac/rt"]
 defmt = ["dep:defmt"]
 log = ["dep:log"]
+unstable-pac = []
 
 critical-section-impl = []
 
 ch32v203c8t6 = ["ch32-metapac/ch32v203c8t6"]
 ch32v203 = ["ch32v203c8t6"]
+
+# Hasard ecosystem integration.
+time = ["dep:hasard-time"]
+executor-thread = [
+    "dep:hasard-executor",
+    "hasard-executor/platform-riscv32",
+    "hasard-executor/executor-thread",
+]
 
 [dependencies]
 defmt = { version = "1.0.1", optional = true }
@@ -32,6 +41,8 @@ embedded-hal = "1.0"
 riscv = "0.16.1"
 riscv-rt = { version = "0.18", optional = true }
 ch32-metapac = { version = "0.3.0", features = ["pac", "memory-x"] }
+hasard-time = { version = "0.5.2", path = "../hasard-time", optional = true }
+hasard-executor = { version = "0.4.2", path = "../hasard-executor", optional = true }
 
 [package.metadata.docs.rs]
 default-target = "riscv32imac-unknown-none-elf"

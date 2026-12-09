@@ -1,5 +1,15 @@
 # Changelog
 
+## 0.2.1 - 2026-12-09
+
+### Added
+
+- Added optional `hasard-time` integration with `Duration`, `Instant`, `Ticker`,
+  `TimeoutError` and `Timer` re-exports.
+- Added optional `hasard-executor` integration through the `executor-thread`
+  feature and `executor` module.
+- Added `unstable-pac` for applications that need direct `ch32-metapac` access.
+
 ## 0.2.0 - 2026-12-09
 
 ### Changed

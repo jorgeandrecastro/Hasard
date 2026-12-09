@@ -9,12 +9,20 @@ compile_error!("hasard-ch32 supports only RISC-V targets");
 #[cfg(not(feature = "ch32v203c8t6"))]
 compile_error!("select the CH32V203C8T6 chip feature");
 
+#[cfg(feature = "unstable-pac")]
 pub use ch32_metapac as pac;
+#[cfg(not(feature = "unstable-pac"))]
+pub(crate) use ch32_metapac as pac;
 
 #[cfg(feature = "rt")]
-pub use riscv_rt;
+pub use riscv_rt::entry;
 
 pub mod cpu;
 pub mod gpio;
 pub mod rcc;
 pub mod time;
+
+#[cfg(feature = "executor-thread")]
+pub mod executor {
+    pub use hasard_executor::*;
+}
