@@ -39,7 +39,7 @@ hasard-cli help new
 
 | Chip | Examples | Rust target | Flashing |
 |---|---|---|---|
-| `ch32v203c8t6` | `ssd1306`, `aht10`, `lm75a` | `riscv32imac-unknown-none-elf` | `./flash.sh` (`wchisp`) |
+| `ch32v203c8t6` | `ssd1306`, `aht10`, `lm75a`, `apds9960` | `riscv32imac-unknown-none-elf` | `./flash.sh` (`wchisp`) |
 | `esp32-c3` | `ld2410c`, `ssd1306`, `gc9a01`, `quirky` | `riscv32imc-unknown-none-elf` | `espflash` |
 | `pico2` | `quirky` | `riscv32imac-unknown-none-elf` | `./flash.sh` (`picotool`) |
 | `pico2-w` | `quirky`, `quirky-pio` | `riscv32imac-unknown-none-elf` | `./flash.sh` (`picotool`) |
@@ -102,6 +102,30 @@ shows `LM75A absent / check wiring` and keeps retrying.
 |---|---|---|---|
 | LM75A | SCL | PB6/I2C1 | `0x48` |
 | LM75A | SDA | PB7/I2C1 | |
+| SSD1306 | SCL | PB6/I2C1 | `0x3C` |
+| SSD1306 | SDA | PB7/I2C1 | |
+
+### APDS-9960 + SSD1306
+
+```sh
+hasard-cli new my-ch32-prox --chip ch32v203c8t6 --example apds9960
+cd my-ch32-prox
+./flash.sh
+```
+
+Reads an APDS-9960 ambient light, RGB and proximity sensor and displays the
+values on a 128x64 SSD1306 over the same I2C1 bus. The APDS-9960 address is
+fixed at `0x39`; `VL` powers the infrared LED and must be tied to 3.3 V. The
+firmware shows a `booting...` screen first, then updates the clear light
+channel, normalized RGB, proximity and an `updates:` counter every second. If
+the sensor does not answer, the OLED shows `APDS9960 absent / check wiring`
+and keeps retrying.
+
+| Device | Signal | Pin | Address |
+|---|---|---|---|
+| APDS-9960 | SCL | PB6/I2C1 | `0x39` |
+| APDS-9960 | SDA | PB7/I2C1 | |
+| APDS-9960 | VL | 3.3 V | |
 | SSD1306 | SCL | PB6/I2C1 | `0x3C` |
 | SSD1306 | SDA | PB7/I2C1 | |
 
@@ -212,13 +236,13 @@ variant is experimental and does not use the hardware SPI peripheral. Flashing
 requires Bash, `picotool` and `sudo`; connect the board in BOOTSEL mode. See the
 generated README for wiring and panel configuration.
 
-## Version 0.12.0
+## Version 0.13.0
 
 All templates use the current Hasard patch releases: `hasard-rp` 0.9.1,
 `hasard-cyw43` 0.7.2, `hasard-cyw43-pio` 0.9.1, `hasard-esp32-c3-hal` 0.4.0,
 `hasard-executor` 0.4.2 and `hasard-time` 0.5.2. The CH32 sensor projects also
-use `hasard-aht10` 0.1.1 and `hasard-lm75a` 0.1.0. These versions are
-available on crates.io.
+use `hasard-aht10` 0.1.1, `hasard-lm75a` 0.1.0 and `hasard-apds9960` 0.1.0.
+These versions are available on crates.io.
 
 - **0.10.0** added the CH32V203C8T6 `aht10` template (AHT10 + SSD1306).
 - **0.10.1** clarified this README and completed the changelog.
@@ -227,3 +251,4 @@ available on crates.io.
 - **0.11.1** made the CH32 AHT10 example display a boot screen before touching
   the sensor and report sensor errors on the OLED instead of hanging.
 - **0.12.0** added the CH32V203C8T6 `lm75a` template (LM75A + SSD1306).
+- **0.13.0** added the CH32V203C8T6 `apds9960` template (APDS-9960 + SSD1306).

@@ -1,5 +1,17 @@
 # Changelog
 
+## 0.13.0 - 2026-12-10
+
+### Added
+
+- Added the `ch32v203c8t6` / `apds9960` template: reads an APDS-9960 ambient
+  light, RGB and proximity sensor and displays the values on a 128x64 SSD1306
+  over a shared I2C1 bus (PB6/PB7). The APDS-9960 address is fixed at `0x39`;
+  the OLED uses `0x3C`.
+- Added CLI help, validation and generation tests for the new template, and
+  documented the command in the CLI and root READMEs. The generated project
+  depends on `hasard-apds9960` 0.1.0.
+
 ## 0.12.0 - 2026-12-10
 
 ### Added
