@@ -75,7 +75,12 @@ async fn splash(oled: &mut Ssd1306<Bus>) -> bool {
     oled.flush().await.is_ok()
 }
 
-fn draw_dashboard(oled: &mut Ssd1306<Bus>, reading: Option<Reading>, updates: u32) {
+fn draw_dashboard(
+    oled: &mut Ssd1306<Bus>,
+    reading: Option<Reading>,
+    id: Option<u8>,
+    updates: u32,
+) {
     oled.clear();
     oled.draw_rect(0, 0, 127, 63, true);
     oled.draw_text(8, 0, "APDS9960 + OLED");
@@ -100,7 +105,22 @@ fn draw_dashboard(oled: &mut Ssd1306<Bus>, reading: Option<Reading>, updates: u3
         }
         None => {
             oled.draw_text(8, 2, "APDS9960 absent");
-            oled.draw_text(8, 4, "check wiring");
+            match id {
+                Some(0x39) => {
+                    oled.draw_text(8, 4, "ID 0x39 APDS9930");
+                }
+                Some(0x29) => {
+                    oled.draw_text(8, 4, "ID 0x29 APDS9900");
+                }
+                Some(id) => {
+                    let mut line = LineBuf::<20>::new();
+                    let _ = write!(line, "ID: 0x{id:02X}");
+                    oled.draw_text(8, 4, line.as_str());
+                }
+                None => {
+                    oled.draw_text(8, 4, "I2C: no answer");
+                }
+            }
         }
     }
 
@@ -158,12 +178,14 @@ async fn run(i2c: Bus) -> ! {
             None
         };
 
+        let id = sensor.read_id().await.ok();
+
         let (released, _) = sensor.release();
         bus = released;
 
         let mut oled = Ssd1306::new(bus, 0x3C);
         if oled.init().await.is_ok() {
-            draw_dashboard(&mut oled, reading, updates);
+            draw_dashboard(&mut oled, reading, id, updates);
             let _ = oled.flush().await;
         }
         bus = oled.release();

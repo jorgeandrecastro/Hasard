@@ -215,6 +215,7 @@ fn generates_ch32v203c8t6_apds9960_project() {
     let main_rs = fs::read_to_string(root.join("src/main.rs")).unwrap();
     assert!(main_rs.contains("Apds9960"));
     assert!(main_rs.contains("Ssd1306"));
+    assert!(main_rs.contains("read_id"));
     assert!(fs::read_to_string(root.join("README.md")).unwrap().contains("APDS-9960"));
     assert!(root.join(".cargo/config.toml").is_file());
     assert!(root.join("build.rs").is_file());
@@ -227,6 +228,61 @@ fn generates_ch32v203c8t6_apds9960_project() {
         assert_ne!(fs::metadata(&script).unwrap().permissions().mode() & 0o111, 0);
         let contents = fs::read_to_string(&script).unwrap();
         assert!(contents.contains("--bin apds9960"));
+        assert!(
+            Command::new("bash")
+                .arg("-n")
+                .arg(&script)
+                .status()
+                .unwrap()
+                .success()
+        );
+    }
+
+    fs::remove_dir_all(dir).unwrap();
+}
+
+#[test]
+fn generates_ch32v203c8t6_apds9930_project() {
+    let nonce = SystemTime::now().duration_since(UNIX_EPOCH).unwrap().as_nanos();
+    let dir = std::env::temp_dir().join(format!("hasard-cli-ch32-apds9930-{}-{nonce}", std::process::id()));
+    fs::create_dir(&dir).unwrap();
+    let output = Command::new(env!("CARGO_BIN_EXE_hasard-cli"))
+        .current_dir(&dir)
+        .args([
+            "new",
+            "my-ch32-light",
+            "--chip",
+            "ch32v203c8t6",
+            "--example",
+            "apds9930",
+        ])
+        .output()
+        .unwrap();
+    assert!(output.status.success(), "{}", String::from_utf8_lossy(&output.stderr));
+    assert!(String::from_utf8_lossy(&output.stdout).contains("ch32v203c8t6 / apds9930"));
+
+    let root = dir.join("my-ch32-light");
+    let manifest = fs::read_to_string(root.join("Cargo.toml")).unwrap();
+    assert!(manifest.contains("name = \"my-ch32-light\""));
+    assert!(manifest.contains("hasard-ch32 = { version = \"0.2.2\""));
+    assert!(manifest.contains("hasard-apds9930"));
+    assert!(manifest.contains("hasard-ssd1306"));
+    let main_rs = fs::read_to_string(root.join("src/main.rs")).unwrap();
+    assert!(main_rs.contains("Apds9930"));
+    assert!(main_rs.contains("Ssd1306"));
+    assert!(main_rs.contains("read_id"));
+    assert!(fs::read_to_string(root.join("README.md")).unwrap().contains("APDS-9930"));
+    assert!(root.join(".cargo/config.toml").is_file());
+    assert!(root.join("build.rs").is_file());
+    assert!(root.join("memory.x").is_file());
+
+    #[cfg(unix)]
+    {
+        use std::os::unix::fs::PermissionsExt;
+        let script = root.join("flash.sh");
+        assert_ne!(fs::metadata(&script).unwrap().permissions().mode() & 0o111, 0);
+        let contents = fs::read_to_string(&script).unwrap();
+        assert!(contents.contains("--bin apds9930"));
         assert!(
             Command::new("bash")
                 .arg("-n")

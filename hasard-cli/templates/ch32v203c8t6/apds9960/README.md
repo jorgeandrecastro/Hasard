@@ -40,9 +40,15 @@ the first conversions, then displays:
 - `Prox:` the proximity count (0 = far, 255 = very close);
 - `upd:` a counter proving the firmware loop is alive.
 
-`APDS9960 absent / check wiring` means the sensor did not answer on I2C or
-returned an unknown device ID (wiring, power, pull-ups or `VL`); the firmware
-keeps retrying.
+`APDS9960 absent` means the sensor did not answer on I2C or returned an
+unknown device ID (wiring, power, pull-ups or `VL`); the firmware keeps
+retrying. The next line shows the identifier read on the bus: `I2C: no
+answer` means the sensor did not acknowledge its address, `ID 0x39 APDS9930`
+and `ID 0x29 APDS9900` identify older parts sometimes sold in place of an
+APDS-9960 (they have no RGB or gesture engine), and `ID: 0xNN` is an unknown
+identifier (an APDS-9960 reports `0xAB`, `0x9C` or `0xA8`). A 3.3 V-only
+module powered from 5 V can be damaged: use 3.3 V on VCC and VL unless the
+breakout has its own regulator.
 
 ## Build
 

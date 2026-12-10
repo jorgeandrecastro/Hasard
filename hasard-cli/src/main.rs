@@ -9,7 +9,7 @@ use clap::{Args, Parser, Subcommand, ValueEnum};
 #[command(
     version,
     about,
-    after_help = "Examples:\n  hasard-cli help new\n  hasard-cli new my-project --chip pico2 --example quirky\n  hasard-cli new my-project --chip pico2-w --example quirky\n      hasard-cli new my-project --chip pico2-w --example quirky-pio\n  hasard-cli new my-project --chip ch32v203c8t6 --example ssd1306\n  hasard-cli new my-project --chip ch32v203c8t6 --example aht10\n  hasard-cli new my-project --chip ch32v203c8t6 --example lm75a\n  hasard-cli new my-project --chip ch32v203c8t6 --example apds9960\n  hasard-cli quirky"
+    after_help = "Examples:\n  hasard-cli help new\n  hasard-cli new my-project --chip pico2 --example quirky\n  hasard-cli new my-project --chip pico2-w --example quirky\n      hasard-cli new my-project --chip pico2-w --example quirky-pio\n  hasard-cli new my-project --chip ch32v203c8t6 --example ssd1306\n  hasard-cli new my-project --chip ch32v203c8t6 --example aht10\n  hasard-cli new my-project --chip ch32v203c8t6 --example lm75a\n  hasard-cli new my-project --chip ch32v203c8t6 --example apds9960\n  hasard-cli new my-project --chip ch32v203c8t6 --example apds9930\n  hasard-cli quirky"
 )]
 struct Cli {
     #[command(subcommand)]
@@ -20,7 +20,7 @@ struct Cli {
 enum Command {
     /// Generate a new embedded project.
     #[command(
-        after_help = "Supported combinations:\n  esp32-c3:       ld2410c, ssd1306, quirky, gc9a01\n  pico2:          quirky\n  pico2-w:        quirky, quirky-pio\n  ch32v203c8t6:   ssd1306, aht10, lm75a, apds9960"
+        after_help = "Supported combinations:\n  esp32-c3:       ld2410c, ssd1306, quirky, gc9a01\n  pico2:          quirky\n  pico2-w:        quirky, quirky-pio\n  ch32v203c8t6:   ssd1306, aht10, lm75a, apds9960, apds9930"
     )]
     New(NewArgs),
     /// Display Quirky, the Hasard mascot.
@@ -63,6 +63,8 @@ enum Example {
     Lm75a,
     #[value(name = "apds9960")]
     Apds9960,
+    #[value(name = "apds9930")]
+    Apds9930,
     #[value(name = "gc9a01")]
     Gc9a01,
     #[value(name = "quirky")]
@@ -176,6 +178,28 @@ fn generate_project(args: NewArgs) -> Result<(), Box<dyn Error>> {
                 (
                     "src/main.rs",
                     include_str!("../templates/ch32v203c8t6/apds9960/src/main.rs"),
+                ),
+            ],
+        ),
+        (Chip::Ch32v203c8t6, Example::Apds9930) => (
+            "ch32v203c8t6",
+            "apds9930",
+            [
+                (
+                    "Cargo.toml",
+                    include_str!("../templates/ch32v203c8t6/apds9930/Cargo.toml.template"),
+                ),
+                (
+                    "README.md",
+                    include_str!("../templates/ch32v203c8t6/apds9930/README.md"),
+                ),
+                (
+                    ".cargo/config.toml",
+                    include_str!("../templates/ch32v203c8t6/apds9930/cargo-config.toml"),
+                ),
+                (
+                    "src/main.rs",
+                    include_str!("../templates/ch32v203c8t6/apds9930/src/main.rs"),
                 ),
             ],
         ),
@@ -325,13 +349,16 @@ fn generate_project(args: NewArgs) -> Result<(), Box<dyn Error>> {
         (Chip::Esp32C3, Example::Apds9960) => {
             return Err(io::Error::new(io::ErrorKind::InvalidInput, "apds9960 is only available for ch32v203c8t6").into());
         }
+        (Chip::Esp32C3, Example::Apds9930) => {
+            return Err(io::Error::new(io::ErrorKind::InvalidInput, "apds9930 is only available for ch32v203c8t6").into());
+        }
         (Chip::Esp32C3, Example::QuirkyPio) => {
             return Err(io::Error::new(io::ErrorKind::InvalidInput, "quirky-pio is only available for pico2-w").into());
         }
         (Chip::Ch32v203c8t6, _) => {
             return Err(io::Error::new(
                 io::ErrorKind::InvalidInput,
-                "ch32v203c8t6 supports only the ssd1306, aht10, lm75a and apds9960 examples",
+                "ch32v203c8t6 supports only the ssd1306, aht10, lm75a, apds9960 and apds9930 examples",
             )
             .into());
         }
@@ -374,6 +401,11 @@ fn generate_project(args: NewArgs) -> Result<(), Box<dyn Error>> {
                 include_str!("../templates/ch32v203c8t6/apds9960/build.rs"),
                 include_str!("../templates/ch32v203c8t6/apds9960/memory.x"),
                 include_str!("../templates/ch32v203c8t6/apds9960/flash.sh"),
+            ),
+            Example::Apds9930 => (
+                include_str!("../templates/ch32v203c8t6/apds9930/build.rs"),
+                include_str!("../templates/ch32v203c8t6/apds9930/memory.x"),
+                include_str!("../templates/ch32v203c8t6/apds9930/flash.sh"),
             ),
             _ => (
                 include_str!("../templates/ch32v203c8t6/ssd1306/build.rs"),
@@ -526,6 +558,22 @@ mod tests {
                 "ch32v203c8t6",
                 "--example",
                 "apds9960",
+            ])
+            .is_ok()
+        );
+    }
+
+    #[test]
+    fn accepts_ch32v203c8t6_apds9930_example() {
+        assert!(
+            Cli::try_parse_from([
+                "hasard-cli",
+                "new",
+                "my-ch32-light",
+                "--chip",
+                "ch32v203c8t6",
+                "--example",
+                "apds9930",
             ])
             .is_ok()
         );

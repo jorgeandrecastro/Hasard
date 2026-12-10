@@ -1,5 +1,20 @@
 # Changelog
 
+## 0.14.0 - 2026-12-10
+
+### Added
+
+- Added the `ch32v203c8t6` / `apds9930` template: reads an APDS-9930 ambient
+  light and proximity sensor and displays the values on a 128x64 SSD1306
+  over a shared I2C1 bus (PB6/PB7). The APDS-9930 address is fixed at `0x39`;
+  the OLED uses `0x3C`.
+- Added CLI help, validation and generation tests for the new template, and
+  documented the command in the CLI and root READMEs. The generated project
+  depends on `hasard-apds9930` 0.1.0. When initialization fails, the OLED now
+  shows the identifier read on the bus (`I2C: no answer`, `ID 0x39 APDS9930`,
+  `ID 0x12 APDS9930` or `ID: 0xNN`) to help diagnose wiring and clone-ID
+  problems.
+
 ## 0.13.0 - 2026-12-10
 
 ### Added
@@ -10,7 +25,10 @@
   the OLED uses `0x3C`.
 - Added CLI help, validation and generation tests for the new template, and
   documented the command in the CLI and root READMEs. The generated project
-  depends on `hasard-apds9960` 0.1.0.
+  depends on `hasard-apds9960` 0.1.0. When initialization fails, the OLED now
+  shows the identifier read on the bus (`I2C: no answer`, `ID 0x39 APDS9930`,
+  `ID 0x29 APDS9900` or `ID: 0xNN`) to help diagnose wiring and clone-ID
+  problems.
 
 ## 0.12.0 - 2026-12-10
 
