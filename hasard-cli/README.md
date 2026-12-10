@@ -1,38 +1,8 @@
 # hasard-cli
 
-`hasard-cli` creates starter projects for the Hasard embedded Rust ecosystem.
-It currently supports the ESP32-C3 with an LD2410C radar, SSD1306 display,
-GC9A01 round SPI display, a standalone SSD1306 starter, or a Quirky mascot
-sprite on the SSD1306. It also supports a Pico 2 with an SSD1306 and a Pico 2 W
-with an ST7789V using hardware SPI or PIO, plus the CH32V203C8T6 with SSD1306.
-
-## Generate the CH32V203C8T6 SSD1306 project
-
-```sh
-hasard-cli new my-ch32-display --chip ch32v203c8t6 --example ssd1306
-cd my-ch32-display
-./flash.sh
-```
-
-The generated project uses I2C1 on PB6 (SCL) and PB7 (SDA), address `0x3C`.
-`flash.sh` builds the RISC-V ELF, creates the raw `.bin`, and flashes the board
-with `wchisp` in bootloader mode.
-
-If `wchisp` returns `Operation timed out`, the USB bootloader is detected but
-is not responding to commands. Put the board in BOOT/bootloader mode, press
-RESET, keep BOOT asserted while RESET is released, reconnect if necessary, and
-retry `./flash.sh`. Use a direct USB 2.0 port/cable and close other CH32
-flashing tools.
-
-## Version 0.9.1
-
-All templates use the current Hasard patch releases: `hasard-rp` 0.9.1,
-`hasard-cyw43` 0.7.2, `hasard-cyw43-pio` 0.9.1,
-`hasard-esp32-c3-hal` 0.4.0, `hasard-executor` 0.4.2, and
-`hasard-time` 0.5.2. These versions are available on crates.io.
-
-This release adds the ESP32-C3 `gc9a01` template for GC9A01 round SPI displays
-and updates generated templates to `hasard-esp32-c3-hal` 0.4.0.
+`hasard-cli` generates ready-to-build starter projects for the Hasard embedded
+Rust ecosystem: HAL selection, linker files, `.cargo/config.toml`, flashing
+script, wiring notes and a working firmware example.
 
 ## Install
 
@@ -40,81 +10,148 @@ and updates generated templates to `hasard-esp32-c3-hal` 0.4.0.
 cargo install hasard-cli
 ```
 
-## Help and Quirky
+## Quick start
 
 ```sh
-hasard-cli help
-hasard-cli help new
-hasard-cli quirky
+hasard-cli new my-project --chip <chip> --example <example>
+cd my-project
 ```
 
-`quirky` displays the mascot and a message in the terminal.
+The generated directory contains:
 
-## Generate the LD2410C project
+- `Cargo.toml` pinned to the current `hasard-*` releases;
+- `.cargo/config.toml` with the right target and linker settings;
+- `src/main.rs` with a complete working example, including the default pin
+  assignments (adjust them for your wiring);
+- a `README.md` with the wiring table and build/flash instructions;
+- `flash.sh` for boards that support scripted flashing.
+
+To see the available chips and examples:
+
+```sh
+hasard-cli new --help
+hasard-cli help new
+```
+
+`hasard-cli quirky` prints the Quirky mascot in the terminal.
+
+## Supported combinations
+
+| Chip | Examples | Rust target | Flashing |
+|---|---|---|---|
+| `ch32v203c8t6` | `ssd1306`, `aht10` | `riscv32imac-unknown-none-elf` | `./flash.sh` (`wchisp`) |
+| `esp32-c3` | `ld2410c`, `ssd1306`, `gc9a01`, `quirky` | `riscv32imc-unknown-none-elf` | `espflash` |
+| `pico2` | `quirky` | `riscv32imac-unknown-none-elf` | `./flash.sh` (`picotool`) |
+| `pico2-w` | `quirky`, `quirky-pio` | `riscv32imac-unknown-none-elf` | `./flash.sh` (`picotool`) |
+
+## CH32V203C8T6
+
+### SSD1306 OLED
+
+```sh
+hasard-cli new my-ch32-display --chip ch32v203c8t6 --example ssd1306
+cd my-ch32-display
+./flash.sh
+```
+
+Displays a static frame on a 128x64 SSD1306.
+
+| Signal | Pin |
+|---|---|
+| SCL | PB6/I2C1 |
+| SDA | PB7/I2C1 |
+| I2C address | `0x3C` |
+
+### AHT10 + SSD1306
+
+```sh
+hasard-cli new my-ch32-sensor --chip ch32v203c8t6 --example aht10
+cd my-ch32-sensor
+./flash.sh
+```
+
+Reads an AHT10 temperature/humidity sensor and displays the values on a 128x64
+SSD1306. Both devices share the same I2C1 bus.
+
+| Device | Signal | Pin | Address |
+|---|---|---|---|
+| AHT10 | SCL | PB6/I2C1 | `0x38` |
+| AHT10 | SDA | PB7/I2C1 | |
+| SSD1306 | SCL | PB6/I2C1 | `0x3C` |
+| SSD1306 | SDA | PB7/I2C1 | |
+
+### Flashing the CH32
+
+`./flash.sh` builds the RISC-V ELF, converts it to a raw `.bin` and flashes the
+board with `wchisp` in bootloader mode. If `wchisp` returns
+`Operation timed out`, the USB device is detected but the bootloader is not
+answering: put the board in BOOT/bootloader mode, press RESET, keep BOOT
+asserted while RESET is released, reconnect if needed and retry. Use a direct
+USB 2.0 port/cable and close other WCH/CH32 flashing tools.
+
+## ESP32-C3
+
+All ESP32-C3 projects target `riscv32imc-unknown-none-elf` and are flashed with
+`espflash`:
+
+```sh
+cargo install espflash
+rustup target add riscv32imc-unknown-none-elf
+cargo build --release --target riscv32imc-unknown-none-elf --bin <bin>
+espflash flash --monitor target/riscv32imc-unknown-none-elf/release/<bin>
+```
+
+### LD2410C radar (UART + SSD1306)
 
 ```sh
 hasard-cli new my-radar --chip esp32-c3 --example ld2410c
 cd my-radar
-rustup target add riscv32imc-unknown-none-elf
-cargo build --release --target riscv32imc-unknown-none-elf --bin ld2410c
-espflash flash --monitor target/riscv32imc-unknown-none-elf/release/ld2410c
 ```
 
-The generated project uses UART1 GPIO 6/21 for the LD2410C and I2C GPIO 5/4
-for the SSD1306. Adjust the pin assignments in `src/main.rs` for your wiring.
+Uses UART1 on GPIO 6/21 for the LD2410C and I2C (SCL GPIO 5, SDA GPIO 4) for
+the SSD1306 (`0x3C`). Adjust the pin constants at the top of `src/main.rs` for
+your wiring.
 
-## Generate the SSD1306 project
+### SSD1306 OLED
 
 ```sh
 hasard-cli new my-display --chip esp32-c3 --example ssd1306
 cd my-display
-rustup target add riscv32imc-unknown-none-elf
-cargo build --release --target riscv32imc-unknown-none-elf --bin ssd1306
-espflash flash --monitor target/riscv32imc-unknown-none-elf/release/ssd1306
 ```
 
-The starter displays `Hello Hasard` while the ESP32-C3's GPIO 8 LED blinks.
-Connect the SSD1306 over I2C to GPIO 5 and GPIO 4 (address `0x3C`).
+Displays `Hello Hasard` while the GPIO 8 LED blinks. Connect the OLED over I2C
+with SCL on GPIO 5 and SDA on GPIO 4 (address `0x3C`).
 
-## Generate the GC9A01 display project
+### GC9A01 round SPI display
 
 ```sh
 hasard-cli new my-gc9a01 --chip esp32-c3 --example gc9a01
 cd my-gc9a01
-rustup target add riscv32imc-unknown-none-elf
-cargo build --release --target riscv32imc-unknown-none-elf --bin gc9a01
-espflash flash --monitor target/riscv32imc-unknown-none-elf/release/gc9a01
 ```
 
-Generated `README.md` contains the GC9A01 wiring. Defaults: `SCL` GPIO2,
-`SDA` GPIO3, `CS` GPIO8, `DC` GPIO9, `RST` GPIO10; no `MISO`, `BL`, or `BLK`
-pin is required if not present. SPI mode 0, MSB first; `VCC` according to
-module datasheet. Adjust pins in `src/gc9a01.rs`.
+Default pins: `SCL` GPIO2, `SDA` GPIO3, `CS` GPIO8, `DC` GPIO9, `RST` GPIO10.
+`MISO`, `BL` and `BLK` are not required if the module does not expose them.
+SPI mode 0, MSB first. Adjust pins in `src/gc9a01.rs`.
 
-## Generate the Quirky sprite project
+### Quirky sprite
 
 ```sh
 hasard-cli new my-quirky --chip esp32-c3 --example quirky
 cd my-quirky
-rustup target add riscv32imc-unknown-none-elf
-cargo build --release --target riscv32imc-unknown-none-elf --bin quirky
-espflash flash --monitor target/riscv32imc-unknown-none-elf/release/quirky
 ```
 
-The starter displays Quirky on an SSD1306 connected over I2C to GPIO 5 and
-GPIO 4 (address `0x3C`). GPIO 8 blinks while the sprite is displayed.
+Displays the Quirky mascot on an SSD1306 over I2C (SCL GPIO 5, SDA GPIO 4,
+`0x3C`) while the GPIO 8 LED blinks.
 
-## Generate the Pico 2 SSD1306 Quirky project
+## Pico 2
 
 ```sh
 hasard-cli new my-pico2 --chip pico2 --example quirky
 cd my-pico2
-rustup target add riscv32imac-unknown-none-elf
 ./flash.sh
 ```
 
-The starter displays Quirky on a 128x64 SSD1306 at I2C address `0x3C` and
-blinks the Pico 2 onboard GP25 LED:
+Displays Quirky on a 128x64 SSD1306 and blinks the onboard GP25 LED.
 
 | SSD1306 | Pico 2 |
 |---|---|
@@ -122,35 +159,41 @@ blinks the Pico 2 onboard GP25 LED:
 | GND | GND (pin 38) |
 | SDA | GP4 (pin 6) |
 | SCL | GP5 (pin 7) |
+| I2C address | `0x3C` |
 
 Use a 3.3V-compatible display. Flashing requires Bash, `picotool` and `sudo`;
-connect the board in BOOTSEL mode. See the generated README for prerequisites.
+connect the board in BOOTSEL mode.
 
-## Generate the Pico 2 W Quirky project
+## Pico 2 W
+
+### ST7789V, hardware SPI
 
 ```sh
 hasard-cli new my-quirky --chip pico2-w --example quirky
 cd my-quirky
-rustup target add riscv32imac-unknown-none-elf
-cargo build --release
+./flash.sh
 ```
 
-The starter displays Quirky on an ST7789V and blinks the Pico 2 W onboard LED.
-Its `flash.sh` builds and flashes the firmware with `picotool` and `sudo`.
-See the generated README for prerequisites, wiring and flashing instructions.
-
-## Generate the Pico 2 W Quirky PIO project
+### ST7789V, PIO
 
 ```sh
 hasard-cli new my-quirky-pio --chip pico2-w --example quirky-pio
 cd my-quirky-pio
-rustup target add riscv32imac-unknown-none-elf
 ./flash.sh
 ```
 
-This experimental variant drives the ST7789V with PIO instead of hardware SPI
-and blinks the Pico 2 W onboard LED. Flashing requires Bash, `picotool` and
-`sudo`; connect the board in BOOTSEL mode. See the generated README for wiring
-and panel configuration.
+Both variants display Quirky on an ST7789V and blink the onboard LED. The PIO
+variant is experimental and does not use the hardware SPI peripheral. Flashing
+requires Bash, `picotool` and `sudo`; connect the board in BOOTSEL mode. See the
+generated README for wiring and panel configuration.
 
-Run `hasard-cli new --help` to see the supported chip and example options.
+## Version 0.10.1
+
+All templates use the current Hasard patch releases: `hasard-rp` 0.9.1,
+`hasard-cyw43` 0.7.2, `hasard-cyw43-pio` 0.9.1, `hasard-esp32-c3-hal` 0.4.0,
+`hasard-executor` 0.4.2 and `hasard-time` 0.5.2. The CH32 AHT10 project also
+uses `hasard-aht10` 0.1.1. These versions are available on crates.io.
+
+- **0.10.0** added the CH32V203C8T6 `aht10` template (AHT10 + SSD1306).
+- **0.10.1** clarifies this README and completes the changelog; templates are
+  unchanged.

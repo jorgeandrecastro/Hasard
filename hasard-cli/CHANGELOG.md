@@ -1,5 +1,26 @@
 # Changelog
 
+## 0.10.1 - 2026-12-10
+
+### Fixed
+
+- Clarified the CLI README with a supported-combinations table and per-board
+  sections for install, quick start, wiring and flashing.
+- Completed the changelog for the 0.10.0 AHT10 release and aligned the README
+  and package version with 0.10.1.
+
+## 0.10.0 - 2026-12-10
+
+### Added
+
+- Added the `ch32v203c8t6` / `aht10` template: reads an AHT10 temperature and
+  humidity sensor and displays the values on a 128x64 SSD1306 over a shared
+  I2C1 bus (PB6/PB7). The AHT10 uses the fixed address `0x38` and the OLED
+  `0x3C`.
+- Added CLI help, validation and generation tests for the new template, and
+  documented the command in the CLI and root READMEs. The generated project
+  depends on `hasard-aht10` 0.1.1.
+
 ## 0.9.1 - 2026-12-09
 
 ### Fixed
@@ -20,6 +41,7 @@
 ### Changed
 
 - Renamed the ecosystem package and Rust library prefix from `hazard3-*` / `hazard3_*` to `hasard-*` / `hasard_*` for `hasard-cli`. Package versions are unchanged.
+
 ## 0.8.0 - 2026-12-08
 
 ### Added
