@@ -1,5 +1,16 @@
 # Changelog
 
+## 0.11.1 - 2026-12-10
+
+### Fixed
+
+- The CH32V203C8T6 `aht10` example no longer stays on a black screen when the
+  sensor is missing or miswired: the OLED is initialized first with a boot
+  screen, then sensor errors are displayed as `AHT10 absent / check wiring`
+  and retried every second.
+- Added an `updates:` counter on the OLED to show that the firmware loop is
+  running, and documented the reset/power-cycle step after flashing.
+
 ## 0.11.0 - 2026-12-10
 
 ### Fixed

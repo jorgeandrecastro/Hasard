@@ -6,14 +6,17 @@ use core::future::Future;
 use core::pin::pin;
 use core::task::{Context, Poll, Waker};
 
-use hasard_aht10::{Aht10, TimerDelay};
+use hasard_aht10::{Aht10, Measurement, TimerDelay};
 use hasard_ch32::{
     entry,
     gpio::{PB6, PB7},
     i2c::{Config, I2c, I2c1},
+    time::{Duration, Timer},
 };
 use hasard_ssd1306::Ssd1306;
 use panic_halt as _;
+
+type Bus = I2c<I2c1, PB6, PB7>;
 
 fn block_on<F: Future>(future: F) -> F::Output {
     let mut future = pin!(future);
@@ -63,46 +66,91 @@ fn fmt_milli(value: i32, unit: &str) -> LineBuf<24> {
     line
 }
 
-async fn run(mut i2c: I2c<I2c1, PB6, PB7>) -> ! {
-    let mut sensor = Aht10::new_with_timer(i2c);
-    if sensor.init().await.is_err() {
-        loop {
-            core::hint::spin_loop();
+async fn splash(oled: &mut Ssd1306<Bus>) -> bool {
+    if oled.init().await.is_err() {
+        return false;
+    }
+
+    oled.clear();
+    oled.draw_rect(0, 0, 127, 63, true);
+    oled.draw_text(8, 1, "Hasard CH32");
+    oled.draw_text(8, 3, "AHT10 + SSD1306");
+    oled.draw_text(8, 5, "booting...");
+    oled.flush().await.is_ok()
+}
+
+fn draw_dashboard(oled: &mut Ssd1306<Bus>, reading: Option<Measurement>, updates: u32) {
+    oled.clear();
+    oled.draw_rect(0, 0, 127, 63, true);
+    oled.draw_text(8, 0, "AHT10 + SSD1306");
+
+    match reading {
+        Some(m) => {
+            let t = fmt_milli(m.temperature_milli_celsius(), " C");
+            let h = fmt_milli(m.humidity_milli_percent() as i32, " %");
+            oled.draw_text(8, 2, "Temp:");
+            oled.draw_text(56, 2, t.as_str());
+            oled.draw_text(8, 4, "Hum :");
+            oled.draw_text(56, 4, h.as_str());
+        }
+        None => {
+            oled.draw_text(8, 2, "AHT10 absent");
+            oled.draw_text(8, 4, "check wiring");
         }
     }
 
-    loop {
-        let reading = sensor.measure_with_retry(2).await;
-        let (bus, _delay) = sensor.release();
-        i2c = bus;
+    let mut status = LineBuf::<20>::new();
+    let _ = write!(status, "updates: {updates}");
+    oled.draw_text(8, 6, status.as_str());
+}
 
-        let mut oled = Ssd1306::new(i2c, 0x3C);
-        if oled.init().await.is_ok() {
-            oled.clear();
-            oled.draw_rect(0, 0, 127, 63, true);
-            oled.draw_text(8, 1, "AHT10 + SSD1306");
-            match reading {
-                Ok(m) => {
-                    let t = fmt_milli(m.temperature_milli_celsius(), " C");
-                    let h = fmt_milli(m.humidity_milli_percent() as i32, " %");
-                    oled.draw_text(8, 3, "Temp:");
-                    oled.draw_text(56, 3, t.as_str());
-                    oled.draw_text(8, 5, "Hum :");
-                    oled.draw_text(56, 5, h.as_str());
-                }
+async fn run(i2c: Bus) -> ! {
+    let mut bus = i2c;
+
+    loop {
+        let mut oled = Ssd1306::new(bus, 0x3C);
+        let display_ok = splash(&mut oled).await;
+        bus = oled.release();
+        if display_ok {
+            break;
+        }
+        Timer::after(Duration::from_millis(500)).await;
+    }
+
+    let mut sensor = Aht10::new_with_timer(bus);
+    let mut sensor_ready = sensor.init().await.is_ok();
+    let mut updates: u32 = 0;
+
+    loop {
+        if !sensor_ready {
+            sensor_ready = sensor.init().await.is_ok();
+        }
+
+        let reading = if sensor_ready {
+            match sensor.measure_with_retry(1).await {
+                Ok(measurement) => Some(measurement),
                 Err(_) => {
-                    oled.draw_text(8, 3, "Sensor error");
-                    oled.draw_text(8, 5, "Retrying...");
+                    sensor_ready = false;
+                    None
                 }
             }
+        } else {
+            None
+        };
+
+        let (released, _) = sensor.release();
+        bus = released;
+
+        let mut oled = Ssd1306::new(bus, 0x3C);
+        if oled.init().await.is_ok() {
+            draw_dashboard(&mut oled, reading, updates);
             let _ = oled.flush().await;
         }
-        i2c = oled.release();
-        sensor = Aht10::new(i2c, TimerDelay);
+        bus = oled.release();
 
-        for _ in 0..500_000 {
-            core::hint::spin_loop();
-        }
+        sensor = Aht10::new(bus, TimerDelay);
+        updates = updates.wrapping_add(1);
+        Timer::after(Duration::from_secs(1)).await;
     }
 }
 

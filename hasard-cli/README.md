@@ -71,7 +71,10 @@ cd my-ch32-sensor
 ```
 
 Reads an AHT10 temperature/humidity sensor and displays the values on a 128x64
-SSD1306. Both devices share the same I2C1 bus.
+SSD1306. Both devices share the same I2C1 bus. The firmware shows a
+`booting...` screen first, then updates the temperature, humidity and an
+`updates:` counter every second. If the sensor does not answer, the OLED shows
+`AHT10 absent / check wiring` and keeps retrying.
 
 | Device | Signal | Pin | Address |
 |---|---|---|---|
@@ -187,7 +190,7 @@ variant is experimental and does not use the hardware SPI peripheral. Flashing
 requires Bash, `picotool` and `sudo`; connect the board in BOOTSEL mode. See the
 generated README for wiring and panel configuration.
 
-## Version 0.11.0
+## Version 0.11.1
 
 All templates use the current Hasard patch releases: `hasard-rp` 0.9.1,
 `hasard-cyw43` 0.7.2, `hasard-cyw43-pio` 0.9.1, `hasard-esp32-c3-hal` 0.4.0,
@@ -196,5 +199,7 @@ uses `hasard-aht10` 0.1.1. These versions are available on crates.io.
 
 - **0.10.0** added the CH32V203C8T6 `aht10` template (AHT10 + SSD1306).
 - **0.10.1** clarified this README and completed the changelog.
-- **0.11.0** fixes the generated CH32 AHT10 `flash.sh` (truncated timeout
-  message / premature end-of-file) and adds a `bash -n` regression test.
+- **0.11.0** fixed the generated CH32 AHT10 `flash.sh` (truncated timeout
+  message / premature end-of-file) and added a `bash -n` regression test.
+- **0.11.1** made the CH32 AHT10 example display a boot screen before touching
+  the sensor and report sensor errors on the OLED instead of hanging.

@@ -15,6 +15,19 @@ with a 128x64 SSD1306 OLED display.
 Both devices share the same I2C bus. The OLED address is `0x3C`; the AHT10
 address is fixed to `0x38`. Add 4.7 kOhm pull-ups if they are not present.
 
+## Behavior
+
+On boot, the firmware first initializes the OLED and shows a `booting...`
+screen. This proves the MCU and display are running even if the sensor is not
+connected yet.
+
+Each second, the firmware reads the AHT10, displays the temperature and
+humidity, and updates a counter at the bottom of the screen:
+
+- a moving `updates:` counter means the firmware loop is alive;
+- `AHT10 absent / check wiring` means the sensor did not acknowledge on I2C
+  (wiring, power, pull-ups or address); the firmware keeps retrying.
+
 ## Build
 
 ```sh
@@ -32,6 +45,9 @@ Put the board in bootloader mode, connect it, then run:
 ```sh
 ./flash.sh
 ```
+
+If the screen stays black after flashing, press RESET or power-cycle the
+board: `wchisp` resets it, but some boards stay in the bootloader.
 
 If flashing stops with `Operation timed out`, the card is visible to USB but
 the bootloader did not answer. Put it in BOOT/bootloader mode, press RESET,
