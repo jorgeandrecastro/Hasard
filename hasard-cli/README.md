@@ -39,7 +39,7 @@ hasard-cli help new
 
 | Chip | Examples | Rust target | Flashing |
 |---|---|---|---|
-| `ch32v203c8t6` | `ssd1306`, `aht10` | `riscv32imac-unknown-none-elf` | `./flash.sh` (`wchisp`) |
+| `ch32v203c8t6` | `ssd1306`, `aht10`, `lm75a` | `riscv32imac-unknown-none-elf` | `./flash.sh` (`wchisp`) |
 | `esp32-c3` | `ld2410c`, `ssd1306`, `gc9a01`, `quirky` | `riscv32imc-unknown-none-elf` | `espflash` |
 | `pico2` | `quirky` | `riscv32imac-unknown-none-elf` | `./flash.sh` (`picotool`) |
 | `pico2-w` | `quirky`, `quirky-pio` | `riscv32imac-unknown-none-elf` | `./flash.sh` (`picotool`) |
@@ -80,6 +80,28 @@ SSD1306. Both devices share the same I2C1 bus. The firmware shows a
 |---|---|---|---|
 | AHT10 | SCL | PB6/I2C1 | `0x38` |
 | AHT10 | SDA | PB7/I2C1 | |
+| SSD1306 | SCL | PB6/I2C1 | `0x3C` |
+| SSD1306 | SDA | PB7/I2C1 | |
+
+### LM75A + SSD1306
+
+```sh
+hasard-cli new my-ch32-temp --chip ch32v203c8t6 --example lm75a
+cd my-ch32-temp
+./flash.sh
+```
+
+Reads an LM75A temperature sensor and displays it on a 128x64 SSD1306 over the
+same I2C1 bus. The default LM75A address is `0x48` (A0/A1/A2 tied low); other
+pin combinations select `0x48..=0x4F` (see `hasard_lm75a::Address`). The
+firmware shows a `booting...` screen first, then updates the temperature and
+an `updates:` counter every second. If the sensor does not answer, the OLED
+shows `LM75A absent / check wiring` and keeps retrying.
+
+| Device | Signal | Pin | Address |
+|---|---|---|---|
+| LM75A | SCL | PB6/I2C1 | `0x48` |
+| LM75A | SDA | PB7/I2C1 | |
 | SSD1306 | SCL | PB6/I2C1 | `0x3C` |
 | SSD1306 | SDA | PB7/I2C1 | |
 
@@ -190,12 +212,13 @@ variant is experimental and does not use the hardware SPI peripheral. Flashing
 requires Bash, `picotool` and `sudo`; connect the board in BOOTSEL mode. See the
 generated README for wiring and panel configuration.
 
-## Version 0.11.1
+## Version 0.12.0
 
 All templates use the current Hasard patch releases: `hasard-rp` 0.9.1,
 `hasard-cyw43` 0.7.2, `hasard-cyw43-pio` 0.9.1, `hasard-esp32-c3-hal` 0.4.0,
-`hasard-executor` 0.4.2 and `hasard-time` 0.5.2. The CH32 AHT10 project also
-uses `hasard-aht10` 0.1.1. These versions are available on crates.io.
+`hasard-executor` 0.4.2 and `hasard-time` 0.5.2. The CH32 sensor projects also
+use `hasard-aht10` 0.1.1 and `hasard-lm75a` 0.1.0. These versions are
+available on crates.io.
 
 - **0.10.0** added the CH32V203C8T6 `aht10` template (AHT10 + SSD1306).
 - **0.10.1** clarified this README and completed the changelog.
@@ -203,3 +226,4 @@ uses `hasard-aht10` 0.1.1. These versions are available on crates.io.
   message / premature end-of-file) and added a `bash -n` regression test.
 - **0.11.1** made the CH32 AHT10 example display a boot screen before touching
   the sensor and report sensor errors on the OLED instead of hanging.
+- **0.12.0** added the CH32V203C8T6 `lm75a` template (LM75A + SSD1306).

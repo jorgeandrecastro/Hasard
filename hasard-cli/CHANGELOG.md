@@ -1,5 +1,17 @@
 # Changelog
 
+## 0.12.0 - 2026-12-10
+
+### Added
+
+- Added the `ch32v203c8t6` / `lm75a` template: reads an LM75A temperature
+  sensor and displays the value on a 128x64 SSD1306 over a shared I2C1 bus
+  (PB6/PB7). The LM75A defaults to address `0x48` (A0/A1/A2 low); the OLED
+  uses `0x3C`.
+- Added CLI help, validation and generation tests for the new template, and
+  documented the command in the CLI and root READMEs. The generated project
+  depends on `hasard-lm75a` 0.1.0.
+
 ## 0.11.1 - 2026-12-10
 
 ### Fixed

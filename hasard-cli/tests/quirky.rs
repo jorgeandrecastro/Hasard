@@ -133,6 +133,60 @@ fn generates_ch32v203c8t6_aht10_project() {
 }
 
 #[test]
+fn generates_ch32v203c8t6_lm75a_project() {
+    let nonce = SystemTime::now().duration_since(UNIX_EPOCH).unwrap().as_nanos();
+    let dir = std::env::temp_dir().join(format!("hasard-cli-ch32-lm75a-{}-{nonce}", std::process::id()));
+    fs::create_dir(&dir).unwrap();
+    let output = Command::new(env!("CARGO_BIN_EXE_hasard-cli"))
+        .current_dir(&dir)
+        .args([
+            "new",
+            "my-ch32-temp",
+            "--chip",
+            "ch32v203c8t6",
+            "--example",
+            "lm75a",
+        ])
+        .output()
+        .unwrap();
+    assert!(output.status.success(), "{}", String::from_utf8_lossy(&output.stderr));
+    assert!(String::from_utf8_lossy(&output.stdout).contains("ch32v203c8t6 / lm75a"));
+
+    let root = dir.join("my-ch32-temp");
+    let manifest = fs::read_to_string(root.join("Cargo.toml")).unwrap();
+    assert!(manifest.contains("name = \"my-ch32-temp\""));
+    assert!(manifest.contains("hasard-ch32 = { version = \"0.2.2\""));
+    assert!(manifest.contains("hasard-lm75a"));
+    assert!(manifest.contains("hasard-ssd1306"));
+    let main_rs = fs::read_to_string(root.join("src/main.rs")).unwrap();
+    assert!(main_rs.contains("Lm75a"));
+    assert!(main_rs.contains("Ssd1306"));
+    assert!(fs::read_to_string(root.join("README.md")).unwrap().contains("LM75A"));
+    assert!(root.join(".cargo/config.toml").is_file());
+    assert!(root.join("build.rs").is_file());
+    assert!(root.join("memory.x").is_file());
+
+    #[cfg(unix)]
+    {
+        use std::os::unix::fs::PermissionsExt;
+        let script = root.join("flash.sh");
+        assert_ne!(fs::metadata(&script).unwrap().permissions().mode() & 0o111, 0);
+        let contents = fs::read_to_string(&script).unwrap();
+        assert!(contents.contains("--bin lm75a"));
+        assert!(
+            Command::new("bash")
+                .arg("-n")
+                .arg(&script)
+                .status()
+                .unwrap()
+                .success()
+        );
+    }
+
+    fs::remove_dir_all(dir).unwrap();
+}
+
+#[test]
 fn generates_quirky_project_with_image() {
     let nonce = SystemTime::now().duration_since(UNIX_EPOCH).unwrap().as_nanos();
     let dir = std::env::temp_dir().join(format!("hasard-cli-quirky-{}-{nonce}", std::process::id()));
