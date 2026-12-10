@@ -65,6 +65,14 @@ fn generates_ch32v203c8t6_ssd1306_project() {
         use std::os::unix::fs::PermissionsExt;
         let script = root.join("flash.sh");
         assert_ne!(fs::metadata(&script).unwrap().permissions().mode() & 0o111, 0);
+        assert!(
+            Command::new("bash")
+                .arg("-n")
+                .arg(&script)
+                .status()
+                .unwrap()
+                .success()
+        );
     }
 
     fs::remove_dir_all(dir).unwrap();
@@ -111,6 +119,14 @@ fn generates_ch32v203c8t6_aht10_project() {
         assert_ne!(fs::metadata(&script).unwrap().permissions().mode() & 0o111, 0);
         let contents = fs::read_to_string(&script).unwrap();
         assert!(contents.contains("--bin aht10"));
+        assert!(
+            Command::new("bash")
+                .arg("-n")
+                .arg(&script)
+                .status()
+                .unwrap()
+                .success()
+        );
     }
 
     fs::remove_dir_all(dir).unwrap();

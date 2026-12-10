@@ -1,5 +1,14 @@
 # Changelog
 
+## 0.11.0 - 2026-12-10
+
+### Fixed
+
+- Fixed the generated CH32V203C8T6 `aht10` `flash.sh`: it was truncated after
+  the timeout message (missing closing `EOF`, `exit 1` and `fi`) and failed
+  with a premature end-of-file syntax error. A `bash -n` check now guards the
+  generated CH32 scripts in the integration tests.
+
 ## 0.10.1 - 2026-12-10
 
 ### Fixed
