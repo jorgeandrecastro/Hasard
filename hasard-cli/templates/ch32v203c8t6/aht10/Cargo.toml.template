@@ -1,0 +1,22 @@
+[package]
+name = "{{project-name}}"
+version = "0.1.0"
+edition = "2024"
+build = "build.rs"
+
+[dependencies]
+hasard-ch32 = { version = "0.2.2", features = ["ch32v203c8t6", "rt", "time", "time-driver", "critical-section-impl"] }
+hasard-aht10 = { version = "0.1.1", default-features = false, features = ["riscv"] }
+hasard-ssd1306 = { version = "0.8", default-features = false, features = ["riscv"] }
+panic-halt = "1.0"
+
+[[bin]]
+name = "aht10"
+path = "src/main.rs"
+
+[profile.release]
+opt-level = "z"
+lto = true
+codegen-units = 1
+panic = "abort"
+strip = true

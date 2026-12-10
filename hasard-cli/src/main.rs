@@ -9,7 +9,7 @@ use clap::{Args, Parser, Subcommand, ValueEnum};
 #[command(
     version,
     about,
-    after_help = "Examples:\n  hasard-cli help new\n  hasard-cli new my-project --chip pico2 --example quirky\n  hasard-cli new my-project --chip pico2-w --example quirky\n      hasard-cli new my-project --chip pico2-w --example quirky-pio\n  hasard-cli new my-project --chip ch32v203c8t6 --example ssd1306\n  hasard-cli quirky"
+    after_help = "Examples:\n  hasard-cli help new\n  hasard-cli new my-project --chip pico2 --example quirky\n  hasard-cli new my-project --chip pico2-w --example quirky\n      hasard-cli new my-project --chip pico2-w --example quirky-pio\n  hasard-cli new my-project --chip ch32v203c8t6 --example ssd1306\n  hasard-cli new my-project --chip ch32v203c8t6 --example aht10\n  hasard-cli quirky"
 )]
 struct Cli {
     #[command(subcommand)]
@@ -20,7 +20,7 @@ struct Cli {
 enum Command {
     /// Generate a new embedded project.
     #[command(
-        after_help = "Supported combinations:\n  esp32-c3:       ld2410c, ssd1306, quirky, gc9a01\n  pico2:          quirky\n  pico2-w:        quirky, quirky-pio\n  ch32v203c8t6:   ssd1306"
+        after_help = "Supported combinations:\n  esp32-c3:       ld2410c, ssd1306, quirky, gc9a01\n  pico2:          quirky\n  pico2-w:        quirky, quirky-pio\n  ch32v203c8t6:   ssd1306, aht10"
     )]
     New(NewArgs),
     /// Display Quirky, the Hasard mascot.
@@ -57,6 +57,8 @@ enum Example {
     Ld2410c,
     #[value(name = "ssd1306")]
     Ssd1306,
+    #[value(name = "aht10")]
+    Aht10,
     #[value(name = "gc9a01")]
     Gc9a01,
     #[value(name = "quirky")]
@@ -113,6 +115,25 @@ fn generate_project(args: NewArgs) -> Result<(), Box<dyn Error>> {
     validate_project_name(&args.project_name)?;
 
     let (chip_name, example_name, files) = match (args.chip, args.example) {
+        (Chip::Ch32v203c8t6, Example::Aht10) => (
+            "ch32v203c8t6",
+            "aht10",
+            [
+                (
+                    "Cargo.toml",
+                    include_str!("../templates/ch32v203c8t6/aht10/Cargo.toml.template"),
+                ),
+                ("README.md", include_str!("../templates/ch32v203c8t6/aht10/README.md")),
+                (
+                    ".cargo/config.toml",
+                    include_str!("../templates/ch32v203c8t6/aht10/cargo-config.toml"),
+                ),
+                (
+                    "src/main.rs",
+                    include_str!("../templates/ch32v203c8t6/aht10/src/main.rs"),
+                ),
+            ],
+        ),
         (Chip::Ch32v203c8t6, Example::Ssd1306) => (
             "ch32v203c8t6",
             "ssd1306",
@@ -250,13 +271,16 @@ fn generate_project(args: NewArgs) -> Result<(), Box<dyn Error>> {
                 ),
             ],
         ),
+        (Chip::Esp32C3, Example::Aht10) => {
+            return Err(io::Error::new(io::ErrorKind::InvalidInput, "aht10 is only available for ch32v203c8t6").into());
+        }
         (Chip::Esp32C3, Example::QuirkyPio) => {
             return Err(io::Error::new(io::ErrorKind::InvalidInput, "quirky-pio is only available for pico2-w").into());
         }
         (Chip::Ch32v203c8t6, _) => {
             return Err(io::Error::new(
                 io::ErrorKind::InvalidInput,
-                "ch32v203c8t6 supports only the ssd1306 example",
+                "ch32v203c8t6 supports only the ssd1306 and aht10 examples",
             )
             .into());
         }
@@ -284,16 +308,22 @@ fn generate_project(args: NewArgs) -> Result<(), Box<dyn Error>> {
     }
 
     if matches!(args.chip, Chip::Ch32v203c8t6) {
-        fs::write(
-            root.join("build.rs"),
-            include_str!("../templates/ch32v203c8t6/ssd1306/build.rs"),
-        )?;
-        fs::write(
-            root.join("memory.x"),
-            include_str!("../templates/ch32v203c8t6/ssd1306/memory.x"),
-        )?;
+        let (build, memory_x, flash_sh) = match args.example {
+            Example::Aht10 => (
+                include_str!("../templates/ch32v203c8t6/aht10/build.rs"),
+                include_str!("../templates/ch32v203c8t6/aht10/memory.x"),
+                include_str!("../templates/ch32v203c8t6/aht10/flash.sh"),
+            ),
+            _ => (
+                include_str!("../templates/ch32v203c8t6/ssd1306/build.rs"),
+                include_str!("../templates/ch32v203c8t6/ssd1306/memory.x"),
+                include_str!("../templates/ch32v203c8t6/ssd1306/flash.sh"),
+            ),
+        };
+        fs::write(root.join("build.rs"), build)?;
+        fs::write(root.join("memory.x"), memory_x)?;
         let script = root.join("flash.sh");
-        fs::write(&script, include_str!("../templates/ch32v203c8t6/ssd1306/flash.sh"))?;
+        fs::write(&script, flash_sh)?;
         #[cfg(unix)]
         {
             use std::os::unix::fs::PermissionsExt;
@@ -387,6 +417,22 @@ mod tests {
                 "ch32v203c8t6",
                 "--example",
                 "ssd1306",
+            ])
+            .is_ok()
+        );
+    }
+
+    #[test]
+    fn accepts_ch32v203c8t6_aht10_example() {
+        assert!(
+            Cli::try_parse_from([
+                "hasard-cli",
+                "new",
+                "my-ch32-sensor",
+                "--chip",
+                "ch32v203c8t6",
+                "--example",
+                "aht10",
             ])
             .is_ok()
         );
