@@ -1,5 +1,18 @@
 # Changelog
 
+## 0.17.0 - 2026-12-11
+
+### Changed
+
+- Applied the shared asynchronous I2C bus and persistent SSD1306 framebuffer
+  pattern to the remaining CH32 sensor templates (`aht10`, `lm75a`,
+  `apds9960`, `apds9930`). Each keeps its display driver and 1 KiB framebuffer
+  alive, initializes the OLED once at boot and flushes each update from RAM
+  without blanking or flicker. The generated projects now depend on
+  `hasard-embedded-hal` 0.5.2 and `hasard-sync` 0.3.2.
+- The static `ssd1306` example already initialized the display once and is
+  unchanged.
+
 ## 0.16.0 - 2026-12-11
 
 ### Added

@@ -8,6 +8,8 @@ build = "build.rs"
 hasard-ch32 = { version = "0.2.2", features = ["ch32v203c8t6", "rt", "time", "time-driver", "critical-section-impl"] }
 hasard-apds9960 = { version = "0.1.0", default-features = false, features = ["riscv"] }
 hasard-ssd1306 = { version = "0.8", default-features = false, features = ["riscv"] }
+hasard-embedded-hal = "0.5.2"
+hasard-sync = "0.3.2"
 panic-halt = "1.0"
 
 [[bin]]

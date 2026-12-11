@@ -13,10 +13,22 @@ use hasard_ch32::{
     i2c::{Config, I2c, I2c1},
     time::{Duration, Timer},
 };
+use hasard_embedded_hal::shared_bus::asynch::i2c::I2cDevice;
 use hasard_ssd1306::Ssd1306;
+use hasard_sync::{
+    blocking_mutex::raw::CriticalSectionRawMutex,
+    mutex::Mutex,
+    once_lock::OnceLock,
+};
 use panic_halt as _;
 
 type Bus = I2c<I2c1, PB6, PB7>;
+type SharedBus = Mutex<CriticalSectionRawMutex, Bus>;
+type SharedI2c = I2cDevice<'static, CriticalSectionRawMutex, Bus>;
+type Display = Ssd1306<SharedI2c>;
+type Sensor = Apds9930<SharedI2c, TimerDelay>;
+
+static BUS: OnceLock<SharedBus> = OnceLock::new();
 
 fn block_on<F: Future>(future: F) -> F::Output {
     let mut future = pin!(future);
@@ -68,7 +80,7 @@ enum SensorState {
     Absent,
 }
 
-async fn splash(oled: &mut Ssd1306<Bus>) -> bool {
+async fn splash(oled: &mut Display) -> bool {
     if oled.init().await.is_err() {
         return false;
     }
@@ -81,7 +93,7 @@ async fn splash(oled: &mut Ssd1306<Bus>) -> bool {
     oled.flush().await.is_ok()
 }
 
-fn draw_id_line(oled: &mut Ssd1306<Bus>, id: Option<u8>) {
+fn draw_id_line(oled: &mut Display, id: Option<u8>) {
     match id {
         Some(0x39) => {
             oled.draw_text(8, 4, "ID 0x39 APDS9930");
@@ -109,7 +121,7 @@ fn draw_id_line(oled: &mut Ssd1306<Bus>, id: Option<u8>) {
     }
 }
 
-fn draw_dashboard(oled: &mut Ssd1306<Bus>, state: SensorState, id: Option<u8>, updates: u32) {
+fn draw_dashboard(oled: &mut Display, state: SensorState, id: Option<u8>, updates: u32) {
     oled.clear();
     oled.draw_rect(0, 0, 127, 63, true);
     oled.draw_text(8, 0, "APDS9930 + OLED");
@@ -144,7 +156,7 @@ fn draw_dashboard(oled: &mut Ssd1306<Bus>, state: SensorState, id: Option<u8>, u
     oled.draw_text(84, 6, status.as_str());
 }
 
-async fn read_sensor(sensor: &mut Apds9930<Bus, TimerDelay>) -> Option<Reading> {
+async fn read_sensor(sensor: &mut Sensor) -> Option<Reading> {
     const POLL_STEP_MS: u64 = 20;
     const POLL_TRIES: u32 = 25;
 
@@ -176,20 +188,17 @@ async fn read_sensor(sensor: &mut Apds9930<Bus, TimerDelay>) -> Option<Reading> 
     })
 }
 
-async fn run(i2c: Bus) -> ! {
-    let mut bus = i2c;
+async fn run(bus: &'static SharedBus) -> ! {
+    let mut oled = Ssd1306::new(SharedI2c::new(bus), 0x3C);
 
     loop {
-        let mut oled = Ssd1306::new(bus, 0x3C);
-        let display_ok = splash(&mut oled).await;
-        bus = oled.release();
-        if display_ok {
+        if splash(&mut oled).await {
             break;
         }
         Timer::after(Duration::from_millis(500)).await;
     }
 
-    let mut sensor = Apds9930::new_with_timer(bus);
+    let mut sensor = Sensor::new_with_timer(SharedI2c::new(bus));
     let mut sensor_ready = sensor.init().await.is_ok();
     let mut updates: u32 = 0;
 
@@ -212,17 +221,9 @@ async fn run(i2c: Bus) -> ! {
 
         let id = sensor.read_id().await.ok();
 
-        let (released, _) = sensor.release();
-        bus = released;
+        draw_dashboard(&mut oled, state, id, updates);
+        let _ = oled.flush().await;
 
-        let mut oled = Ssd1306::new(bus, 0x3C);
-        if oled.init().await.is_ok() {
-            draw_dashboard(&mut oled, state, id, updates);
-            let _ = oled.flush().await;
-        }
-        bus = oled.release();
-
-        sensor = Apds9930::new(bus, TimerDelay);
         updates = updates.wrapping_add(1);
         Timer::after(Duration::from_secs(1)).await;
     }
@@ -239,5 +240,7 @@ fn main() -> ! {
     )
     .expect("PB6/PB7 I2C1 pins");
 
-    block_on(run(i2c))
+    let bus = BUS.get_or_init(|| Mutex::new(i2c));
+
+    block_on(run(bus))
 }

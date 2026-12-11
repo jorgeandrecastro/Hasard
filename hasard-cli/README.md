@@ -71,10 +71,12 @@ cd my-ch32-sensor
 ```
 
 Reads an AHT10 temperature/humidity sensor and displays the values on a 128x64
-SSD1306. Both devices share the same I2C1 bus. The firmware shows a
-`booting...` screen first, then updates the temperature, humidity and an
-`updates:` counter every second. If the sensor does not answer, the OLED shows
-`AHT10 absent / check wiring` and keeps retrying.
+SSD1306. Both devices share the same I2C1 bus. The OLED keeps its 1 KiB
+framebuffer in RAM and is initialized once, so updates are drawn in memory and
+flushed without flicker. The firmware shows a `booting...` screen first, then
+updates the temperature, humidity and an `updates:` counter every second. If
+the sensor does not answer, the OLED shows `AHT10 absent / check wiring` and
+keeps retrying.
 
 | Device | Signal | Pin | Address |
 |---|---|---|---|
@@ -93,10 +95,12 @@ cd my-ch32-temp
 
 Reads an LM75A temperature sensor and displays it on a 128x64 SSD1306 over the
 same I2C1 bus. The default LM75A address is `0x48` (A0/A1/A2 tied low); other
-pin combinations select `0x48..=0x4F` (see `hasard_lm75a::Address`). The
-firmware shows a `booting...` screen first, then updates the temperature and
-an `updates:` counter every second. If the sensor does not answer, the OLED
-shows `LM75A absent / check wiring` and keeps retrying.
+pin combinations select `0x48..=0x4F` (see `hasard_lm75a::Address`). The OLED
+keeps its 1 KiB framebuffer in RAM and is initialized once, so updates are
+drawn in memory and flushed without flicker. The firmware shows a `booting...`
+screen first, then updates the temperature and an `updates:` counter every
+second. If the sensor does not answer, the OLED shows `LM75A absent / check
+wiring` and keeps retrying.
 
 | Device | Signal | Pin | Address |
 |---|---|---|---|
@@ -116,12 +120,13 @@ cd my-ch32-prox
 Reads an APDS-9960 ambient light, RGB and proximity sensor and displays the
 values on a 128x64 SSD1306 over the same I2C1 bus. The APDS-9960 address is
 fixed at `0x39`; `VL` powers the infrared LED and must be tied to 3.3 V. The
-firmware shows a `booting...` screen first, then updates the clear light
-channel, normalized RGB, proximity and an `updates:` counter every second. If
-the sensor does not answer, the OLED shows `APDS9960 absent` and the ID read
-on the bus (`I2C: no answer`, `ID 0x39 APDS9930` for a mislabeled APDS-9930,
-or `ID: 0xNN`) to help diagnose wiring, address or clone-ID problems, and
-keeps retrying.
+OLED keeps its 1 KiB framebuffer in RAM and is initialized once, so updates are
+drawn in memory and flushed without flicker. The firmware shows a `booting...`
+screen first, then updates the clear light channel, normalized RGB, proximity
+and an `upd:` counter every second. If the sensor does not answer, the OLED shows
+`APDS9960 absent` and the ID read on the bus (`I2C: no answer`, `ID 0x39
+APDS9930` for a mislabeled APDS-9930, or `ID: 0xNN`) to help diagnose wiring,
+address or clone-ID problems, and keeps retrying.
 
 | Device | Signal | Pin | Address |
 |---|---|---|---|
@@ -142,12 +147,13 @@ cd my-ch32-light
 Reads an APDS-9930 ambient light and proximity sensor and displays the
 values on a 128x64 SSD1306 over the same I2C bus. The APDS-9930 address is
 fixed at `0x39`; `VL` powers the infrared LED and must be tied to 3.3 V. The
-firmware shows a `booting...` screen first, then polls the sensor status
-until both measurements are valid and updates the clear light channel
-(`Light:`), the infrared channel (`IR:`), the proximity (`Prox:`) and an
-`updates:` counter every second. If the sensor answers but no measurement
-becomes ready in time, the OLED shows `APDS9930 no data` and retries on the
-next cycle. If the sensor does not answer, the
+OLED keeps its 1 KiB framebuffer in RAM and is initialized once, so updates are
+drawn in memory and flushed without flicker. The firmware shows a `booting...`
+screen first, then polls the sensor status until both measurements are valid
+and updates the clear light channel (`Light:`), the infrared channel (`IR:`),
+the proximity (`Prox:`) and an `upd:` counter every second. If the sensor answers
+but no measurement becomes ready in time, the OLED shows `APDS9930 no data` and
+retries on the next cycle. If the sensor does not answer, the
 OLED shows `APDS9930 absent` and the ID read on the bus (`I2C: no answer`,
 `ID 0x39 APDS9930` is the expected identifier, `ID 0x12 APDS9930` is an
 alternative identifier reported by some APDS-9930 modules, `ID: 0xNN` is
@@ -303,15 +309,15 @@ variant is experimental and does not use the hardware SPI peripheral. Flashing
 requires Bash, `picotool` and `sudo`; connect the board in BOOTSEL mode. See the
 generated README for wiring and panel configuration.
 
-## Version 0.16.0
+## Version 0.17.0
 
 All templates use the current Hasard patch releases: `hasard-rp` 0.9.1,
 `hasard-cyw43` 0.7.2, `hasard-cyw43-pio` 0.9.1, `hasard-esp32-c3-hal` 0.4.0,
 `hasard-executor` 0.4.2 and `hasard-time` 0.5.2. The CH32 sensor projects also
 use `hasard-aht10` 0.1.1, `hasard-lm75a` 0.1.0, `hasard-apds9960` 0.1.0,
-`hasard-apds9930` 0.1.0 and `hasard-vl53l0x` 0.1.0. The VL53L0X project also
-uses `hasard-embedded-hal` 0.5.2 and `hasard-sync` 0.3.2 for its shared I2C
-bus.
+`hasard-apds9930` 0.1.0 and `hasard-vl53l0x` 0.1.0. They also use
+`hasard-embedded-hal` 0.5.2 and `hasard-sync` 0.3.2 for their shared I2C
+buses.
 These versions are available on crates.io.
 
 - **0.10.0** added the CH32V203C8T6 `aht10` template (AHT10 + SSD1306).
@@ -330,3 +336,7 @@ These versions are available on crates.io.
 - **0.16.0** added the CH32V203C8T6 `vl53l0x` template (VL53L0X + SSD1306),
   using `hasard-vl53l0x` 0.1.0. The OLED framebuffer is kept in RAM and the
   display is initialized once, so updates no longer blank or flicker.
+- **0.17.0** applied the shared I2C bus and persistent SSD1306 framebuffer to
+  the remaining CH32 sensor templates (`aht10`, `lm75a`, `apds9960`,
+  `apds9930`), so every CH32 sensor example initializes the display once and
+  refreshes without blanking or flicker.

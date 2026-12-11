@@ -28,9 +28,15 @@ Modules sold as "APDS-9930 RGB / gesture" usually carry an APDS-9960. Add
 
 ## Behavior
 
-On boot, the firmware first initializes the OLED and shows a `booting...`
+On boot, the firmware initializes the OLED once and shows a `booting...`
 screen. This proves the MCU and display are running even if the sensor is not
 connected yet.
+
+The firmware keeps the OLED and the sensor on a shared asynchronous I2C bus
+(`I2cDevice`). The SSD1306 driver keeps a 1 KiB framebuffer in RAM: each update
+is drawn into that framebuffer and flushed once, while the display itself is
+never re-initialized. This avoids blanking and flicker between measurements.
+The sensor is initialized once and re-initialized only after a failed read.
 
 Each second, the firmware enables the color and proximity engines, waits for
 the first conversions, then displays:
