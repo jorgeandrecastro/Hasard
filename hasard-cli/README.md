@@ -39,7 +39,7 @@ hasard-cli help new
 
 | Chip | Examples | Rust target | Flashing |
 |---|---|---|---|
-| `ch32v203c8t6` | `ssd1306`, `aht10`, `lm75a`, `apds9960`, `apds9930` | `riscv32imac-unknown-none-elf` | `./flash.sh` (`wchisp`) |
+| `ch32v203c8t6` | `ssd1306`, `aht10`, `lm75a`, `apds9960`, `apds9930`, `vl53l0x` | `riscv32imac-unknown-none-elf` | `./flash.sh` (`wchisp`) |
 | `esp32-c3` | `ld2410c`, `ssd1306`, `gc9a01`, `quirky` | `riscv32imc-unknown-none-elf` | `espflash` |
 | `pico2` | `quirky` | `riscv32imac-unknown-none-elf` | `./flash.sh` (`picotool`) |
 | `pico2-w` | `quirky`, `quirky-pio` | `riscv32imac-unknown-none-elf` | `./flash.sh` (`picotool`) |
@@ -163,6 +163,37 @@ diagnose wiring, address or clone-ID problems, and keeps retrying.
 | SSD1306 | SCL | PB6/I2C1 | `0x3C` |
 | SSD1306 | SDA | PB7/I2C1 | |
 
+### VL53L0X + SSD1306
+
+```sh
+hasard-cli new my-ch32-tof --chip ch32v203c8t6 --example vl53l0x
+cd my-ch32-tof
+./flash.sh
+```
+
+Reads a VL53L0X time-of-flight distance sensor (TOF200C module) and displays
+the distance and range status on a 128x64 SSD1306 over the same I2C1 bus. The
+VL53L0X answers at `0x29`; the OLED uses `0x3C`. Tie `XSHUT` high (3.3 V)
+when the breakout exposes it; a floating `XSHUT` keeps the sensor in reset.
+The firmware shows a
+`booting...` screen first, then takes one single-shot measurement per second
+and updates the distance (`Dist:`), the decoded status (`Status:`), an
+`Out of range` message when no target is within about 1.2 m, and an `updates:`
+counter. Because the sensor and OLED share the bus, the sensor is
+re-initialized after each OLED refresh. If a measurement times out, the OLED
+shows `VL53L0X no data` and retries. If the sensor does not answer, the OLED
+shows `VL53L0X absent` and the ID read on the bus (`I2C: no answer`,
+`ID 0xEE VL53L0X` is the expected identifier, `ID: 0xNN` is unexpected) to
+help diagnose wiring, power or pull-up problems, and keeps retrying.
+
+| Device | Signal | Pin | Address |
+|---|---|---|---|
+| VL53L0X | SCL | PB6/I2C1 | `0x29` |
+| VL53L0X | SDA | PB7/I2C1 | |
+| VL53L0X | XSHUT | 3.3 V | |
+| SSD1306 | SCL | PB6/I2C1 | `0x3C` |
+| SSD1306 | SDA | PB7/I2C1 | |
+
 ### Flashing the CH32
 
 `./flash.sh` builds the RISC-V ELF, converts it to a raw `.bin` and flashes the
@@ -270,13 +301,13 @@ variant is experimental and does not use the hardware SPI peripheral. Flashing
 requires Bash, `picotool` and `sudo`; connect the board in BOOTSEL mode. See the
 generated README for wiring and panel configuration.
 
-## Version 0.14.1
+## Version 0.15.0
 
 All templates use the current Hasard patch releases: `hasard-rp` 0.9.1,
 `hasard-cyw43` 0.7.2, `hasard-cyw43-pio` 0.9.1, `hasard-esp32-c3-hal` 0.4.0,
 `hasard-executor` 0.4.2 and `hasard-time` 0.5.2. The CH32 sensor projects also
-use `hasard-aht10` 0.1.1, `hasard-lm75a` 0.1.0, `hasard-apds9960` 0.1.0 and
-`hasard-apds9930` 0.1.0.
+use `hasard-aht10` 0.1.1, `hasard-lm75a` 0.1.0, `hasard-apds9960` 0.1.0,
+`hasard-apds9930` 0.1.0 and `hasard-vl53l0x` 0.1.0.
 These versions are available on crates.io.
 
 - **0.10.0** added the CH32V203C8T6 `aht10` template (AHT10 + SSD1306).
@@ -292,3 +323,5 @@ These versions are available on crates.io.
   sensor status until the light and proximity measurements are valid and
   reports `APDS9930 no data` instead of `APDS9930 absent` on a transient
   not-ready state.
+- **0.15.0** added the CH32V203C8T6 `vl53l0x` template (VL53L0X + SSD1306),
+  using `hasard-vl53l0x` 0.1.0.

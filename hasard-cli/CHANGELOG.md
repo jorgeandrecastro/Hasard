@@ -1,5 +1,24 @@
 # Changelog
 
+## 0.15.0 - 2026-12-11
+
+### Added
+
+- Added the `ch32v203c8t6` / `vl53l0x` template: reads a VL53L0X time-of-flight
+  distance sensor (TOF200C module) and displays the distance and range status
+  on a 128x64 SSD1306 over a shared I2C1 bus (PB6/PB7). The VL53L0X answers at
+  `0x29`; the OLED uses `0x3C`; `XSHUT` must be tied high when the breakout
+  exposes it.
+- The generated firmware initializes the sensor, takes one single-shot
+  measurement, releases the bus to refresh the OLED and re-initializes the
+  sensor on the next cycle, restoring its stop variable and calibration. When
+  a measurement times out the OLED shows `VL53L0X no data`; when
+  initialization fails it shows `VL53L0X absent` with the ID read on the bus
+  (`I2C: no answer`, `ID 0xEE VL53L0X` or `ID: 0xNN`).
+- Added CLI help, validation and generation tests for the new template, and
+  documented the command in the CLI and root READMEs. The generated project
+  depends on `hasard-vl53l0x` 0.1.0.
+
 ## 0.14.1 - 2026-12-11
 
 ### Fixed
