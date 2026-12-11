@@ -1,5 +1,19 @@
 # Changelog
 
+## 0.14.1 - 2026-12-11
+
+### Fixed
+
+- The CH32V203C8T6 `apds9930` template no longer reports `APDS9930 absent`
+  while the sensor is still converting: it now polls the status register
+  until both the ambient light and proximity measurements are valid (up to
+  about 500 ms) before reading them. When a measurement is still not ready,
+  the OLED shows `APDS9930 no data` and retries on the next cycle, while the
+  ID diagnostics (`I2C: no answer`, `ID 0x39 APDS9930`, `ID 0x12 APDS9930`,
+  `ID: 0xNN`, ...) are preserved.
+- Updated the generated README and the CLI README to document the status
+  polling and the `APDS9930 no data` state.
+
 ## 0.14.0 - 2026-12-10
 
 ### Added

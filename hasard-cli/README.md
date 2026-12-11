@@ -142,9 +142,12 @@ cd my-ch32-light
 Reads an APDS-9930 ambient light and proximity sensor and displays the
 values on a 128x64 SSD1306 over the same I2C bus. The APDS-9930 address is
 fixed at `0x39`; `VL` powers the infrared LED and must be tied to 3.3 V. The
-firmware shows a `booting...` screen first, then updates the clear light
-channel (`Light:`), the infrared channel (`IR:`) and the proximity (`Prox:`)
-and an `updates:` counter every second. If the sensor does not answer, the
+firmware shows a `booting...` screen first, then polls the sensor status
+until both measurements are valid and updates the clear light channel
+(`Light:`), the infrared channel (`IR:`), the proximity (`Prox:`) and an
+`updates:` counter every second. If the sensor answers but no measurement
+becomes ready in time, the OLED shows `APDS9930 no data` and retries on the
+next cycle. If the sensor does not answer, the
 OLED shows `APDS9930 absent` and the ID read on the bus (`I2C: no answer`,
 `ID 0x39 APDS9930` is the expected identifier, `ID 0x12 APDS9930` is an
 alternative identifier reported by some APDS-9930 modules, `ID: 0xNN` is
@@ -267,7 +270,7 @@ variant is experimental and does not use the hardware SPI peripheral. Flashing
 requires Bash, `picotool` and `sudo`; connect the board in BOOTSEL mode. See the
 generated README for wiring and panel configuration.
 
-## Version 0.14.0
+## Version 0.14.1
 
 All templates use the current Hasard patch releases: `hasard-rp` 0.9.1,
 `hasard-cyw43` 0.7.2, `hasard-cyw43-pio` 0.9.1, `hasard-esp32-c3-hal` 0.4.0,
@@ -285,3 +288,7 @@ These versions are available on crates.io.
 - **0.12.0** added the CH32V203C8T6 `lm75a` template (LM75A + SSD1306).
 - **0.13.0** added the CH32V203C8T6 `apds9960` template (APDS-9960 + SSD1306).
 - **0.14.0** added the CH32V203C8T6 `apds9930` template (APDS-9930 + SSD1306).
+- **0.14.1** fixed the CH32V203C8T6 `apds9930` template: it now polls the
+  sensor status until the light and proximity measurements are valid and
+  reports `APDS9930 no data` instead of `APDS9930 absent` on a transient
+  not-ready state.

@@ -34,16 +34,19 @@ On boot, the firmware first initializes the OLED and shows a `booting...`
 screen. This proves the MCU and display are running even if the sensor is not
 connected yet.
 
-Each second, the firmware enables the ambient light and proximity engines,
-waits for the first conversions, then displays:
+Each second, the firmware enables the ambient light and proximity engines and
+polls the status register until both first conversions are valid (up to about
+half a second), then displays:
 
 - `Light:` the Ch0 channel (visible + infrared), an ambient light count;
 - `IR:` the Ch1 channel (infrared only), useful to subtract the IR part;
 - `Prox:` the 16-bit proximity count (0 = far, larger = closer);
 - `upd:` a counter proving the firmware loop is alive.
 
-`APDS9930 absent` means the sensor did not answer on I2C or did not accept the
-initialization (wiring, power, pull-ups or `VL`); the firmware keeps retrying.
+`APDS9930 no data` means the sensor answered but no measurement became ready
+in time; the firmware retries on the next cycle. `APDS9930 absent` means the
+sensor did not answer on I2C or did not accept the initialization (wiring,
+power, pull-ups or `VL`); the firmware keeps retrying.
 The next line shows the identifier read on the bus: `I2C: no answer` means the
 sensor did not acknowledge its address, `ID 0x39 APDS9930` is the expected
 identifier (the chip answers, so check `VL`, power quality and pull-ups),
