@@ -175,12 +175,14 @@ Reads a VL53L0X time-of-flight distance sensor (TOF200C module) and displays
 the distance and range status on a 128x64 SSD1306 over the same I2C1 bus. The
 VL53L0X answers at `0x29`; the OLED uses `0x3C`. Tie `XSHUT` high (3.3 V)
 when the breakout exposes it; a floating `XSHUT` keeps the sensor in reset.
-The firmware shows a
+The OLED driver keeps its 1 KiB framebuffer in RAM, so the display is
+initialized once at boot and each update is drawn in memory and flushed in one
+pass, without blanking or flickering. Both drivers stay on a shared asynchronous
+I2C bus; the sensor is initialized before each measurement. The firmware shows a
 `booting...` screen first, then takes one single-shot measurement per second
 and updates the distance (`Dist:`), the decoded status (`Status:`), an
-`Out of range` message when no target is within about 1.2 m, and an `updates:`
-counter. Because the sensor and OLED share the bus, the sensor is
-re-initialized after each OLED refresh. If a measurement times out, the OLED
+`Out of range` message when no target is within about 1.2 m, and an `upd:`
+counter. If a measurement times out, the OLED
 shows `VL53L0X no data` and retries. If the sensor does not answer, the OLED
 shows `VL53L0X absent` and the ID read on the bus (`I2C: no answer`,
 `ID 0xEE VL53L0X` is the expected identifier, `ID: 0xNN` is unexpected) to
@@ -301,13 +303,15 @@ variant is experimental and does not use the hardware SPI peripheral. Flashing
 requires Bash, `picotool` and `sudo`; connect the board in BOOTSEL mode. See the
 generated README for wiring and panel configuration.
 
-## Version 0.15.0
+## Version 0.16.0
 
 All templates use the current Hasard patch releases: `hasard-rp` 0.9.1,
 `hasard-cyw43` 0.7.2, `hasard-cyw43-pio` 0.9.1, `hasard-esp32-c3-hal` 0.4.0,
 `hasard-executor` 0.4.2 and `hasard-time` 0.5.2. The CH32 sensor projects also
 use `hasard-aht10` 0.1.1, `hasard-lm75a` 0.1.0, `hasard-apds9960` 0.1.0,
-`hasard-apds9930` 0.1.0 and `hasard-vl53l0x` 0.1.0.
+`hasard-apds9930` 0.1.0 and `hasard-vl53l0x` 0.1.0. The VL53L0X project also
+uses `hasard-embedded-hal` 0.5.2 and `hasard-sync` 0.3.2 for its shared I2C
+bus.
 These versions are available on crates.io.
 
 - **0.10.0** added the CH32V203C8T6 `aht10` template (AHT10 + SSD1306).
@@ -323,5 +327,6 @@ These versions are available on crates.io.
   sensor status until the light and proximity measurements are valid and
   reports `APDS9930 no data` instead of `APDS9930 absent` on a transient
   not-ready state.
-- **0.15.0** added the CH32V203C8T6 `vl53l0x` template (VL53L0X + SSD1306),
-  using `hasard-vl53l0x` 0.1.0.
+- **0.16.0** added the CH32V203C8T6 `vl53l0x` template (VL53L0X + SSD1306),
+  using `hasard-vl53l0x` 0.1.0. The OLED framebuffer is kept in RAM and the
+  display is initialized once, so updates no longer blank or flicker.

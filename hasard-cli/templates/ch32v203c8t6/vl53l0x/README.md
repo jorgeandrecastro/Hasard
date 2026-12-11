@@ -30,12 +30,18 @@ eye-safe (Class 1) but avoid looking directly into the emitter window.
 
 ## Behavior
 
-On boot, the firmware initializes the OLED and shows a `booting...` screen.
+On boot, the firmware initializes the OLED once and shows a `booting...` screen.
 This proves the MCU and display are running even if the sensor is not
 connected yet.
 
+The firmware keeps the OLED and the VL53L0X on a shared asynchronous I2C bus
+(`I2cDevice`). The SSD1306 driver keeps a 1 KiB framebuffer in RAM: each update
+is drawn into that framebuffer and flushed once, while the display itself is
+never re-initialized. This avoids the blanking and flicker caused by clearing
+and re-initializing the panel on every cycle.
+
 Each second, the firmware initializes the VL53L0X, takes one single-shot
-measurement, reads the model identifier and displays:
+measurement, reads the model identifier and updates:
 
 - `Dist:` the measured distance in millimetres;
 - `Status:` the decoded range status (`Valid`, `Signal weak`, `Too close`,
@@ -44,9 +50,9 @@ measurement, reads the model identifier and displays:
   `8190` mm or more);
 - `upd:` a counter proving the firmware loop is alive.
 
-Because the sensor and the OLED share the I2C bus, the firmware releases the
-bus to refresh the display and initializes the sensor again on the next cycle.
-This restores the sensor's stop variable and reference calibration.
+Both devices share the same bus through an asynchronous mutex, so no driver has
+to release the bus for the other. The sensor is still initialized before each
+measurement so it recovers automatically after a failed I2C transaction.
 
 `VL53L0X no data` means the sensor answered but a measurement did not finish
 in time; the firmware retries on the next cycle. `VL53L0X absent` means the

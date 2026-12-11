@@ -1,6 +1,6 @@
 # Changelog
 
-## 0.15.0 - 2026-12-11
+## 0.16.0 - 2026-12-11
 
 ### Added
 
@@ -9,12 +9,14 @@
   on a 128x64 SSD1306 over a shared I2C1 bus (PB6/PB7). The VL53L0X answers at
   `0x29`; the OLED uses `0x3C`; `XSHUT` must be tied high when the breakout
   exposes it.
-- The generated firmware initializes the sensor, takes one single-shot
-  measurement, releases the bus to refresh the OLED and re-initializes the
-  sensor on the next cycle, restoring its stop variable and calibration. When
-  a measurement times out the OLED shows `VL53L0X no data`; when
-  initialization fails it shows `VL53L0X absent` with the ID read on the bus
-  (`I2C: no answer`, `ID 0xEE VL53L0X` or `ID: 0xNN`).
+- The generated firmware keeps the SSD1306 driver and its 1 KiB framebuffer
+  alive on a shared asynchronous I2C1 bus, using `hasard-embedded-hal` 0.5.2
+  and `hasard-sync` 0.3.2. The OLED is initialized once at boot; each update is
+  drawn into the framebuffer in RAM and flushed in one pass, so the screen no
+  longer blanks or flickers between measurements. The sensor is initialized
+  before each measurement. When a measurement times out the OLED shows
+  `VL53L0X no data`; when initialization fails it shows `VL53L0X absent` with
+  the ID read on the bus (`I2C: no answer`, `ID 0xEE VL53L0X` or `ID: 0xNN`).
 - Added CLI help, validation and generation tests for the new template, and
   documented the command in the CLI and root READMEs. The generated project
   depends on `hasard-vl53l0x` 0.1.0.

@@ -322,10 +322,15 @@ fn generates_ch32v203c8t6_vl53l0x_project() {
     assert!(manifest.contains("hasard-ch32 = { version = \"0.2.2\""));
     assert!(manifest.contains("hasard-vl53l0x"));
     assert!(manifest.contains("hasard-ssd1306"));
+    assert!(manifest.contains("hasard-embedded-hal = \"0.5.2\""));
+    assert!(manifest.contains("hasard-sync = \"0.3.2\""));
     let main_rs = fs::read_to_string(root.join("src/main.rs")).unwrap();
     assert!(main_rs.contains("Vl53l0x"));
     assert!(main_rs.contains("Ssd1306"));
+    assert!(main_rs.contains("I2cDevice"));
+    assert!(main_rs.contains("OnceLock"));
     assert!(main_rs.contains("read_id"));
+    assert_eq!(main_rs.matches("oled.init()").count(), 1);
     assert!(fs::read_to_string(root.join("README.md")).unwrap().contains("VL53L0X"));
     assert!(root.join(".cargo/config.toml").is_file());
     assert!(root.join("build.rs").is_file());
