@@ -89,12 +89,17 @@ Each generated project contains:
 | `esp32-c3` | `ld2410c`, `ssd1306`, `quirky`, `gc9a01` | `riscv32imc-unknown-none-elf` |
 | `pico2` | `quirky` | `riscv32imac-unknown-none-elf` |
 | `pico2-w` | `quirky`, `quirky-pio` | `riscv32imac-unknown-none-elf` |
-| `ch32v203c8t6` | `ssd1306` | `riscv32imac-unknown-none-elf` |
+| `ch32v203c8t6` | `ssd1306`, `aht10`, `lm75a`, `apds9960`, `apds9930`, `vl53l0x` | `riscv32imac-unknown-none-elf` |
 
 ```sh
 hasard-cli new my-radar --chip esp32-c3 --example ld2410c  # radar + display
 hasard-cli new my-display --chip esp32-c3 --example gc9a01  # GC9A01 round SPI display
 hasard-cli new my-ch32 --chip ch32v203c8t6 --example ssd1306  # CH32 SSD1306
+hasard-cli new my-ch32-sensor --chip ch32v203c8t6 --example aht10  # CH32 AHT10 + OLED
+hasard-cli new my-ch32-temp --chip ch32v203c8t6 --example lm75a  # CH32 LM75A + OLED
+hasard-cli new my-ch32-prox --chip ch32v203c8t6 --example apds9960  # CH32 APDS-9960 + OLED
+hasard-cli new my-ch32-light --chip ch32v203c8t6 --example apds9930  # CH32 APDS-9930 + OLED
+hasard-cli new my-ch32-tof --chip ch32v203c8t6 --example vl53l0x  # CH32 VL53L0X + OLED
 hasard-cli quirky                                          # mascot in your terminal
 ```
 
@@ -167,16 +172,17 @@ For linking and flashing on the Pico 2 in RISC-V mode, use
 ### The wider `hasard-*` namespace
 
 Beyond this repository, the same author publishes the display, sensor and
-application crates that the CLI templates use. There are 62 `hasard-*`
+application crates that the CLI templates use. There are 66 `hasard-*`
 packages in total on crates.io:
 
 - **Displays:** `hasard-ssd1306` (`-graphics`, `-sprites`, `-3d`, `-physics`),
   `hasard-st7789v` (`-graphics`, `-plot`, `-sprite`),
   [`hasard-gc9a01`](https://crates.io/crates/hasard-gc9a01) 0.4.0
   (GC9A01 round SPI TFT, RGB565, async `no_std`)
-- **Sensors:** `hasard-am2302`, `hasard-gy-bmi160`, `hasard-hcsr04`,
-  `hasard-hcsr505`, `hasard-gl5528`, `hasard-max4466`, `hasard-ttp223b`,
-  `hasard-ky023-joystick`, `hasard-hall-analog`
+- **Sensors:** `hasard-aht10`, `hasard-lm75a`, `hasard-apds9930`,
+  `hasard-apds9960`, `hasard-vl53l0x`, `hasard-am2302`, `hasard-gy-bmi160`,
+  `hasard-hcsr04`, `hasard-hcsr505`, `hasard-gl5528`, `hasard-max4466`,
+  `hasard-ttp223b`, `hasard-ky023-joystick`, `hasard-hall-analog`
 - **Actuators:** `hasard-l9110-motor`, `hasard-piezo`, `hasard-pwm-buzzer`
 - **Comms:** `hasard-ld2410` (mmWave radar), `hasard-rp-hc05` (Bluetooth),
   `hasard-mqtt-lite`
@@ -236,7 +242,7 @@ The following versions are available on crates.io:
   `hasard-usb-logger` and `hasard-usb-synopsys-otg` 0.3.2.
 - ESP32-C3: `hasard-esp32-c3-hal` 0.4.0.
 - Displays: `hasard-gc9a01` 0.4.0.
-- CLI: `hasard-cli` 0.8.0.
+- CLI: `hasard-cli` 0.17.0.
 - BL61x: `hasard-bl61x-pac` 0.3.0 and `hasard-bl61x-hal` 0.3.0.
 - CH32: `hasard-ch32` 0.2.2.
 
@@ -373,8 +379,9 @@ exhaustive peripheral or hardware-support matrix.
   peripheral drivers yet.
 - **CH32V203C8T6 HAL:** `hasard-ch32` 0.2.2 builds for
   `riscv32imac-unknown-none-elf`; GPIO, I2C1/I2C2 (blocking/async), SYSTICK
-  time-driver, and an SSD1306 CLI template are included. Hardware validation is
-  still in progress.
+  time-driver, and SSD1306, AHT10 + SSD1306, LM75A + SSD1306, APDS-9960 +
+  SSD1306, APDS-9930 + SSD1306 and VL53L0X + SSD1306 CLI templates are
+  included. Hardware validation is still in progress.
 - **CYW43 and PIO:** bidirectional ESP-NOW PING/PONG communication with an
   ESP32-C3 Mini on Pico 2 W hardware. A 1,000-exchange run completed without
   transmission errors, invalid or unexpected PONGs, or timeouts. CYW43 LED and
