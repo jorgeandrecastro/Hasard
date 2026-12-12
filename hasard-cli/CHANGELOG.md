@@ -1,5 +1,14 @@
 # Changelog
 
+## 0.18.0 - 2026-12-12
+
+### Changed
+
+- Updated all CH32V203C8T6 templates to depend on `hasard-ch32` 0.3.0.
+- Documented that CH32 I2C hardware validation covers blocking I2C and
+  cooperative async polling, including reads, address NACK handling and
+  transaction cancellation.
+
 ## 0.17.0 - 2026-12-11
 
 ### Changed

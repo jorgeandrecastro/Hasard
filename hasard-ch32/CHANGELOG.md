@@ -1,5 +1,23 @@
 # Changelog
 
+## 0.3.0 - 2026-12-12
+
+### Added
+
+- Hardware-validated blocking I2C master and cooperative async I2C polling on
+  the CH32V203C8T6.
+- Hardware validation for the SSD1306 OLED on I2C1 at PB6/PB7 and address
+  `0x3C`.
+- Hardware validation of the I2C diagnostic for 1-, 2-, 3- and 4-byte reads,
+  address NACK handling and transaction cancellation with polling mode.
+
+### Changed
+
+- `i2c-irq` remains experimental: interrupt-driven I2C waits are not included
+  in the hardware-validation result of this release.
+- Documentation now distinguishes blocking I2C, cooperative async polling and
+  interrupt-driven I2C waits.
+
 ## 0.2.2 - 2026-12-09
 
 ### Added

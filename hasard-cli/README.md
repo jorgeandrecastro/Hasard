@@ -309,6 +309,16 @@ variant is experimental and does not use the hardware SPI peripheral. Flashing
 requires Bash, `picotool` and `sudo`; connect the board in BOOTSEL mode. See the
 generated README for wiring and panel configuration.
 
+## Version 0.18.0
+
+All CH32V203C8T6 templates now depend on `hasard-ch32` 0.3.0. The CH32 release
+records hardware validation for blocking I2C and cooperative async polling,
+including 1-, 2-, 3- and 4-byte reads, address NACK handling and transaction
+cancellation. Interrupt-driven I2C waits remain experimental.
+
+- **0.18.0** aligned CH32 project generation with `hasard-ch32` 0.3.0 and
+  documented the validated polling/blocking I2C behavior.
+
 ## Version 0.17.0
 
 All templates use the current Hasard patch releases: `hasard-rp` 0.9.1,

@@ -8,7 +8,7 @@ register access and `riscv-rt` for runtime support.
 
 ```toml
 [dependencies]
-hasard-ch32 = { version = "0.2.2", features = ["ch32v203c8t6", "rt"] }
+hasard-ch32 = { version = "0.3.0", features = ["ch32v203c8t6", "rt"] }
 ```
 
 Enable the same ecosystem integrations as the ESP32-C3 and BL61x HALs:
@@ -16,7 +16,7 @@ Enable the same ecosystem integrations as the ESP32-C3 and BL61x HALs:
 ```toml
 [dependencies]
 hasard-ch32 = {
-    version = "0.2.2",
+    version = "0.3.0",
     features = ["ch32v203c8t6", "rt", "time", "time-driver", "executor-thread"]
 }
 ```
@@ -40,9 +40,11 @@ Supported in this release:
 - Optional `hasard-time` types
 - Optional `hasard-executor` re-export
 - Optional direct access to `ch32-metapac` through `unstable-pac`
-- I2C1 and I2C2 blocking/async master support
+- I2C1 and I2C2 blocking master support
+- Async I2C master support with hardware-validated cooperative polling
 - I2C1 pins PB6/PB7 and I2C2 pins PB10/PB11
-- Optional interrupt-driven I2C waits with `i2c-irq`
+- Optional interrupt-driven I2C waits with `i2c-irq` (experimental on this
+  release)
 - SYSTICK-backed `hasard-time` driver with `time-driver`
 
 No QingKe atomics feature is enabled. Atomics remain excluded until they are
@@ -54,6 +56,18 @@ validated on physical hardware.
 - `time-driver`: initializes SYSTICK as the 1 MHz `hasard-time` clock.
 - `executor-thread`: re-exports `hasard-executor`.
 - `i2c-irq`: interrupt-driven I2C waits.
+
+## Hardware validation
+
+The CH32V203C8T6 was hardware-validated with the blocking I2C master and with
+cooperative polling used by async I2C:
+
+- SSD1306 OLED initialization and flush at address `0x3C`
+- 1-, 2-, 3- and 4-byte reads
+- Address NACK detection
+- Transaction cancellation/recovery
+
+These checks use I2C1 on PB6 (SCL) and PB7 (SDA) at 100 kHz.
 
 ## CH32V203C8T6 SSD1306 example
 

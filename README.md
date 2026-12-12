@@ -53,7 +53,7 @@ difficile à réaliser.
 | **RP235x** (Raspberry Pi Pico 2 / Pico 2 W) | RP2350, Hazard3 core (RV32IMAC + bit-manipulation) | [`hasard-rp`](hasard-rp/), [`hasard-rp-pac`](hasard-rp-pac/) | 0.9.1, tested on hardware |
 | **ESP32-C3** | Espressif ESP32-C3 (RV32IMC) | [`hasard-esp32-c3-hal`](hasard-esp32-c3-hal/) | released 0.4.0 |
 | **Bouffalo Lab BL61x** | BL616 / BL618, T-Head E907 (RV32IMAFC + DSP, CLIC 64 IRQ) | [`hasard-bl61x-pac`](hasard-bl61x-pac/), [`hasard-bl61x-hal`](hasard-bl61x-hal/) | released 0.3.0, PAC complete, HAL foundation |
-| **WCH CH32** | CH32V203C8T6, QingKe V4B (RV32IMAC) | [`hasard-ch32`](hasard-ch32/) | released 0.2.2, HAL foundation |
+| **WCH CH32** | CH32V203C8T6, QingKe V4B (RV32IMAC) | [`hasard-ch32`](hasard-ch32/) | released 0.3.0, I2C polling hardware-validated |
 
 Every platform HAL sits on the same `hasard-*` core: see
 [Ecosystem](#ecosystem). Three of the four platforms are scaffolded by
@@ -137,7 +137,7 @@ in exactly what you need: nothing else.
 | [`hasard-esp32-c3-hal`](hasard-esp32-c3-hal/) | `hasard_esp32_c3_hal` | ESP32-C3 HAL |
 | [`hasard-bl61x-pac`](hasard-bl61x-pac/) | `hasard_bl61x_pac` | Bouffalo Lab BL616/BL618 PAC (0.3.0) |
 | [`hasard-bl61x-hal`](hasard-bl61x-hal/) | `hasard_bl61x_hal` | Bouffalo Lab BL616/BL618 HAL foundation (0.3.0) |
-| [`hasard-ch32`](hasard-ch32/) | `hasard_ch32` | WCH CH32V203C8T6 HAL (0.2.2) |
+| [`hasard-ch32`](hasard-ch32/) | `hasard_ch32` | WCH CH32V203C8T6 HAL (0.3.0) |
 
 ### Core and service crates
 
@@ -242,9 +242,9 @@ The following versions are available on crates.io:
   `hasard-usb-logger` and `hasard-usb-synopsys-otg` 0.3.2.
 - ESP32-C3: `hasard-esp32-c3-hal` 0.4.0.
 - Displays: `hasard-gc9a01` 0.4.0.
-- CLI: `hasard-cli` 0.17.0.
+- CLI: `hasard-cli` 0.18.0.
 - BL61x: `hasard-bl61x-pac` 0.3.0 and `hasard-bl61x-hal` 0.3.0.
-- CH32: `hasard-ch32` 0.2.2.
+- CH32: `hasard-ch32` 0.3.0.
 
 The `riscv` features were removed from `hasard-rp` and
 `hasard-hal-internal`; Hasard interrupt support is unconditional.
@@ -377,11 +377,11 @@ exhaustive peripheral or hardware-support matrix.
   are complete; EMAC/AUADC/AUDAC are `bl618`-only. CLIC runtime and hardware
   validation are still to do. The HAL foundation is in place but has no
   peripheral drivers yet.
-- **CH32V203C8T6 HAL:** `hasard-ch32` 0.2.2 builds for
+- **CH32V203C8T6 HAL:** `hasard-ch32` 0.3.0 builds for
   `riscv32imac-unknown-none-elf`; GPIO, I2C1/I2C2 (blocking/async), SYSTICK
-  time-driver, and SSD1306, AHT10 + SSD1306, LM75A + SSD1306, APDS-9960 +
-  SSD1306, APDS-9930 + SSD1306 and VL53L0X + SSD1306 CLI templates are
-  included. Hardware validation is still in progress.
+  time-driver, and an SSD1306 CLI template are included. Blocking I2C and
+  cooperative async polling are hardware-validated for reads of 1–4 bytes,
+  address NACK and transaction cancellation.
 - **CYW43 and PIO:** bidirectional ESP-NOW PING/PONG communication with an
   ESP32-C3 Mini on Pico 2 W hardware. A 1,000-exchange run completed without
   transmission errors, invalid or unexpected PONGs, or timeouts. CYW43 LED and
