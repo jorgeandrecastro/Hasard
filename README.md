@@ -55,6 +55,23 @@ difficile à réaliser.
 | **Bouffalo Lab BL61x** | BL616 / BL618, T-Head E907 (RV32IMAFC + DSP, CLIC 64 IRQ) | [`hasard-bl61x-pac`](hasard-bl61x-pac/), [`hasard-bl61x-hal`](hasard-bl61x-hal/) | released 0.3.0, PAC complete, HAL foundation |
 | **WCH CH32** | CH32V203C8T6, QingKe V4B (RV32IMAC) | [`hasard-ch32`](hasard-ch32/) | released 0.3.0, I2C polling hardware-validated |
 
+### CH32 I2C validation
+
+`hasard-ch32` 0.3.0 is the stable base for the CH32V203C8T6:
+
+- `riscv-rt` is kept as the runtime.
+- Blocking I2C is hardware-validated on I2C1 using PB6/SCL and PB7/SDA.
+- Cooperative async I2C polling is hardware-validated for OLED and 1-, 2-, 3-
+  and 4-byte reads.
+- Address-NACK detection and transaction cancellation are also validated.
+- The SSD1306 OLED at address `0x3C` is validated on the real board.
+- `i2c-irq` is retained as an experimental feature; it is not part of the
+  hardware-validation release status.
+
+For published projects, prefer blocking I2C or cooperative async I2C polling.
+`i2c-irq` should not be enabled for production firmware until PFIC routing
+and the Waker/IRQ path have been hardware-validated.
+
 Every platform HAL sits on the same `hasard-*` core: see
 [Ecosystem](#ecosystem). Three of the four platforms are scaffolded by
 [`hasard-cli`](#hasard-cli-from-zero-to-firmware-in-one-command).
