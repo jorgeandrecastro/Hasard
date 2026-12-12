@@ -57,7 +57,7 @@ difficile à réaliser.
 
 ### CH32 I2C and UART validation
 
-`hasard-ch32` 0.4.0 is the stable base for the CH32V203C8T6:
+`hasard-ch32` 0.5.0 is the stable base for the CH32V203C8T6:
 
 - `riscv-rt` is kept as the runtime.
 - Blocking I2C is hardware-validated on I2C1 using PB6/SCL and PB7/SDA.
@@ -261,7 +261,7 @@ The following versions are available on crates.io:
   `hasard-usb-logger` and `hasard-usb-synopsys-otg` 0.3.2.
 - ESP32-C3: `hasard-esp32-c3-hal` 0.4.0.
 - Displays: `hasard-gc9a01` 0.4.0.
-- CLI: `hasard-cli` 0.19.0.
+- CLI: `hasard-cli` 0.20.0.
 - BL61x: `hasard-bl61x-pac` 0.3.0 and `hasard-bl61x-hal` 0.3.0.
 - CH32: `hasard-ch32` 0.5.0.
 
@@ -397,7 +397,8 @@ exhaustive peripheral or hardware-support matrix.
   validation are still to do. The HAL foundation is in place but has no
   peripheral drivers yet.
 - **CH32V203C8T6 HAL:** `hasard-ch32` 0.5.0 builds for
-  `riscv32imac-unknown-none-elf`; GPIO, I2C1/I2C2 (blocking/async), SYSTICK
+  `riscv32imac-unknown-none-elf`; GPIO, I2C1/I2C2 (blocking/async), USART1
+  (blocking TX/RX and cooperative RX polling on PA9/PA10), SYSTICK
   time-driver, and an SSD1306 CLI template are included. Blocking I2C and
   cooperative async polling are hardware-validated for reads of 1–4 bytes,
   address NACK and transaction cancellation.
