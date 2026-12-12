@@ -5,6 +5,9 @@ edition = "2024"
 
 [workspace]
 
+[features]
+i2c-irq = ["hasard-ch32/i2c-irq"]
+
 [[bin]]
 name = "ssd1306"
 path = "src/ssd1306.rs"

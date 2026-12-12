@@ -375,6 +375,7 @@ impl<T: Instance, SCL: SclPin<T>, SDA: SdaPin<T>> I2c<T, SCL, SDA> {
         {
             irq::pfic_enable(T::EV_IRQ);
             irq::pfic_enable(T::ER_IRQ);
+            cpu::interrupt_enable();
         }
         Ok(this)
     }
@@ -776,10 +777,39 @@ impl<T: Instance, SCL: SclPin<T>, SDA: SdaPin<T>> AsyncI2c for I2c<T, SCL, SDA> 
 /// The handler only masks the sources and wakes the task; the task re-reads
 /// the flags itself. Flags are never cleared from the handler.
 #[cfg(feature = "i2c-irq")]
+#[allow(non_camel_case_types, non_snake_case)]
 mod irq {
     use super::*;
     use core::cell::RefCell;
     use critical_section::Mutex;
+
+    #[derive(Clone, Copy, Debug, Eq, PartialEq)]
+    enum I2cInterrupt {
+        I2C1_EV = 47,
+        I2C1_ER = 48,
+        I2C2_EV = 49,
+        I2C2_ER = 50,
+    }
+
+    unsafe impl riscv::InterruptNumber for I2cInterrupt {
+        const MAX_INTERRUPT_NUMBER: usize = 50;
+
+        fn number(self) -> usize {
+            self as usize
+        }
+
+        fn from_number(value: usize) -> Result<Self, riscv::result::Error> {
+            match value {
+                47 => Ok(Self::I2C1_EV),
+                48 => Ok(Self::I2C1_ER),
+                49 => Ok(Self::I2C2_EV),
+                50 => Ok(Self::I2C2_ER),
+                _ => Err(riscv::result::Error::InvalidVariant(value)),
+            }
+        }
+    }
+
+    unsafe impl riscv::ExternalInterruptNumber for I2cInterrupt {}
 
     static WAKERS: [Mutex<RefCell<Option<Waker>>>; 2] =
         [Mutex::new(RefCell::new(None)), Mutex::new(RefCell::new(None))];
@@ -838,20 +868,20 @@ mod irq {
         });
     }
 
-    #[unsafe(no_mangle)]
-    extern "C" fn I2C1_EV() {
+    #[crate::external_interrupt(I2cInterrupt::I2C1_EV)]
+    fn I2C1_EV() {
         on_interrupt::<I2c1>()
     }
-    #[unsafe(no_mangle)]
-    extern "C" fn I2C1_ER() {
+    #[crate::external_interrupt(I2cInterrupt::I2C1_ER)]
+    fn I2C1_ER() {
         on_interrupt::<I2c1>()
     }
-    #[unsafe(no_mangle)]
-    extern "C" fn I2C2_EV() {
+    #[crate::external_interrupt(I2cInterrupt::I2C2_EV)]
+    fn I2C2_EV() {
         on_interrupt::<I2c2>()
     }
-    #[unsafe(no_mangle)]
-    extern "C" fn I2C2_ER() {
+    #[crate::external_interrupt(I2cInterrupt::I2C2_ER)]
+    fn I2C2_ER() {
         on_interrupt::<I2c2>()
     }
 }

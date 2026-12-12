@@ -25,9 +25,11 @@ pub fn interrupts_enabled() -> bool {
 /// Disable global machine interrupts.
 pub fn interrupt_disable() {
     riscv::interrupt::disable();
+    unsafe { core::arch::asm!("csrci 0x804, 0x1") };
 }
 
 /// Enable global machine interrupts.
 pub fn interrupt_enable() {
     unsafe { riscv::interrupt::enable() };
+    unsafe { core::arch::asm!("csrsi 0x804, 0x1") };
 }

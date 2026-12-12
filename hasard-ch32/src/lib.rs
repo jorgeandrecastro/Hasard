@@ -16,6 +16,8 @@ pub(crate) use ch32_metapac as pac;
 
 #[cfg(feature = "rt")]
 pub use riscv_rt::entry;
+#[cfg(feature = "rt")]
+pub use riscv_rt::external_interrupt;
 
 pub mod cpu;
 pub mod gpio;
