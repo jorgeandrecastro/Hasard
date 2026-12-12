@@ -9,10 +9,15 @@ edition = "2024"
 name = "ssd1306"
 path = "src/ssd1306.rs"
 
+[[bin]]
+name = "i2c-async-polling"
+path = "src/i2c_async_polling.rs"
+
 [dependencies]
 hasard-ch32 = { path = "..", features = ["ch32v203c8t6", "rt", "time", "time-driver", "critical-section-impl"] }
 hasard-ssd1306 = { version = "0.8", default-features = false, features = ["riscv"] }
 embedded-hal-async = "1.0"
+embedded-hal = "1.0"
 panic-halt = "1.0"
 
 [build-dependencies]

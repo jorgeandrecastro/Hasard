@@ -46,3 +46,20 @@ wchisp flash target/riscv32imac-unknown-none-elf/release/ssd1306.bin
 
 If `wchisp probe` finds no device, hold BOOT0/BOOT, press RESET, and reconnect
 the board before flashing.
+
+## Async I2C polling test
+
+This branch builds an OLED-only async I2C test without `i2c-irq`:
+
+```sh
+cd hasard-ch32/examples
+cargo build --release --bin i2c-async-polling
+rust-objcopy -O binary \
+  target/riscv32imac-unknown-none-elf/release/i2c-async-polling \
+  target/riscv32imac-unknown-none-elf/release/i2c-async-polling.bin
+wchisp flash target/riscv32imac-unknown-none-elf/release/i2c-async-polling.bin
+```
+
+The OLED should display `Async I2C`, `Polling mode` and `OLED: PASS`. This
+validates the async I2C state machine through cooperative polling, with no
+I2C1_EV/I2C1_ER interrupt handlers involved.
