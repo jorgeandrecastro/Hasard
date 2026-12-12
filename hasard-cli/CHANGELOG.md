@@ -1,5 +1,14 @@
 # Changelog
 
+## 0.19.0 - 2026-12-12
+
+### Added
+
+- Added CH32 async I2C polling validation to the project examples.
+- Updated CH32 templates and documentation for `hasard-ch32` 0.4.0.
+- Added an OLED async I2C polling example with interrupt-driven I2C left
+  experimental.
+
 ## 0.18.0 - 2026-12-12
 
 ### Changed

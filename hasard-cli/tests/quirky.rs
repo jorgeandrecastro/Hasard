@@ -48,7 +48,7 @@ fn generates_ch32v203c8t6_ssd1306_project() {
     let root = dir.join("my-ch32-display");
     let manifest = fs::read_to_string(root.join("Cargo.toml")).unwrap();
     assert!(manifest.contains("name = \"my-ch32-display\""));
-    assert!(manifest.contains("hasard-ch32 = { version = \"0.3.0\""));
+    assert!(manifest.contains("hasard-ch32 = { version = \"0.4.0\""));
     assert!(manifest.contains("hasard-ssd1306"));
     assert!(fs::read_to_string(root.join("src/main.rs")).unwrap().contains("PB6"));
     assert!(fs::read_to_string(root.join("src/main.rs")).unwrap().contains("PB7"));
@@ -101,7 +101,7 @@ fn generates_ch32v203c8t6_aht10_project() {
     let root = dir.join("my-ch32-sensor");
     let manifest = fs::read_to_string(root.join("Cargo.toml")).unwrap();
     assert!(manifest.contains("name = \"my-ch32-sensor\""));
-    assert!(manifest.contains("hasard-ch32 = { version = \"0.3.0\""));
+    assert!(manifest.contains("hasard-ch32 = { version = \"0.4.0\""));
     assert!(manifest.contains("hasard-aht10"));
     assert!(manifest.contains("hasard-ssd1306"));
     assert!(manifest.contains("hasard-embedded-hal = \"0.5.2\""));
@@ -160,7 +160,7 @@ fn generates_ch32v203c8t6_lm75a_project() {
     let root = dir.join("my-ch32-temp");
     let manifest = fs::read_to_string(root.join("Cargo.toml")).unwrap();
     assert!(manifest.contains("name = \"my-ch32-temp\""));
-    assert!(manifest.contains("hasard-ch32 = { version = \"0.3.0\""));
+    assert!(manifest.contains("hasard-ch32 = { version = \"0.4.0\""));
     assert!(manifest.contains("hasard-lm75a"));
     assert!(manifest.contains("hasard-ssd1306"));
     assert!(manifest.contains("hasard-embedded-hal = \"0.5.2\""));
@@ -219,7 +219,7 @@ fn generates_ch32v203c8t6_apds9960_project() {
     let root = dir.join("my-ch32-prox");
     let manifest = fs::read_to_string(root.join("Cargo.toml")).unwrap();
     assert!(manifest.contains("name = \"my-ch32-prox\""));
-    assert!(manifest.contains("hasard-ch32 = { version = \"0.3.0\""));
+    assert!(manifest.contains("hasard-ch32 = { version = \"0.4.0\""));
     assert!(manifest.contains("hasard-apds9960"));
     assert!(manifest.contains("hasard-ssd1306"));
     assert!(manifest.contains("hasard-embedded-hal = \"0.5.2\""));
@@ -279,7 +279,7 @@ fn generates_ch32v203c8t6_apds9930_project() {
     let root = dir.join("my-ch32-light");
     let manifest = fs::read_to_string(root.join("Cargo.toml")).unwrap();
     assert!(manifest.contains("name = \"my-ch32-light\""));
-    assert!(manifest.contains("hasard-ch32 = { version = \"0.3.0\""));
+    assert!(manifest.contains("hasard-ch32 = { version = \"0.4.0\""));
     assert!(manifest.contains("hasard-apds9930"));
     assert!(manifest.contains("hasard-ssd1306"));
     assert!(manifest.contains("hasard-embedded-hal = \"0.5.2\""));
@@ -339,7 +339,7 @@ fn generates_ch32v203c8t6_vl53l0x_project() {
     let root = dir.join("my-ch32-tof");
     let manifest = fs::read_to_string(root.join("Cargo.toml")).unwrap();
     assert!(manifest.contains("name = \"my-ch32-tof\""));
-    assert!(manifest.contains("hasard-ch32 = { version = \"0.3.0\""));
+    assert!(manifest.contains("hasard-ch32 = { version = \"0.4.0\""));
     assert!(manifest.contains("hasard-vl53l0x"));
     assert!(manifest.contains("hasard-ssd1306"));
     assert!(manifest.contains("hasard-embedded-hal = \"0.5.2\""));

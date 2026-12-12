@@ -1,5 +1,20 @@
 # Changelog
 
+## 0.4.0 - 2026-12-12
+
+### Added
+
+- Added an OLED hardware example using `embedded-hal-async::i2c::I2c` with
+  cooperative polling on CH32V203C8T6.
+- Added hardware validation of async I2C OLED initialization and flush through
+  I2C1 on PB6/PB7.
+
+### Changed
+
+- Cooperative async I2C polling is now a supported and hardware-validated mode.
+- Interrupt-driven I2C remains experimental and is excluded from the hardware
+  validation of this release.
+
 ## 0.3.0 - 2026-12-12
 
 ### Added
