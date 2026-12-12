@@ -59,7 +59,8 @@ difficile à réaliser.
 
 `hasard-ch32` 0.5.0 is the stable base for the CH32V203C8T6:
 
-- `riscv-rt` is kept as the runtime.
+- `riscv-rt` only: a deliberate decision to stay off the QingKe runtime
+  (see [CH32 known limits](#ch32-known-limits) below).
 - Blocking I2C is hardware-validated on I2C1 using PB6/SCL and PB7/SDA.
 - Cooperative async I2C polling is hardware-validated for OLED and 1-, 2-, 3-
   and 4-byte reads.
@@ -73,6 +74,38 @@ difficile à réaliser.
 For published projects, prefer blocking I2C or cooperative async I2C polling.
 `i2c-irq` should not be enabled for production firmware until PFIC routing
 and the Waker/IRQ path have been hardware-validated.
+
+#### CH32 known limits
+
+- **Cooperative polling is the only validated async mode.** In the validated
+  configuration, async I2C (the default, without `i2c-irq`) and USART1 RX
+  polling (`read_async`) poll peripheral status registers and return
+  `Poll::Pending`; no peripheral interrupt wakes the waiting task, so progress
+  depends on the executor polling it again. There is no supported
+  IRQ-driven async path for production firmware yet.
+- **`i2c-irq` exists but is experimental and not hardware-validated.** An
+  interrupt-driven I2C wait path is implemented behind the `i2c-irq` feature
+  (`I2Cx_EV` / `I2Cx_ER` handlers, stored `Waker`, PFIC enable), but it is
+  excluded from the hardware-validation status above. USART1 has no IRQ mode
+  at all, and the SYSTICK `time-driver` is likewise polling-based
+  (`schedule_wake` is a no-op) instead of interrupt-wakeup based.
+- **Decision: `riscv-rt` only, not the QingKe runtime of `ch32-rs`.** Unlike
+  the [`ch32-rs`](https://github.com/ch32-rs/qingke) ecosystem, which builds
+  on its QingKe-specific `qingke` / `qingke-rt` runtime (`#[qingke_rt::entry]`
+  / `#[qingke_rt::interrupt]`, vector-table and PFIC handling, `highcode`) —
+  a runtime that explicitly conflicts with `riscv-rt` — `hasard-ch32`
+  deliberately stays on the generic `riscv-rt` runtime: the `rt` feature
+  enables `riscv-rt` + `ch32-metapac/rt`, and the HAL re-exports
+  `riscv_rt::entry`, the entry point the Hasard executor macro defaults to
+  and the `#[entry]` used by the CH32 examples and templates. The two
+  runtimes cannot be mixed in one dependency graph, so this is a
+  staying-the-course decision, not a missing port: QingKe-specific runtime
+  support in the HAL stays limited to CPU / machine-interrupt primitives,
+  the QingKe atomics feature stays unenabled until validated on real
+  hardware, and `critical-section-impl`, when enabled, therefore uses the
+  single-hart implementation (machine interrupts disabled). For
+  `qingke-rt` entry/interrupt/`highcode` semantics, use the `ch32-rs`
+  crates, not `hasard-ch32`.
 
 Every platform HAL sits on the same `hasard-*` core: see
 [Ecosystem](#ecosystem). Three of the four platforms are scaffolded by
