@@ -1,5 +1,13 @@
 # Changelog
 
+## 0.5.0 - 2026-12-12
+
+### Added
+
+- Added USART1 blocking TX/RX and cooperative async RX support for CH32V203.
+- Added PA9/PA10 default USART1 pins and 115200 8N1 polling support.
+- Added a hardware UART polling example validated through ESP32-C3 GPIO20 RX.
+
 ## 0.4.0 - 2026-12-12
 
 ### Added

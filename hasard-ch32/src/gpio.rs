@@ -48,6 +48,8 @@ pub enum Mode {
     OutputOpenDrain(Speed),
     /// Alternate function, open-drain (I2C).
     AlternateOpenDrain(Speed),
+    /// Alternate function, push-pull (USART TX).
+    AlternatePushPull(Speed),
 }
 
 #[derive(Clone, Copy, Debug, Eq, PartialEq)]
@@ -100,6 +102,7 @@ impl<const PORT: u8, const NUMBER: u8> Pin<PORT, NUMBER> {
             Mode::Output(s) => (pac_speed(s), Cnf::ANALOG_IN__PUSH_PULL_OUT),
             Mode::OutputOpenDrain(s) => (pac_speed(s), Cnf::FLOATING_IN__OPEN_DRAIN_OUT),
             Mode::AlternateOpenDrain(s) => (pac_speed(s), CNF_AF_OPEN_DRAIN),
+            Mode::AlternatePushPull(s) => (pac_speed(s), Cnf::PULL_IN__AF_PUSH_PULL_OUT),
             Mode::Input(Pull::None) => (PacMode::INPUT, Cnf::FLOATING_IN__OPEN_DRAIN_OUT),
             Mode::Input(Pull::Up) => (PacMode::INPUT, Cnf::PULL_IN__AF_PUSH_PULL_OUT),
             Mode::Input(Pull::Down) => (PacMode::INPUT, Cnf::PULL_IN__AF_PUSH_PULL_OUT),
@@ -152,6 +155,8 @@ impl<const PORT: u8, const NUMBER: u8> Pin<PORT, NUMBER> {
 
 pub type PA0 = Pin<0, 0>;
 pub type PA1 = Pin<0, 1>;
+pub type PA9 = Pin<0, 9>;
+pub type PA10 = Pin<0, 10>;
 pub type PA13 = Pin<0, 13>;
 pub type PA15 = Pin<0, 15>;
 

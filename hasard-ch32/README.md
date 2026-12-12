@@ -8,7 +8,7 @@ register access and `riscv-rt` for runtime support.
 
 ```toml
 [dependencies]
-hasard-ch32 = { version = "0.4.0", features = ["ch32v203c8t6", "rt"] }
+hasard-ch32 = { version = "0.5.0", features = ["ch32v203c8t6", "rt"] }
 ```
 
 Enable the same ecosystem integrations as the ESP32-C3 and BL61x HALs:
@@ -16,7 +16,7 @@ Enable the same ecosystem integrations as the ESP32-C3 and BL61x HALs:
 ```toml
 [dependencies]
 hasard-ch32 = {
-    version = "0.4.0",
+    version = "0.5.0",
     features = ["ch32v203c8t6", "rt", "time", "time-driver", "executor-thread"]
 }
 ```
@@ -45,6 +45,7 @@ Supported in this release:
 - I2C1 pins PB6/PB7 and I2C2 pins PB10/PB11
 - Optional interrupt-driven I2C waits with `i2c-irq` (experimental on this
   release)
+- USART1 blocking TX/RX and cooperative RX polling support on PA9/PA10
 - SYSTICK-backed `hasard-time` driver with `time-driver`
 
 No QingKe atomics feature is enabled. Atomics remain excluded until they are

@@ -10,6 +10,10 @@ name = "ssd1306"
 path = "src/ssd1306.rs"
 
 [[bin]]
+name = "uart-polling"
+path = "src/uart_polling.rs"
+
+[[bin]]
 name = "i2c-async-polling"
 path = "src/i2c_async_polling.rs"
 

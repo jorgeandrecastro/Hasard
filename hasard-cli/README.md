@@ -311,12 +311,12 @@ generated README for wiring and panel configuration.
 
 ## Version 0.19.0
 
-All CH32V203C8T6 templates now depend on `hasard-ch32` 0.4.0. The CH32 release
+All CH32V203C8T6 templates now depend on `hasard-ch32` 0.5.0. The CH32 release
 records hardware validation for blocking I2C and cooperative async polling,
 including 1-, 2-, 3- and 4-byte reads, address NACK handling and transaction
 cancellation. Interrupt-driven I2C waits remain experimental.
 
-- **0.19.0** aligned CH32 project generation with `hasard-ch32` 0.4.0 and
+- **0.20.0** aligned CH32 project generation with `hasard-ch32` 0.5.0 and
   documented the validated polling/blocking I2C behavior.
 
 ## Version 0.17.0

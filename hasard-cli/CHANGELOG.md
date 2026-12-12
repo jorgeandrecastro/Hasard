@@ -1,5 +1,12 @@
 # Changelog
 
+## 0.20.0 - 2026-12-12
+
+### Added
+
+- Updated CH32 templates and documentation for `hasard-ch32` 0.5.0.
+- Added USART1 TX/RX support documentation for PA9/PA10 at 115200 baud.
+
 ## 0.19.0 - 2026-12-12
 
 ### Added

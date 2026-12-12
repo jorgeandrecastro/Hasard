@@ -22,6 +22,7 @@ pub mod gpio;
 pub mod i2c;
 pub mod rcc;
 pub mod time;
+pub mod uart;
 
 #[cfg(feature = "time-driver")]
 pub mod time_driver;
