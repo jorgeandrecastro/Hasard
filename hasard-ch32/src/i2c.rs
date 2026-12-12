@@ -783,6 +783,7 @@ mod irq {
     use core::cell::RefCell;
     use critical_section::Mutex;
 
+    #[allow(non_camel_case_types)]
     #[derive(Clone, Copy, Debug, Eq, PartialEq)]
     enum I2cInterrupt {
         I2C1_EV = 47,
@@ -793,11 +794,9 @@ mod irq {
 
     unsafe impl riscv::InterruptNumber for I2cInterrupt {
         const MAX_INTERRUPT_NUMBER: usize = 50;
-
         fn number(self) -> usize {
             self as usize
         }
-
         fn from_number(value: usize) -> Result<Self, riscv::result::Error> {
             match value {
                 47 => Ok(Self::I2C1_EV),
@@ -810,6 +809,7 @@ mod irq {
     }
 
     unsafe impl riscv::ExternalInterruptNumber for I2cInterrupt {}
+
 
     static WAKERS: [Mutex<RefCell<Option<Waker>>>; 2] =
         [Mutex::new(RefCell::new(None)), Mutex::new(RefCell::new(None))];
@@ -869,18 +869,25 @@ mod irq {
     }
 
     #[crate::external_interrupt(I2cInterrupt::I2C1_EV)]
+    #[allow(non_snake_case)]
     fn I2C1_EV() {
         on_interrupt::<I2c1>()
     }
+
     #[crate::external_interrupt(I2cInterrupt::I2C1_ER)]
+    #[allow(non_snake_case)]
     fn I2C1_ER() {
         on_interrupt::<I2c1>()
     }
+
     #[crate::external_interrupt(I2cInterrupt::I2C2_EV)]
+    #[allow(non_snake_case)]
     fn I2C2_EV() {
         on_interrupt::<I2c2>()
     }
+
     #[crate::external_interrupt(I2cInterrupt::I2C2_ER)]
+    #[allow(non_snake_case)]
     fn I2C2_ER() {
         on_interrupt::<I2c2>()
     }
