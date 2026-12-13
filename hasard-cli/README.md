@@ -336,6 +336,18 @@ variant is experimental and does not use the hardware SPI peripheral. Flashing
 requires Bash, `picotool` and `sudo`; connect the board in BOOTSEL mode. See the
 generated README for wiring and panel configuration.
 
+## Version 0.23.0
+
+The CH32 `ld2410c` template now keeps a `check baud/pins` hint visible with
+USART1 receive errors, including when a previous radar reading is still
+displayed.
+
+- **0.23.0** fixed the `ld2410c` UART error screen and documented the hint.
+- **0.22.0** updated the CH32 templates to `hasard-ch32` 0.6.0 and the
+  `ld2410c` template to the robust UART API.
+- **0.21.0** added the CH32V203C8T6 `ld2410c` template (LD2410C radar over
+  USART1 + SSD1306 over I2C1).
+
 ## Version 0.22.0
 
 All CH32V203C8T6 templates now depend on `hasard-ch32` 0.6.0, which hardens
@@ -343,11 +355,6 @@ USART1: optional parity and stop bits, baud-rate validation within 1 %,
 receive error reporting (overrun, framing, noise, parity), cancel-safe async
 reads/writes, and a single-instance guard. The `ld2410c` template surfaces
 those UART errors on the OLED.
-
-- **0.22.0** updated the CH32 templates to `hasard-ch32` 0.6.0 and the
-  `ld2410c` template to the robust UART API.
-- **0.21.0** added the CH32V203C8T6 `ld2410c` template (LD2410C radar over
-  USART1 + SSD1306 over I2C1).
 
 ## Version 0.19.0
 

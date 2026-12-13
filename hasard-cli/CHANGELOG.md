@@ -1,5 +1,14 @@
 # Changelog
 
+## 0.23.0 - 2026-12-13
+
+### Fixed
+
+- The CH32 `ld2410c` template now keeps the `check baud/pins` hint visible
+  when a USART1 receive error occurs while a previous radar reading is still
+  displayed, instead of only showing it before the first frame.
+- Documented the hint in the CLI and generated project READMEs.
+
 ## 0.22.0 - 2026-12-13
 
 ### Changed
