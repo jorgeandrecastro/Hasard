@@ -1,5 +1,13 @@
 # Changelog
 
+## 0.25.0 - 2026-12-13
+
+### Fixed
+
+- The CH32 `ld2410c` template now accepts engineering-mode target frames
+  (`0x01` data type) as well as normal frames (`0x02`), so a radar left in
+  engineering mode is displayed instead of leaving the OLED waiting forever.
+
 ## 0.24.0 - 2026-12-13
 
 ### Breaking changes
@@ -11,12 +19,6 @@
   `check baud/pins` hint.
 - The CH32 `ld2410c` template now runs I2C1 at 400 kHz to shorten the display
   refresh window.
-
-### Fixed
-
-- The CH32 `ld2410c` template now accepts engineering-mode target frames
-  (`0x01` data type) as well as normal frames (`0x02`), so a radar left in
-  engineering mode is displayed instead of leaving the OLED waiting forever.
 
 ## 0.23.0 - 2026-12-13
 
