@@ -213,8 +213,9 @@ cd my-ch32-radar
 Reads LD2410C 24 GHz presence radar frames over USART1 and displays the target
 state, moving/stationary distance and energy on a 128x64 SSD1306 over I2C1.
 The radar default UART is 256000 baud, 8N1, which USART1 produces from the
-8 MHz HSI clock within the 1 % tolerance. The firmware reassembles frames from
-a ring buffer, keeps the display on a shared asynchronous I2C bus and updates
+8 MHz HSI clock within the 1 % tolerance. The firmware reassembles normal and
+engineering-mode frames from a ring buffer, keeps the display on a shared
+asynchronous I2C bus and updates
 the OLED without flicker. If the radar does not answer yet, the OLED shows
 `Waiting for UART...`; an overrun caused by a frame arriving during the OLED
 refresh at 400 kHz is recovered silently, while framing, noise and parity

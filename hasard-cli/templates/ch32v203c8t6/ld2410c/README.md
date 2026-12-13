@@ -36,7 +36,9 @@ arrives.
 
 The radar continuously streams target reports. The firmware reassembles frames
 from a 256-byte ring buffer between the `F4 F3 F2 F1` header and the
-`F8 F7 F6 F5` tail, then displays:
+`F8 F7 F6 F5` tail, accepting both normal (`0x02`) and engineering (`0x01`)
+target frames; engineering mode only adds per-gate energies, so the same
+target fields are displayed. It then shows:
 
 - `State:` no target, moving, stationary or both;
 - `Move:` moving target distance and energy, in cm and percent;

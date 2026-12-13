@@ -112,7 +112,7 @@ fn parse_radar_frame(frame: &[u8]) -> Option<RadarReading> {
     }
 
     let payload = &frame[6..6 + payload_len];
-    if payload[0] != 0x02 || payload[1] != 0xAA {
+    if !matches!(payload[0], 0x01 | 0x02) || payload[1] != 0xAA {
         return None;
     }
 
