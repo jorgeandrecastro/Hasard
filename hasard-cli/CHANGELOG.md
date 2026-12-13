@@ -7,6 +7,9 @@
 - The CH32 `ld2410c` template now keeps the `check baud/pins` hint visible
   when a USART1 receive error occurs while a previous radar reading is still
   displayed, instead of only showing it before the first frame.
+- The CH32 `ld2410c` template now recovers silently from USART1 overruns
+  caused by a radar frame arriving during the OLED refresh, and runs I2C1 at
+  400 kHz to shorten the refresh window.
 - Documented the hint in the CLI and generated project READMEs.
 
 ## 0.22.0 - 2026-12-13

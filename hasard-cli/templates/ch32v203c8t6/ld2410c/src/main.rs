@@ -251,6 +251,9 @@ async fn run(bus: &'static SharedBus, rx: &mut Uart1Rx<PA10>) -> ! {
                     let _ = oled.flush().await;
                 }
             }
+            Err(UartError::Overrun) => {
+                ring_len = 0;
+            }
             Err(err) => {
                 draw_uart_error(&mut oled, err, last_reading);
                 let _ = oled.flush().await;
@@ -290,7 +293,7 @@ fn main() -> ! {
     let i2c = I2c::<I2c1, PB6, PB7>::new(
         PB6::new(),
         PB7::new(),
-        I2cConfig::default().frequency(100_000),
+        I2cConfig::default().frequency(400_000),
     )
     .expect("PB6/PB7 I2C1 pins");
 

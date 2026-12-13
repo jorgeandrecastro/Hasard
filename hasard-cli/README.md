@@ -216,9 +216,10 @@ The radar default UART is 256000 baud, 8N1, which USART1 produces from the
 8 MHz HSI clock within the 1 % tolerance. The firmware reassembles frames from
 a ring buffer, keeps the display on a shared asynchronous I2C bus and updates
 the OLED without flicker. If the radar does not answer yet, the OLED shows
-`Waiting for UART...`; USART1 receive errors (overrun, framing, noise, parity)
-are reported on the last line (`UART: ...`) with a `check baud/pins` hint while
-the firmware keeps retrying.
+`Waiting for UART...`; an overrun caused by a frame arriving during the OLED
+refresh at 400 kHz is recovered silently, while framing, noise and parity
+errors are reported on the last line (`UART: ...`) with a `check baud/pins`
+hint while the firmware keeps retrying.
 
 | Device | Signal | Pin |
 |---|---|---|
@@ -342,7 +343,8 @@ The CH32 `ld2410c` template now keeps a `check baud/pins` hint visible with
 USART1 receive errors, including when a previous radar reading is still
 displayed.
 
-- **0.23.0** fixed the `ld2410c` UART error screen and documented the hint.
+- **0.23.0** fixed the `ld2410c` UART error screen, documented the hint,
+  recovered silently from OLED-refresh overruns and raised I2C1 to 400 kHz.
 - **0.22.0** updated the CH32 templates to `hasard-ch32` 0.6.0 and the
   `ld2410c` template to the robust UART API.
 - **0.21.0** added the CH32V203C8T6 `ld2410c` template (LD2410C radar over

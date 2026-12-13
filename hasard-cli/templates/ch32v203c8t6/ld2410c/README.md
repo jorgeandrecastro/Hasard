@@ -21,7 +21,7 @@ Connect the radar TX to the MCU RX (PA10) and the radar RX to the MCU TX
 (PA9); the RX wire is only needed to reconfigure the radar and can be left
 unconnected for this example. Both boards must share the same ground. The
 LD2410C runs from 5 V but its UART is 3.3 V logic, so no level shifter is
-needed. The OLED stays on I2C1 with PB6/PB7.
+needed. The OLED stays on I2C1 with PB6/PB7, clocked at 400 kHz.
 
 The example uses the LD2410C default UART configuration: 256000 baud, 8N1.
 USART1 runs from the reset HSI clock (8 MHz), which produces 256000 baud
@@ -44,10 +44,12 @@ from a 256-byte ring buffer between the `F4 F3 F2 F1` header and the
 - `upd:` a counter proving the firmware loop is alive.
 
 If the radar answers but a measurement is missing, the previous reading stays
-on screen. USART1 receive errors are shown on the last line (`UART: overrun`,
-`framing error`, `noise error`, `parity error`) with a `check baud/pins` hint
-while the firmware keeps retrying; check the ground connection and the 256000
-baud setting.
+on screen. USART1 overruns happen when a radar frame arrives while the OLED is
+being refreshed at 400 kHz: the partial frame is discarded and the next
+complete frame is displayed, without showing a UART error. Framing, noise and
+parity errors are shown on the last line (`UART: framing error`, etc.) with a
+`check baud/pins` hint while the firmware keeps retrying; check the ground
+connection and the 256000 baud setting.
 
 The SSD1306 driver keeps a 1 KiB framebuffer in RAM, so the display is
 initialized once and each update is drawn in memory and flushed in one pass,
