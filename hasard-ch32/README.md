@@ -8,7 +8,7 @@ register access and `riscv-rt` for runtime support.
 
 ```toml
 [dependencies]
-hasard-ch32 = { version = "0.6.0", features = ["ch32v203c8t6", "rt"] }
+hasard-ch32 = { version = "0.6.1", features = ["ch32v203c8t6", "rt"] }
 ```
 
 Enable the same ecosystem integrations as the ESP32-C3 and BL61x HALs:
@@ -16,7 +16,7 @@ Enable the same ecosystem integrations as the ESP32-C3 and BL61x HALs:
 ```toml
 [dependencies]
 hasard-ch32 = {
-    version = "0.6.0",
+    version = "0.6.1",
     features = ["ch32v203c8t6", "rt", "time", "time-driver", "executor-thread"]
 }
 ```
@@ -75,9 +75,25 @@ cooperative polling used by async I2C:
 These checks use I2C1 on PB6 (SCL) and PB7 (SDA) at 100 kHz.
 
 USART1 TX/RX polling was hardware-validated on PA9/PA10 at 115200 baud, 8N1.
-Release 0.6.0 extends the UART API with parity/stop-bit configuration,
+Release 0.6.0 extended the UART API with parity/stop-bit configuration,
 baud-rate validation, receive error reporting and cancel-safe async
-read/write helpers; the baud divider logic is covered by host tests.
+read/write helpers; the baud divider logic is covered by host tests. Release
+0.6.1 fixes burst reception at 256 000 baud on the 8 MHz HSI and was
+hardware-validated with an LD2410C radar.
+
+### UART notes
+
+The CH32V203 USART has **no FIFO**: a single byte of receive buffer. At 256 000
+baud on the default 8 MHz clock you have ~312 CPU cycles per byte.
+
+- `read_blocking` / `read_async` collect a whole burst without yielding, until
+  the line goes idle, then return. Do your parsing **after** the read returns,
+  never between bytes.
+- Overruns are reported as `Error::Overrun`. Count them instead of ignoring
+  them.
+- Long operations in the same loop (for example an I2C display flush, ~25 ms)
+  can lose bytes arriving meanwhile. Sensors that send frames periodically are
+  fine; for continuous streams use a faster clock or DMA reception.
 
 ## CH32V203C8T6 SSD1306 example
 

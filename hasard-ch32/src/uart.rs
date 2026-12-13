@@ -2,7 +2,7 @@
 //! async, 8 data bits, optional parity, 1 or 2 stop bits.
 //!
 //! ```rust,ignore
-//! let (mut tx, mut rx) = Uart1::new(pa9, pa10, Config::new().baud(115_200).pclk2_hz(72_000_000))?.split();
+//! let (mut tx, mut rx) = Uart1::new(pa9, pa10, Config::new().baud(115_200))?.split();
 //! tx.write_all(b"AT\r\n")?;
 //! tx.flush()?;
 //! let n = rx.read_async(&mut buf).await?;
@@ -10,8 +10,11 @@
 //!
 //! # Reading
 //!
-//! `read_*` returns as soon as at least one byte is available, with every
-//! byte that is ready at that moment (up to `buf.len()`).
+//! The USART has no FIFO: one byte of buffer, one byte every ~39 us at
+//! 256 000 baud. Once a first byte is there, `read_*` therefore spins in a
+//! tight loop (it does not yield) and collects the whole burst, until the
+//! line goes idle (IDLE flag), the buffer is full, or an error shows up. Do
+//! your parsing after the read returns, never between bytes.
 //!
 //! # Errors
 //!
@@ -41,8 +44,8 @@ use core::sync::atomic::{AtomicU8, Ordering};
 use core::task::Poll;
 
 use crate::gpio::{Mode, PA9, PA10, Pull, Speed};
-use crate::pac::USART1;
 use crate::pac::usart::Usart;
+use crate::pac::USART1;
 
 #[path = "uart_baud.rs"]
 mod baud;
@@ -145,6 +148,10 @@ impl fmt::Display for Error {
 }
 
 impl core::error::Error for Error {}
+
+/// Safety bound for the burst loop: iterations without a new byte and
+/// without the IDLE flag before the read gives up and returns what it has.
+const BURST_SPINS: u32 = 2_000;
 
 /// Number of live halves (0, 1 or 2). Guards against two `Uart1` at once and
 /// decides when the peripheral is switched off.
@@ -341,6 +348,7 @@ impl<RX> Uart1Rx<RX> {
     /// `Err`: a receive error was pending and has been cleared.
     fn try_read(&mut self, buf: &mut [u8]) -> Result<Option<usize>, Error> {
         let mut n = 0;
+        let mut spins = 0u32;
         while n < buf.len() {
             let status = self.regs.statr().read();
             if status.ore() || status.fe() || status.ne() || status.pe() {
@@ -360,11 +368,20 @@ impl<RX> Uart1Rx<RX> {
                     Error::Parity
                 });
             }
-            if !status.rxne() {
+            if status.rxne() {
+                buf[n] = self.regs.datar().read().dr() as u8; // 8 data bits; drops the parity bit
+                n += 1;
+                spins = 0;
+                continue;
+            }
+            // No byte ready. Nothing received yet: let the caller wait.
+            // Otherwise a burst is under way: keep spinning (no yielding, no
+            // parsing) until the line goes idle, so that the one-byte receive
+            // register is emptied before the next byte arrives.
+            if n == 0 || status.idle() || spins >= BURST_SPINS {
                 break;
             }
-            buf[n] = self.regs.datar().read().dr() as u8; // 8 data bits; drops the parity bit
-            n += 1;
+            spins += 1;
         }
         Ok((n > 0).then_some(n))
     }

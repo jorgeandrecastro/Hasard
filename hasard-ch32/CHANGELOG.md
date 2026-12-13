@@ -1,5 +1,14 @@
 # Changelog
 
+## 0.6.1 - 2026-12-14
+
+### Fixed
+
+- `uart`: at high baud rates (e.g. 256 000 on the 8 MHz HSI) a byte-by-byte
+  read loop could not keep up with the one-byte receive register, so every
+  frame was cut by an overrun. `read_*` now collects a whole burst in a tight
+  loop, until the line goes idle, before returning.
+
 ## 0.6.0 - 2026-12-13
 
 ### Added
