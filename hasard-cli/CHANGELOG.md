@@ -1,5 +1,15 @@
 # Changelog
 
+## 0.22.0 - 2026-12-13
+
+### Changed
+
+- Updated all CH32V203C8T6 templates to depend on `hasard-ch32` 0.6.0.
+- The CH32 `ld2410c` template now uses the robust USART1 API: parity and
+  stop-bit configuration, baud-rate validation, and receive error reporting
+  (overrun, framing, noise, parity) shown on the OLED.
+- Documented the UART robustness improvements in the CLI and root READMEs.
+
 ## 0.21.0 - 2026-12-13
 
 ### Added

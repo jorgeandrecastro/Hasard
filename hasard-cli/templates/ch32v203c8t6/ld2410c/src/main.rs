@@ -11,7 +11,7 @@ use hasard_ch32::{
     gpio::{PA10, PA9, PB6, PB7},
     i2c::{Config as I2cConfig, I2c, I2c1},
     time::{Duration, Timer},
-    uart::{Config as UartConfig, Uart1, Uart1Rx},
+    uart::{Config as UartConfig, Error as UartError, Uart1, Uart1Rx},
 };
 use hasard_embedded_hal::shared_bus::asynch::i2c::I2cDevice;
 use hasard_ssd1306::Ssd1306;
@@ -211,7 +211,7 @@ fn draw_dashboard(oled: &mut Ssd1306<SharedI2c>, reading: RadarReading, status: 
     oled.draw_text(8, 6, status);
 }
 
-async fn run(bus: &'static SharedBus, rx: &mut Uart1Rx) -> ! {
+async fn run(bus: &'static SharedBus, rx: &mut Uart1Rx<PA10>) -> ! {
     let mut oled = Ssd1306::new(SharedI2c::new(bus), 0x3C);
 
     loop {
@@ -251,8 +251,8 @@ async fn run(bus: &'static SharedBus, rx: &mut Uart1Rx) -> ! {
                     let _ = oled.flush().await;
                 }
             }
-            Err(_) => {
-                draw_uart_error(&mut oled, last_reading);
+            Err(err) => {
+                draw_uart_error(&mut oled, err, last_reading);
                 let _ = oled.flush().await;
                 Timer::after(Duration::from_millis(50)).await;
             }
@@ -260,16 +260,21 @@ async fn run(bus: &'static SharedBus, rx: &mut Uart1Rx) -> ! {
     }
 }
 
-fn draw_uart_error(oled: &mut Ssd1306<SharedI2c>, last_reading: Option<RadarReading>) {
-    const STATUS: &str = "UART: error";
+fn draw_uart_error(
+    oled: &mut Ssd1306<SharedI2c>,
+    err: UartError,
+    last_reading: Option<RadarReading>,
+) {
+    let mut status = LineBuf::<24>::new();
+    let _ = write!(status, "UART: {err}");
 
     match last_reading {
-        Some(reading) => draw_dashboard(oled, reading, STATUS),
+        Some(reading) => draw_dashboard(oled, reading, status.as_str()),
         None => {
             oled.clear();
             oled.draw_rect(0, 0, 127, 63, true);
             oled.draw_text(8, 1, "LD2410C 24GHz");
-            oled.draw_text(8, 3, STATUS);
+            oled.draw_text(8, 3, status.as_str());
             oled.draw_text(8, 5, "check baud/pins");
         }
     }

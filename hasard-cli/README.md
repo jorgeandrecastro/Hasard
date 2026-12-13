@@ -216,8 +216,8 @@ The radar default UART is 256000 baud, 8N1, which USART1 produces from the
 8 MHz HSI clock within the 1 % tolerance. The firmware reassembles frames from
 a ring buffer, keeps the display on a shared asynchronous I2C bus and updates
 the OLED without flicker. If the radar does not answer yet, the OLED shows
-`Waiting for UART...`; a USART1 error is reported on the last line
-(`UART: error`) while the firmware keeps retrying.
+`Waiting for UART...`; USART1 receive errors (overrun, framing, noise, parity)
+are reported on the last line (`UART: ...`) while the firmware keeps retrying.
 
 | Device | Signal | Pin |
 |---|---|---|
@@ -335,14 +335,18 @@ variant is experimental and does not use the hardware SPI peripheral. Flashing
 requires Bash, `picotool` and `sudo`; connect the board in BOOTSEL mode. See the
 generated README for wiring and panel configuration.
 
-## Version 0.21.0
+## Version 0.22.0
 
-Added the CH32V203C8T6 `ld2410c` template (LD2410C radar over USART1 +
-SSD1306 over I2C1). All CH32 templates still depend on `hasard-ch32` 0.5.0,
-which includes the hardware-validated USART1 support.
+All CH32V203C8T6 templates now depend on `hasard-ch32` 0.6.0, which hardens
+USART1: optional parity and stop bits, baud-rate validation within 1 %,
+receive error reporting (overrun, framing, noise, parity), cancel-safe async
+reads/writes, and a single-instance guard. The `ld2410c` template surfaces
+those UART errors on the OLED.
 
-- **0.21.0** added the CH32V203C8T6 `ld2410c` template and bumped the CLI to
-  0.21.0.
+- **0.22.0** updated the CH32 templates to `hasard-ch32` 0.6.0 and the
+  `ld2410c` template to the robust UART API.
+- **0.21.0** added the CH32V203C8T6 `ld2410c` template (LD2410C radar over
+  USART1 + SSD1306 over I2C1).
 
 ## Version 0.19.0
 
