@@ -8,7 +8,7 @@ register access and `riscv-rt` for runtime support.
 
 ```toml
 [dependencies]
-hasard-ch32 = { version = "0.5.0", features = ["ch32v203c8t6", "rt"] }
+hasard-ch32 = { version = "0.6.0", features = ["ch32v203c8t6", "rt"] }
 ```
 
 Enable the same ecosystem integrations as the ESP32-C3 and BL61x HALs:
@@ -16,7 +16,7 @@ Enable the same ecosystem integrations as the ESP32-C3 and BL61x HALs:
 ```toml
 [dependencies]
 hasard-ch32 = {
-    version = "0.5.0",
+    version = "0.6.0",
     features = ["ch32v203c8t6", "rt", "time", "time-driver", "executor-thread"]
 }
 ```
@@ -45,7 +45,11 @@ Supported in this release:
 - I2C1 pins PB6/PB7 and I2C2 pins PB10/PB11
 - Optional interrupt-driven I2C waits with `i2c-irq` (experimental on this
   release)
-- USART1 blocking TX/RX and cooperative RX polling support on PA9/PA10
+- USART1 blocking TX/RX and cooperative async polling on PA9/PA10
+- USART1 8 data bits, optional parity, one or two stop bits and validated
+  baud rates (within 1 %)
+- UART receive error reporting (overrun, framing, noise, parity) and
+  cancel-safe async reads
 - SYSTICK-backed `hasard-time` driver with `time-driver`
 
 No QingKe atomics feature is enabled. Atomics remain excluded until they are
@@ -69,6 +73,11 @@ cooperative polling used by async I2C:
 - Transaction cancellation/recovery
 
 These checks use I2C1 on PB6 (SCL) and PB7 (SDA) at 100 kHz.
+
+USART1 TX/RX polling was hardware-validated on PA9/PA10 at 115200 baud, 8N1.
+Release 0.6.0 extends the UART API with parity/stop-bit configuration,
+baud-rate validation, receive error reporting and cancel-safe async
+read/write helpers; the baud divider logic is covered by host tests.
 
 ## CH32V203C8T6 SSD1306 example
 

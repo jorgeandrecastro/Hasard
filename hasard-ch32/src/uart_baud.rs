@@ -116,7 +116,9 @@ mod tests {
     #[test]
     fn error_is_always_within_limit() {
         for pclk in [8_000_000u32, 48_000_000, 72_000_000, 144_000_000] {
-            for baud in [1_200u32, 9_600, 19_200, 57_600, 115_200, 230_400, 460_800, 921_600, 2_000_000] {
+            for baud in [
+                1_200u32, 9_600, 19_200, 57_600, 115_200, 230_400, 460_800, 921_600, 2_000_000,
+            ] {
                 if let Some(d) = divider(pclk, baud) {
                     let err = (d.actual_baud(pclk) as u64).abs_diff(baud as u64);
                     assert!(err * 1000 <= baud as u64 * 10, "{pclk} {baud}");

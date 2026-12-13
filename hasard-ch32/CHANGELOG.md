@@ -1,5 +1,32 @@
 # Changelog
 
+## 0.6.0 - 2026-12-13
+
+### Added
+
+- USART1 configuration now supports optional even/odd parity and one or two
+  stop bits in addition to the baud rate and PCLK2 frequency.
+- Baud rates are computed from PCLK2 and rejected with `Error::InvalidConfig`
+  when the divider is out of range or more than 1 % off. The pure divider
+  logic lives in a host-tested module.
+- Receive errors are now reported as `Overrun`, `Framing`, `Noise` and
+  `Parity`, with `Display` and `core::error::Error` implementations. The
+  faulty byte is discarded; bytes already received are returned before the
+  error is reported by the next call.
+- Added `read_ready`, `write_ready`, `write_async`, `write_all_async` and
+  `flush_async` for cooperative polling, plus `fmt::Write` on the TX half.
+- A `Uart1` guard now rejects a second instance with `Error::AlreadyInUse`;
+  the USART is switched off when both halves are dropped.
+- The RX pin is configured with a pull-up so an idle or floating line does not
+  generate framing and noise errors.
+
+### Changed
+
+- `Async` reads are cancel-safe and copy every byte that is ready; writes and
+  flushes have explicit async equivalents.
+- UART documentation now covers the receive/error behavior, lifetime rules and
+  cooperative-polling constraints.
+
 ## 0.5.0 - 2026-12-12
 
 ### Added

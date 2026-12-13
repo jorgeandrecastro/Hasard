@@ -41,8 +41,8 @@ use core::sync::atomic::{AtomicU8, Ordering};
 use core::task::Poll;
 
 use crate::gpio::{Mode, PA9, PA10, Pull, Speed};
-use crate::pac::usart::Usart;
 use crate::pac::USART1;
+use crate::pac::usart::Usart;
 
 #[path = "uart_baud.rs"]
 mod baud;
