@@ -1,5 +1,21 @@
 # Changelog
 
+## 0.26.0 - 2026-12-14
+
+### Changed
+
+- Updated all CH32V203C8T6 templates to depend on `hasard-ch32` 0.6.1.
+
+### Fixed
+
+- The CH32 `ld2410c` template now counts USART receive errors by type
+  (framing, noise, parity, overrun) instead of redrawing the OLED and pausing
+  on every error; the counters are shown with the next complete frame.
+- The CH32 `ld2410c` template now benefits from the `hasard-ch32` 0.6.1
+  burst-based USART1 read: each radar frame is collected until the line goes
+  idle, fixing the overruns at 256000 baud on the 8 MHz HSI clock that left
+  the OLED stuck on `Waiting for UART...`.
+
 ## 0.25.0 - 2026-12-13
 
 ### Fixed

@@ -46,12 +46,12 @@ target fields are displayed. It then shows:
 - `upd:` a counter proving the firmware loop is alive.
 
 If the radar answers but a measurement is missing, the previous reading stays
-on screen. USART1 overruns happen when a radar frame arrives while the OLED is
-being refreshed at 400 kHz: the partial frame is discarded and the next
-complete frame is displayed, without showing a UART error. Framing, noise and
-parity errors are shown on the last line (`UART: framing error`, etc.) with a
-`check baud/pins` hint while the firmware keeps retrying; check the ground
-connection and the 256000 baud setting.
+on screen. USART errors do not trigger an immediate redraw: the partial frame
+is discarded and each error is counted by type (framing, noise, parity,
+overrun). With the next complete frame, the counters (`F… N… P… O…`) appear
+under the title, along with a `check baud/pins` hint when framing, noise or
+parity errors occurred; check the ground connection and the 256000 baud
+setting.
 
 The SSD1306 driver keeps a 1 KiB framebuffer in RAM, so the display is
 initialized once and each update is drawn in memory and flushed in one pass,

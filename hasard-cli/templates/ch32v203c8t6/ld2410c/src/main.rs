@@ -226,7 +226,7 @@ async fn run(bus: &'static SharedBus, rx: &mut Uart1Rx<PA10>) -> ! {
     let mut ring = [0_u8; 256];
     let mut ring_len = 0_usize;
     let mut chunk = [0_u8; 64];
-    let mut last_reading: Option<RadarReading> = None;
+    let (mut n_fe, mut n_ne, mut n_pe, mut n_ov) = (0u16, 0u16, 0u16, 0u16);
     let mut updates: u32 = 0;
 
     loop {
@@ -243,45 +243,31 @@ async fn run(bus: &'static SharedBus, rx: &mut Uart1Rx<PA10>) -> ! {
                 drain_frames(&mut ring, &mut ring_len, |reading| fresh = Some(reading));
 
                 if let Some(reading) = fresh {
-                    last_reading = Some(reading);
                     updates = updates.wrapping_add(1);
                     let mut status = LineBuf::<24>::new();
                     let _ = write!(status, "upd: {updates}");
                     draw_dashboard(&mut oled, reading, status.as_str());
+                    if n_fe != 0 || n_ne != 0 || n_pe != 0 || n_ov != 0 {
+                        let mut errors = LineBuf::<24>::new();
+                        let _ = write!(errors, "F{} N{} P{} O{}", n_fe, n_ne, n_pe, n_ov);
+                        oled.draw_text(8, 1, errors.as_str());
+                    }
+                    if n_fe != 0 || n_ne != 0 || n_pe != 0 {
+                        oled.draw_text(8, 3, "check baud/pins");
+                    }
                     let _ = oled.flush().await;
                 }
             }
-            Err(UartError::Overrun) => {
+            Err(e) => {
                 ring_len = 0;
+                match e {
+                    UartError::Framing => n_fe = n_fe.saturating_add(1),
+                    UartError::Noise => n_ne = n_ne.saturating_add(1),
+                    UartError::Parity => n_pe = n_pe.saturating_add(1),
+                    UartError::Overrun => n_ov = n_ov.saturating_add(1),
+                    _ => {}
+                }
             }
-            Err(err) => {
-                draw_uart_error(&mut oled, err, last_reading);
-                let _ = oled.flush().await;
-                Timer::after(Duration::from_millis(50)).await;
-            }
-        }
-    }
-}
-
-fn draw_uart_error(
-    oled: &mut Ssd1306<SharedI2c>,
-    err: UartError,
-    last_reading: Option<RadarReading>,
-) {
-    let mut status = LineBuf::<24>::new();
-    let _ = write!(status, "UART: {err}");
-
-    match last_reading {
-        Some(reading) => {
-            draw_dashboard(oled, reading, status.as_str());
-            oled.draw_text(8, 3, "check baud/pins");
-        }
-        None => {
-            oled.clear();
-            oled.draw_rect(0, 0, 127, 63, true);
-            oled.draw_text(8, 1, "LD2410C 24GHz");
-            oled.draw_text(8, 3, status.as_str());
-            oled.draw_text(8, 5, "check baud/pins");
         }
     }
 }
