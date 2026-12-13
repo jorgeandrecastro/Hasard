@@ -1,5 +1,18 @@
 # Changelog
 
+## 0.21.0 - 2026-12-13
+
+### Added
+
+- Added the `ch32v203c8t6` / `ld2410c` template: reads LD2410C 24 GHz radar
+  frames over USART1 (PA9 TX / PA10 RX, 256000 baud) and displays the target
+  state plus moving and stationary distance/energy on a 128x64 SSD1306 over
+  I2C1 (PB6/PB7). The generated firmware keeps the display on a shared
+  asynchronous I2C bus and uses a persistent framebuffer, so the OLED is
+  initialized once and updates are flushed without flicker.
+- Added CLI help, validation and generation tests for the new template, and
+  documented the command in the CLI and root READMEs.
+
 ## 0.20.0 - 2026-12-12
 
 ### Added

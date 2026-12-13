@@ -9,7 +9,7 @@ use clap::{Args, Parser, Subcommand, ValueEnum};
 #[command(
     version,
     about,
-    after_help = "Examples:\n  hasard-cli help new\n  hasard-cli new my-project --chip pico2 --example quirky\n  hasard-cli new my-project --chip pico2-w --example quirky\n      hasard-cli new my-project --chip pico2-w --example quirky-pio\n  hasard-cli new my-project --chip ch32v203c8t6 --example ssd1306\n  hasard-cli new my-project --chip ch32v203c8t6 --example aht10\n  hasard-cli new my-project --chip ch32v203c8t6 --example lm75a\n  hasard-cli new my-project --chip ch32v203c8t6 --example apds9960\n  hasard-cli new my-project --chip ch32v203c8t6 --example apds9930\n  hasard-cli new my-project --chip ch32v203c8t6 --example vl53l0x\n  hasard-cli quirky"
+    after_help = "Examples:\n  hasard-cli help new\n  hasard-cli new my-project --chip pico2 --example quirky\n  hasard-cli new my-project --chip pico2-w --example quirky\n      hasard-cli new my-project --chip pico2-w --example quirky-pio\n  hasard-cli new my-project --chip ch32v203c8t6 --example ssd1306\n  hasard-cli new my-project --chip ch32v203c8t6 --example aht10\n  hasard-cli new my-project --chip ch32v203c8t6 --example lm75a\n  hasard-cli new my-project --chip ch32v203c8t6 --example apds9960\n  hasard-cli new my-project --chip ch32v203c8t6 --example apds9930\n  hasard-cli new my-project --chip ch32v203c8t6 --example vl53l0x\n  hasard-cli new my-project --chip ch32v203c8t6 --example ld2410c\n  hasard-cli quirky"
 )]
 struct Cli {
     #[command(subcommand)]
@@ -20,7 +20,7 @@ struct Cli {
 enum Command {
     /// Generate a new embedded project.
     #[command(
-        after_help = "Supported combinations:\n  esp32-c3:       ld2410c, ssd1306, quirky, gc9a01\n  pico2:          quirky\n  pico2-w:        quirky, quirky-pio\n  ch32v203c8t6:   ssd1306, aht10, lm75a, apds9960, apds9930, vl53l0x"
+        after_help = "Supported combinations:\n  esp32-c3:       ld2410c, ssd1306, quirky, gc9a01\n  pico2:          quirky\n  pico2-w:        quirky, quirky-pio\n  ch32v203c8t6:   ssd1306, aht10, lm75a, apds9960, apds9930, vl53l0x, ld2410c"
     )]
     New(NewArgs),
     /// Display Quirky, the Hasard mascot.
@@ -227,6 +227,28 @@ fn generate_project(args: NewArgs) -> Result<(), Box<dyn Error>> {
                 ),
             ],
         ),
+        (Chip::Ch32v203c8t6, Example::Ld2410c) => (
+            "ch32v203c8t6",
+            "ld2410c",
+            [
+                (
+                    "Cargo.toml",
+                    include_str!("../templates/ch32v203c8t6/ld2410c/Cargo.toml.template"),
+                ),
+                (
+                    "README.md",
+                    include_str!("../templates/ch32v203c8t6/ld2410c/README.md"),
+                ),
+                (
+                    ".cargo/config.toml",
+                    include_str!("../templates/ch32v203c8t6/ld2410c/cargo-config.toml"),
+                ),
+                (
+                    "src/main.rs",
+                    include_str!("../templates/ch32v203c8t6/ld2410c/src/main.rs"),
+                ),
+            ],
+        ),
         (Chip::Ch32v203c8t6, Example::Ssd1306) => (
             "ch32v203c8t6",
             "ssd1306",
@@ -385,7 +407,7 @@ fn generate_project(args: NewArgs) -> Result<(), Box<dyn Error>> {
         (Chip::Ch32v203c8t6, _) => {
             return Err(io::Error::new(
                 io::ErrorKind::InvalidInput,
-                "ch32v203c8t6 supports only the ssd1306, aht10, lm75a, apds9960, apds9930 and vl53l0x examples",
+                "ch32v203c8t6 supports only the ssd1306, aht10, lm75a, apds9960, apds9930, vl53l0x and ld2410c examples",
             )
             .into());
         }
@@ -438,6 +460,11 @@ fn generate_project(args: NewArgs) -> Result<(), Box<dyn Error>> {
                 include_str!("../templates/ch32v203c8t6/vl53l0x/build.rs"),
                 include_str!("../templates/ch32v203c8t6/vl53l0x/memory.x"),
                 include_str!("../templates/ch32v203c8t6/vl53l0x/flash.sh"),
+            ),
+            Example::Ld2410c => (
+                include_str!("../templates/ch32v203c8t6/ld2410c/build.rs"),
+                include_str!("../templates/ch32v203c8t6/ld2410c/memory.x"),
+                include_str!("../templates/ch32v203c8t6/ld2410c/flash.sh"),
             ),
             _ => (
                 include_str!("../templates/ch32v203c8t6/ssd1306/build.rs"),
@@ -622,6 +649,22 @@ mod tests {
                 "ch32v203c8t6",
                 "--example",
                 "vl53l0x",
+            ])
+            .is_ok()
+        );
+    }
+
+    #[test]
+    fn accepts_ch32v203c8t6_ld2410c_example() {
+        assert!(
+            Cli::try_parse_from([
+                "hasard-cli",
+                "new",
+                "my-ch32-radar",
+                "--chip",
+                "ch32v203c8t6",
+                "--example",
+                "ld2410c",
             ])
             .is_ok()
         );

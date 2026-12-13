@@ -1,17 +1,76 @@
-//! USART1 blocking and cooperative-polling support for CH32V203.
+//! USART1 driver for CH32V203 (PA9 = TX, PA10 = RX): blocking and cooperative
+//! async, 8 data bits, optional parity, 1 or 2 stop bits.
+//!
+//! ```rust,ignore
+//! let (mut tx, mut rx) = Uart1::new(pa9, pa10, Config::new().baud(115_200).pclk2_hz(72_000_000))?.split();
+//! tx.write_all(b"AT\r\n")?;
+//! tx.flush()?;
+//! let n = rx.read_async(&mut buf).await?;
+//! ```
+//!
+//! # Reading
+//!
+//! `read_*` returns as soon as at least one byte is available, with every
+//! byte that is ready at that moment (up to `buf.len()`).
+//!
+//! # Errors
+//!
+//! Overrun, framing, noise and parity errors are reported, never ignored.
+//! The faulty byte is discarded (reading it is what clears the flag in
+//! hardware). If good bytes were already copied when an error shows up, they
+//! are returned first and the error is reported by the next call: the flag
+//! stays set until then.
+//!
+//! One narrow hardware race remains: if a new byte overruns the receiver
+//! between our status read and our data read, the data read can clear ORE
+//! without us seeing it. Prevent it by polling often enough (or by adding
+//! DMA / an interrupt-fed ring buffer).
+//!
+//! # Lifetime
+//!
+//! Only one `Uart1` can exist. The USART is switched off when both halves
+//! are dropped, and can then be created again.
+//!
+//! Async methods poll cooperatively (they wake themselves): they are correct
+//! with any executor but keep the CPU awake while waiting.
 
 use core::fmt;
 use core::future::poll_fn;
+use core::hint::spin_loop;
+use core::sync::atomic::{AtomicU8, Ordering};
 use core::task::Poll;
 
-use crate::gpio::{Mode, PA9, PA10, Speed};
+use crate::gpio::{Mode, PA9, PA10, Pull, Speed};
 use crate::pac::usart::Usart;
 use crate::pac::USART1;
 
+#[path = "uart_baud.rs"]
+mod baud;
+
+/// Parity bit. With parity the frame is 8 data bits + parity (M = 1).
 #[derive(Clone, Copy, Debug, Eq, PartialEq)]
+pub enum Parity {
+    None,
+    Even,
+    Odd,
+}
+
+/// Number of stop bits.
+#[derive(Clone, Copy, Debug, Eq, PartialEq)]
+pub enum StopBits {
+    One,
+    Two,
+}
+
+/// UART configuration. Default: 115200 baud, 8N1, PCLK2 = 8 MHz.
+#[derive(Clone, Copy, Debug, Eq, PartialEq)]
+#[non_exhaustive]
 pub struct Config {
     pub baud: u32,
+    /// APB2 clock feeding USART1, in Hz. Must match the real clock tree.
     pub pclk2_hz: u32,
+    pub parity: Parity,
+    pub stop_bits: StopBits,
 }
 
 impl Config {
@@ -19,16 +78,32 @@ impl Config {
         Self {
             baud: 115_200,
             pclk2_hz: 8_000_000,
+            parity: Parity::None,
+            stop_bits: StopBits::One,
         }
     }
 
+    #[must_use]
     pub const fn baud(mut self, baud: u32) -> Self {
         self.baud = baud;
         self
     }
 
+    #[must_use]
     pub const fn pclk2_hz(mut self, hz: u32) -> Self {
         self.pclk2_hz = hz;
+        self
+    }
+
+    #[must_use]
+    pub const fn parity(mut self, parity: Parity) -> Self {
+        self.parity = parity;
+        self
+    }
+
+    #[must_use]
+    pub const fn stop_bits(mut self, stop_bits: StopBits) -> Self {
+        self.stop_bits = stop_bits;
         self
     }
 }
@@ -39,125 +114,293 @@ impl Default for Config {
     }
 }
 
+/// UART errors.
 #[derive(Clone, Copy, Debug, Eq, PartialEq)]
 pub enum Error {
+    /// A byte arrived before the previous one was read: bytes were lost.
+    Overrun,
+    /// A stop bit was not where expected (often a baud rate mismatch).
+    Framing,
+    /// Noise detected on the line.
+    Noise,
+    /// Parity check failed.
+    Parity,
+    /// Baud rate that cannot be produced (more than 1 % off, or out of range).
     InvalidConfig,
+    /// `Uart1` already exists.
+    AlreadyInUse,
 }
 
+impl fmt::Display for Error {
+    fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
+        f.write_str(match self {
+            Error::Overrun => "RX overrun",
+            Error::Framing => "framing error",
+            Error::Noise => "noise error",
+            Error::Parity => "parity error",
+            Error::InvalidConfig => "invalid configuration",
+            Error::AlreadyInUse => "USART1 already in use",
+        })
+    }
+}
+
+impl core::error::Error for Error {}
+
+/// Number of live halves (0, 1 or 2). Guards against two `Uart1` at once and
+/// decides when the peripheral is switched off.
+static LIVE_HALVES: AtomicU8 = AtomicU8::new(0);
+
+/// Called when a half is dropped; the last one stops the USART.
+fn release() {
+    if LIVE_HALVES.fetch_sub(1, Ordering::AcqRel) == 1 {
+        USART1.ctlr1().modify(|v| {
+            v.set_ue(false);
+            v.set_te(false);
+            v.set_re(false);
+        });
+    }
+}
+
+/// Both halves of USART1.
 pub struct Uart1<TX = PA9, RX = PA10> {
-    _tx: TX,
-    _rx: RX,
+    tx: Uart1Tx<TX>,
+    rx: Uart1Rx<RX>,
+}
+
+/// Transmitting half.
+pub struct Uart1Tx<TX = PA9> {
+    _pin: TX,
     regs: Usart,
 }
 
-pub struct Uart1Tx {
-    regs: Usart,
-}
-
-pub struct Uart1Rx {
+/// Receiving half.
+pub struct Uart1Rx<RX = PA10> {
+    _pin: RX,
     regs: Usart,
 }
 
 impl<TX: TxPin, RX: RxPin> Uart1<TX, RX> {
+    /// Configures USART1 on its default pins (no remap).
+    ///
+    /// # Errors
+    ///
+    /// [`Error::InvalidConfig`] if the baud rate cannot be produced within
+    /// 1 %; [`Error::AlreadyInUse`] if a `Uart1` is still alive.
     pub fn new(mut tx: TX, mut rx: RX, config: Config) -> Result<Self, Error> {
-        if config.baud == 0 || config.pclk2_hz == 0 {
-            return Err(Error::InvalidConfig);
-        }
+        // Everything that can fail comes before any hardware access.
+        let divider = baud::divider(config.pclk2_hz, config.baud).ok_or(Error::InvalidConfig)?;
+        LIVE_HALVES
+            .compare_exchange(0, 2, Ordering::AcqRel, Ordering::Acquire)
+            .map_err(|_| Error::AlreadyInUse)?;
 
         crate::rcc::enable_usart1();
+        crate::pac::RCC.apb2pcenr().modify(|v| v.set_afioen(true));
+        crate::pac::AFIO.pcfr1().modify(|v| v.set_usart1_rm(false));
         TX::configure(&mut tx);
         RX::configure(&mut rx);
 
-        let rcc = crate::pac::RCC;
-        rcc.apb2pcenr().modify(|v| v.set_afioen(true));
-        crate::pac::AFIO.pcfr1().modify(|v| v.set_usart1_rm(false));
-
         let regs = USART1;
-        regs.ctlr1().modify(|v| v.set_ue(false));
-
-        let divisor = 16u64 * config.baud as u64;
-        let mantissa = ((config.pclk2_hz as u64 / divisor).min(0xfff)) as u16;
-        let remainder = config.pclk2_hz as u64 % divisor;
-        let fraction = ((remainder * 16 + divisor / 2) / divisor).min(15) as u8;
-        regs.brr().write(|v| {
-            v.set_div_mantissa(mantissa);
-            v.set_div_fraction(fraction);
+        regs.ctlr1().write(|_| {}); // UE = 0, everything off
+        regs.ctlr2().write(|v| {
+            v.set_stop(match config.stop_bits {
+                StopBits::One => 0b00,
+                StopBits::Two => 0b10,
+            })
         });
-
-        regs.ctlr1().modify(|v| {
-            v.set_m(false);
-            v.set_pce(false);
+        regs.ctlr3().write(|_| {}); // no DMA, no hardware flow control, no IRQ
+        regs.brr().write(|v| {
+            v.set_div_mantissa(divider.mantissa);
+            v.set_div_fraction(divider.fraction);
+        });
+        regs.ctlr1().write(|v| {
+            v.set_m(config.parity != Parity::None); // 8 data + parity = 9 bits
+            v.set_pce(config.parity != Parity::None);
+            v.set_ps(config.parity == Parity::Odd);
             v.set_re(true);
             v.set_te(true);
             v.set_ue(true);
         });
+        // Drop whatever the line produced while it was being connected.
+        let _ = regs.statr().read();
+        let _ = regs.datar().read();
 
         Ok(Self {
-            _tx: tx,
-            _rx: rx,
-            regs,
+            tx: Uart1Tx { _pin: tx, regs },
+            rx: Uart1Rx { _pin: rx, regs },
         })
     }
 
-    pub fn split(self) -> (Uart1Tx, Uart1Rx) {
-        (
-            Uart1Tx { regs: self.regs },
-            Uart1Rx { regs: self.regs },
-        )
+    /// Splits into two halves that can be moved to different tasks.
+    pub fn split(self) -> (Uart1Tx<TX>, Uart1Rx<RX>) {
+        (self.tx, self.rx)
+    }
+
+    /// Borrows both halves.
+    pub fn split_mut(&mut self) -> (&mut Uart1Tx<TX>, &mut Uart1Rx<RX>) {
+        (&mut self.tx, &mut self.rx)
     }
 }
 
-impl Uart1Tx {
+impl<TX> Drop for Uart1Tx<TX> {
+    fn drop(&mut self) {
+        release();
+    }
+}
+
+impl<RX> Drop for Uart1Rx<RX> {
+    fn drop(&mut self) {
+        release();
+    }
+}
+
+impl<TX> Uart1Tx<TX> {
+    /// Writes one byte if the data register is free.
+    fn try_write_byte(&mut self, byte: u8) -> bool {
+        if self.regs.statr().read().txe() {
+            self.regs.datar().write(|v| v.set_dr(byte as u16));
+            true
+        } else {
+            false
+        }
+    }
+
+    /// Writes all bytes (blocking), then waits for the last one to leave.
     pub fn write_all(&mut self, bytes: &[u8]) -> Result<(), Error> {
         for &byte in bytes {
-            while !self.regs.statr().read().txe() {
-                core::hint::spin_loop();
+            while !self.try_write_byte(byte) {
+                spin_loop();
             }
-            self.regs.datar().write(|v| v.set_dr(byte as u16));
         }
+        self.flush()
+    }
+
+    /// Waits until the last byte has been fully shifted out.
+    pub fn flush(&mut self) -> Result<(), Error> {
         while !self.regs.statr().read().tc() {
-            core::hint::spin_loop();
+            spin_loop();
         }
         Ok(())
     }
 
-    pub fn flush(&mut self) -> Result<(), Error> {
-        while !self.regs.statr().read().tc() {
-            core::hint::spin_loop();
+    /// `true` if the next byte can be written without waiting.
+    pub fn write_ready(&mut self) -> bool {
+        self.regs.statr().read().txe()
+    }
+
+    /// Writes at least one byte (the USART has no FIFO: one at a time).
+    /// Returns 0 only for an empty `buf`. Cancel-safe.
+    pub async fn write_async(&mut self, buf: &[u8]) -> Result<usize, Error> {
+        let Some(&first) = buf.first() else {
+            return Ok(0);
+        };
+        poll_fn(|cx| {
+            if self.try_write_byte(first) {
+                Poll::Ready(Ok(1))
+            } else {
+                cx.waker().wake_by_ref();
+                Poll::Pending
+            }
+        })
+        .await
+    }
+
+    /// Writes every byte, then waits for the end of the transmission.
+    /// If dropped midway, the bytes already sent stay sent.
+    pub async fn write_all_async(&mut self, mut bytes: &[u8]) -> Result<(), Error> {
+        while !bytes.is_empty() {
+            let n = self.write_async(bytes).await?;
+            bytes = &bytes[n..];
         }
-        Ok(())
+        self.flush_async().await
+    }
+
+    /// Async [`flush`](Self::flush).
+    pub async fn flush_async(&mut self) -> Result<(), Error> {
+        poll_fn(|cx| {
+            if self.regs.statr().read().tc() {
+                Poll::Ready(Ok(()))
+            } else {
+                cx.waker().wake_by_ref();
+                Poll::Pending
+            }
+        })
+        .await
     }
 }
 
-impl fmt::Write for Uart1Tx {
+impl<TX> fmt::Write for Uart1Tx<TX> {
     fn write_str(&mut self, s: &str) -> fmt::Result {
         self.write_all(s.as_bytes()).map_err(|_| fmt::Error)
     }
 }
 
-impl Uart1Rx {
+impl<RX> Uart1Rx<RX> {
+    /// Copies the bytes that are ready into `buf`.
+    ///
+    /// `Ok(None)`: nothing yet. `Ok(Some(n))`: `n >= 1` bytes copied.
+    /// `Err`: a receive error was pending and has been cleared.
+    fn try_read(&mut self, buf: &mut [u8]) -> Result<Option<usize>, Error> {
+        let mut n = 0;
+        while n < buf.len() {
+            let status = self.regs.statr().read();
+            if status.ore() || status.fe() || status.ne() || status.pe() {
+                if n > 0 {
+                    // Good bytes first; the flag stays set for the next call.
+                    break;
+                }
+                // Reading DATAR after STATR clears the flags (and drops the byte).
+                let _ = self.regs.datar().read();
+                return Err(if status.ore() {
+                    Error::Overrun
+                } else if status.fe() {
+                    Error::Framing
+                } else if status.ne() {
+                    Error::Noise
+                } else {
+                    Error::Parity
+                });
+            }
+            if !status.rxne() {
+                break;
+            }
+            buf[n] = self.regs.datar().read().dr() as u8; // 8 data bits; drops the parity bit
+            n += 1;
+        }
+        Ok((n > 0).then_some(n))
+    }
+
+    /// `true` if a read would complete at once (data or a pending error).
+    pub fn read_ready(&mut self) -> bool {
+        let s = self.regs.statr().read();
+        s.rxne() || s.ore() || s.fe() || s.ne() || s.pe()
+    }
+
+    /// Blocks until at least one byte (or an error) is available.
     pub fn read_blocking(&mut self, buf: &mut [u8]) -> Result<usize, Error> {
         if buf.is_empty() {
             return Ok(0);
         }
-        while !self.regs.statr().read().rxne() {
-            core::hint::spin_loop();
+        loop {
+            if let Some(n) = self.try_read(buf)? {
+                return Ok(n);
+            }
+            spin_loop();
         }
-        buf[0] = self.regs.datar().read().dr() as u8;
-        Ok(1)
     }
 
+    /// Async [`read_blocking`](Self::read_blocking). Cancel-safe: bytes only
+    /// leave the data register when the read completes.
     pub async fn read_async(&mut self, buf: &mut [u8]) -> Result<usize, Error> {
         if buf.is_empty() {
             return Ok(0);
         }
-        poll_fn(|_| {
-            if self.regs.statr().read().rxne() {
-                buf[0] = self.regs.datar().read().dr() as u8;
-                Poll::Ready(Ok(1))
-            } else {
+        poll_fn(|cx| match self.try_read(buf) {
+            Ok(Some(n)) => Poll::Ready(Ok(n)),
+            Ok(None) => {
+                cx.waker().wake_by_ref();
                 Poll::Pending
             }
+            Err(e) => Poll::Ready(Err(e)),
         })
         .await
     }
@@ -179,6 +422,8 @@ impl TxPin for PA9 {
 
 impl RxPin for PA10 {
     fn configure(rx: &mut Self) {
-        rx.configure(Mode::Input(crate::gpio::Pull::None));
+        // Pull-up: an idle line is high, and a floating pin would otherwise
+        // produce noise and framing errors.
+        rx.configure(Mode::Input(Pull::Up));
     }
 }

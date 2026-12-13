@@ -39,7 +39,7 @@ hasard-cli help new
 
 | Chip | Examples | Rust target | Flashing |
 |---|---|---|---|
-| `ch32v203c8t6` | `ssd1306`, `aht10`, `lm75a`, `apds9960`, `apds9930`, `vl53l0x` | `riscv32imac-unknown-none-elf` | `./flash.sh` (`wchisp`) |
+| `ch32v203c8t6` | `ssd1306`, `aht10`, `lm75a`, `apds9960`, `apds9930`, `vl53l0x`, `ld2410c` | `riscv32imac-unknown-none-elf` | `./flash.sh` (`wchisp`) |
 | `esp32-c3` | `ld2410c`, `ssd1306`, `gc9a01`, `quirky` | `riscv32imc-unknown-none-elf` | `espflash` |
 | `pico2` | `quirky` | `riscv32imac-unknown-none-elf` | `./flash.sh` (`picotool`) |
 | `pico2-w` | `quirky`, `quirky-pio` | `riscv32imac-unknown-none-elf` | `./flash.sh` (`picotool`) |
@@ -202,6 +202,32 @@ help diagnose wiring, power or pull-up problems, and keeps retrying.
 | SSD1306 | SCL | PB6/I2C1 | `0x3C` |
 | SSD1306 | SDA | PB7/I2C1 | |
 
+### LD2410C radar + SSD1306
+
+```sh
+hasard-cli new my-ch32-radar --chip ch32v203c8t6 --example ld2410c
+cd my-ch32-radar
+./flash.sh
+```
+
+Reads LD2410C 24 GHz presence radar frames over USART1 and displays the target
+state, moving/stationary distance and energy on a 128x64 SSD1306 over I2C1.
+The radar default UART is 256000 baud, 8N1, which USART1 produces from the
+8 MHz HSI clock within the 1 % tolerance. The firmware reassembles frames from
+a ring buffer, keeps the display on a shared asynchronous I2C bus and updates
+the OLED without flicker. If the radar does not answer yet, the OLED shows
+`Waiting for UART...`; a USART1 error is reported on the last line
+(`UART: error`) while the firmware keeps retrying.
+
+| Device | Signal | Pin |
+|---|---|---|
+| LD2410C | VCC | 5 V |
+| LD2410C | GND | GND |
+| LD2410C | TX | PA10/USART1 RX |
+| LD2410C | RX | PA9/USART1 TX |
+| SSD1306 | SCL | PB6/I2C1 (`0x3C`) |
+| SSD1306 | SDA | PB7/I2C1 |
+
 ### Flashing the CH32
 
 `./flash.sh` builds the RISC-V ELF, converts it to a raw `.bin` and flashes the
@@ -308,6 +334,15 @@ Both variants display Quirky on an ST7789V and blink the onboard LED. The PIO
 variant is experimental and does not use the hardware SPI peripheral. Flashing
 requires Bash, `picotool` and `sudo`; connect the board in BOOTSEL mode. See the
 generated README for wiring and panel configuration.
+
+## Version 0.21.0
+
+Added the CH32V203C8T6 `ld2410c` template (LD2410C radar over USART1 +
+SSD1306 over I2C1). All CH32 templates still depend on `hasard-ch32` 0.5.0,
+which includes the hardware-validated USART1 support.
+
+- **0.21.0** added the CH32V203C8T6 `ld2410c` template and bumped the CLI to
+  0.21.0.
 
 ## Version 0.19.0
 

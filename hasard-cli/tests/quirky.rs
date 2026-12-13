@@ -377,6 +377,68 @@ fn generates_ch32v203c8t6_vl53l0x_project() {
 }
 
 #[test]
+fn generates_ch32v203c8t6_ld2410c_project() {
+    let nonce = SystemTime::now().duration_since(UNIX_EPOCH).unwrap().as_nanos();
+    let dir = std::env::temp_dir().join(format!("hasard-cli-ch32-ld2410c-{}-{nonce}", std::process::id()));
+    fs::create_dir(&dir).unwrap();
+    let output = Command::new(env!("CARGO_BIN_EXE_hasard-cli"))
+        .current_dir(&dir)
+        .args([
+            "new",
+            "my-ch32-radar",
+            "--chip",
+            "ch32v203c8t6",
+            "--example",
+            "ld2410c",
+        ])
+        .output()
+        .unwrap();
+    assert!(output.status.success(), "{}", String::from_utf8_lossy(&output.stderr));
+    assert!(String::from_utf8_lossy(&output.stdout).contains("ch32v203c8t6 / ld2410c"));
+
+    let root = dir.join("my-ch32-radar");
+    let manifest = fs::read_to_string(root.join("Cargo.toml")).unwrap();
+    assert!(manifest.contains("name = \"my-ch32-radar\""));
+    assert!(manifest.contains("hasard-ch32 = { version = \"0.5.0\""));
+    assert!(manifest.contains("hasard-ssd1306"));
+    assert!(manifest.contains("hasard-embedded-hal = \"0.5.2\""));
+    assert!(manifest.contains("hasard-sync = \"0.3.2\""));
+    assert!(manifest.contains("name = \"ld2410c\""));
+    let main_rs = fs::read_to_string(root.join("src/main.rs")).unwrap();
+    assert!(main_rs.contains("Uart1"));
+    assert!(main_rs.contains("PA9"));
+    assert!(main_rs.contains("PA10"));
+    assert!(main_rs.contains("Ssd1306"));
+    assert!(main_rs.contains("I2cDevice"));
+    assert!(main_rs.contains("OnceLock"));
+    assert!(main_rs.contains("256_000"));
+    assert_eq!(main_rs.matches("oled.init()").count(), 1);
+    assert!(fs::read_to_string(root.join("README.md")).unwrap().contains("LD2410C"));
+    assert!(root.join(".cargo/config.toml").is_file());
+    assert!(root.join("build.rs").is_file());
+    assert!(root.join("memory.x").is_file());
+
+    #[cfg(unix)]
+    {
+        use std::os::unix::fs::PermissionsExt;
+        let script = root.join("flash.sh");
+        assert_ne!(fs::metadata(&script).unwrap().permissions().mode() & 0o111, 0);
+        let contents = fs::read_to_string(&script).unwrap();
+        assert!(contents.contains("--bin ld2410c"));
+        assert!(
+            Command::new("bash")
+                .arg("-n")
+                .arg(&script)
+                .status()
+                .unwrap()
+                .success()
+        );
+    }
+
+    fs::remove_dir_all(dir).unwrap();
+}
+
+#[test]
 fn generates_quirky_project_with_image() {
     let nonce = SystemTime::now().duration_since(UNIX_EPOCH).unwrap().as_nanos();
     let dir = std::env::temp_dir().join(format!("hasard-cli-quirky-{}-{nonce}", std::process::id()));

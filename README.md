@@ -141,7 +141,7 @@ Each generated project contains:
 | `esp32-c3` | `ld2410c`, `ssd1306`, `quirky`, `gc9a01` | `riscv32imc-unknown-none-elf` |
 | `pico2` | `quirky` | `riscv32imac-unknown-none-elf` |
 | `pico2-w` | `quirky`, `quirky-pio` | `riscv32imac-unknown-none-elf` |
-| `ch32v203c8t6` | `ssd1306`, `aht10`, `lm75a`, `apds9960`, `apds9930`, `vl53l0x` | `riscv32imac-unknown-none-elf` |
+| `ch32v203c8t6` | `ssd1306`, `aht10`, `lm75a`, `apds9960`, `apds9930`, `vl53l0x`, `ld2410c` | `riscv32imac-unknown-none-elf` |
 
 ```sh
 hasard-cli new my-radar --chip esp32-c3 --example ld2410c  # radar + display
@@ -152,6 +152,7 @@ hasard-cli new my-ch32-temp --chip ch32v203c8t6 --example lm75a  # CH32 LM75A + 
 hasard-cli new my-ch32-prox --chip ch32v203c8t6 --example apds9960  # CH32 APDS-9960 + OLED
 hasard-cli new my-ch32-light --chip ch32v203c8t6 --example apds9930  # CH32 APDS-9930 + OLED
 hasard-cli new my-ch32-tof --chip ch32v203c8t6 --example vl53l0x  # CH32 VL53L0X + OLED
+hasard-cli new my-ch32-radar --chip ch32v203c8t6 --example ld2410c  # CH32 LD2410C + OLED
 hasard-cli quirky                                          # mascot in your terminal
 ```
 
