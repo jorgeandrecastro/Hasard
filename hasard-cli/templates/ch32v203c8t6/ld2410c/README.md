@@ -45,8 +45,9 @@ from a 256-byte ring buffer between the `F4 F3 F2 F1` header and the
 
 If the radar answers but a measurement is missing, the previous reading stays
 on screen. USART1 receive errors are shown on the last line (`UART: overrun`,
-`framing error`, `noise error`, `parity error`) while the firmware keeps
-retrying; check the ground connection and the 256000 baud setting.
+`framing error`, `noise error`, `parity error`) with a `check baud/pins` hint
+while the firmware keeps retrying; check the ground connection and the 256000
+baud setting.
 
 The SSD1306 driver keeps a 1 KiB framebuffer in RAM, so the display is
 initialized once and each update is drawn in memory and flushed in one pass,

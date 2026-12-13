@@ -269,7 +269,10 @@ fn draw_uart_error(
     let _ = write!(status, "UART: {err}");
 
     match last_reading {
-        Some(reading) => draw_dashboard(oled, reading, status.as_str()),
+        Some(reading) => {
+            draw_dashboard(oled, reading, status.as_str());
+            oled.draw_text(8, 3, "check baud/pins");
+        }
         None => {
             oled.clear();
             oled.draw_rect(0, 0, 127, 63, true);

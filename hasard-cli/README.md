@@ -217,7 +217,8 @@ The radar default UART is 256000 baud, 8N1, which USART1 produces from the
 a ring buffer, keeps the display on a shared asynchronous I2C bus and updates
 the OLED without flicker. If the radar does not answer yet, the OLED shows
 `Waiting for UART...`; USART1 receive errors (overrun, framing, noise, parity)
-are reported on the last line (`UART: ...`) while the firmware keeps retrying.
+are reported on the last line (`UART: ...`) with a `check baud/pins` hint while
+the firmware keeps retrying.
 
 | Device | Signal | Pin |
 |---|---|---|

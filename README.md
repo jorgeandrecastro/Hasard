@@ -53,11 +53,11 @@ difficile à réaliser.
 | **RP235x** (Raspberry Pi Pico 2 / Pico 2 W) | RP2350, Hazard3 core (RV32IMAC + bit-manipulation) | [`hasard-rp`](hasard-rp/), [`hasard-rp-pac`](hasard-rp-pac/) | 0.9.1, tested on hardware |
 | **ESP32-C3** | Espressif ESP32-C3 (RV32IMC) | [`hasard-esp32-c3-hal`](hasard-esp32-c3-hal/) | released 0.4.0 |
 | **Bouffalo Lab BL61x** | BL616 / BL618, T-Head E907 (RV32IMAFC + DSP, CLIC 64 IRQ) | [`hasard-bl61x-pac`](hasard-bl61x-pac/), [`hasard-bl61x-hal`](hasard-bl61x-hal/) | released 0.3.0, PAC complete, HAL foundation |
-| **WCH CH32** | CH32V203C8T6, QingKe V4B (RV32IMAC) | [`hasard-ch32`](hasard-ch32/) | released 0.5.0, I2C polling and USART1 validated |
+| **WCH CH32** | CH32V203C8T6, QingKe V4B (RV32IMAC) | [`hasard-ch32`](hasard-ch32/) | released 0.6.0, I2C polling and robust USART1 validated |
 
 ### CH32 I2C and UART validation
 
-`hasard-ch32` 0.5.0 is the stable base for the CH32V203C8T6:
+`hasard-ch32` 0.6.0 is the stable base for the CH32V203C8T6:
 
 - `riscv-rt` only: a deliberate decision to stay off the QingKe runtime
   (see [CH32 known limits](#ch32-known-limits) below).
@@ -68,8 +68,10 @@ difficile à réaliser.
 - The SSD1306 OLED at address `0x3C` is validated on the real board.
 - `i2c-irq` is retained as an experimental feature; it is not part of the
   hardware-validation release status.
-- USART1 is available as blocking TX/RX and cooperative RX polling on PA9/PA10
-  at 115200 baud, 8N1.
+- USART1 is available as blocking TX/RX and cooperative async polling on
+  PA9/PA10, with optional parity, one or two stop bits, baud-rate validation
+  within 1 %, and receive error reporting (overrun, framing, noise, parity).
+  The TX/RX polling path is validated at 115200 baud, 8N1.
 
 For published projects, prefer blocking I2C or cooperative async I2C polling.
 `i2c-irq` should not be enabled for production firmware until PFIC routing
@@ -190,7 +192,7 @@ in exactly what you need: nothing else.
 | [`hasard-esp32-c3-hal`](hasard-esp32-c3-hal/) | `hasard_esp32_c3_hal` | ESP32-C3 HAL |
 | [`hasard-bl61x-pac`](hasard-bl61x-pac/) | `hasard_bl61x_pac` | Bouffalo Lab BL616/BL618 PAC (0.3.0) |
 | [`hasard-bl61x-hal`](hasard-bl61x-hal/) | `hasard_bl61x_hal` | Bouffalo Lab BL616/BL618 HAL foundation (0.3.0) |
-| [`hasard-ch32`](hasard-ch32/) | `hasard_ch32` | WCH CH32V203C8T6 HAL (0.5.0) |
+| [`hasard-ch32`](hasard-ch32/) | `hasard_ch32` | WCH CH32V203C8T6 HAL (0.6.0) |
 
 ### Core and service crates
 
@@ -297,7 +299,7 @@ The following versions are available on crates.io:
 - Displays: `hasard-gc9a01` 0.4.0.
 - CLI: `hasard-cli` 0.20.0.
 - BL61x: `hasard-bl61x-pac` 0.3.0 and `hasard-bl61x-hal` 0.3.0.
-- CH32: `hasard-ch32` 0.5.0.
+- CH32: `hasard-ch32` 0.6.0.
 
 The `riscv` features were removed from `hasard-rp` and
 `hasard-hal-internal`; Hasard interrupt support is unconditional.
@@ -430,12 +432,13 @@ exhaustive peripheral or hardware-support matrix.
   are complete; EMAC/AUADC/AUDAC are `bl618`-only. CLIC runtime and hardware
   validation are still to do. The HAL foundation is in place but has no
   peripheral drivers yet.
-- **CH32V203C8T6 HAL:** `hasard-ch32` 0.5.0 builds for
+- **CH32V203C8T6 HAL:** `hasard-ch32` 0.6.0 builds for
   `riscv32imac-unknown-none-elf`; GPIO, I2C1/I2C2 (blocking/async), USART1
-  (blocking TX/RX and cooperative RX polling on PA9/PA10), SYSTICK
-  time-driver, and an SSD1306 CLI template are included. Blocking I2C and
-  cooperative async polling are hardware-validated for reads of 1–4 bytes,
-  address NACK and transaction cancellation.
+  (blocking and cooperative async TX/RX on PA9/PA10 with parity, stop bits,
+  validated baud rates and receive error reporting), SYSTICK time-driver, and
+  SSD1306/LD2410C CLI templates are included. Blocking I2C and cooperative
+  async polling are hardware-validated for reads of 1–4 bytes, address NACK
+  and transaction cancellation.
 - **CYW43 and PIO:** bidirectional ESP-NOW PING/PONG communication with an
   ESP32-C3 Mini on Pico 2 W hardware. A 1,000-exchange run completed without
   transmission errors, invalid or unexpected PONGs, or timeouts. CYW43 LED and
