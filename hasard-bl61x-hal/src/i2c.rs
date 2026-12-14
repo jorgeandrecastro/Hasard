@@ -479,7 +479,7 @@ impl I2c0 {
         }
         regs.config().write(|w| unsafe {
             w.clock_synchronize().enable();
-            w.slave_address().bits(address);
+            w.slave_address().bits(u16::from(address));
             w.packet_length().bits((plan.data_len - 1) as u8);
             w.transfer_direction().bit(plan.read);
             if plan.read && plan.write_len != 0 {
@@ -572,8 +572,8 @@ fn plan(ops: &[Operation<'_>]) -> Result<Plan, Error> {
     for op in ops {
         match op {
             // Empty operations carry no data and are skipped.
-            Operation::Write(bytes) if bytes.is_empty() => {}
-            Operation::Read(bytes) if bytes.is_empty() => {}
+            Operation::Write([]) => {}
+            Operation::Read([]) => {}
             Operation::Write(bytes) if !read => {
                 write_len = write_len.checked_add(bytes.len()).ok_or(Error::Unsupported)?;
             }

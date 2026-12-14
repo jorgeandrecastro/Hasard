@@ -10,7 +10,7 @@ to the PAC, and includes an initial BL616 I2C0 driver.
 
 ```toml
 [dependencies]
-hasard-bl61x-hal = { version = "0.4", features = ["bl616", "rt"] }
+hasard-bl61x-hal = { version = "0.5", features = ["bl616", "rt"] }
 ```
 
 Select `bl616` or `bl618` (not both). The default chip is `bl616`; runtime
@@ -64,12 +64,19 @@ The HAL runtime does not provide BL616 CLIC dispatch or a time driver; the
 `hasard-cli` `bl616` / `quirky` template includes a polling TIMER0 time driver.
 The PAC's `memory.x` is only a template. A bootable Bouffalo image also
 requires the correct board-specific flash configuration and image header;
-do not flash this example as-is. The driver and wiring have not yet been
-validated on hardware. BL618 I2C is not implemented.
+do not flash this example as-is. The driver and wiring were validated on a
+BL616DK board with an SSD1306 at `0x3c` (see the `hasard-cli` `bl616` /
+`quirky` template, which displays the sprite after flashing). BL618 I2C is
+not implemented.
 
-## PAC 0.3.0
+## PAC 0.4.0 (breaking)
 
-This HAL uses `hasard-bl61x-pac` 0.3.0. The PAC changes relevant to HAL users are:
+This HAL uses `hasard-bl61x-pac` 0.4.0. PAC 0.3.0 generated the BL602/BL702
+I2C `config` layout (7-bit address at 8:14, packet length at 16:23); PAC
+0.4.0 corrects it to the BL616 layout (10-bit address at 8:17, packet
+length at 20:27). With the old pair, I2C packets were programmed with the
+wrong address/length and an SSD1306 stayed black. The PAC changes relevant
+to HAL users are:
 
 - DMA exposes 34 registers and four channels (`C0..C3`).
 - IR models the BL616/BL618 receiver only, with 9 IRRX registers.

@@ -1,5 +1,26 @@
 # Changelog
 
+## 0.5.0 - 2026-12-14
+
+### Breaking changes
+
+- Require `hasard-bl61x-pac` 0.4.0. Update projects pinned to
+  `hasard-bl61x-hal` 0.4.0 / PAC 0.3.0.
+
+### Fixed
+
+- Use the corrected BL616 I2C `config` layout from PAC 0.4.0 (10-bit slave
+  address at 8:17, packet length at 20:27). PAC 0.3.0 generated the
+  BL602/BL702 layout (7-bit address at 8:14, packet length at 16:23), so
+  I2C packets were programmed with the wrong address/length, devices such
+  as SSD1306 were NACKed on every transfer, and the display stayed black.
+
+### Validation
+
+- Hardware-validated on a BL616DK board: the `hasard-cli` `bl616` /
+  `quirky` firmware initializes an SSD1306 OLED over `I2C0` (GPIO14 SCL,
+  GPIO11 SDA, `0x3C`) and displays the Quirky sprite.
+
 ## 0.4.0 - 2026-12-14
 
 ### Changed

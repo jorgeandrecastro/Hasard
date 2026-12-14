@@ -1,6 +1,6 @@
 [package]
 name = "hasard-bl61x-hal"
-version = "0.4.0"
+version = "0.5.0"
 edition = "2024"
 license = "MIT OR Apache-2.0"
 repository = "https://github.com/jorgeandrecastro/Hasard"
@@ -31,7 +31,7 @@ executor-thread = [
 ]
 
 [dependencies]
-hasard-bl61x-pac = { version = "0.3", path = "../hasard-bl61x-pac", default-features = false }
+hasard-bl61x-pac = { version = "0.4.0", path = "../hasard-bl61x-pac", default-features = false }
 riscv-rt = { version = "0.18", optional = true }
 hasard-time = { version = "0.5.2", path = "../hasard-time", optional = true }
 hasard-executor = { version = "0.4.2", path = "../hasard-executor", optional = true }
