@@ -1,5 +1,26 @@
 # Changelog
 
+## 0.29.0 - 2026-12-14
+
+### Changed
+
+- Point the BL616 `quirky` template at `hasard-bl61x-hal` 0.5.0, which
+  requires `hasard-bl61x-pac` 0.4.0. Previously generated BL616 projects
+  must update `hasard-bl61x-hal` to 0.5.0 (or regenerate with this CLI).
+
+### Fixed
+
+- The BL616 template displayed a black screen with HAL 0.4.0 / PAC 0.3.0:
+  the PAC generated the BL602/BL702 I2C `config` layout (7-bit address at
+  8:14, packet length at 16:23) instead of the BL616 layout (10-bit
+  address at 8:17, packet length at 20:27), so every SSD1306 transfer was
+  NACKed.
+
+### Validation
+
+- Hardware-validated on a BL616DK board: `flash.sh` flashes the Bouffalo
+  bootheader image and the Quirky sprite is displayed on the SSD1306.
+
 ## 0.28.0 - 2026-12-14
 
 ### Added

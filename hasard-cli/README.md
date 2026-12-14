@@ -270,8 +270,10 @@ The ELF is linked at `0xA0000000`; boot2 maps the firmware partition back to
 that address. The example assumes a 40 MHz XTAL, configures TIMER0 from
 XTAL/40 for a 1 MHz polling Hasard time driver, and runs the OLED future with
 a small blocking executor because `riscv-rt` 0.18 has no CLIC runtime. Adjust
-`XTAL_HZ` in `src/main.rs` if your board uses a different crystal. The HAL and
-template have not been hardware-validated yet.
+`XTAL_HZ` in `src/main.rs` if your board uses a different crystal. The template
+was validated on a BL616DK board: after flashing, the Quirky sprite is displayed
+on the SSD1306. Projects generated with CLI 0.28.0 must update
+`hasard-bl61x-hal` to 0.5.0 (which requires PAC 0.4.0) or be regenerated.
 
 ## ESP32-C3
 
