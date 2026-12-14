@@ -41,6 +41,7 @@ hasard-cli help new
 |---|---|---|---|
 | `ch32v203c8t6` | `ssd1306`, `aht10`, `lm75a`, `apds9960`, `apds9930`, `vl53l0x`, `ld2410c` | `riscv32imac-unknown-none-elf` | `./flash.sh` (`wchisp`) |
 | `esp32-c3` | `ld2410c`, `ssd1306`, `gc9a01`, `quirky` | `riscv32imc-unknown-none-elf` | `espflash` |
+| `bl616` | `quirky` | `riscv32imafc-unknown-none-elf` | board bring-up required |
 | `pico2` | `quirky` | `riscv32imac-unknown-none-elf` | `./flash.sh` (`picotool`) |
 | `pico2-w` | `quirky`, `quirky-pio` | `riscv32imac-unknown-none-elf` | `./flash.sh` (`picotool`) |
 
@@ -241,6 +242,28 @@ board with `wchisp` in bootloader mode. If `wchisp` returns
 answering: put the board in BOOT/bootloader mode, press RESET, keep BOOT
 asserted while RESET is released, reconnect if needed and retry. Use a direct
 USB 2.0 port/cable and close other WCH/CH32 flashing tools.
+
+## Bouffalo Lab BL616
+
+### Quirky sprite
+
+```sh
+hasard-cli new my-bl616-quirky --chip bl616 --example quirky
+cd my-bl616-quirky
+cargo build --release --bin quirky
+```
+
+Displays the Quirky mascot on a 128x64 SSD1306 over I2C0 (SCL GPIO14, SDA
+GPIO11, `0x3C`). Add external 2.2 kOhm - 4.7 kOhm pull-ups if the OLED module
+does not provide them. `bl61x` is accepted as an alias for `--chip bl616`.
+
+This is a compile-checked integration example, not a directly flashable
+firmware. BL616 needs a board startup that configures the system clock and
+XCLK, plus a Bouffalo-compatible image header and flash layout. The example
+assumes a 40 MHz XTAL, configures TIMER0 from XTAL/40 for a 1 MHz polling
+Hasard time driver, and runs the OLED future with a small blocking executor
+because `riscv-rt` 0.18 has no CLIC runtime. Adjust `XTAL_HZ` in `src/main.rs`
+if your board uses a different crystal.
 
 ## ESP32-C3
 

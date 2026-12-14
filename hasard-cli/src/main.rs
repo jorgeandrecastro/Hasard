@@ -9,7 +9,7 @@ use clap::{Args, Parser, Subcommand, ValueEnum};
 #[command(
     version,
     about,
-    after_help = "Examples:\n  hasard-cli help new\n  hasard-cli new my-project --chip pico2 --example quirky\n  hasard-cli new my-project --chip pico2-w --example quirky\n      hasard-cli new my-project --chip pico2-w --example quirky-pio\n  hasard-cli new my-project --chip ch32v203c8t6 --example ssd1306\n  hasard-cli new my-project --chip ch32v203c8t6 --example aht10\n  hasard-cli new my-project --chip ch32v203c8t6 --example lm75a\n  hasard-cli new my-project --chip ch32v203c8t6 --example apds9960\n  hasard-cli new my-project --chip ch32v203c8t6 --example apds9930\n  hasard-cli new my-project --chip ch32v203c8t6 --example vl53l0x\n  hasard-cli new my-project --chip ch32v203c8t6 --example ld2410c\n  hasard-cli quirky"
+    after_help = "Examples:\n  hasard-cli help new\n  hasard-cli new my-project --chip pico2 --example quirky\n  hasard-cli new my-project --chip pico2-w --example quirky\n      hasard-cli new my-project --chip pico2-w --example quirky-pio\n  hasard-cli new my-project --chip bl616 --example quirky\n  hasard-cli new my-project --chip ch32v203c8t6 --example ssd1306\n  hasard-cli new my-project --chip ch32v203c8t6 --example aht10\n  hasard-cli new my-project --chip ch32v203c8t6 --example lm75a\n  hasard-cli new my-project --chip ch32v203c8t6 --example apds9960\n  hasard-cli new my-project --chip ch32v203c8t6 --example apds9930\n  hasard-cli new my-project --chip ch32v203c8t6 --example vl53l0x\n  hasard-cli new my-project --chip ch32v203c8t6 --example ld2410c\n  hasard-cli quirky"
 )]
 struct Cli {
     #[command(subcommand)]
@@ -20,7 +20,7 @@ struct Cli {
 enum Command {
     /// Generate a new embedded project.
     #[command(
-        after_help = "Supported combinations:\n  esp32-c3:       ld2410c, ssd1306, quirky, gc9a01\n  pico2:          quirky\n  pico2-w:        quirky, quirky-pio\n  ch32v203c8t6:   ssd1306, aht10, lm75a, apds9960, apds9930, vl53l0x, ld2410c"
+        after_help = "Supported combinations:\n  esp32-c3:       ld2410c, ssd1306, quirky, gc9a01\n  bl616:          quirky\n  pico2:          quirky\n  pico2-w:        quirky, quirky-pio\n  ch32v203c8t6:   ssd1306, aht10, lm75a, apds9960, apds9930, vl53l0x, ld2410c"
     )]
     New(NewArgs),
     /// Display Quirky, the Hasard mascot.
@@ -45,6 +45,8 @@ enum Chip {
     Ch32v203c8t6,
     #[value(name = "esp32-c3")]
     Esp32C3,
+    #[value(name = "bl616", alias = "bl61x")]
+    Bl616,
     #[value(name = "pico2")]
     Pico2,
     #[value(name = "pico2-w")]
@@ -335,6 +337,22 @@ fn generate_project(args: NewArgs) -> Result<(), Box<dyn Error>> {
                 ("src/main.rs", include_str!("../templates/esp32-c3/quirky/src/main.rs")),
             ],
         ),
+        (Chip::Bl616, Example::Quirky) => (
+            "bl616",
+            "quirky",
+            [
+                (
+                    "Cargo.toml",
+                    include_str!("../templates/bl616/quirky/Cargo.toml.template"),
+                ),
+                ("README.md", include_str!("../templates/bl616/quirky/README.md")),
+                (
+                    ".cargo/config.toml",
+                    include_str!("../templates/bl616/quirky/cargo-config.toml"),
+                ),
+                ("src/main.rs", include_str!("../templates/bl616/quirky/src/main.rs")),
+            ],
+        ),
         (Chip::Pico2W, Example::Quirky) => (
             "pico2-w",
             "quirky",
@@ -403,6 +421,9 @@ fn generate_project(args: NewArgs) -> Result<(), Box<dyn Error>> {
         }
         (Chip::Esp32C3, Example::QuirkyPio) => {
             return Err(io::Error::new(io::ErrorKind::InvalidInput, "quirky-pio is only available for pico2-w").into());
+        }
+        (Chip::Bl616, _) => {
+            return Err(io::Error::new(io::ErrorKind::InvalidInput, "bl616 supports only the quirky example").into());
         }
         (Chip::Ch32v203c8t6, _) => {
             return Err(io::Error::new(
@@ -481,6 +502,17 @@ fn generate_project(args: NewArgs) -> Result<(), Box<dyn Error>> {
             use std::os::unix::fs::PermissionsExt;
             fs::set_permissions(&script, fs::Permissions::from_mode(0o755))?;
         }
+    }
+
+    if matches!(args.chip, Chip::Bl616) {
+        fs::write(
+            root.join("build.rs"),
+            include_str!("../templates/bl616/quirky/build.rs"),
+        )?;
+        fs::write(
+            root.join("memory.x"),
+            include_str!("../templates/bl616/quirky/memory.x"),
+        )?;
     }
 
     if matches!(args.chip, Chip::Pico2 | Chip::Pico2W) {
@@ -700,5 +732,23 @@ mod tests {
             ])
             .is_ok()
         );
+    }
+
+    #[test]
+    fn accepts_bl616_quirky_example() {
+        for chip in ["bl616", "bl61x"] {
+            assert!(
+                Cli::try_parse_from([
+                    "hasard-cli",
+                    "new",
+                    "my-bl616-quirky",
+                    "--chip",
+                    chip,
+                    "--example",
+                    "quirky",
+                ])
+                .is_ok()
+            );
+        }
     }
 }

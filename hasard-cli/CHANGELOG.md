@@ -1,5 +1,16 @@
 # Changelog
 
+## 0.27.0 - 2026-12-14
+
+### Added
+
+- Added the `bl616` / `quirky` template: displays the Quirky mascot on a
+  128x64 SSD1306 over I2C0 (GPIO14 SCL, GPIO11 SDA) and configures a 1 MHz
+  polling Hasard time driver from TIMER0 on a 40 MHz XTAL. The template is a
+  compile-checked example that still requires BL616 board bring-up and a
+  Bouffalo-compatible image before it can be flashed.
+- Added CLI help, validation and generation tests for the new template.
+
 ## 0.26.0 - 2026-12-14
 
 ### Changed

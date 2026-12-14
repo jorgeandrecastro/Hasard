@@ -22,6 +22,7 @@ fn displays_quirky_and_help() {
         let text = String::from_utf8(output.stdout).unwrap();
         assert!(text.contains("quirky"));
         assert!(text.contains("pico2-w"));
+        assert!(text.contains("bl616"));
     }
 }
 
@@ -464,6 +465,70 @@ fn generates_quirky_project_with_image() {
             .contains("assets/quirky.png")
     );
     assert!(root.join(".cargo/config.toml").is_file());
+    fs::remove_dir_all(dir).unwrap();
+}
+
+#[test]
+fn generates_bl616_quirky_project() {
+    let nonce = SystemTime::now().duration_since(UNIX_EPOCH).unwrap().as_nanos();
+    let dir = std::env::temp_dir().join(format!("hasard-cli-bl616-{}-{nonce}", std::process::id()));
+    fs::create_dir(&dir).unwrap();
+    let output = Command::new(env!("CARGO_BIN_EXE_hasard-cli"))
+        .current_dir(&dir)
+        .args(["new", "my-bl616-quirky", "--chip", "bl616", "--example", "quirky"])
+        .output()
+        .unwrap();
+    assert!(output.status.success(), "{}", String::from_utf8_lossy(&output.stderr));
+    assert!(String::from_utf8_lossy(&output.stdout).contains("bl616 / quirky"));
+
+    let root = dir.join("my-bl616-quirky");
+    let manifest = fs::read_to_string(root.join("Cargo.toml")).unwrap();
+    assert!(manifest.contains("name = \"my-bl616-quirky\""));
+    assert!(manifest.contains("hasard-bl61x-hal = { version = \"0.4.0\""));
+    assert!(manifest.contains("hasard-ssd1306"));
+    assert!(manifest.contains("hasard-ssd1306-sprites"));
+    assert!(manifest.contains("hasard-time-driver"));
+    assert!(manifest.contains("embedded-sprites-macro"));
+    assert!(manifest.contains("name = \"quirky\""));
+
+    let main_rs = fs::read_to_string(root.join("src/main.rs")).unwrap();
+    assert!(main_rs.contains("assets/quirky.png"));
+    assert!(main_rs.contains("I2c0::new"));
+    assert!(main_rs.contains("Ssd1306"));
+    assert!(main_rs.contains("convert_rgb565"));
+    assert!(main_rs.contains("XTAL_HZ"));
+    assert!(main_rs.contains("time_driver_impl!"));
+
+    let readme = fs::read_to_string(root.join("README.md")).unwrap();
+    assert!(readme.contains("BL616"));
+    assert!(readme.contains("GPIO14"));
+    assert!(readme.contains("GPIO11"));
+    assert!(readme.contains("0xA0000000"));
+
+    let memory_x = fs::read_to_string(root.join("memory.x")).unwrap();
+    assert!(memory_x.contains("0xA0000000"));
+    assert!(memory_x.contains("0x62FC0000"));
+    assert!(root.join("build.rs").is_file());
+    assert!(
+        fs::read_to_string(root.join(".cargo/config.toml"))
+            .unwrap()
+            .contains("riscv32imafc-unknown-none-elf")
+    );
+    assert!(
+        fs::read(root.join("assets/quirky.png"))
+            .unwrap()
+            .starts_with(b"\x89PNG\r\n\x1a\n")
+    );
+
+    let output = Command::new(env!("CARGO_BIN_EXE_hasard-cli"))
+        .current_dir(&dir)
+        .args(["new", "unsupported", "--chip", "bl616", "--example", "ssd1306"])
+        .output()
+        .unwrap();
+    assert!(!output.status.success());
+    assert!(String::from_utf8_lossy(&output.stderr).contains("bl616 supports only the quirky example"));
+    assert!(!dir.join("unsupported").exists());
+
     fs::remove_dir_all(dir).unwrap();
 }
 
