@@ -1,5 +1,20 @@
 # Changelog
 
+## 0.4.0 - 2026-12-14
+
+### Changed
+
+- Reworked the BL616 I2C0 constructor around `i2c::Config`:
+  `Config::new(xclk).frequency(...)`, with optional internal pull-ups and a
+  configurable polling timeout.
+- `I2c0` now implements both blocking and async `embedded-hal` I2C, maps
+  errors to `embedded-hal` error kinds, and documents the supported packet
+  shapes.
+- Bus errors and cancellation reset the controller and run a bus clear;
+  `I2c0::recover_bus` and `I2c0::release` are available.
+- Updated the SSD1306 example and README for the new API, and added `async`
+  keyword/category metadata.
+
 ## Ecosystem rename - 2026-12-09
 
 ### Changed

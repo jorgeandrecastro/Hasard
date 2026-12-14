@@ -1,7 +1,7 @@
 # hasard-bl61x-hal
 
-HAL foundation for Bouffalo Lab BL616 and BL618 microcontrollers based on
-[`hasard-bl61x-pac`](../hasard-bl61x-pac/).
+HAL for Bouffalo Lab BL616 and BL618 microcontrollers based on
+[`hasard-bl61x-pac`](../hasard-bl61x-pac/), with a BL616 I2C0 driver.
 
 See [CHANGELOG.md](CHANGELOG.md) for release history.
 
@@ -10,7 +10,7 @@ to the PAC, and includes an initial BL616 I2C0 driver.
 
 ```toml
 [dependencies]
-hasard-bl61x-hal = { version = "0.3", features = ["bl616", "rt"] }
+hasard-bl61x-hal = { version = "0.4", features = ["bl616", "rt"] }
 ```
 
 Select `bl616` or `bl618` (not both). The default chip is `bl616`; runtime
@@ -20,21 +20,34 @@ through `hasard_bl61x_hal::pac`.
 
 ## BL616 I2C and SSD1306
 
-The initial `i2c::I2c0` driver provides blocking and async embedded-hal I2C.
-Async transfers cooperatively poll; they do not use interrupts or allow the
-CPU to sleep. The driver owns I2C0 and GLB and uses GPIO14 for SCL and GPIO11
-for SDA, following the BL616DK SDK. Connect the OLED to 3.3 V and GND and
-provide suitable external pull-ups (typically 2.2–4.7 kΩ) on both bus lines.
-Check that these pins are available on your particular board.
+The `i2c::I2c0` driver provides blocking and async embedded-hal I2C. Async
+transfers cooperatively poll; they do not use interrupts or allow the CPU to
+sleep. The driver owns I2C0 and GLB and uses GPIO14 for SCL and GPIO11 for
+SDA, following the BL616DK SDK. Connect the OLED to 3.3 V and GND and provide
+suitable external pull-ups (typically 2.2–4.7 kΩ) on both bus lines; the
+internal pull-ups are a fallback only. Check that these pins are available on
+your particular board.
 
-The constructor requires the actual frequency of an already running XCLK and
-configures the shared I2C clock from it. It supports standard mode up to
-100 kHz. The controller handles packets of 1–256 bytes, or a read preceded by
-1–4 write bytes and a repeated START. Other transaction shapes, including
-empty/address-only operations, return `Error::Unsupported` without starting a
-transfer. NACK, arbitration, FIFO errors and polling timeouts are reported.
-The polling timeout is not a wall-clock duration. Cancellation disables and
-clears the controller, but does not generate bus-clear pulses.
+`Config` takes the actual frequency of an already running XCLK and configures
+the shared I2C clock from it. It supports standard mode up to 100 kHz:
+
+```rust,ignore
+use hasard_bl61x_hal::i2c::{Config, I2c0};
+use hasard_bl61x_hal::time::{khz, mhz};
+
+let cfg = Config::new(mhz(40)).frequency(khz(100));
+let mut i2c = I2c0::new(pac_i2c0, pac_glb, cfg)?;
+```
+
+`Config::internal_pullups` enables the internal pull-ups, and
+`I2c0::with_timeout_polls` changes the polling timeout. The controller handles
+packets of 1–256 bytes, or a read preceded by 1–4 write bytes and a repeated
+START. Other transaction shapes, including empty/address-only operations,
+return `Error::Unsupported` without starting a transfer. NACK, arbitration,
+FIFO errors and polling timeouts are reported. After a bus error the driver
+resets the controller and runs a bus clear (up to 9 SCL pulses and a STOP);
+`I2c0::recover_bus` forces it, and dropping a transfer future is safe. The
+polling timeout is not a wall-clock duration.
 
 [`examples/ssd1306`](examples/ssd1306/src/lib.rs) shows the integration with
 `hasard-ssd1306` at address `0x3c`:
@@ -47,8 +60,9 @@ cargo check --manifest-path examples/ssd1306/Cargo.toml \
 This is an integration example, **not yet a flashable firmware**. A board
 startup must configure XCLK and flash, and the application must install a
 Hasard time driver before calling it: `Ssd1306::init()` uses a 200 ms timer.
-The existing runtime does not provide BL616 CLIC dispatch or a time driver,
-and the PAC's `memory.x` is only a template. A bootable Bouffalo image also
+The HAL runtime does not provide BL616 CLIC dispatch or a time driver; the
+`hasard-cli` `bl616` / `quirky` template includes a polling TIMER0 time driver.
+The PAC's `memory.x` is only a template. A bootable Bouffalo image also
 requires the correct board-specific flash configuration and image header;
 do not flash this example as-is. The driver and wiring have not yet been
 validated on hardware. BL618 I2C is not implemented.

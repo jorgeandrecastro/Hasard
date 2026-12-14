@@ -1,12 +1,16 @@
 #![no_std]
 
-use hasard_bl61x_hal::{i2c::I2c0, pac};
+use hasard_bl61x_hal::{
+    i2c::{Config, I2c0},
+    pac,
+    time::{hz, khz},
+};
 use hasard_ssd1306::Ssd1306;
 
 /// Call after board startup and a Hasard time driver have been initialized.
 /// `xclk_hz` must match the board's actual XCLK frequency.
 pub async fn show_oled(i2c: pac::I2c0, glb: pac::Glb, xclk_hz: u32) -> Result<(), hasard_bl61x_hal::i2c::Error> {
-    let i2c = I2c0::new(i2c, glb, xclk_hz, 100_000)?;
+    let i2c = I2c0::new(i2c, glb, Config::new(hz(xclk_hz)).frequency(khz(100)))?;
     let mut oled = Ssd1306::new(i2c, 0x3c);
     oled.init().await?;
     oled.clear();

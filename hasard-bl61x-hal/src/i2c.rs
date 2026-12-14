@@ -1,69 +1,404 @@
-//! BL616 I2C0 master, using cooperative polling rather than interrupts.
+//! I2C master driver for the BL616 (controller `I2C0`).
 //!
-//! This initial driver uses GPIO14 for SCL and GPIO11 for SDA, as in the
-//! BL616DK SDK. It requires external pull-ups and a running XCLK of known
-//! frequency. Both I2C controllers share the clock configured here.
+//! The driver is **async-first**: all bus logic lives in a single `async`
+//! state machine, and both [`embedded_hal_async::i2c::I2c`] (non-blocking) and
+//! [`embedded_hal::i2c::I2c`] (blocking, for synchronous drivers) are
+//! implemented on top of it.
 //!
-//! The controller supports packets of 1..=256 bytes and a repeated-start
-//! read preceded by at most four write bytes. Unsupported transaction shapes,
-//! including address-only transfers, are rejected before touching the bus.
+//! It is a general-purpose peripheral driver: it knows nothing about any
+//! particular device.
+//!
+//! # Example
+//!
+//! ```rust,ignore
+//! use embedded_hal_async::i2c::I2c as _;
+//! use hasard_bl61x_hal::i2c::{Config, I2c0};
+//! use hasard_bl61x_hal::time::{khz, mhz};
+//!
+//! // SCL = GPIO14, SDA = GPIO11, XCLK = 40 MHz (already running), 100 kHz.
+//! let cfg = Config::new(mhz(40)).frequency(khz(100));
+//! let mut i2c = I2c0::new(pac_i2c0, pac_glb, cfg)?;
+//!
+//! let mut id = [0u8; 1];
+//! i2c.write_read(0x76, &[0xD0], &mut id).await?;
+//! ```
+//!
+//! # Configuration
+//!
+//! [`Config`] is `#[non_exhaustive]` and built with chained methods, so new
+//! settings can be added without breaking existing code. The XCLK frequency
+//! has no safe default and must be given to [`Config::new`].
+//!
+//! # Hardware model and its limits
+//!
+//! Unlike the ESP32-C3, the BL616 controller has no command list. A transfer
+//! is one *packet* of 1..=256 bytes in a single direction, with an optional
+//! sub-address of at most four bytes sent before a repeated-START read. The
+//! driver therefore maps an `embedded-hal` transaction onto exactly one
+//! packet:
+//!
+//! - adjacent writes are merged; adjacent reads are merged;
+//! - empty operations are skipped;
+//! - `write(..)` followed by `read(..)` becomes a sub-address read (writes of
+//!   at most 4 bytes in total);
+//! - everything else (a write after a read, more than 256 bytes, address-only
+//!   probes) returns [`Error::Unsupported`] **before touching the bus**, so
+//!   that a transaction is never silently split into two with an extra STOP.
+//!
+//! The controller does not tell whether a NACK hit the address or a data
+//! byte, so NACKs are reported as [`NoAcknowledgeSource::Unknown`].
+//!
+//! # Async behaviour
+//!
+//! This driver uses cooperative polling: the task yields to the executor on
+//! every poll. There is no interrupt-driven mode yet (the HAL has no
+//! interrupt layer). The timeout is expressed in polls, see
+//! [`I2c0::with_timeout_polls`]. The blocking implementation spins on the
+//! status registers.
+//!
+//! # Error recovery and cancellation
+//!
+//! After any error that happened on the bus (NACK, arbitration loss, FIFO
+//! error, timeout) the controller is reset and reconfigured, preceded by a
+//! **bus clear**: if a slave holds SDA low, up to 9 SCL pulses and a STOP are
+//! generated so that it lets go. It costs almost nothing when SDA is already
+//! high. It also runs once in [`I2c0::new`], since a slave can be stuck from
+//! before an MCU reset. Call [`I2c0::recover_bus`] to force it.
+//!
+//! Dropping a transaction future mid-flight is safe: the controller is reset
+//! immediately, and the next transaction runs the full recovery.
+//!
+//! # Wiring
+//!
+//! SDA and SCL need external pull-up resistors (typically 2.2 kΩ – 4.7 kΩ).
+//! The internal pull-ups are a fallback only.
 
+use core::fmt;
 use core::future::{Future, poll_fn};
+use core::hint::spin_loop;
 use core::pin::pin;
 use core::task::{Context, Poll, Waker};
 
 use embedded_hal::i2c::{ErrorKind, ErrorType, NoAcknowledgeSource, Operation};
 
 use crate::pac;
+use crate::time::Hertz;
 
-const TIMEOUT_POLLS: u32 = 2_000_000;
+/// Default timeout, in status polls (see [`I2c0::with_timeout_polls`]).
+const DEFAULT_TIMEOUT_POLLS: u32 = 2_000_000;
+/// Largest packet the controller can move in one transfer.
+const MAX_PACKET: usize = 256;
+/// Largest sub-address (bytes written before a repeated-START read).
+const MAX_SUB_ADDRESS: usize = 4;
+/// Highest supported SCL frequency (standard mode).
+const MAX_FREQ_HZ: u32 = 100_000;
+/// Number of SCL pulses of a bus clear.
+const BUS_CLEAR_PULSES: u32 = 9;
+/// Busy-loop iterations per half SCL period during a bus clear.
+///
+/// The CPU clock is not known here, so this is deliberately conservative:
+/// at the BL616's 320 MHz maximum it is about 6 µs or more (<= ~80 kHz),
+/// and a slower CPU only makes the pulses slower, which is always legal.
+const BUS_CLEAR_SPINS: u32 = 2_000;
+/// `func_sel` value that routes a pad to I2C0 (SDK-validated).
+const FUNC_I2C: u8 = 5;
+/// `func_sel` value that makes a pad a software-controlled GPIO.
+const FUNC_GPIO: u8 = 11;
+
+/// I2C configuration.
+///
+/// The default is a 100 kHz bus with the internal pull-ups on. Settings are
+/// changed with chained methods:
+///
+/// ```rust,ignore
+/// let cfg = Config::new(mhz(40)).internal_pullups(false);
+/// ```
+///
+/// The struct is `#[non_exhaustive]`: fields can be read and assigned, but it
+/// cannot be built with a struct literal, so adding a setting is never a
+/// breaking change.
+#[derive(Clone, Copy, Debug, Eq, PartialEq)]
+#[non_exhaustive]
+pub struct Config {
+    /// SCL frequency (standard mode, up to 100 kHz). Default: 100 kHz.
+    pub frequency: Hertz,
+    /// Actual, already-running XCLK frequency. No default.
+    pub xclk: Hertz,
+    /// Enable the internal pull-ups on SCL (GPIO14) and SDA (GPIO11).
+    /// Default: `true`. They are a fallback only; use external resistors.
+    pub internal_pullups: bool,
+}
+
+impl Config {
+    /// Default configuration for a given XCLK frequency (usable in `const`).
+    pub const fn new(xclk: Hertz) -> Self {
+        Self {
+            frequency: Hertz::hz(MAX_FREQ_HZ),
+            xclk,
+            internal_pullups: true,
+        }
+    }
+
+    /// Sets the SCL frequency (1 kHz ..= 100 kHz, subject to XCLK).
+    #[must_use]
+    pub const fn frequency(mut self, frequency: Hertz) -> Self {
+        self.frequency = frequency;
+        self
+    }
+
+    /// Sets the XCLK frequency.
+    #[must_use]
+    pub const fn xclk(mut self, xclk: Hertz) -> Self {
+        self.xclk = xclk;
+        self
+    }
+
+    /// Enables or disables the internal pull-ups.
+    #[must_use]
+    pub const fn internal_pullups(mut self, enabled: bool) -> Self {
+        self.internal_pullups = enabled;
+        self
+    }
+}
 
 /// I2C configuration and transfer errors.
 #[derive(Clone, Copy, Debug, Eq, PartialEq)]
 pub enum Error {
-    /// XCLK or the requested standard-mode frequency cannot be represented.
-    InvalidFrequency,
-    /// A seven-bit address was outside the supported range.
-    InvalidAddress,
-    /// The controller cannot represent this transaction without an extra STOP.
-    Unsupported,
-    /// The target did not acknowledge an address or data byte.
-    NoAcknowledge,
+    /// Generic bus error (returned by [`I2c0::recover_bus`] if SDA could not
+    /// be released).
+    Bus,
     /// Another master won arbitration.
     ArbitrationLost,
+    /// The target did not acknowledge an address or data byte. The
+    /// controller cannot tell which: the source is always `Unknown`.
+    NoAcknowledge,
     /// The hardware FIFO reported an error.
     Fifo,
     /// The controller did not progress within the polling budget.
     Timeout,
+    /// The controller cannot represent this transaction without an extra
+    /// STOP. Nothing was sent.
+    Unsupported,
+    /// Invalid address, frequency, XCLK or configuration.
+    InvalidArgument,
 }
 
+impl fmt::Display for Error {
+    fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
+        let s = match self {
+            Error::Bus => "bus error",
+            Error::ArbitrationLost => "arbitration lost",
+            Error::NoAcknowledge => "no acknowledge",
+            Error::Fifo => "fifo error",
+            Error::Timeout => "timeout",
+            Error::Unsupported => "unsupported transaction shape",
+            Error::InvalidArgument => "invalid argument",
+        };
+        f.write_str(s)
+    }
+}
+
+/// Maps the driver errors to the generic `embedded-hal` error kinds.
+///
+/// | Driver error | `ErrorKind` |
+/// |--------------|-------------|
+/// | `Bus` | `Bus` |
+/// | `ArbitrationLost` | `ArbitrationLoss` |
+/// | `NoAcknowledge` | `NoAcknowledge(Unknown)` |
+/// | `Fifo` | `Overrun` |
+/// | `Timeout`, `Unsupported`, `InvalidArgument` | `Other` |
 impl embedded_hal::i2c::Error for Error {
     fn kind(&self) -> ErrorKind {
         match self {
-            Self::NoAcknowledge => ErrorKind::NoAcknowledge(NoAcknowledgeSource::Unknown),
+            Self::Bus => ErrorKind::Bus,
             Self::ArbitrationLost => ErrorKind::ArbitrationLoss,
+            Self::NoAcknowledge => ErrorKind::NoAcknowledge(NoAcknowledgeSource::Unknown),
             Self::Fifo => ErrorKind::Overrun,
-            _ => ErrorKind::Other,
+            Self::Timeout | Self::Unsupported | Self::InvalidArgument => ErrorKind::Other,
         }
     }
 }
 
+/// Minimal executor used to run the shared async state machine in blocking mode.
+fn block_on<F: Future>(fut: F) -> F::Output {
+    let mut fut = pin!(fut);
+    let mut cx = Context::from_waker(Waker::noop());
+    loop {
+        if let Poll::Ready(v) = fut.as_mut().poll(&mut cx) {
+            return v;
+        }
+        spin_loop();
+    }
+}
+
 /// I2C0 together with the GLB registers used to configure its clock and pins.
+///
+/// Implements [`embedded_hal_async::i2c::I2c`] and [`embedded_hal::i2c::I2c`].
+/// All operations take `&mut self`.
 pub struct I2c0 {
     i2c: pac::I2c0,
     glb: pac::Glb,
+    config: Config,
+    timings: (u32, u32, u32),
     timeout_polls: u32,
+    /// A transfer is in flight. Still set at the start of the next one if the
+    /// previous future was dropped.
+    in_flight: bool,
 }
 
 impl I2c0 {
-    /// Configure I2C0 on GPIO14 (SCL) and GPIO11 (SDA).
+    /// Configures I2C0 on GPIO14 (SCL) and GPIO11 (SDA).
     ///
-    /// `xclk_hz` must be the actual already-running XCLK frequency. This does
-    /// not start an oscillator or initialize the system clock. Standard mode
-    /// up to 100 kHz is supported. Takes ownership of GLB to prevent other
-    /// safe code from changing the shared peripheral clock or these pins.
-    pub fn new(i2c: pac::I2c0, glb: pac::Glb, xclk_hz: u32, frequency: u32) -> Result<Self, Error> {
-        let (data, start, stop) = timing(xclk_hz, frequency)?;
+    /// `config.xclk` must be the actual already-running XCLK frequency: this
+    /// does not start an oscillator or initialise the system clock. Both I2C
+    /// controllers share the clock configured here. Takes ownership of GLB to
+    /// prevent other safe code from changing the shared clock or these pins.
+    ///
+    /// # Errors
+    ///
+    /// [`Error::InvalidArgument`] if XCLK or the frequency cannot be
+    /// represented by the bus timing registers.
+    ///
+    /// # Notes
+    ///
+    /// - A stuck bus is cleared first (see the module docs). This is silent:
+    ///   call [`I2c0::recover_bus`] if you want to know whether it worked.
+    /// - The bus needs external pull-up resistors.
+    pub fn new(i2c: pac::I2c0, glb: pac::Glb, config: Config) -> Result<Self, Error> {
+        let timings = timing(config.xclk.0, config.frequency.0)?;
+        let this = Self {
+            i2c,
+            glb,
+            config,
+            timings,
+            timeout_polls: DEFAULT_TIMEOUT_POLLS,
+            in_flight: false,
+        };
+        let _bus_free = this.init();
+        Ok(this)
+    }
+
+    /// Sets the maximum number of status polls per hardware wait before
+    /// [`Error::Timeout`] is returned (minimum 1).
+    ///
+    /// The budget is renewed for every wait (FIFO space, FIFO data, end of
+    /// transfer), so it bounds the time *without progress*, not the whole
+    /// transfer. In blocking mode one poll is one tight-loop iteration; in
+    /// async mode one poll is one executor turn.
+    #[must_use]
+    pub fn with_timeout_polls(mut self, polls: u32) -> Self {
+        self.timeout_polls = polls.max(1);
+        self
+    }
+
+    /// Frees the bus and reinitialises the controller.
+    ///
+    /// Generates up to 9 SCL pulses plus a STOP if a slave holds SDA low, then
+    /// resets and reconfigures the controller. Use it when a device stops
+    /// answering; it is also what the driver does by itself after an error.
+    ///
+    /// Returns [`Error::Bus`] if SDA is still low afterwards (a really stuck
+    /// slave, a short, or missing pull-ups). The controller is reinitialised
+    /// in every case.
+    pub fn recover_bus(&mut self) -> Result<(), Error> {
+        if self.recover() { Ok(()) } else { Err(Error::Bus) }
+    }
+
+    /// Returns the owned peripherals after disabling the controller.
+    pub fn release(self) -> (pac::I2c0, pac::Glb) {
+        reset(&self.i2c);
+        (self.i2c, self.glb)
+    }
+
+    /// Brings the controller back to a pristine state. Returns `true` if SDA
+    /// was released.
+    fn recover(&mut self) -> bool {
+        self.in_flight = false;
+        self.init()
+    }
+
+    /// Bus clear, then full controller configuration. Returns `true` if SDA
+    /// was high at the end of the bus clear.
+    fn init(&self) -> bool {
+        // A slave stuck on SDA is not fixed by any controller reset: free the
+        // bus first. This takes the pads as GPIOs; `configure` routes them
+        // back to the controller.
+        let bus_free = self.bus_clear();
+        self.configure();
+        bus_free
+    }
+
+    /// Generates up to 9 SCL pulses and a STOP if SDA is held low.
+    fn bus_clear(&self) -> bool {
+        let glb = &self.glb;
+        let pu = self.config.internal_pullups;
+
+        // Pads as software GPIOs, output register 0, driver released.
+        // The line is driven low with OE = 1 and released (pull-up) with
+        // OE = 0, which emulates open-drain.
+        glb.gpio_cfg14().modify(|_, w| unsafe {
+            w.reg_gpio_14_func_sel().bits(FUNC_GPIO);
+            w.reg_gpio_14_mode().bits(0);
+            w.reg_gpio_14_ie().set_bit();
+            w.reg_gpio_14_pu().bit(pu);
+            w.reg_gpio_14_o().clear_bit();
+            w.reg_gpio_14_oe().clear_bit();
+            w
+        });
+        glb.gpio_cfg11().modify(|_, w| unsafe {
+            w.reg_gpio_11_func_sel().bits(FUNC_GPIO);
+            w.reg_gpio_11_mode().bits(0);
+            w.reg_gpio_11_ie().set_bit();
+            w.reg_gpio_11_pu().bit(pu);
+            w.reg_gpio_11_o().clear_bit();
+            w.reg_gpio_11_oe().clear_bit();
+            w
+        });
+
+        let scl = |low: bool| glb.gpio_cfg14().modify(|_, w| w.reg_gpio_14_oe().bit(low));
+        let sda = |low: bool| glb.gpio_cfg11().modify(|_, w| w.reg_gpio_11_oe().bit(low));
+        let sda_high = || glb.gpio_cfg11().read().reg_gpio_11_i().bit_is_set();
+        let pause = || {
+            for _ in 0..BUS_CLEAR_SPINS {
+                spin_loop();
+            }
+        };
+
+        scl(false);
+        sda(false);
+        pause();
+        if sda_high() {
+            return true; // nothing is stuck: leave the bus alone
+        }
+
+        for _ in 0..BUS_CLEAR_PULSES {
+            scl(true);
+            pause();
+            scl(false);
+            pause();
+            if sda_high() {
+                break;
+            }
+        }
+
+        // STOP: SDA goes from low to high while SCL is high.
+        scl(true);
+        pause();
+        sda(true);
+        pause();
+        scl(false);
+        pause();
+        sda(false);
+        pause();
+
+        sda_high()
+    }
+
+    /// Clock, pins, bus timing and controller reset.
+    fn configure(&self) {
+        let glb = &self.glb;
+        let i2c = &self.i2c;
+        let pu = self.config.internal_pullups;
 
         glb.cgen_cfg1().modify(|_, w| w.cgen_s1a_i2c().set_bit());
         glb.i2c_cfg0().modify(|_, w| w.i2c_clk_en().clear_bit());
@@ -76,8 +411,8 @@ impl I2c0 {
             w.reg_gpio_14_ie().set_bit();
             w.reg_gpio_14_smt().set_bit();
             w.reg_gpio_14_drv().bits(1);
-            w.reg_gpio_14_pu().set_bit();
-            w.reg_gpio_14_func_sel().bits(5);
+            w.reg_gpio_14_pu().bit(pu);
+            w.reg_gpio_14_func_sel().bits(FUNC_I2C);
             w.reg_gpio_14_int_mask().set_bit();
             w.reg_gpio_14_mode().bits(1)
         });
@@ -85,42 +420,43 @@ impl I2c0 {
             w.reg_gpio_11_ie().set_bit();
             w.reg_gpio_11_smt().set_bit();
             w.reg_gpio_11_drv().bits(1);
-            w.reg_gpio_11_pu().set_bit();
-            w.reg_gpio_11_func_sel().bits(5);
+            w.reg_gpio_11_pu().bit(pu);
+            w.reg_gpio_11_func_sel().bits(FUNC_I2C);
             w.reg_gpio_11_int_mask().set_bit();
             w.reg_gpio_11_mode().bits(1)
         });
-        reset(&i2c);
+
+        reset(i2c);
+        let (data, start, stop) = self.timings;
         i2c.period_data().write(|w| unsafe { w.bits(data) });
         i2c.period_start().write(|w| unsafe { w.bits(start) });
         i2c.period_stop().write(|w| unsafe { w.bits(stop) });
-
-        Ok(Self {
-            i2c,
-            glb,
-            timeout_polls: TIMEOUT_POLLS,
-        })
     }
 
-    /// Set the maximum number of consecutive polls without hardware progress.
-    pub fn with_timeout_polls(mut self, polls: u32) -> Self {
-        self.timeout_polls = polls.max(1);
-        self
-    }
-
-    /// Return the owned peripherals after disabling the controller.
-    pub fn release(self) -> (pac::I2c0, pac::Glb) {
-        reset(&self.i2c);
-        (self.i2c, self.glb)
-    }
-
+    /// Runs one `embedded-hal` transaction.
     async fn transfer(&mut self, address: u8, operations: &mut [Operation<'_>]) -> Result<(), Error> {
         if address > 0x7f {
-            return Err(Error::InvalidAddress);
+            return Err(Error::InvalidArgument);
         }
+        // Shape errors are reported before touching the bus or the state.
         let plan = plan(operations)?;
-        let mut data = [0u8; 256];
-        let mut sub = [0u8; 4];
+
+        if self.in_flight {
+            // The previous transaction future was dropped mid-flight.
+            self.recover();
+        }
+        self.in_flight = true;
+        let result = self.run(address, &plan, operations).await;
+        self.in_flight = false;
+        if result.is_err() {
+            self.recover();
+        }
+        result
+    }
+
+    async fn run(&self, address: u8, plan: &Plan, operations: &mut [Operation<'_>]) -> Result<(), Error> {
+        let mut data = [0u8; MAX_PACKET];
+        let mut sub = [0u8; MAX_SUB_ADDRESS];
         let mut offset = 0;
         for op in operations.iter() {
             if let Operation::Write(bytes) = op {
@@ -134,7 +470,9 @@ impl I2c0 {
         }
 
         let regs = &self.i2c;
+        let polls = self.timeout_polls;
         reset(regs);
+        // Resets the controller on every exit path, including cancellation.
         let _guard = TransferGuard(regs);
         if plan.write_len != 0 && plan.read {
             regs.sub_address().write(|w| unsafe { w.bits(u32::from_le_bytes(sub)) });
@@ -154,19 +492,13 @@ impl I2c0 {
         if plan.read {
             regs.config().modify(|_, w| w.master_enable().enable());
             for chunk in data[..plan.data_len].chunks_mut(4) {
-                wait(regs, self.timeout_polls, || {
-                    regs.fifo_config_1().read().receive_count().bits() != 0
-                })
-                .await?;
+                wait(regs, polls, || regs.fifo_config_1().read().receive_count().bits() != 0).await?;
                 let word = regs.data_read().read().bits().to_le_bytes();
                 chunk.copy_from_slice(&word[..chunk.len()]);
             }
         } else {
             for (index, chunk) in data[..plan.data_len].chunks(4).enumerate() {
-                wait(regs, self.timeout_polls, || {
-                    regs.fifo_config_1().read().transmit_count().bits() != 0
-                })
-                .await?;
+                wait(regs, polls, || regs.fifo_config_1().read().transmit_count().bits() != 0).await?;
                 let mut word = [0u8; 4];
                 word[..chunk.len()].copy_from_slice(chunk);
                 regs.data_write().write(|w| unsafe { w.bits(u32::from_le_bytes(word)) });
@@ -175,7 +507,7 @@ impl I2c0 {
                 }
             }
         }
-        wait(regs, self.timeout_polls, || {
+        wait(regs, polls, || {
             regs.interrupt().read().transfer_end_state().is_has_interrupt() && regs.bus_busy().read().busy().is_idle()
         })
         .await?;
@@ -197,49 +529,64 @@ impl ErrorType for I2c0 {
     type Error = Error;
 }
 
+/// Non-blocking implementation: other tasks run while a transfer is in flight.
+///
+/// Cooperative polling (no interrupt-driven mode yet).
+///
+/// # Cancel safety
+///
+/// Dropping a transaction future before it completes is safe: the controller
+/// is reset on drop and the next transaction runs a full recovery.
 impl embedded_hal_async::i2c::I2c for I2c0 {
     async fn transaction(&mut self, address: u8, operations: &mut [Operation<'_>]) -> Result<(), Error> {
         self.transfer(address, operations).await
     }
 }
 
+/// Blocking implementation, for synchronous `embedded-hal` drivers.
+///
+/// Runs the same state machine, spinning on the status registers.
 impl embedded_hal::i2c::I2c for I2c0 {
     fn transaction(&mut self, address: u8, operations: &mut [Operation<'_>]) -> Result<(), Error> {
-        let mut future = pin!(self.transfer(address, operations));
-        let mut context = Context::from_waker(Waker::noop());
-        loop {
-            if let Poll::Ready(result) = future.as_mut().poll(&mut context) {
-                return result;
-            }
-            core::hint::spin_loop();
-        }
+        block_on(self.transfer(address, operations))
     }
 }
 
+/// How an `embedded-hal` transaction maps onto one controller packet.
+#[derive(Debug)]
 struct Plan {
+    /// The packet is a read (possibly preceded by a sub-address).
     read: bool,
+    /// Bytes written: the whole packet for a write, the sub-address for a read.
     write_len: usize,
+    /// Bytes moved in the data phase.
     data_len: usize,
 }
 
+/// Maps a transaction onto one packet, or rejects it with
+/// [`Error::Unsupported`].
 fn plan(ops: &[Operation<'_>]) -> Result<Plan, Error> {
     let mut write_len = 0usize;
     let mut read_len = 0usize;
     let mut read = false;
     for op in ops {
         match op {
-            Operation::Write(bytes) if !read && !bytes.is_empty() => {
+            // Empty operations carry no data and are skipped.
+            Operation::Write(bytes) if bytes.is_empty() => {}
+            Operation::Read(bytes) if bytes.is_empty() => {}
+            Operation::Write(bytes) if !read => {
                 write_len = write_len.checked_add(bytes.len()).ok_or(Error::Unsupported)?;
             }
-            Operation::Read(bytes) if !bytes.is_empty() => {
+            Operation::Read(bytes) => {
                 read = true;
                 read_len = read_len.checked_add(bytes.len()).ok_or(Error::Unsupported)?;
             }
-            _ => return Err(Error::Unsupported),
+            // A write after a read would need a second packet.
+            Operation::Write(_) => return Err(Error::Unsupported),
         }
     }
     let data_len = if read { read_len } else { write_len };
-    if data_len == 0 || data_len > 256 || (read && write_len > 4) {
+    if data_len == 0 || data_len > MAX_PACKET || (read && write_len > MAX_SUB_ADDRESS) {
         return Err(Error::Unsupported);
     }
     Ok(Plan {
@@ -249,20 +596,21 @@ fn plan(ops: &[Operation<'_>]) -> Result<Plan, Error> {
     })
 }
 
+/// Computes the `(period_data, period_start, period_stop)` register values.
 fn timing(clock: u32, frequency: u32) -> Result<(u32, u32, u32), Error> {
-    if frequency == 0 || frequency > 100_000 {
-        return Err(Error::InvalidFrequency);
+    if frequency == 0 || frequency > MAX_FREQ_HZ {
+        return Err(Error::InvalidArgument);
     }
     let cycles = (u64::from(clock) + u64::from(frequency) - 1) / u64::from(frequency);
     if cycles < 20 {
-        return Err(Error::InvalidFrequency);
+        return Err(Error::InvalidArgument);
     }
     let p0 = (cycles + 2) / 4;
     let p1 = p0;
     let p2 = cycles / 2 - p0;
     let p3 = cycles - p0 - p1 - p2;
     if p1 < 5 || [p0, p1, p2, p3, p0 + p3, p1 + p2].iter().any(|&p| p == 0 || p > 256) {
-        return Err(Error::InvalidFrequency);
+        return Err(Error::InvalidArgument);
     }
     let pack =
         |p: [u64; 4]| -> u32 { (p[0] as u32) | ((p[1] as u32) << 8) | ((p[2] as u32) << 16) | ((p[3] as u32) << 24) };
@@ -273,6 +621,7 @@ fn timing(clock: u32, frequency: u32) -> Result<(u32, u32, u32), Error> {
     ))
 }
 
+/// Disables the controller, flushes both FIFOs and clears pending events.
 fn reset(regs: &pac::i2c::RegisterBlock) {
     regs.config().modify(|_, w| w.master_enable().disable());
     regs.fifo_config_0()
@@ -290,6 +639,7 @@ fn reset(regs: &pac::i2c::RegisterBlock) {
     });
 }
 
+/// Resets the controller when a transfer ends or its future is dropped.
 struct TransferGuard<'a>(&'a pac::i2c::RegisterBlock);
 
 impl Drop for TransferGuard<'_> {
@@ -298,6 +648,8 @@ impl Drop for TransferGuard<'_> {
     }
 }
 
+/// Polls until `ready()` or an error event. Errors are tested before
+/// completion. `timeout` is the number of polls allowed for this wait.
 async fn wait(regs: &pac::i2c::RegisterBlock, timeout: u32, ready: impl Fn() -> bool) -> Result<(), Error> {
     let mut remaining = timeout;
     poll_fn(|cx| {
@@ -314,10 +666,10 @@ async fn wait(regs: &pac::i2c::RegisterBlock, timeout: u32, ready: impl Fn() -> 
         if ready() {
             return Poll::Ready(Ok(()));
         }
-        remaining -= 1;
         if remaining == 0 {
             return Poll::Ready(Err(Error::Timeout));
         }
+        remaining -= 1;
         cx.waker().wake_by_ref();
         Poll::Pending
     })
@@ -327,6 +679,20 @@ async fn wait(regs: &pac::i2c::RegisterBlock, timeout: u32, ready: impl Fn() -> 
 #[cfg(test)]
 mod tests {
     use super::*;
+    use crate::time::{khz, mhz};
+    use embedded_hal::i2c::Error as _;
+
+    #[test]
+    fn config_defaults_and_builder() {
+        let c = Config::new(mhz(40));
+        assert_eq!(c.frequency, khz(100));
+        assert_eq!(c.xclk, mhz(40));
+        assert!(c.internal_pullups);
+
+        let c = c.frequency(khz(50)).internal_pullups(false);
+        assert_eq!(c.frequency, khz(50));
+        assert!(!c.internal_pullups);
+    }
 
     #[test]
     fn timing_rejects_unrepresentable_frequencies() {
@@ -335,10 +701,10 @@ mod tests {
             Ok((0x6363_6063, 0x63c7_c763, 0x6363_c763))
         );
         assert!(timing(32_000_000, 100_000).is_ok());
-        assert_eq!(timing(0, 100_000), Err(Error::InvalidFrequency));
-        assert_eq!(timing(40_000_000, 0), Err(Error::InvalidFrequency));
-        assert_eq!(timing(40_000_000, 400_000), Err(Error::InvalidFrequency));
-        assert_eq!(timing(40_000_000, 1_000), Err(Error::InvalidFrequency));
+        assert_eq!(timing(0, 100_000), Err(Error::InvalidArgument));
+        assert_eq!(timing(40_000_000, 0), Err(Error::InvalidArgument));
+        assert_eq!(timing(40_000_000, 400_000), Err(Error::InvalidArgument));
+        assert_eq!(timing(40_000_000, 1_000), Err(Error::InvalidArgument));
     }
 
     #[test]
@@ -355,6 +721,41 @@ mod tests {
     }
 
     #[test]
+    fn merges_adjacent_operations() {
+        let p = plan(&[Operation::Write(&[1]), Operation::Write(&[2, 3])]).unwrap();
+        assert_eq!((p.read, p.data_len), (false, 3));
+
+        let mut a = [0; 2];
+        let mut b = [0; 3];
+        let p = plan(&[Operation::Write(&[9]), Operation::Read(&mut a), Operation::Read(&mut b)]).unwrap();
+        assert_eq!((p.read, p.write_len, p.data_len), (true, 1, 5));
+    }
+
+    #[test]
+    fn skips_empty_operations() {
+        let mut empty: [u8; 0] = [];
+        let mut bytes = [0; 2];
+        let p = plan(&[
+            Operation::Write(&[]),
+            Operation::Write(&[7]),
+            Operation::Read(&mut empty),
+            Operation::Read(&mut bytes),
+            Operation::Write(&[]),
+        ])
+        .unwrap();
+        assert_eq!((p.read, p.write_len, p.data_len), (true, 1, 2));
+    }
+
+    #[test]
+    fn accepts_the_packet_size_limits() {
+        assert!(plan(&[Operation::Write(&[0; 256])]).is_ok());
+        let mut full = [0; 256];
+        assert!(plan(&[Operation::Read(&mut full)]).is_ok());
+        let mut one = [0; 1];
+        assert!(plan(&[Operation::Write(&[0; 4]), Operation::Read(&mut one)]).is_ok());
+    }
+
+    #[test]
     fn rejects_transactions_the_hardware_cannot_preserve() {
         let mut bytes = [0; 1];
         assert!(matches!(plan(&[]), Err(Error::Unsupported)));
@@ -368,5 +769,19 @@ mod tests {
             plan(&[Operation::Read(&mut bytes), Operation::Write(&[0])]),
             Err(Error::Unsupported)
         ));
+    }
+
+    #[test]
+    fn maps_errors_to_embedded_hal_kinds() {
+        assert_eq!(Error::Bus.kind(), ErrorKind::Bus);
+        assert_eq!(Error::ArbitrationLost.kind(), ErrorKind::ArbitrationLoss);
+        assert_eq!(
+            Error::NoAcknowledge.kind(),
+            ErrorKind::NoAcknowledge(NoAcknowledgeSource::Unknown)
+        );
+        assert_eq!(Error::Fifo.kind(), ErrorKind::Overrun);
+        assert_eq!(Error::Timeout.kind(), ErrorKind::Other);
+        assert_eq!(Error::Unsupported.kind(), ErrorKind::Other);
+        assert_eq!(Error::InvalidArgument.kind(), ErrorKind::Other);
     }
 }
