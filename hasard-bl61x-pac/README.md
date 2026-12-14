@@ -8,7 +8,7 @@ Embassy's RISC-V fork: it replaces an older, unmaintained BL616 PAC and serves a
 basis for `hasard-bl61x-hal`, usable with `hasard-executor`,
 `hasard-time`, and `hasard-sync`.
 
-## Status: 0.3.0, PAC generated
+## Status: 0.4.0, PAC generated
 
 | Item | State |
 |---|---|
@@ -23,9 +23,21 @@ basis for `hasard-bl61x-hal`, usable with `hasard-executor`,
 | Link test with `riscv-rt` 0.18 | done, minimal binary + `#[external_interrupt]` + `memory.x` (`REGION_*`) |
 | CLIC startup / runtime | to do: `riscv-rt` 0.18 has no CLIC or external-interrupt dispatch; needs a runtime and a hardware test |
 | `bl616` / `bl618` register features | done: EMAC, AUADC and AUDAC are gated behind `bl618` |
-| Test on real hardware | to do |
+| Test on real hardware | done for BL616 `I2C0` through `hasard-bl61x-hal` (SSD1306 on a BL616DK board); the CLIC runtime is still to do |
 
 See `svd/README.md` for details on what was fixed and the remaining limitations.
+
+## What's new in 0.4.0 (breaking)
+
+- The BL616 I2C `config` register now uses the layout from
+  `drivers/lhal/include/hardware/i2c_reg.h` in the Bouffalo SDK:
+  `slave_address` is 10 bits at 8:17 and `packet_length` is 8 bits at
+  20:27. Version 0.3.0 generated the BL602/BL702 layout instead (7-bit
+  address at 8:14, packet length at 16:23), which programmed every I2C
+  packet with the wrong address/length. Code that touched these fields
+  must be updated; the `slave_address` writer now takes a `u16`.
+- `tools/sdk2svd.py` corrects these two fields during SVD generation so
+  the fix survives regeneration with `./generate.sh`.
 
 ## What's new in 0.3.0
 
@@ -47,7 +59,7 @@ GPL-3.0-only: none of its files are used here.
 
 ```toml
 [dependencies]
-hasard-bl61x-pac = { version = "0.3", features = ["bl616"] } # or "bl618"
+hasard-bl61x-pac = { version = "0.4", features = ["bl616"] } # or "bl618"
 ```
 
 Rust target: `riscv32imafc-unknown-none-elf`.
@@ -93,8 +105,9 @@ The BL616/BL618 CLIC is at `0xE080_0000`. The SDK sets `mtvec = handler | 3`, `m
   `_dispatch_external_interrupt`;
 - validate at least one IRQ on hardware.
 
-This is documented but not implemented here: no BL616/BL618 board is available for the
-required validation. The PAC itself (registers, interrupt enum, `device.x`) is complete.
+This is documented but not implemented here. The PAC registers used by the polling
+I2C driver were validated on a BL616DK board, but CLIC dispatch itself is still
+out of scope. The PAC itself (registers, interrupt enum, `device.x`) is complete.
 
 ## License
 

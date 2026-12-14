@@ -1,6 +1,6 @@
 [package]
 name = "hasard-bl61x-pac"
-version = "0.3.0"
+version = "0.4.0"
 edition = "2021"
 description = "Peripheral Access Crate (PAC) for the Bouffalo Lab BL616/BL618 (RISC-V E907), part of the Hasard ecosystem"
 authors = ["jorgeandrecastro"]

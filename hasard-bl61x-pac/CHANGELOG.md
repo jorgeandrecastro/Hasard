@@ -1,5 +1,24 @@
 # Changelog
 
+## 0.4.0
+
+### Breaking changes
+
+- Fix the BL616 I2C `config` register layout from the Bouffalo SDK:
+  `slave_address` is now 10 bits at 8:17 and `packet_length` is 8 bits at
+  20:27 (previously generated from the BL602/BL702 layout at 8:14 and
+  16:23). `tools/sdk2svd.py` now corrects these fields during generation.
+  Code that used the old `i2c::config` field positions must be updated,
+  and the `slave_address` writer now takes a `u16`.
+
+### Validation
+
+- The corrected layout was validated on a BL616DK board through the HAL
+  I2C driver: an SSD1306 OLED (Quirky sprite) initializes and displays
+  correctly over `I2C0`. With 0.3.0, packets were programmed with the
+  wrong address/length, every transfer was NACKed, and the display stayed
+  black.
+
 ## Ecosystem rename - 2026-12-09
 
 ### Changed

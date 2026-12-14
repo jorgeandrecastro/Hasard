@@ -241,6 +241,43 @@ def add_missing(p, regs, report):
     return new_regs, new_fields
 
 
+def correct_i2c_config_fields(p):
+    """Corrige les champs du registre `config` I2C d'après le SDK BL616.
+
+    Le SVD officiel place `packet_length` aux bits 16:23 et l'adresse sur
+    7 bits (8:14, layout BL602/BL702). Sur BL616, `i2c_reg.h` définit
+    l'adresse sur 10 bits (8:17, masque 0x3ff) et la longueur de paquet
+    aux bits 20:27. Le merge ne remplaçant pas les champs existants qui se
+    chevauchent, ces deux champs doivent être corrigés explicitement.
+    """
+    rs = p.find("registers")
+    if rs is None:
+        return
+    for reg in rs.findall("register"):
+        if (reg.findtext("name") or "").lower() != "config":
+            continue
+        if int(reg.findtext("addressOffset") or "0", 0) != 0:
+            continue
+        fs = reg.find("fields")
+        if fs is None:
+            continue
+        for f in list(fs.findall("field")):
+            nm = (f.findtext("name") or "").lower()
+            if nm in {"i2c_cr_i2c_slv_addr", "i2c_cr_i2c_pkt_len"}:
+                fs.remove(f)
+            elif nm == "slave_address":
+                f.find("lsb").text = "8"
+                f.find("msb").text = "17"
+            elif nm == "packet_length":
+                f.find("lsb").text = "20"
+                f.find("msb").text = "27"
+        fields = sorted(fs.findall("field"), key=lambda f: int(f.findtext("lsb")))
+        for f in list(fs):
+            fs.remove(f)
+        for f in fields:
+            fs.append(f)
+
+
 def replace_registers(p, regs, report):
     """Remplace tous les registres de `p` par `regs` (définitions lhal, sans valeur de reset)."""
     rs = p.find("registers")
@@ -338,6 +375,8 @@ def main():
             print(f"{name:9s} lhal {len(regs):3d} regs | remplacés : {n:3d} registres")
         else:
             nr, nf = add_missing(by_name[name], regs, report)
+            if name == "I2C[%s]":
+                correct_i2c_config_fields(by_name[name])
             print(f"{name:9s} lhal {len(regs):3d} regs | ajoutés : {nr:3d} registres, {nf:3d} champs")
 
     # PERMIT (1 registre) recouvre TZC_SEC à la même adresse : TZC_SEC le remplace.

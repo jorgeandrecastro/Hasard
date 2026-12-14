@@ -358,9 +358,9 @@ pub type I2cCrI2c10bAddrEnR = crate::BitReader;
 #[doc = "Field `i2c_cr_i2c_10b_addr_en` writer - "]
 pub type I2cCrI2c10bAddrEnW<'a, REG> = crate::BitWriter<'a, REG>;
 #[doc = "Field `slave_address` reader - I2C transaction slave address"]
-pub type SlaveAddressR = crate::FieldReader;
+pub type SlaveAddressR = crate::FieldReader<u16>;
 #[doc = "Field `slave_address` writer - I2C transaction slave address"]
-pub type SlaveAddressW<'a, REG> = crate::FieldWriter<'a, REG, 7>;
+pub type SlaveAddressW<'a, REG> = crate::FieldWriter<'a, REG, 10, u16>;
 #[doc = "Field `packet_length` reader - Byte count for each packet"]
 pub type PacketLengthR = crate::FieldReader;
 #[doc = "Field `packet_length` writer - Byte count for each packet"]
@@ -405,15 +405,15 @@ impl R {
     pub fn i2c_cr_i2c_10b_addr_en(&self) -> I2cCrI2c10bAddrEnR {
         I2cCrI2c10bAddrEnR::new(((self.bits >> 7) & 1) != 0)
     }
-    #[doc = "Bits 8:14 - I2C transaction slave address"]
+    #[doc = "Bits 8:17 - I2C transaction slave address"]
     #[inline(always)]
     pub fn slave_address(&self) -> SlaveAddressR {
-        SlaveAddressR::new(((self.bits >> 8) & 0x7f) as u8)
+        SlaveAddressR::new(((self.bits >> 8) & 0x03ff) as u16)
     }
-    #[doc = "Bits 16:23 - Byte count for each packet"]
+    #[doc = "Bits 20:27 - Byte count for each packet"]
     #[inline(always)]
     pub fn packet_length(&self) -> PacketLengthR {
-        PacketLengthR::new(((self.bits >> 16) & 0xff) as u8)
+        PacketLengthR::new(((self.bits >> 20) & 0xff) as u8)
     }
     #[doc = "Bits 28:31 - De-glitch function cycle count"]
     #[inline(always)]
@@ -457,15 +457,15 @@ impl W {
     pub fn i2c_cr_i2c_10b_addr_en(&mut self) -> I2cCrI2c10bAddrEnW<'_, ConfigSpec> {
         I2cCrI2c10bAddrEnW::new(self, 7)
     }
-    #[doc = "Bits 8:14 - I2C transaction slave address"]
+    #[doc = "Bits 8:17 - I2C transaction slave address"]
     #[inline(always)]
     pub fn slave_address(&mut self) -> SlaveAddressW<'_, ConfigSpec> {
         SlaveAddressW::new(self, 8)
     }
-    #[doc = "Bits 16:23 - Byte count for each packet"]
+    #[doc = "Bits 20:27 - Byte count for each packet"]
     #[inline(always)]
     pub fn packet_length(&mut self) -> PacketLengthW<'_, ConfigSpec> {
-        PacketLengthW::new(self, 16)
+        PacketLengthW::new(self, 20)
     }
     #[doc = "Bits 28:31 - De-glitch function cycle count"]
     #[inline(always)]

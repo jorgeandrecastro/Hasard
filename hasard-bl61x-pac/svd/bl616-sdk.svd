@@ -11682,13 +11682,13 @@ Enable this bit to support multi-master and clock-stretching. It should not be t
               <name>slave_address</name>
               <description>I2C transaction slave address</description>
               <lsb>8</lsb>
-              <msb>14</msb>
+              <msb>17</msb>
             </field>
             <field>
               <name>packet_length</name>
               <description>Byte count for each packet</description>
-              <lsb>16</lsb>
-              <msb>23</msb>
+              <lsb>20</lsb>
+              <msb>27</msb>
             </field>
             <field>
               <name>deglitch_cycle</name>
