@@ -22,13 +22,36 @@ rustup target add riscv32imafc-unknown-none-elf
 cargo build --release --bin quirky
 ```
 
+## Flash
+
+Flashing requires the
+[Bouffalo Lab SDK](https://github.com/bouffalolab/bouffalo_sdk). The SDK
+provides the boot2 image, the bootheader tool (`bflb_fw_post_proc`), the
+partition tools and `BLFlashCommand`; this project does not vendor them.
+
+Clone the SDK, then point `BL_SDK_BASE` at it:
+
+```sh
+BL_SDK_BASE=/path/to/bouffalo_sdk ./flash.sh
+```
+
+`flash.sh` builds the release ELF, adds the Bouffalo bootheader, and flashes
+the boot2, partition table and firmware over UART. The defaults are
+`BOARD=bl616dk`, `PORT=/dev/ttyACM0`, `BAUDRATE=2000000` and the 4 MB
+`partition_cfg_4M.toml`. Hold BOOT while pressing RESET to enter UART download
+mode. For another board or flash size, override `BOARD`, `PARTITION_TABLE`,
+`DTS` or `BOOT2`.
+
+The script needs `riscv64-unknown-elf-objcopy` (from the SDK toolchain) or
+`rust-objcopy`/`llvm-objcopy`, plus Python 3 with the `toml` module. The SDK
+normally bundles `toml`; if the flash config step fails, run
+`python3 -m pip install --user toml` and retry.
+
 ## Board bring-up
 
-This is a compile-checked integration example, not a directly flashable
-firmware. A BL616 application needs a board startup that configures the system
-clock and XCLK, and a Bouffalo-compatible image header and flash layout. The
-generated ELF starts at the `0xA0000000` XIP flash address and does not include
-that header.
+The ELF is linked at the `0xA0000000` XIP flash address. `flash.sh` wraps it in
+a Bouffalo image header and places it in the firmware partition, which the
+BL616 boot2 maps back to `0xA0000000` before jumping to it.
 
 The example assumes:
 

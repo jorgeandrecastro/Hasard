@@ -41,7 +41,7 @@ hasard-cli help new
 |---|---|---|---|
 | `ch32v203c8t6` | `ssd1306`, `aht10`, `lm75a`, `apds9960`, `apds9930`, `vl53l0x`, `ld2410c` | `riscv32imac-unknown-none-elf` | `./flash.sh` (`wchisp`) |
 | `esp32-c3` | `ld2410c`, `ssd1306`, `gc9a01`, `quirky` | `riscv32imc-unknown-none-elf` | `espflash` |
-| `bl616` | `quirky` | `riscv32imafc-unknown-none-elf` | board bring-up required |
+| `bl616` | `quirky` | `riscv32imafc-unknown-none-elf` | `./flash.sh` (Bouffalo Lab SDK) |
 | `pico2` | `quirky` | `riscv32imac-unknown-none-elf` | `./flash.sh` (`picotool`) |
 | `pico2-w` | `quirky`, `quirky-pio` | `riscv32imac-unknown-none-elf` | `./flash.sh` (`picotool`) |
 
@@ -250,20 +250,28 @@ USB 2.0 port/cable and close other WCH/CH32 flashing tools.
 ```sh
 hasard-cli new my-bl616-quirky --chip bl616 --example quirky
 cd my-bl616-quirky
-cargo build --release --bin quirky
+BL_SDK_BASE=/path/to/bouffalo_sdk ./flash.sh
 ```
 
 Displays the Quirky mascot on a 128x64 SSD1306 over I2C0 (SCL GPIO14, SDA
 GPIO11, `0x3C`). Add external 2.2 kOhm - 4.7 kOhm pull-ups if the OLED module
 does not provide them. `bl61x` is accepted as an alias for `--chip bl616`.
 
-This is a compile-checked integration example, not a directly flashable
-firmware. BL616 needs a board startup that configures the system clock and
-XCLK, plus a Bouffalo-compatible image header and flash layout. The example
-assumes a 40 MHz XTAL, configures TIMER0 from XTAL/40 for a 1 MHz polling
-Hasard time driver, and runs the OLED future with a small blocking executor
-because `riscv-rt` 0.18 has no CLIC runtime. Adjust `XTAL_HZ` in `src/main.rs`
-if your board uses a different crystal.
+Flashing requires the
+[Bouffalo Lab SDK](https://github.com/bouffalolab/bouffalo_sdk): the generated
+`flash.sh` uses its boot2 image, `bflb_fw_post_proc`, partition tools and
+`BLFlashCommand` to add the Bouffalo bootheader and flash the board over UART.
+Set `BL_SDK_BASE` to the SDK checkout; the defaults are `BOARD=bl616dk`,
+`PORT=/dev/ttyACM0`, `BAUDRATE=2000000` and the 4 MB partition table. Override
+`BOARD`, `PARTITION_TABLE`, `DTS` or `BOOT2` for another board or flash size,
+and hold BOOT while pressing RESET to enter download mode.
+
+The ELF is linked at `0xA0000000`; boot2 maps the firmware partition back to
+that address. The example assumes a 40 MHz XTAL, configures TIMER0 from
+XTAL/40 for a 1 MHz polling Hasard time driver, and runs the OLED future with
+a small blocking executor because `riscv-rt` 0.18 has no CLIC runtime. Adjust
+`XTAL_HZ` in `src/main.rs` if your board uses a different crystal. The HAL and
+template have not been hardware-validated yet.
 
 ## ESP32-C3
 

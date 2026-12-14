@@ -1,5 +1,24 @@
 # Changelog
 
+## 0.28.0 - 2026-12-14
+
+### Added
+
+- Added an executable `flash.sh` to the BL616 `quirky` template. It builds the
+  release ELF, adds the Bouffalo bootheader with the Bouffalo Lab SDK,
+  generates `flash_prog_cfg.ini`, and flashes boot2, the partition table and
+  the firmware over UART. The script requires `BL_SDK_BASE` and supports
+  `BOARD`, `PORT`, `BAUDRATE`, `PARTITION_TABLE`, `DTS` and `BOOT2` overrides.
+- Added generated-project and shell-syntax coverage for the BL616 flash
+  script.
+
+### Changed
+
+- Documented that BL616 flashing requires the
+  [Bouffalo Lab SDK](https://github.com/bouffalolab/bouffalo_sdk), including
+  the default `bl616dk` board, 4 MB partition table and BOOT/reset download
+  sequence.
+
 ## 0.27.0 - 2026-12-14
 
 ### Added

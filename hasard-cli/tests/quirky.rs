@@ -24,6 +24,14 @@ fn displays_quirky_and_help() {
         assert!(text.contains("pico2-w"));
         assert!(text.contains("bl616"));
     }
+
+    let output = Command::new(env!("CARGO_BIN_EXE_hasard-cli"))
+        .args(["help", "new"])
+        .output()
+        .unwrap();
+    assert!(output.status.success());
+    let text = String::from_utf8(output.stdout).unwrap();
+    assert!(text.contains("flashing requires the Bouffalo Lab SDK"));
 }
 
 #[test]
@@ -504,11 +512,14 @@ fn generates_bl616_quirky_project() {
     assert!(readme.contains("GPIO14"));
     assert!(readme.contains("GPIO11"));
     assert!(readme.contains("0xA0000000"));
+    assert!(readme.contains("Bouffalo Lab SDK"));
+    assert!(readme.contains("flash.sh"));
 
     let memory_x = fs::read_to_string(root.join("memory.x")).unwrap();
     assert!(memory_x.contains("0xA0000000"));
     assert!(memory_x.contains("0x62FC0000"));
     assert!(root.join("build.rs").is_file());
+    assert!(root.join("flash.sh").is_file());
     assert!(
         fs::read_to_string(root.join(".cargo/config.toml"))
             .unwrap()
@@ -519,6 +530,21 @@ fn generates_bl616_quirky_project() {
             .unwrap()
             .starts_with(b"\x89PNG\r\n\x1a\n")
     );
+
+    let flash_sh = fs::read_to_string(root.join("flash.sh")).unwrap();
+    assert!(flash_sh.contains("BL_SDK_BASE"));
+    assert!(flash_sh.contains("Bouffalo Lab SDK"));
+    assert!(flash_sh.contains("bflb_fw_post_proc"));
+    assert!(flash_sh.contains("BLFlashCommand"));
+    assert!(flash_sh.contains("flash_prog_cfg.py"));
+
+    #[cfg(unix)]
+    {
+        use std::os::unix::fs::PermissionsExt;
+        let script = root.join("flash.sh");
+        assert_ne!(fs::metadata(&script).unwrap().permissions().mode() & 0o111, 0);
+        assert!(Command::new("bash").arg("-n").arg(&script).status().unwrap().success());
+    }
 
     let output = Command::new(env!("CARGO_BIN_EXE_hasard-cli"))
         .current_dir(&dir)

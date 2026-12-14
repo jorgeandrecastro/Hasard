@@ -20,7 +20,7 @@ struct Cli {
 enum Command {
     /// Generate a new embedded project.
     #[command(
-        after_help = "Supported combinations:\n  esp32-c3:       ld2410c, ssd1306, quirky, gc9a01\n  bl616:          quirky\n  pico2:          quirky\n  pico2-w:        quirky, quirky-pio\n  ch32v203c8t6:   ssd1306, aht10, lm75a, apds9960, apds9930, vl53l0x, ld2410c"
+        after_help = "Supported combinations:\n  esp32-c3:       ld2410c, ssd1306, quirky, gc9a01\n  bl616:          quirky (flashing requires the Bouffalo Lab SDK)\n  pico2:          quirky\n  pico2-w:        quirky, quirky-pio\n  ch32v203c8t6:   ssd1306, aht10, lm75a, apds9960, apds9930, vl53l0x, ld2410c"
     )]
     New(NewArgs),
     /// Display Quirky, the Hasard mascot.
@@ -513,6 +513,13 @@ fn generate_project(args: NewArgs) -> Result<(), Box<dyn Error>> {
             root.join("memory.x"),
             include_str!("../templates/bl616/quirky/memory.x"),
         )?;
+        let script = root.join("flash.sh");
+        fs::write(&script, include_str!("../templates/bl616/quirky/flash.sh"))?;
+        #[cfg(unix)]
+        {
+            use std::os::unix::fs::PermissionsExt;
+            fs::set_permissions(&script, fs::Permissions::from_mode(0o755))?;
+        }
     }
 
     if matches!(args.chip, Chip::Pico2 | Chip::Pico2W) {
@@ -540,7 +547,15 @@ fn generate_project(args: NewArgs) -> Result<(), Box<dyn Error>> {
     }
 
     println!("Generated {} for {} / {}.", args.project_name, chip_name, example_name);
-    println!("Next: cd {} && cargo build --release", args.project_name);
+    if matches!(args.chip, Chip::Bl616) {
+        println!(
+            "Next: cd {} && BL_SDK_BASE=/path/to/bouffalo_sdk ./flash.sh",
+            args.project_name
+        );
+        println!("BL616 flashing requires the Bouffalo Lab SDK: https://github.com/bouffalolab/bouffalo_sdk");
+    } else {
+        println!("Next: cd {} && cargo build --release", args.project_name);
+    }
     Ok(())
 }
 
