@@ -12,6 +12,7 @@ use hasard_bl61x_hal::time::{khz, mhz};
 use hasard_bl61x_hal::{entry, pac};
 use hasard_ssd1306::Ssd1306;
 use hasard_ssd1306_sprites::{SpriteConfig, SpriteDrawExt, convert_rgb565};
+use hasard_time::Timer;
 use hasard_time_driver::{Driver, time_driver_impl};
 use panic_halt as _;
 
@@ -115,9 +116,43 @@ async fn show_quirky(oled: &mut Ssd1306<I2c0>) -> Result<(), hasard_bl61x_hal::i
     )
     .expect("Quirky sprite buffers are too small");
 
-    oled.clear();
-    oled.draw_sprite(&sprite, 32, 0);
-    oled.flush().await
+    let mut bits_inv = [0u8; QUIRKY_BUF_LEN];
+    let mut mask_inv = [0u8; QUIRKY_BUF_LEN];
+    let sprite_inv = convert_rgb565(
+        pixels,
+        *width as usize,
+        *height as usize,
+        &mut bits_inv,
+        &mut mask_inv,
+        SpriteConfig {
+            threshold: 128,
+            invert: true,
+            chroma_key: None,
+        },
+    )
+    .expect("Quirky sprite buffers are too small");
+
+    // Proof-of-life for the interrupt-driven path: cycle through three
+    // screens forever — Quirky, "Hello Hasard!!", inverted Quirky — with
+    // a running counter on every screen. Each 200 ms step is a full
+    // SSD1306 flush over I2C0 (with `i2c-irq`, every wait parks on the
+    // CLIC line), so a frozen counter / black screen means the IRQ
+    // path no longer holds up.
+    let mut counter: u32 = 0;
+    loop {
+        oled.clear();
+        match counter % 3 {
+            0 => oled.draw_sprite(&sprite, 32, 0),
+            1 => {
+                oled.draw_str(22, 3, b"Hello Hasard!!");
+            }
+            _ => oled.draw_sprite(&sprite_inv, 32, 0),
+        }
+        oled.draw_i16(0, 0, (counter % 100_000) as i16);
+        oled.flush().await?;
+        counter = counter.wrapping_add(1);
+        Timer::after_millis(200).await;
+    }
 }
 
 #[entry]

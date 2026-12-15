@@ -1,7 +1,12 @@
 # {{project-name}}
 
 Displays Quirky, the Hasard mascot, on a 128x64 SSD1306 OLED with a Bouffalo
-Lab BL616.
+Lab BL616, cycling through three screens every 200 ms — Quirky, a
+`Hello Hasard!!` message, inverted Quirky — with a running counter in the
+top-left corner on every screen. The counter is the interrupt-path
+proof-of-life test: every refresh is a full I2C0 flush through the
+`i2c-irq` CLIC path, so if the counter freezes (or the screen stays black)
+interrupt-driven I2C is broken.
 
 ## Wiring
 
@@ -35,6 +40,8 @@ Clone the SDK, then point `BL_SDK_BASE` at it:
 BL_SDK_BASE=/path/to/bouffalo_sdk ./flash.sh
 ```
 
+Replace `/path/to/bouffalo_sdk` with the actual path of your SDK clone.
+
 `flash.sh` builds the release ELF, adds the Bouffalo bootheader, and flashes
 the boot2, partition table and firmware over UART. The defaults are
 `BOARD=bl616dk`, `PORT=/dev/ttyACM0`, `BAUDRATE=2000000` and the 4 MB
@@ -58,8 +65,11 @@ The example assumes:
 - XCLK/XTAL = 40 MHz. Change `XTAL_HZ` in `src/main.rs` if your board uses a
   different crystal.
 - I2C0 on GPIO14 (SCL) and GPIO11 (SDA), as on the BL616DK.
-- No CLIC runtime: the Hasard time driver is polling-only and this project runs
-  the OLED future with a small blocking executor.
+- The `i2c-irq` HAL feature is enabled: `I2c0::new` initializes the BL616
+  CLIC for the I2C0 line and async I2C waits park on the interrupt. The
+  Hasard time driver is still polling-only, and this project runs the OLED
+  future with a small blocking executor. Remove `i2c-irq` from the
+  `hasard-bl61x-hal` features in `Cargo.toml` to fall back to polling.
 
 `src/main.rs` configures TIMER0 from XTAL/40 for a 1 MHz Hasard tick, enables
 the timer clock in GLB, and extends the 32-bit counter to 64 bits in software.

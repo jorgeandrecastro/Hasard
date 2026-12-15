@@ -253,8 +253,10 @@ cd my-bl616-quirky
 BL_SDK_BASE=/path/to/bouffalo_sdk ./flash.sh
 ```
 
-Displays the Quirky mascot on a 128x64 SSD1306 over I2C0 (SCL GPIO14, SDA
-GPIO11, `0x3C`). Add external 2.2 kOhm - 4.7 kOhm pull-ups if the OLED module
+Displays the Quirky mascot, a `Hello Hasard!!` message and the inverted
+sprite in rotation (200 ms per screen, running counter on every screen,
+refreshed through the interrupt-driven I2C path) on a 128x64 SSD1306 over
+I2C0 (SCL GPIO14, SDA GPIO11, `0x3C`). Add external 2.2 kOhm - 4.7 kOhm pull-ups if the OLED module
 does not provide them. `bl61x` is accepted as an alias for `--chip bl616`.
 
 Flashing requires the
@@ -269,11 +271,15 @@ and hold BOOT while pressing RESET to enter download mode.
 The ELF is linked at `0xA0000000`; boot2 maps the firmware partition back to
 that address. The example assumes a 40 MHz XTAL, configures TIMER0 from
 XTAL/40 for a 1 MHz polling Hasard time driver, and runs the OLED future with
-a small blocking executor because `riscv-rt` 0.18 has no CLIC runtime. Adjust
+a small blocking executor. It enables the HAL `i2c-irq` feature: `I2c0::new`
+initializes the BL616 CLIC (line 48) and async I2C waits park on the interrupt
+instead of busy-polling, as a foundation for interrupt-driven work later
+(background computation, WiFi, …). Adjust
 `XTAL_HZ` in `src/main.rs` if your board uses a different crystal. The template
 was validated on a BL616DK board: after flashing, the Quirky sprite is displayed
-on the SSD1306. Projects generated with CLI 0.28.0 must update
-`hasard-bl61x-hal` to 0.5.0 (which requires PAC 0.4.0) or be regenerated.
+on the SSD1306. Projects generated with CLI 0.29.0 must update
+`hasard-bl61x-hal` to 0.6.0 (which requires PAC 0.4.0) or be regenerated to
+get `i2c-irq`.
 
 ## ESP32-C3
 

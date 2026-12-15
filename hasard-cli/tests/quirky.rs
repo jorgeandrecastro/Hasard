@@ -492,10 +492,12 @@ fn generates_bl616_quirky_project() {
     let root = dir.join("my-bl616-quirky");
     let manifest = fs::read_to_string(root.join("Cargo.toml")).unwrap();
     assert!(manifest.contains("name = \"my-bl616-quirky\""));
-    assert!(manifest.contains("hasard-bl61x-hal = { version = \"0.5.0\""));
+    assert!(manifest.contains("hasard-bl61x-hal = { version = \"0.6.0\""));
     assert!(manifest.contains("hasard-ssd1306"));
     assert!(manifest.contains("hasard-ssd1306-sprites"));
     assert!(manifest.contains("hasard-time-driver"));
+    assert!(manifest.contains("hasard-time = \"0.5\""));
+    assert!(manifest.contains("\"i2c-irq\""));
     assert!(manifest.contains("embedded-sprites-macro"));
     assert!(manifest.contains("name = \"quirky\""));
 
@@ -506,6 +508,9 @@ fn generates_bl616_quirky_project() {
     assert!(main_rs.contains("convert_rgb565"));
     assert!(main_rs.contains("XTAL_HZ"));
     assert!(main_rs.contains("time_driver_impl!"));
+    assert!(main_rs.contains("draw_i16"));
+    assert!(main_rs.contains("Hello Hasard!!"));
+    assert!(main_rs.contains("Timer::after_millis"));
 
     let readme = fs::read_to_string(root.join("README.md")).unwrap();
     assert!(readme.contains("BL616"));

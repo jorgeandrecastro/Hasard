@@ -1,5 +1,24 @@
 # Changelog
 
+## 0.30.0 - 2026-12-14
+
+### Changed
+
+- Enable `i2c-irq` in the BL616 `quirky` template and point it at
+  `hasard-bl61x-hal` 0.6.0. Generated projects now initialize the BL616
+  CLIC in `I2c0::new` and park async I2C waits on the `I2C0` interrupt
+  instead of busy-polling, as a foundation for interrupt-driven work
+  (background computation, WiFi, …). Projects generated with CLI 0.29.0
+  must update `hasard-bl61x-hal` to 0.6.0 to get the feature.
+- The template now cycles three screens every 200 ms — Quirky,
+  `Hello Hasard!!`, inverted Quirky — with a running counter on every
+  screen, as a proof-of-life test for the interrupt-driven I2C path.
+
+### Validation
+
+- Hardware-validated on a BL616DK board: the three-screen rotation and
+  counter run continuously over interrupt-driven `I2C0` transfers.
+
 ## 0.29.0 - 2026-12-14
 
 ### Changed
