@@ -169,7 +169,7 @@ fn arm_interrupts(regs: &pac::i2c::RegisterBlock) {
 /// re-reads the status registers (state bits survive masking) and does
 /// all FIFO/transfer work in poll context.
 #[cfg(feature = "i2c-irq")]
-pub(crate) fn handle_irq() {
+pub(crate) extern "C" fn handle_irq() {
     let regs = unsafe { pac::I2c0::steal() };
     mask_all_interrupts(&regs);
     IRQ_EVENT.store(true, Ordering::SeqCst);
@@ -339,7 +339,11 @@ impl I2c0 {
     /// - The bus needs external pull-up resistors.
     pub fn new(i2c: pac::I2c0, glb: pac::Glb, config: Config) -> Result<Self, Error> {
         #[cfg(feature = "i2c-irq")]
-        crate::interrupt::init();
+        crate::interrupt::bind(
+            crate::interrupt::ExternalInterrupt::I2C0,
+            handle_irq,
+            crate::interrupt::Priority::DEFAULT,
+        );
         let timings = timing(config.xclk.0, config.frequency.0)?;
         let this = Self {
             i2c,

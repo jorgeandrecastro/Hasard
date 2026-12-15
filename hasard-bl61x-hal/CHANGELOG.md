@@ -1,5 +1,16 @@
 # Changelog
 
+## 0.7.0 - 2026-12-14
+
+### Added
+
+- Generalize the `interrupt` module behind `i2c-irq` into a small
+  table-driven CLIC API: `bind(ExternalInterrupt, handler, Priority)` /
+  `unbind(...)` for any CLIC line (handler table, per-line level,
+  non-vector mode), with `I2C0` registered through it like any other
+  peripheral. This is the foundation for interrupt-driven drivers
+  (next: TIMER0-based `schedule_wake`, UART, SPI, DMA, WiFi).
+
 ## 0.6.0 - 2026-12-14
 
 ### Added

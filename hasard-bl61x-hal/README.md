@@ -10,7 +10,7 @@ to the PAC, and includes an initial BL616 I2C0 driver.
 
 ```toml
 [dependencies]
-hasard-bl61x-hal = { version = "0.6", features = ["bl616", "rt"] }
+hasard-bl61x-hal = { version = "0.7", features = ["bl616", "rt"] }
 ```
 
 Select `bl616` or `bl618` (not both). The default chip is `bl616`; runtime
@@ -60,7 +60,10 @@ default interrupt setup/dispatch — do not define your own
 `_setup_interrupts` or `_dispatch_core_interrupt` symbols with it enabled.
 In this mode the timeout counts polls/wakeups rather than wall time, so a
 sleeping executor must bound the overall operation itself. Without the
-feature, cooperative polling is unchanged.
+feature, cooperative polling is unchanged. Other drivers register their
+handlers the same way with
+`interrupt::bind(ExternalInterrupt::<LINE>, handler, Priority::DEFAULT)`
+(the template time driver uses this for `TIMER0_CH0` `schedule_wake`).
 
 [`examples/ssd1306`](examples/ssd1306/src/lib.rs) shows the integration with
 `hasard-ssd1306` at address `0x3c`:

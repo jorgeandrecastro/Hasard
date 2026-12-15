@@ -1,5 +1,6 @@
-//! CLIC interrupt support for the BL616, used by the interrupt-driven
-//! `I2C0` driver behind the `i2c-irq` feature.
+//! CLIC interrupt support for the BL616, behind the `i2c-irq` feature
+//! (currently used by the interrupt-driven `I2C0` driver, and by the
+//! template time driver's `schedule_wake` on `TIMER0_CH0`).
 //!
 //! The PAC already provides the `ExternalInterrupt` enum and the
 //! `PROVIDE(...)` table in `device.x`, but `riscv-rt` does not dispatch
@@ -9,10 +10,11 @@
 //!
 //! - [`_setup_interrupts`] points `mtvec` at the `riscv-rt` trap entry
 //!   with mode bits `3` (CLIC), keeping the crate's assembly trap frame;
-//! - [`init`] programs `CLICCFG`/`MINTTHRESH`, clears every line, and
-//!   enables the `I2C0` line (CLIC line 48) in non-vector mode;
+//! - [`init`] programs `CLICCFG`/`MINTTHRESH` and clears every line;
+//! - [`bind`] registers a handler for a line (level/priority, non-vector
+//!   mode) in a small static table;
 //! - [`_dispatch_core_interrupt`] claims CLIC interrupts through the
-//!   `mnxti` CSR (0x345) and forwards line 48 to the I2C driver.
+//!   `mnxti` CSR (0x345) and calls the handler registered for each line.
 //!
 //! Enabling `i2c-irq` turns on `riscv-rt/custom-interrupts` and
 //! `riscv-rt/custom-setup-interrupts`, so the symbols defined here are
@@ -26,7 +28,9 @@
 //! cannot wedge the controller. [`init`] enables the core external
 //! interrupt and global machine interrupts.
 
-use core::sync::atomic::{AtomicBool, Ordering};
+use core::sync::atomic::{AtomicBool, AtomicU8, AtomicUsize, Ordering};
+
+pub use crate::pac::interrupt::ExternalInterrupt;
 
 /// Base address of the BL616 CLIC.
 const CLIC_BASE: usize = 0xE080_0000;
@@ -45,13 +49,47 @@ const CLICINT_IE: usize = 4;
 const CLICINT_ATTR: usize = 8;
 const CLICINT_CTL: usize = 12;
 
-/// CLIC line of `I2C0` (`pac::ExternalInterrupt::I2C0`).
-pub(crate) const I2C0_LINE: usize = 48;
-
 /// Number of CLIC lines programmed by [`init`] (lines 0..80).
 const CLIC_LINES: usize = 80;
 
 static INITIALIZED: AtomicBool = AtomicBool::new(false);
+/// `CLICINTCTLBITS` captured by [`init`] (level bits in `CLICINT[i].CTL`).
+static NLBITS: AtomicU8 = AtomicU8::new(0);
+/// Handler table indexed by CLIC line; 0 means unbound. Stores function
+/// addresses as `usize` (cast via `*const ()` to avoid integer casts of
+/// function items).
+static HANDLERS: [AtomicUsize; CLIC_LINES] = [const { AtomicUsize::new(0) }; CLIC_LINES];
+
+/// Interrupt handler signature registered with [`bind`].
+pub type Handler = extern "C" fn();
+
+/// CLIC interrupt level (priority). Higher levels preempt lower ones
+/// once above the [`init`] threshold of 0. Values are encoded into the
+/// top `nlbits` bits of `CLICINT[i].CTL`; use [`Priority::DEFAULT`] for a
+/// normal peripheral interrupt.
+#[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
+pub struct Priority(u8);
+
+impl Priority {
+    /// Creates a priority from a raw level (0 is stored as 1, the
+    /// minimum interruptible level).
+    pub const fn from_level(level: u8) -> Self {
+        Self(if level == 0 { 1 } else { level })
+    }
+
+    /// Default peripheral priority (level 1).
+    pub const DEFAULT: Self = Self(1);
+
+    fn encode(self) -> u8 {
+        let nlbits = u32::from(NLBITS.load(Ordering::SeqCst));
+        let shift = 8u32.saturating_sub(nlbits);
+        if shift >= 8 {
+            self.0.max(1)
+        } else {
+            self.0.max(1) << shift
+        }
+    }
+}
 
 unsafe fn read32(addr: usize) -> u32 {
     unsafe { core::ptr::read_volatile(addr as *const u32) }
@@ -104,17 +142,17 @@ unsafe fn set_core_external_interrupt() {
 /// Initialises the CLIC for interrupt-driven peripherals.
 ///
 /// Programs all control fields from `CLICINFO`, threshold 0, every line
-/// disabled/non-vector, then enables the `I2C0` line and the core
-/// external interrupt. Idempotent: only the first call programs the
-/// controller. Called automatically by `I2c0::new` when the `i2c-irq`
-/// feature is enabled; applications may also call it explicitly before
-/// starting an executor.
+/// disabled/non-vector, and the core external interrupt. Idempotent:
+/// only the first call programs the controller. Called automatically by
+/// [`bind`] and by `I2c0::new` when the `i2c-irq` feature is enabled;
+/// applications may also call it explicitly before starting an executor.
 pub fn init() {
     if INITIALIZED.swap(true, Ordering::SeqCst) {
         return;
     }
     unsafe {
         let ctlbits = (read32(CLICINFO) >> 21) & 0xf;
+        NLBITS.store(ctlbits as u8, Ordering::SeqCst);
         // `CLICCFG.NLBIT` = ctlbits, `NVBIT` = 0 (SDK `system_bl616.c`).
         write32(CLICCFG, ctlbits << 1);
         write32(MINTTHRESH, 0);
@@ -126,14 +164,34 @@ pub fn init() {
             write8(clicint(line, CLICINT_CTL), 0);
         }
 
-        let shift = 8u32.saturating_sub(ctlbits);
-        let ctl = if shift >= 8 { 1 } else { 1u8 << shift };
-        write8(clicint(I2C0_LINE, CLICINT_IP), 0);
-        write8(clicint(I2C0_LINE, CLICINT_ATTR), 0);
-        write8(clicint(I2C0_LINE, CLICINT_CTL), ctl);
-        write8(clicint(I2C0_LINE, CLICINT_IE), 1);
-
         set_core_external_interrupt();
+    }
+}
+
+/// Binds `handler` to a CLIC line at `priority` (non-vector mode) and
+/// enables the line. The peripheral-level interrupt sources stay masked
+/// until the driver arms them itself, mirroring the ESP32-C3 HAL split
+/// between binding and arming. Rebinding replaces the previous handler.
+pub fn bind(interrupt: ExternalInterrupt, handler: Handler, priority: Priority) {
+    init();
+    let line = interrupt as usize;
+    unsafe {
+        write8(clicint(line, CLICINT_IP), 0);
+        write8(clicint(line, CLICINT_ATTR), 0);
+        write8(clicint(line, CLICINT_CTL), priority.encode());
+    }
+    HANDLERS[line].store(handler as *const () as usize, Ordering::SeqCst);
+    unsafe {
+        write8(clicint(line, CLICINT_IE), 1);
+    }
+}
+
+/// Unbinds a CLIC line: disables it in the CLIC and drops its handler.
+pub fn unbind(interrupt: ExternalInterrupt) {
+    let line = interrupt as usize;
+    HANDLERS[line].store(0, Ordering::SeqCst);
+    unsafe {
+        write8(clicint(line, CLICINT_IE), 0);
     }
 }
 
@@ -153,11 +211,12 @@ pub extern "C" fn _setup_interrupts(_hart_id: usize) {
 /// `riscv-rt` core-interrupt dispatch override.
 ///
 /// For machine-external interrupts, claims pending CLIC lines through
-/// `mnxti`, forwards `I2C0` to the I2C driver, completes each line, and
-/// follows the completion return value for tail-chained lines. If the
-/// completion value repeats the handled ID (unexpected hardware
-/// semantics), dispatch stops and lets hardware re-trap if still
-/// pending instead of spinning.
+/// `mnxti`, calls the handler registered with [`bind`] for each line
+/// (unbound lines are completed without action), and follows the
+/// completion return value for tail-chained lines. If the completion
+/// value repeats the handled ID (unexpected hardware semantics),
+/// dispatch stops and lets hardware re-trap if still pending instead
+/// of spinning.
 #[unsafe(no_mangle)]
 pub extern "C" fn _dispatch_core_interrupt(code: usize) {
     // 11 = machine external interrupt. Software/timer core interrupts
@@ -167,8 +226,13 @@ pub extern "C" fn _dispatch_core_interrupt(code: usize) {
     }
     let mut id = unsafe { read_mnxti() };
     while id != 0 {
-        if id == I2C0_LINE {
-            crate::i2c::handle_irq();
+        if id < CLIC_LINES {
+            let addr = HANDLERS[id].load(Ordering::SeqCst);
+            if addr != 0 {
+                let handler: Handler =
+                    unsafe { core::mem::transmute::<*const (), Handler>(addr as *const ()) };
+                handler();
+            }
         }
         let next = unsafe { complete_mnxti() };
         if next == id {
