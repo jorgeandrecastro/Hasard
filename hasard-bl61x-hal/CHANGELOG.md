@@ -1,5 +1,28 @@
 # Changelog
 
+## 0.6.0 - 2026-12-14
+
+### Added
+
+- Add the opt-in `i2c-irq` feature: interrupt-driven async `I2C0` waits
+  through the BL616 CLIC. The new `interrupt` module provides the
+  `riscv-rt` CLIC setup (`mtvec` mode 3) and `mnxti` dispatch for the
+  `I2C0` line (48), initializes the controller on first use, and enables
+  machine-external interrupts. The handler only masks the peripheral
+  sources, records the event and wakes the task; FIFO work stays in
+  poll context. Without the feature, cooperative polling is unchanged.
+  `i2c-irq` requires a `critical-section` implementation (the PAC
+  single-hart one is enabled by the feature) and must not be combined
+  with application-defined `_setup_interrupts` /
+  `_dispatch_core_interrupt` symbols.
+
+### Validation
+
+- Hardware-validated on a BL616DK board through the `hasard-cli` `bl616` /
+  `quirky` template with `i2c-irq` enabled: the SSD1306 rotation
+  (Quirky / `Hello Hasard!!` / inverted Quirky, counter refreshed every
+  200 ms) runs continuously over interrupt-driven `I2C0` transfers.
+
 ## 0.5.0 - 2026-12-14
 
 ### Breaking changes

@@ -1,6 +1,6 @@
 [package]
 name = "hasard-bl61x-hal"
-version = "0.5.0"
+version = "0.6.0"
 edition = "2024"
 license = "MIT OR Apache-2.0"
 repository = "https://github.com/jorgeandrecastro/Hasard"
@@ -22,6 +22,19 @@ bl618 = ["hasard-bl61x-pac/bl618"]
 rt = ["dep:riscv-rt", "hasard-bl61x-pac/rt"]
 critical-section-impl = ["hasard-bl61x-pac/critical-section"]
 
+# Interrupt-driven BL616 I2C0 through the CLIC (see `interrupt` module).
+# Requires the PAC single-hart critical-section implementation for the
+# handler/task waker slot, and opts riscv-rt out of its default interrupt
+# setup/dispatch so this crate can provide the CLIC versions.
+i2c-irq = [
+    "bl616",
+    "rt",
+    "critical-section-impl",
+    "dep:critical-section",
+    "riscv-rt/custom-interrupts",
+    "riscv-rt/custom-setup-interrupts",
+]
+
 # Hasard ecosystem integration.
 time = ["dep:hasard-time"]
 executor-thread = [
@@ -37,6 +50,7 @@ hasard-time = { version = "0.5.2", path = "../hasard-time", optional = true }
 hasard-executor = { version = "0.4.2", path = "../hasard-executor", optional = true }
 embedded-hal = { version = "1.0", optional = true }
 embedded-hal-async = { version = "1.0", optional = true }
+critical-section = { version = "1.1", optional = true }
 
 [package.metadata.docs.rs]
 default-target = "riscv32imafc-unknown-none-elf"

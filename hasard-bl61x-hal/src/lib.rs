@@ -17,6 +17,9 @@ pub use riscv_rt::entry;
 
 pub mod time;
 
+#[cfg(feature = "i2c-irq")]
+pub mod interrupt;
+
 #[cfg(feature = "bl616")]
 pub mod i2c;
 

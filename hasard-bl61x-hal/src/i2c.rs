@@ -50,11 +50,15 @@
 //!
 //! # Async behaviour
 //!
-//! This driver uses cooperative polling: the task yields to the executor on
-//! every poll. There is no interrupt-driven mode yet (the HAL has no
-//! interrupt layer). The timeout is expressed in polls, see
-//! [`I2c0::with_timeout_polls`]. The blocking implementation spins on the
-//! status registers.
+//! Without the `i2c-irq` feature this driver uses cooperative polling:
+//! the task yields to the executor on every poll and the timeout is
+//! expressed in polls (see [`I2c0::with_timeout_polls`]). With `i2c-irq`,
+//! async waits park on the I2C0 CLIC interrupt (line 48) instead: the
+//! handler only masks the peripheral sources, records the event and
+//! wakes the task, and the future re-reads the status registers when it
+//! is polled again. The blocking implementation always spins on the
+//! status registers through the same state machine (with `i2c-irq` it
+//! still makes progress by spinning while interrupts also fire).
 //!
 //! # Error recovery and cancellation
 //!
@@ -78,6 +82,11 @@ use core::future::{Future, poll_fn};
 use core::hint::spin_loop;
 use core::pin::pin;
 use core::task::{Context, Poll, Waker};
+
+#[cfg(feature = "i2c-irq")]
+use core::cell::RefCell;
+#[cfg(feature = "i2c-irq")]
+use core::sync::atomic::{AtomicBool, Ordering};
 
 use embedded_hal::i2c::{ErrorKind, ErrorType, NoAcknowledgeSource, Operation};
 
@@ -104,6 +113,70 @@ const BUS_CLEAR_SPINS: u32 = 2_000;
 const FUNC_I2C: u8 = 5;
 /// `func_sel` value that makes a pad a software-controlled GPIO.
 const FUNC_GPIO: u8 = 11;
+
+/// Waker of the task currently parked in an interrupt-driven wait.
+#[cfg(feature = "i2c-irq")]
+static IRQ_WAKER: critical_section::Mutex<RefCell<Option<Waker>>> =
+    critical_section::Mutex::new(RefCell::new(None));
+/// Set by the handler before waking, so a wakeup that raced with waker
+/// registration is not lost.
+#[cfg(feature = "i2c-irq")]
+static IRQ_EVENT: AtomicBool = AtomicBool::new(false);
+
+#[cfg(feature = "i2c-irq")]
+fn take_irq_waker() -> Option<Waker> {
+    critical_section::with(|cs| IRQ_WAKER.borrow(cs).borrow_mut().take())
+}
+
+#[cfg(feature = "i2c-irq")]
+fn clear_irq_state() {
+    IRQ_EVENT.store(false, Ordering::SeqCst);
+    let _ = take_irq_waker();
+}
+
+/// Masks every peripheral interrupt source without clearing status bits.
+#[cfg(feature = "i2c-irq")]
+fn mask_all_interrupts(regs: &pac::i2c::RegisterBlock) {
+    regs.interrupt().write(|w| {
+        w.transfer_end_mask().mask();
+        w.transmit_fifo_ready_mask().mask();
+        w.receive_fifo_ready_mask().mask();
+        w.not_acknowledged_mask().mask();
+        w.arbitrate_lost_mask().mask();
+        w.fifo_error_mask().mask();
+        w
+    });
+}
+
+/// Unmasks the sources an interrupt-driven wait can make progress on.
+#[cfg(feature = "i2c-irq")]
+fn arm_interrupts(regs: &pac::i2c::RegisterBlock) {
+    regs.interrupt().write(|w| {
+        w.transfer_end_mask().unmask();
+        w.transmit_fifo_ready_mask().unmask();
+        w.receive_fifo_ready_mask().unmask();
+        w.not_acknowledged_mask().unmask();
+        w.arbitrate_lost_mask().unmask();
+        w.fifo_error_mask().unmask();
+        w
+    });
+}
+
+/// I2C0 CLIC handler entry point, called from `crate::interrupt`.
+///
+/// Deliberately minimal: mask the sources so the level-triggered line
+/// cannot storm, record the event, and wake the parked task. The task
+/// re-reads the status registers (state bits survive masking) and does
+/// all FIFO/transfer work in poll context.
+#[cfg(feature = "i2c-irq")]
+pub(crate) fn handle_irq() {
+    let regs = unsafe { pac::I2c0::steal() };
+    mask_all_interrupts(&regs);
+    IRQ_EVENT.store(true, Ordering::SeqCst);
+    if let Some(waker) = take_irq_waker() {
+        waker.wake();
+    }
+}
 
 /// I2C configuration.
 ///
@@ -265,6 +338,8 @@ impl I2c0 {
     ///   call [`I2c0::recover_bus`] if you want to know whether it worked.
     /// - The bus needs external pull-up resistors.
     pub fn new(i2c: pac::I2c0, glb: pac::Glb, config: Config) -> Result<Self, Error> {
+        #[cfg(feature = "i2c-irq")]
+        crate::interrupt::init();
         let timings = timing(config.xclk.0, config.frequency.0)?;
         let this = Self {
             i2c,
@@ -445,9 +520,13 @@ impl I2c0 {
             // The previous transaction future was dropped mid-flight.
             self.recover();
         }
+        #[cfg(feature = "i2c-irq")]
+        clear_irq_state();
         self.in_flight = true;
         let result = self.run(address, &plan, operations).await;
         self.in_flight = false;
+        #[cfg(feature = "i2c-irq")]
+        clear_irq_state();
         if result.is_err() {
             self.recover();
         }
@@ -472,6 +551,8 @@ impl I2c0 {
         let regs = &self.i2c;
         let polls = self.timeout_polls;
         reset(regs);
+        #[cfg(feature = "i2c-irq")]
+        arm_interrupts(regs);
         // Resets the controller on every exit path, including cancellation.
         let _guard = TransferGuard(regs);
         if plan.write_len != 0 && plan.read {
@@ -531,7 +612,8 @@ impl ErrorType for I2c0 {
 
 /// Non-blocking implementation: other tasks run while a transfer is in flight.
 ///
-/// Cooperative polling (no interrupt-driven mode yet).
+/// Cooperative polling without `i2c-irq`; interrupt-driven waits on the
+/// I2C0 CLIC line with it.
 ///
 /// # Cancel safety
 ///
@@ -645,11 +727,14 @@ struct TransferGuard<'a>(&'a pac::i2c::RegisterBlock);
 impl Drop for TransferGuard<'_> {
     fn drop(&mut self) {
         reset(self.0);
+        #[cfg(feature = "i2c-irq")]
+        clear_irq_state();
     }
 }
 
 /// Polls until `ready()` or an error event. Errors are tested before
 /// completion. `timeout` is the number of polls allowed for this wait.
+#[cfg(not(feature = "i2c-irq"))]
 async fn wait(regs: &pac::i2c::RegisterBlock, timeout: u32, ready: impl Fn() -> bool) -> Result<(), Error> {
     let mut remaining = timeout;
     poll_fn(|cx| {
@@ -671,6 +756,54 @@ async fn wait(regs: &pac::i2c::RegisterBlock, timeout: u32, ready: impl Fn() -> 
         }
         remaining -= 1;
         cx.waker().wake_by_ref();
+        Poll::Pending
+    })
+    .await
+}
+
+/// Interrupt-driven wait: parks until the I2C0 handler wakes the task,
+/// then re-checks errors/completion in poll context. The waker is
+/// registered before arming the sources, and a latched event bridges
+/// the race where the handler fires between registration and arming.
+/// `timeout` counts polls/wakeups that return `Pending`, not wall time;
+/// a sleeping executor should additionally bound the whole operation.
+#[cfg(feature = "i2c-irq")]
+async fn wait(regs: &pac::i2c::RegisterBlock, timeout: u32, ready: impl Fn() -> bool) -> Result<(), Error> {
+    let mut remaining = timeout;
+    poll_fn(|cx| {
+        let status = regs.interrupt().read();
+        if status.arbitrate_lost_state().is_has_interrupt() {
+            let _ = take_irq_waker();
+            return Poll::Ready(Err(Error::ArbitrationLost));
+        }
+        if status.not_acknowledged_state().is_has_interrupt() {
+            let _ = take_irq_waker();
+            return Poll::Ready(Err(Error::NoAcknowledge));
+        }
+        if status.fifo_error_state().is_has_interrupt() {
+            let _ = take_irq_waker();
+            return Poll::Ready(Err(Error::Fifo));
+        }
+        if ready() {
+            let _ = take_irq_waker();
+            return Poll::Ready(Ok(()));
+        }
+        if remaining == 0 {
+            let _ = take_irq_waker();
+            return Poll::Ready(Err(Error::Timeout));
+        }
+        remaining -= 1;
+
+        critical_section::with(|cs| {
+            *IRQ_WAKER.borrow(cs).borrow_mut() = Some(cx.waker().clone());
+        });
+        arm_interrupts(regs);
+        if IRQ_EVENT.swap(false, Ordering::SeqCst) {
+            cx.waker().wake_by_ref();
+        } else if ready() {
+            let _ = take_irq_waker();
+            return Poll::Ready(Ok(()));
+        }
         Poll::Pending
     })
     .await

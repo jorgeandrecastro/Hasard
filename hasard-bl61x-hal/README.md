@@ -10,7 +10,7 @@ to the PAC, and includes an initial BL616 I2C0 driver.
 
 ```toml
 [dependencies]
-hasard-bl61x-hal = { version = "0.5", features = ["bl616", "rt"] }
+hasard-bl61x-hal = { version = "0.6", features = ["bl616", "rt"] }
 ```
 
 Select `bl616` or `bl618` (not both). The default chip is `bl616`; runtime
@@ -49,6 +49,19 @@ resets the controller and runs a bus clear (up to 9 SCL pulses and a STOP);
 `I2c0::recover_bus` forces it, and dropping a transfer future is safe. The
 polling timeout is not a wall-clock duration.
 
+With the `i2c-irq` feature, async waits park on the `I2C0` CLIC interrupt
+(line 48) instead of busy-polling: `I2c0::new` initializes the CLIC through
+the `interrupt` module (`mtvec` CLIC mode, `mnxti` dispatch, machine-external
+interrupts enabled), the handler masks the peripheral sources, records the
+event and wakes the task, and the future performs FIFO work again in poll
+context. The feature pulls in the PAC single-hart `critical-section`
+implementation for the handler/task waker slot and opts `riscv-rt` out of its
+default interrupt setup/dispatch — do not define your own
+`_setup_interrupts` or `_dispatch_core_interrupt` symbols with it enabled.
+In this mode the timeout counts polls/wakeups rather than wall time, so a
+sleeping executor must bound the overall operation itself. Without the
+feature, cooperative polling is unchanged.
+
 [`examples/ssd1306`](examples/ssd1306/src/lib.rs) shows the integration with
 `hasard-ssd1306` at address `0x3c`:
 
@@ -60,14 +73,15 @@ cargo check --manifest-path examples/ssd1306/Cargo.toml \
 This is an integration example, **not yet a flashable firmware**. A board
 startup must configure XCLK and flash, and the application must install a
 Hasard time driver before calling it: `Ssd1306::init()` uses a 200 ms timer.
-The HAL runtime does not provide BL616 CLIC dispatch or a time driver; the
-`hasard-cli` `bl616` / `quirky` template includes a polling TIMER0 time driver.
-The PAC's `memory.x` is only a template. A bootable Bouffalo image also
-requires the correct board-specific flash configuration and image header;
-do not flash this example as-is. The driver and wiring were validated on a
-BL616DK board with an SSD1306 at `0x3c` (see the `hasard-cli` `bl616` /
-`quirky` template, which displays the sprite after flashing). BL618 I2C is
-not implemented.
+With `i2c-irq` the HAL provides BL616 CLIC dispatch for `I2C0` (but no time
+driver); the `hasard-cli` `bl616` / `quirky` template includes a polling
+TIMER0 time driver. The PAC's `memory.x` is only a template. A bootable
+Bouffalo image also requires the correct board-specific flash configuration
+and image header; do not flash this example as-is. The driver and wiring
+were validated on a BL616DK board with an SSD1306 at `0x3c` (see the
+`hasard-cli` `bl616` / `quirky` template, which rotates Quirky /
+`Hello Hasard!!` / inverted Quirky with a running counter through the
+interrupt-driven path). BL618 I2C is not implemented.
 
 ## PAC 0.4.0 (breaking)
 
