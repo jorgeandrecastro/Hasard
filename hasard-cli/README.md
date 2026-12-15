@@ -277,9 +277,12 @@ instead of busy-polling, as a foundation for interrupt-driven work later
 (background computation, WiFi, …). Adjust
 `XTAL_HZ` in `src/main.rs` if your board uses a different crystal. The template
 was validated on a BL616DK board: after flashing, the Quirky sprite is displayed
-on the SSD1306. Projects generated with CLI 0.29.0 must update
-`hasard-bl61x-hal` to 0.6.0 (which requires PAC 0.4.0) or be regenerated to
-get `i2c-irq`.
+on the SSD1306. The time driver's `schedule_wake` arms a TIMER0 compare
+(`TIMER0_CH0`) through the HAL's generalized CLIC `bind` API, so sleeping
+executors can park until expiration (this template still uses a small
+blocking executor). Projects generated with CLI 0.30.0 must update
+`hasard-bl61x-hal` to 0.7.0 (which requires PAC 0.4.0) or be regenerated to
+get the generalized interrupt API.
 
 ## ESP32-C3
 

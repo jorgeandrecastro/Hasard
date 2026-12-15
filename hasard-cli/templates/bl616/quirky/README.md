@@ -66,10 +66,14 @@ The example assumes:
   different crystal.
 - I2C0 on GPIO14 (SCL) and GPIO11 (SDA), as on the BL616DK.
 - The `i2c-irq` HAL feature is enabled: `I2c0::new` initializes the BL616
-  CLIC for the I2C0 line and async I2C waits park on the interrupt. The
-  Hasard time driver is still polling-only, and this project runs the OLED
-  future with a small blocking executor. Remove `i2c-irq` from the
-  `hasard-bl61x-hal` features in `Cargo.toml` to fall back to polling.
+  CLIC and registers the I2C0 handler, and async I2C waits park on the
+  interrupt. The time driver's `now()` polls the TIMER0 counter, but
+  `schedule_wake` arms a TIMER0 compare (CLIC `TIMER0_CH0`) through the
+  generalized `interrupt::bind` API, so a sleeping executor can park until
+  expiration; this template still runs the OLED future with a small blocking
+  executor. To fall back to pure polling, remove `i2c-irq` from the
+  `hasard-bl61x-hal` features in `Cargo.toml` and empty `schedule_wake` in
+  `src/main.rs`.
 
 `src/main.rs` configures TIMER0 from XTAL/40 for a 1 MHz Hasard tick, enables
 the timer clock in GLB, and extends the 32-bit counter to 64 bits in software.

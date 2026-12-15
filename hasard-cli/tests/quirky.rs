@@ -492,7 +492,7 @@ fn generates_bl616_quirky_project() {
     let root = dir.join("my-bl616-quirky");
     let manifest = fs::read_to_string(root.join("Cargo.toml")).unwrap();
     assert!(manifest.contains("name = \"my-bl616-quirky\""));
-    assert!(manifest.contains("hasard-bl61x-hal = { version = \"0.6.0\""));
+    assert!(manifest.contains("hasard-bl61x-hal = { version = \"0.7.0\""));
     assert!(manifest.contains("hasard-ssd1306"));
     assert!(manifest.contains("hasard-ssd1306-sprites"));
     assert!(manifest.contains("hasard-time-driver"));

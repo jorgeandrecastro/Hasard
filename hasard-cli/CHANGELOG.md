@@ -1,5 +1,17 @@
 # Changelog
 
+## 0.31.0 - 2026-12-14
+
+### Changed
+
+- Point the BL616 `quirky` template at `hasard-bl61x-hal` 0.7.0, whose
+  `interrupt` module now exposes a generalized CLIC `bind` API. The
+  template time driver's `schedule_wake` arms a TIMER0 compare
+  (`TIMER0_CH0`) through it, so sleeping executors can park on timer
+  expirations instead of polling `now()` (the template itself still
+  runs on a small blocking executor). Projects generated with CLI
+  0.30.0 must update `hasard-bl61x-hal` to 0.7.0.
+
 ## 0.30.0 - 2026-12-14
 
 ### Changed
