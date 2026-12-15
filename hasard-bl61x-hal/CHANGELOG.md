@@ -1,5 +1,18 @@
 # Changelog
 
+## 0.7.1 - 2026-12-14
+
+### Fixed
+
+- Preserve the I2C interrupt *enable* bits (24:29) in `reset`,
+  `arm_interrupts` and the handler mask path by using
+  read-modify-write instead of full-register writes. Full writes
+  cleared the enables, so interrupt-driven (`i2c-irq`) transfers
+  never fired and an executor parked forever on the first wait;
+  polling was unaffected.
+- Always claim CLIC interrupts through `mnxti` in dispatch (the
+  direct-ID path could leave a line active and re-trap forever).
+
 ## 0.7.0 - 2026-12-14
 
 ### Added
@@ -9,7 +22,12 @@
   `unbind(...)` for any CLIC line (handler table, per-line level,
   non-vector mode), with `I2C0` registered through it like any other
   peripheral. This is the foundation for interrupt-driven drivers
-  (next: TIMER0-based `schedule_wake`, UART, SPI, DMA, WiFi).
+  (next: UART, SPI, DMA, WiFi).
+- Add the `time-driver` feature with `time_driver::Timer0Driver`: a
+  reusable TIMER0 Hasard time driver (1 MHz tick from a 40 MHz XTAL by
+  default) whose `schedule_wake` arms a TIMER0 compare through the CLIC
+  `bind` API, so sleeping executors park until expiration instead of
+  polling `now()`.
 
 ## 0.6.0 - 2026-12-14
 
@@ -17,7 +35,7 @@
 
 - Add the opt-in `i2c-irq` feature: interrupt-driven async `I2C0` waits
   through the BL616 CLIC. The new `interrupt` module provides the
-  `riscv-rt` CLIC setup (`mtvec` mode 3) and `mnxti` dispatch for the
+  `riscv-rt` trap setup plus `mnxti` claim dispatch for the
   `I2C0` line (48), initializes the controller on first use, and enables
   machine-external interrupts. The handler only masks the peripheral
   sources, records the event and wakes the task; FIFO work stays in

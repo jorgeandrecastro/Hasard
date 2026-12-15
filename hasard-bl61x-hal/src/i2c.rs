@@ -135,9 +135,14 @@ fn clear_irq_state() {
 }
 
 /// Masks every peripheral interrupt source without clearing status bits.
+///
+/// Read-modify-write is essential here (and in [`arm_interrupts`]):
+/// the interrupt register also holds per-source *enable* bits
+/// (24:29, reset to 1), and a full-register write would clear them
+/// and silence the peripheral's interrupt output for good.
 #[cfg(feature = "i2c-irq")]
 fn mask_all_interrupts(regs: &pac::i2c::RegisterBlock) {
-    regs.interrupt().write(|w| {
+    regs.interrupt().modify(|_, w| {
         w.transfer_end_mask().mask();
         w.transmit_fifo_ready_mask().mask();
         w.receive_fifo_ready_mask().mask();
@@ -151,7 +156,7 @@ fn mask_all_interrupts(regs: &pac::i2c::RegisterBlock) {
 /// Unmasks the sources an interrupt-driven wait can make progress on.
 #[cfg(feature = "i2c-irq")]
 fn arm_interrupts(regs: &pac::i2c::RegisterBlock) {
-    regs.interrupt().write(|w| {
+    regs.interrupt().modify(|_, w| {
         w.transfer_end_mask().unmask();
         w.transmit_fifo_ready_mask().unmask();
         w.receive_fifo_ready_mask().unmask();
@@ -712,7 +717,8 @@ fn reset(regs: &pac::i2c::RegisterBlock) {
     regs.config().modify(|_, w| w.master_enable().disable());
     regs.fifo_config_0()
         .write(|w| w.transmit_clear().clear().receive_clear().clear());
-    regs.interrupt().write(|w| {
+    // Read-modify-write: preserve the per-source enable bits (24:29).
+    regs.interrupt().modify(|_, w| {
         w.transfer_end_mask().mask();
         w.transmit_fifo_ready_mask().mask();
         w.receive_fifo_ready_mask().mask();

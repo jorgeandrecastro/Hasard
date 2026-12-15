@@ -1,6 +1,6 @@
 [package]
 name = "hasard-bl61x-hal"
-version = "0.7.0"
+version = "0.7.1"
 edition = "2024"
 license = "MIT OR Apache-2.0"
 repository = "https://github.com/jorgeandrecastro/Hasard"
@@ -32,8 +32,12 @@ i2c-irq = [
     "critical-section-impl",
     "dep:critical-section",
     "riscv-rt/custom-interrupts",
-    "riscv-rt/custom-setup-interrupts",
 ]
+
+# TIMER0 Hasard time driver with CLIC-backed `schedule_wake`
+# (implies `i2c-irq`; the application selects the tick rate through
+# `hasard-time-driver` features such as `tick-hz-1_000_000`).
+time-driver = ["i2c-irq", "dep:hasard-time-driver"]
 
 # Hasard ecosystem integration.
 time = ["dep:hasard-time"]
@@ -51,6 +55,7 @@ hasard-executor = { version = "0.4.2", path = "../hasard-executor", optional = t
 embedded-hal = { version = "1.0", optional = true }
 embedded-hal-async = { version = "1.0", optional = true }
 critical-section = { version = "1.1", optional = true }
+hasard-time-driver = { version = "0.3.1", path = "../hasard-time-driver", optional = true }
 
 [package.metadata.docs.rs]
 default-target = "riscv32imafc-unknown-none-elf"

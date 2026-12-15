@@ -1,16 +1,27 @@
 # Changelog
 
+## 0.31.1 - 2026-12-14
+
+### Changed
+
+- Point the BL616 `quirky` template at `hasard-bl61x-hal` 0.7.1 and
+  return its default to the proven polling configuration (local
+  TIMER0 time driver under a small blocking executor) while the
+  executor/CLIC wake path is finalized. The HAL `i2c-irq` and
+  `time-driver` features remain available opt-in.
+
 ## 0.31.0 - 2026-12-14
 
 ### Changed
 
 - Point the BL616 `quirky` template at `hasard-bl61x-hal` 0.7.0, whose
-  `interrupt` module now exposes a generalized CLIC `bind` API. The
-  template time driver's `schedule_wake` arms a TIMER0 compare
-  (`TIMER0_CH0`) through it, so sleeping executors can park on timer
-  expirations instead of polling `now()` (the template itself still
-  runs on a small blocking executor). Projects generated with CLI
-  0.30.0 must update `hasard-bl61x-hal` to 0.7.0.
+  `interrupt` module now exposes a generalized CLIC `bind` API and whose
+  new `time-driver` feature provides `Timer0Driver`. The template itself
+  defaults to the proven polling configuration (local TIMER0 time driver
+  under a small blocking executor); enabling `i2c-irq`/`time-driver` and
+  running the OLED as an executor task that sleeps in `wfi` remains
+  opt-in while the CLIC wake path is finalized. Projects generated with
+  CLI 0.30.0 must update `hasard-bl61x-hal` to 0.7.0.
 
 ## 0.30.0 - 2026-12-14
 

@@ -1,7 +1,6 @@
 #![no_std]
 #![no_main]
 
-use core::cell::RefCell;
 use core::future::Future;
 use core::pin::pin;
 use core::sync::atomic::{AtomicBool, AtomicU32, Ordering};
@@ -9,7 +8,6 @@ use core::task::{Context, Poll, Waker};
 
 use embedded_sprites_macro::include_png_as_rgb565_sized;
 use hasard_bl61x_hal::i2c::{Config, I2c0};
-use hasard_bl61x_hal::interrupt::{ExternalInterrupt, Priority};
 use hasard_bl61x_hal::time::{khz, mhz};
 use hasard_bl61x_hal::{entry, pac};
 use hasard_ssd1306::Ssd1306;
@@ -37,22 +35,6 @@ static LAST_TICKS: AtomicU32 = AtomicU32::new(0);
 static HIGH_TICKS: AtomicU32 = AtomicU32::new(0);
 static TIME_LOCK: AtomicBool = AtomicBool::new(false);
 
-/// Waker parked by the latest `schedule_wake` call, woken by the
-/// TIMER0 compare handler below.
-static WAKE_WAKER: critical_section::Mutex<RefCell<Option<Waker>>> =
-    critical_section::Mutex::new(RefCell::new(None));
-static WAKE_BOUND: AtomicBool = AtomicBool::new(false);
-
-extern "C" fn timer0_wake_handler() {
-    let t = timer();
-    t.timer_ticr0().write(|w| w.timer_tclr0_0().set_bit());
-    t.timer_tier0().modify(|_, w| w.timer_tier0_0().clear_bit());
-    let waker = critical_section::with(|cs| WAKE_WAKER.borrow(cs).borrow_mut().take());
-    if let Some(waker) = waker {
-        waker.wake();
-    }
-}
-
 impl Driver for Bl616TimeDriver {
     fn now(&self) -> u64 {
         while TIME_LOCK
@@ -75,28 +57,7 @@ impl Driver for Bl616TimeDriver {
         (u64::from(high) << 32) | u64::from(low)
     }
 
-    fn schedule_wake(&self, at: u64, waker: &Waker) {
-        if at <= self.now().saturating_add(2) {
-            waker.wake_by_ref();
-            return;
-        }
-        critical_section::with(|cs| {
-            *WAKE_WAKER.borrow(cs).borrow_mut() = Some(waker.clone());
-        });
-        if !WAKE_BOUND.swap(true, Ordering::SeqCst) {
-            hasard_bl61x_hal::interrupt::bind(
-                ExternalInterrupt::TIMER0_CH0,
-                timer0_wake_handler,
-                Priority::DEFAULT,
-            );
-        }
-        let t = timer();
-        t.timer_ticr0().write(|w| w.timer_tclr0_0().set_bit());
-        // SDK convention: program compare-2 so the match lands on `at`.
-        t.timer_tmr0_0()
-            .write(|w| unsafe { w.timer_tmr0_0().bits((at as u32).wrapping_sub(2)) });
-        t.timer_tier0().modify(|_, w| w.timer_tier0_0().set_bit());
-    }
+    fn schedule_wake(&self, _at: u64, _waker: &Waker) {}
 }
 
 fn init_time_driver(glb: &pac::Glb) {
@@ -171,12 +132,9 @@ async fn show_quirky(oled: &mut Ssd1306<I2c0>) -> Result<(), hasard_bl61x_hal::i
     )
     .expect("Quirky sprite buffers are too small");
 
-    // Proof-of-life for the interrupt-driven path: cycle through three
-    // screens forever — Quirky, "Hello Hasard!!", inverted Quirky — with
-    // a running counter on every screen. Each 200 ms step is a full
-    // SSD1306 flush over I2C0 (with `i2c-irq`, every wait parks on the
-    // CLIC line), so a frozen counter / black screen means the IRQ
-    // path no longer holds up.
+    // Cycle through three screens forever — Quirky, "Hello Hasard!!",
+    // inverted Quirky — with a running counter on every screen. Each
+    // 200 ms step is a full SSD1306 flush over I2C0 (polling waits).
     let mut counter: u32 = 0;
     loop {
         oled.clear();

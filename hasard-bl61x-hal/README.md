@@ -51,7 +51,7 @@ polling timeout is not a wall-clock duration.
 
 With the `i2c-irq` feature, async waits park on the `I2C0` CLIC interrupt
 (line 48) instead of busy-polling: `I2c0::new` initializes the CLIC through
-the `interrupt` module (`mtvec` CLIC mode, `mnxti` dispatch, machine-external
+the `interrupt` module (standard `riscv-rt` trap setup, `mnxti` claim dispatch, machine-external
 interrupts enabled), the handler masks the peripheral sources, records the
 event and wakes the task, and the future performs FIFO work again in poll
 context. The feature pulls in the PAC single-hart `critical-section`
@@ -109,7 +109,13 @@ full register and feature details.
 
 The optional `time` feature re-exports `hasard-time` types from
 `hasard_bl61x_hal::time`. The optional `executor-thread` feature exposes the
-shared RISC-V executor as `hasard_bl61x_hal::executor`. A BL61x-specific
-`time-driver` is not available yet.
+shared RISC-V executor as `hasard_bl61x_hal::executor` (it sleeps in `wfi`
+when idle). The optional `time-driver` feature (implies `i2c-irq`) provides
+`time_driver::Timer0Driver`, a TIMER0 Hasard time driver whose
+`schedule_wake` arms a compare interrupt (`TIMER0_CH0`) through the CLIC
+`bind` API so sleeping executors park until expiration; register it with
+`time_driver_impl!`, call `init(&peripherals.glb)` once from `main`, and
+enable the matching `hasard-time-driver` tick feature (e.g.
+`tick-hz-1_000_000` for the default 40 MHz XTAL / 1 MHz tick).
 
 The crate targets `riscv32imafc-unknown-none-elf`.

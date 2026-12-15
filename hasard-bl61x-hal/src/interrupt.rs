@@ -8,19 +8,19 @@
 //! This module fills that gap, following the Bouffalo SDK startup
 //! (`drivers/soc/bl616/std/startup/start.S` and `system_bl616.c`):
 //!
-//! - [`_setup_interrupts`] points `mtvec` at the `riscv-rt` trap entry
-//!   with mode bits `3` (CLIC), keeping the crate's assembly trap frame;
+//! - the default `riscv-rt` trap setup is kept (`mtvec` direct mode):
+//!   the CLIC asserts the standard machine-external interrupt and the
+//!   crate trap frame does the saving/restoring;
 //! - [`init`] programs `CLICCFG`/`MINTTHRESH` and clears every line;
 //! - [`bind`] registers a handler for a line (level/priority, non-vector
 //!   mode) in a small static table;
 //! - [`_dispatch_core_interrupt`] claims CLIC interrupts through the
 //!   `mnxti` CSR (0x345) and calls the handler registered for each line.
 //!
-//! Enabling `i2c-irq` turns on `riscv-rt/custom-interrupts` and
-//! `riscv-rt/custom-setup-interrupts`, so the symbols defined here are
-//! the ones linked into the application. Applications must not define
-//! their own `_setup_interrupts` or `_dispatch_core_interrupt` when this
-//! feature is enabled.
+//! Enabling `i2c-irq` turns on `riscv-rt/custom-interrupts`, so the
+//! dispatch symbol defined here is the one linked into the application.
+//! Applications must not define their own `_dispatch_core_interrupt`
+//! when this feature is enabled.
 //!
 //! Only machine-external interrupts (core code 11) are dispatched.
 //! Software/timer core interrupts have no handlers in this runtime yet;
@@ -40,14 +40,15 @@ const CLICCFG: usize = CLIC_BASE;
 const CLICINFO: usize = CLIC_BASE + 0x4;
 /// `MINTTHRESH` register offset.
 const MINTTHRESH: usize = CLIC_BASE + 0x8;
-/// Offset of `CLICINT[0]`; each line control block is 16 bytes:
-/// `IP` at +0, `IE` at +4, `ATTR` at +8, `CTL` at +12.
+/// Offset of `CLICINT[0]`; each line control block is 4 bytes:
+/// `IP` at +0, `IE` at +1, `ATTR` at +2, `CTL` at +3
+/// (SDK `core_rv32.h` `CLIC_INT_Control` struct).
 const CLICINT_BASE: usize = CLIC_BASE + 0x1000;
 
 const CLICINT_IP: usize = 0;
-const CLICINT_IE: usize = 4;
-const CLICINT_ATTR: usize = 8;
-const CLICINT_CTL: usize = 12;
+const CLICINT_IE: usize = 1;
+const CLICINT_ATTR: usize = 2;
+const CLICINT_CTL: usize = 3;
 
 /// Number of CLIC lines programmed by [`init`] (lines 0..80).
 const CLIC_LINES: usize = 80;
@@ -104,7 +105,7 @@ unsafe fn write8(addr: usize, value: u8) {
 }
 
 unsafe fn clicint(line: usize, offset: usize) -> usize {
-    CLICINT_BASE + line * 16 + offset
+    CLICINT_BASE + line * 4 + offset
 }
 
 unsafe fn read_mnxti() -> usize {
@@ -186,6 +187,15 @@ pub fn bind(interrupt: ExternalInterrupt, handler: Handler, priority: Priority) 
     }
 }
 
+/// Software-pends a CLIC line by setting its `IP` bit. Useful for
+/// softirq-style wakeups and for testing trap delivery in isolation.
+pub fn pend(interrupt: ExternalInterrupt) {
+    let line = interrupt as usize;
+    unsafe {
+        write8(clicint(line, CLICINT_IP), 1);
+    }
+}
+
 /// Unbinds a CLIC line: disables it in the CLIC and drops its handler.
 pub fn unbind(interrupt: ExternalInterrupt) {
     let line = interrupt as usize;
@@ -195,49 +205,55 @@ pub fn unbind(interrupt: ExternalInterrupt) {
     }
 }
 
-/// `riscv-rt` interrupt setup override: keep the crate trap entry, but
-/// select CLIC mode (`mtvec` mode bits 3) like the SDK `start.S`.
-#[unsafe(no_mangle)]
-pub extern "C" fn _setup_interrupts(_hart_id: usize) {
-    unsafe extern "C" {
-        fn _start_trap();
+fn dispatch_line(id: usize) {
+    if id >= CLIC_LINES {
+        return;
     }
-    let base = _start_trap as *const () as usize & !0x3;
-    unsafe {
-        core::arch::asm!("csrw mtvec, {0}", in(reg) base | 3, options(nostack, nomem));
+    let addr = HANDLERS[id].load(Ordering::SeqCst);
+    if addr != 0 {
+        let handler: Handler =
+            unsafe { core::mem::transmute::<*const (), Handler>(addr as *const ()) };
+        handler();
     }
 }
 
 /// `riscv-rt` core-interrupt dispatch override.
 ///
-/// For machine-external interrupts, claims pending CLIC lines through
-/// `mnxti`, calls the handler registered with [`bind`] for each line
-/// (unbound lines are completed without action), and follows the
-/// completion return value for tail-chained lines. If the completion
-/// value repeats the handled ID (unexpected hardware semantics),
-/// dispatch stops and lets hardware re-trap if still pending instead
-/// of spinning.
+/// The CLIC interrupt is claimed through `mnxti` regardless of how it
+/// was delivered: in CLIC mode `mcause` already carries the line ID
+/// (low 10 bits, as the SDK's `interrupt_entry` masks), but the line
+/// is only properly claimed/completed through `mnxti` — reading it
+/// claims the highest-priority pending line, writing 0 completes it
+/// (and returns the next claimed line for tail-chaining). The direct
+/// ID from `mcause` is kept as a fallback for the case where the
+/// claim read returns 0. Other core interrupts (software/timer) have
+/// no handlers in this runtime yet.
 #[unsafe(no_mangle)]
 pub extern "C" fn _dispatch_core_interrupt(code: usize) {
-    // 11 = machine external interrupt. Software/timer core interrupts
-    // have no handlers in this runtime yet.
-    if code != 11 {
+    // CLIC delivers the line ID in the low 10 bits of `mcause` (the SDK
+    // masks with 0x3FF); level bits may sit above them.
+    let code = code & 0x3FF;
+    if code == 7 {
+        // Machine timer interrupt: used by the time driver's
+        // `schedule_wake` (standard RISC-V trap path, no CLIC line).
+        #[cfg(feature = "time-driver")]
+        crate::time_driver::mtimer_wake();
         return;
     }
-    let mut id = unsafe { read_mnxti() };
-    while id != 0 {
-        if id < CLIC_LINES {
-            let addr = HANDLERS[id].load(Ordering::SeqCst);
-            if addr != 0 {
-                let handler: Handler =
-                    unsafe { core::mem::transmute::<*const (), Handler>(addr as *const ()) };
-                handler();
+    if code == 11 || (16..CLIC_LINES).contains(&code) {
+        let mut id = unsafe { read_mnxti() } & 0x3FF;
+        if id == 0 && code >= 16 {
+            dispatch_line(code);
+            let _ = unsafe { complete_mnxti() };
+            return;
+        }
+        while id != 0 {
+            dispatch_line(id);
+            let next = unsafe { complete_mnxti() } & 0x3FF;
+            if next == id {
+                break;
             }
+            id = next;
         }
-        let next = unsafe { complete_mnxti() };
-        if next == id {
-            break;
-        }
-        id = next;
     }
 }

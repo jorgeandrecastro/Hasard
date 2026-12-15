@@ -20,6 +20,9 @@ pub mod time;
 #[cfg(feature = "i2c-irq")]
 pub mod interrupt;
 
+#[cfg(feature = "time-driver")]
+pub mod time_driver;
+
 #[cfg(feature = "bl616")]
 pub mod i2c;
 

@@ -52,7 +52,7 @@ difficile à réaliser.
 |---|---|---|---|
 | **RP235x** (Raspberry Pi Pico 2 / Pico 2 W) | RP2350, Hazard3 core (RV32IMAC + bit-manipulation) | [`hasard-rp`](hasard-rp/), [`hasard-rp-pac`](hasard-rp-pac/) | 0.9.1, tested on hardware |
 | **ESP32-C3** | Espressif ESP32-C3 (RV32IMC) | [`hasard-esp32-c3-hal`](hasard-esp32-c3-hal/) | released 0.4.0 |
-| **Bouffalo Lab BL61x** | BL616 / BL618, T-Head E907 (RV32IMAFC + DSP, CLIC 64 IRQ) | [`hasard-bl61x-pac`](hasard-bl61x-pac/), [`hasard-bl61x-hal`](hasard-bl61x-hal/) | PAC 0.4.0, HAL 0.6.0, I2C0 blocking/async + opt-in `i2c-irq`, hardware-validated on BL616DK + SSD1306 |
+| **Bouffalo Lab BL61x** | BL616 / BL618, T-Head E907 (RV32IMAFC + DSP, CLIC 64 IRQ) | [`hasard-bl61x-pac`](hasard-bl61x-pac/), [`hasard-bl61x-hal`](hasard-bl61x-hal/) | PAC 0.4.0, HAL 0.7.1, I2C0 blocking/async + opt-in `i2c-irq`, hardware-validated on BL616DK + SSD1306 |
 | **WCH CH32** | CH32V203C8T6, QingKe V4B (RV32IMAC) | [`hasard-ch32`](hasard-ch32/) | released 0.6.1, I2C polling and 256000-baud USART1 bursts validated |
 
 ### BL61x I2C validation
@@ -68,10 +68,13 @@ difficile à réaliser.
   Hasard!!` / inverted Quirky rotation with a counter refreshed every
   200 ms).
 - HAL 0.6.0 adds the opt-in `i2c-irq` feature: a minimal CLIC runtime in the
-  HAL (`mtvec` CLIC mode, `mnxti` dispatch for line 48) that parks async I2C
-  waits on the interrupt instead of busy-polling. The `bl616` template enables
-  it as the foundation for interrupt-driven work later (background
-  computation, WiFi, …); the time driver remains polling-based.
+  HAL (standard trap setup, `mnxti` claim dispatch) that parks async I2C waits on
+  the interrupt instead of busy-polling. HAL 0.7.0 generalizes it into a
+  table-driven `bind` API for any CLIC line and adds the reusable
+  `time-driver` `Timer0Driver` (machine-timer `schedule_wake`) — the
+  foundation for interrupt-driven work later (background computation,
+  WiFi, …). The `bl616` template defaults to the proven polling
+  configuration for now, with the executor/CLIC path available opt-in.
 
 ### CH32 I2C and UART validation
 
@@ -229,7 +232,7 @@ in exactly what you need: nothing else.
 | [`hasard-rp-pac`](hasard-rp-pac/) | `hasard_rp_pac` | RP2350 PAC |
 | [`hasard-esp32-c3-hal`](hasard-esp32-c3-hal/) | `hasard_esp32_c3_hal` | ESP32-C3 HAL |
 | [`hasard-bl61x-pac`](hasard-bl61x-pac/) | `hasard_bl61x_pac` | Bouffalo Lab BL616/BL618 PAC (0.4.0) |
-| [`hasard-bl61x-hal`](hasard-bl61x-hal/) | `hasard_bl61x_hal` | Bouffalo Lab BL616/BL618 HAL with I2C0 (0.6.0) |
+| [`hasard-bl61x-hal`](hasard-bl61x-hal/) | `hasard_bl61x_hal` | Bouffalo Lab BL616/BL618 HAL with I2C0 (0.7.1) |
 | [`hasard-ch32`](hasard-ch32/) | `hasard_ch32` | WCH CH32V203C8T6 HAL (0.6.1) |
 
 ### Core and service crates
@@ -335,19 +338,20 @@ The following versions are available on crates.io:
   `hasard-usb-logger` and `hasard-usb-synopsys-otg` 0.3.2.
 - ESP32-C3: `hasard-esp32-c3-hal` 0.4.0.
 - Displays: `hasard-gc9a01` 0.4.0.
-- CLI: `hasard-cli` 0.30.0.
-- BL61x: `hasard-bl61x-pac` 0.4.0 and `hasard-bl61x-hal` 0.6.0.
+- CLI: `hasard-cli` 0.31.1.
+- BL61x: `hasard-bl61x-pac` 0.4.0 and `hasard-bl61x-hal` 0.7.1.
 - CH32: `hasard-ch32` 0.6.1.
 
-`hasard-bl61x-hal` 0.6.0 reworks BL616 I2C0 around `i2c::Config` with
+`hasard-bl61x-hal` 0.7.1 reworks BL616 I2C0 around `i2c::Config` with
 blocking/async embedded-hal support, bus recovery and a configurable polling
 timeout, requires PAC 0.4.0 (which fixes the BL616 I2C `config` layout —
 10-bit address at 8:17, packet length at 20:27 — that left SSD1306 displays
-black with PAC 0.3.0), and adds the opt-in `i2c-irq` CLIC support.
+black with PAC 0.3.0), and adds the opt-in `i2c-irq` CLIC support plus a
+reusable `time-driver`.
 `hasard-ch32` 0.6.1 fixes USART1 burst reception at high baud rates (no more
-overruns that cut radar frames), and `hasard-cli` 0.30.0 updates the BL616
-`quirky` template with a Bouffalo SDK `flash.sh` to HAL 0.6.0 with `i2c-irq`
-enabled, while keeping the CH32 templates updated and adding per-type
+overruns that cut radar frames), and `hasard-cli` 0.31.1 updates the BL616
+`quirky` template with a Bouffalo SDK `flash.sh` to HAL 0.7.1 (polling by
+default, interrupt features opt-in), while keeping the CH32 templates updated and adding per-type
 receive-error counters to the LD2410C example. The BL616 template was
 hardware-validated on a BL616DK board (Quirky displayed on an SSD1306).
 
@@ -476,7 +480,7 @@ exhaustive peripheral or hardware-support matrix.
   present. `CLK_GATE` is enabled so SPI transfers do not time out. Hardware
   tested; generated `gc9a01` project checked against `hasard-esp32-c3-hal`
   0.4.0.
-- **BL61x PAC/HAL:** PAC 0.4.0 and HAL 0.6.0 fix the BL616 I2C
+- **BL61x PAC/HAL:** PAC 0.4.0 and HAL 0.7.1 fix the BL616 I2C
   `config` layout (10-bit address at 8:17, packet length at 20:27; PAC 0.3.0
   had the BL602/BL702 layout and left displays black). Release builds for
   `bl616` and `bl618`, with and without `rt`, on
@@ -487,7 +491,7 @@ exhaustive peripheral or hardware-support matrix.
   polling timeout) and the `hasard-cli` `bl616` / `quirky` SSD1306 template
   with a `flash.sh` that uses the Bouffalo Lab SDK (via `BL_SDK_BASE`) to add
   the bootheader and flash the board. The I2C0/SSD1306 path is
-  hardware-validated on a BL616DK board. HAL 0.6.0 adds opt-in `i2c-irq`
+  hardware-validated on a BL616DK board. HAL 0.7.0 adds opt-in `i2c-irq`
   CLIC support (line 48, enabled by the template) as the foundation for
   interrupt-driven drivers; broader CLIC use remains future work.
 - **CH32V203C8T6 HAL:** `hasard-ch32` 0.6.1 builds for
