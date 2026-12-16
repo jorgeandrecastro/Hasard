@@ -26,6 +26,9 @@ pub mod time_driver;
 #[cfg(feature = "bl616")]
 pub mod i2c;
 
+#[cfg(feature = "bl616")]
+pub mod uart;
+
 #[cfg(feature = "executor-thread")]
 pub mod executor {
     pub use hasard_executor::*;

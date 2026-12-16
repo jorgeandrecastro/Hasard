@@ -1,5 +1,21 @@
 # Changelog
 
+## 0.33.0
+
+### Added
+
+- New `bl616` / `ld2410c` template: LD2410C 24 GHz human-presence radar on
+  `UART0` (GPIO21 TX / GPIO22 RX) with results on an SSD1306 OLED, on the
+  E907 executor with the TIMER0 time driver. Requires
+  `hasard-bl61x-hal` 0.9.0 (new `uart` driver).
+
+### Changed
+
+- The BL616 `flash.sh` now derives the binary name from `Cargo.toml`
+  (override with `BINARY_NAME`) instead of hardcoding `quirky`, so it works
+  for every BL616 template.
+- Point the BL616 templates at `hasard-bl61x-hal` 0.9.0.
+
 ## 0.32.1
 
 ### Changed

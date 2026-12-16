@@ -1,5 +1,21 @@
 # Changelog
 
+## 0.9.0
+
+### Added
+
+- `uart` driver for `UART0` (GPIO21 TX / GPIO22 RX on the BL616DK):
+  blocking `write`/`flush`/`read`, plus async `write_async`/`read_async`
+  that use cooperative polling, or park on the UART0 CLIC line (44) when
+  the CLIC runtime is enabled. Configured from XCLK at 8N1 with the SDK
+  baud-divisor formula. Hardware-validated with an LD2410C radar.
+
+### Changed
+
+- The CLIC runtime moved behind the internal `_clic` feature (enabled by
+  `i2c-irq` and `time-driver`), so the UART and TIMER0 waits can use it
+  without requiring `i2c-irq`.
+
 ## 0.8.1
 
 ### Fixed

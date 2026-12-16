@@ -9,7 +9,7 @@ use clap::{Args, Parser, Subcommand, ValueEnum};
 #[command(
     version,
     about,
-    after_help = "Examples:\n  hasard-cli help new\n  hasard-cli new my-project --chip pico2 --example quirky\n  hasard-cli new my-project --chip pico2-w --example quirky\n      hasard-cli new my-project --chip pico2-w --example quirky-pio\n  hasard-cli new my-project --chip bl616 --example quirky\n  hasard-cli new my-project --chip ch32v203c8t6 --example ssd1306\n  hasard-cli new my-project --chip ch32v203c8t6 --example aht10\n  hasard-cli new my-project --chip ch32v203c8t6 --example lm75a\n  hasard-cli new my-project --chip ch32v203c8t6 --example apds9960\n  hasard-cli new my-project --chip ch32v203c8t6 --example apds9930\n  hasard-cli new my-project --chip ch32v203c8t6 --example vl53l0x\n  hasard-cli new my-project --chip ch32v203c8t6 --example ld2410c\n  hasard-cli quirky"
+    after_help = "Examples:\n  hasard-cli help new\n  hasard-cli new my-project --chip pico2 --example quirky\n  hasard-cli new my-project --chip pico2-w --example quirky\n      hasard-cli new my-project --chip pico2-w --example quirky-pio\n  hasard-cli new my-project --chip bl616 --example quirky\n  hasard-cli new my-project --chip bl616 --example ld2410c\n  hasard-cli new my-project --chip ch32v203c8t6 --example ssd1306\n  hasard-cli new my-project --chip ch32v203c8t6 --example aht10\n  hasard-cli new my-project --chip ch32v203c8t6 --example lm75a\n  hasard-cli new my-project --chip ch32v203c8t6 --example apds9960\n  hasard-cli new my-project --chip ch32v203c8t6 --example apds9930\n  hasard-cli new my-project --chip ch32v203c8t6 --example vl53l0x\n  hasard-cli new my-project --chip ch32v203c8t6 --example ld2410c\n  hasard-cli quirky"
 )]
 struct Cli {
     #[command(subcommand)]
@@ -20,7 +20,7 @@ struct Cli {
 enum Command {
     /// Generate a new embedded project.
     #[command(
-        after_help = "Supported combinations:\n  esp32-c3:       ld2410c, ssd1306, quirky, gc9a01\n  bl616:          quirky (flashing requires the Bouffalo Lab SDK)\n  pico2:          quirky\n  pico2-w:        quirky, quirky-pio\n  ch32v203c8t6:   ssd1306, aht10, lm75a, apds9960, apds9930, vl53l0x, ld2410c"
+        after_help = "Supported combinations:\n  esp32-c3:       ld2410c, ssd1306, quirky, gc9a01\n  bl616:          quirky, ld2410c (flashing requires the Bouffalo Lab SDK)\n  pico2:          quirky\n  pico2-w:        quirky, quirky-pio\n  ch32v203c8t6:   ssd1306, aht10, lm75a, apds9960, apds9930, vl53l0x, ld2410c"
     )]
     New(NewArgs),
     /// Display Quirky, the Hasard mascot.
@@ -353,6 +353,22 @@ fn generate_project(args: NewArgs) -> Result<(), Box<dyn Error>> {
                 ("src/main.rs", include_str!("../templates/bl616/quirky/src/main.rs")),
             ],
         ),
+        (Chip::Bl616, Example::Ld2410c) => (
+            "bl616",
+            "ld2410c",
+            [
+                (
+                    "Cargo.toml",
+                    include_str!("../templates/bl616/ld2410c/Cargo.toml.template"),
+                ),
+                ("README.md", include_str!("../templates/bl616/ld2410c/README.md")),
+                (
+                    ".cargo/config.toml",
+                    include_str!("../templates/bl616/quirky/cargo-config.toml"),
+                ),
+                ("src/main.rs", include_str!("../templates/bl616/ld2410c/src/main.rs")),
+            ],
+        ),
         (Chip::Pico2W, Example::Quirky) => (
             "pico2-w",
             "quirky",
@@ -423,7 +439,7 @@ fn generate_project(args: NewArgs) -> Result<(), Box<dyn Error>> {
             return Err(io::Error::new(io::ErrorKind::InvalidInput, "quirky-pio is only available for pico2-w").into());
         }
         (Chip::Bl616, _) => {
-            return Err(io::Error::new(io::ErrorKind::InvalidInput, "bl616 supports only the quirky example").into());
+            return Err(io::Error::new(io::ErrorKind::InvalidInput, "bl616 supports only the quirky and ld2410c examples").into());
         }
         (Chip::Ch32v203c8t6, _) => {
             return Err(io::Error::new(

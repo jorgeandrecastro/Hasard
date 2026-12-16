@@ -25,7 +25,14 @@ BOARD="${BOARD:-bl616dk}"
 PORT="${PORT:-/dev/ttyACM0}"
 BAUDRATE="${BAUDRATE:-2000000}"
 TARGET="riscv32imafc-unknown-none-elf"
-BINARY_NAME="quirky"
+# Binary target: the [[bin]] name from Cargo.toml (override with BINARY_NAME).
+if [[ -z "${BINARY_NAME:-}" ]]; then
+    BINARY_NAME="$(awk '/^\[\[bin\]\]/{f=1} f && /^name = /{gsub(/[ "\047]/, "", $3); print $3; exit}' Cargo.toml)"
+fi
+if [[ -z "$BINARY_NAME" ]]; then
+    echo "Could not determine the binary name from Cargo.toml (set BINARY_NAME)." >&2
+    exit 1
+fi
 FLASH_DIR="${FLASH_DIR:-${CARGO_TARGET_DIR:-target}/bl616-flash}"
 
 BOARD_DIR="$BL_SDK_BASE/bsp/board/$BOARD"

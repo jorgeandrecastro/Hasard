@@ -1,7 +1,7 @@
 # hasard-bl61x-hal
 
 HAL for Bouffalo Lab BL616 and BL618 microcontrollers based on
-[`hasard-bl61x-pac`](../hasard-bl61x-pac/), with a BL616 I2C0 driver.
+[`hasard-bl61x-pac`](../hasard-bl61x-pac/), with BL616 I2C0 and UART0 drivers.
 
 See [CHANGELOG.md](CHANGELOG.md) for release history.
 
@@ -85,6 +85,16 @@ were validated on a BL616DK board with an SSD1306 at `0x3c` (see the
 `hasard-cli` `bl616` / `quirky` template, which rotates Quirky /
 `Hello Hasard!!` / inverted Quirky with a running counter through the
 interrupt-driven path). BL618 I2C is not implemented.
+
+## BL616 UART
+
+The `uart::Uart0` driver provides blocking `write`/`flush`/`read` and async
+`write_async`/`read_async` for `UART0` (GPIO21 TX, GPIO22 RX on the
+BL616DK). Async waits poll cooperatively, or park on the `UART0` CLIC
+interrupt (line 44) when the CLIC runtime is enabled (`i2c-irq` or
+`time-driver`). The line is 8N1 at the configured baud rate, derived from
+XCLK with the SDK divisor formula. Hardware-validated with an LD2410C
+24 GHz radar in the `hasard-cli` `bl616` / `ld2410c` template.
 
 ## PAC 0.4.0 (breaking)
 
