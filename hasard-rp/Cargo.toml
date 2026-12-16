@@ -1,6 +1,6 @@
 [package]
 name = "hasard-rp"
-version = "0.9.1"
+version = "0.9.2"
 edition = "2024"
 license = "MIT OR Apache-2.0"
 description = "Async and blocking HAL for RP235x RISC-V cores in embedded Rust systems."

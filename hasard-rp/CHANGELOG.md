@@ -1,5 +1,14 @@
 # Changelog for hasard-rp
 
+## 0.9.2
+
+### Changed
+
+- Require `hasard-executor` 0.5.0 for the `executor-thread` /
+  `executor-interrupt` features (the `platform-riscv32` behavior used by
+  the RP2350 is unchanged; the generic RISC-V platform just moved to a
+  new minor version).
+
 ## Ecosystem rename - 2026-12-09
 
 ### Changed

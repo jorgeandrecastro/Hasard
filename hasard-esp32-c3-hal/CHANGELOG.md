@@ -1,5 +1,13 @@
 # Changelog
 
+## 0.4.1
+
+### Changed
+
+- Require `hasard-executor` 0.5.0 (the `platform-riscv32` behavior is
+  unchanged; the generic RISC-V platform just moved to a new minor
+  version).
+
 ## Ecosystem rename - 2026-12-09
 
 ### Changed

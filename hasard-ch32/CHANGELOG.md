@@ -1,5 +1,13 @@
 # Changelog
 
+## 0.6.2
+
+### Changed
+
+- Require `hasard-executor` 0.5.0 (the `platform-riscv32` behavior is
+  unchanged; the generic RISC-V platform just moved to a new minor
+  version).
+
 ## 0.6.1 - 2026-12-14
 
 ### Fixed
