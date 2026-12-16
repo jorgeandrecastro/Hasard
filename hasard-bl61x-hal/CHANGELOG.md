@@ -1,5 +1,15 @@
 # Changelog
 
+## 0.8.1
+
+### Fixed
+
+- Re-arm a short TIMER0 backup (10 ms) in the compare handler after
+  every wake instead of leaving the compare disarmed. A wake landing
+  between the executor's signal check and `wfi` could otherwise sleep
+  forever with no pending interrupt left to wake the core. Verified
+  on hardware: the OLED template runs with the backup armed.
+
 ## 0.8.0
 
 ### Changed

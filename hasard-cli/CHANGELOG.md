@@ -1,5 +1,13 @@
 # Changelog
 
+## 0.32.1
+
+### Changed
+
+- Point the BL616 `quirky` template at `hasard-bl61x-hal` 0.8.1,
+  which re-arms a short TIMER0 backup wake in the compare handler
+  (closes the wake/`wfi` race).
+
 ## 0.32.0
 
 ### Changed

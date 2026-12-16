@@ -54,16 +54,24 @@ fn timer() -> pac::Timer {
     unsafe { pac::Timer::steal() }
 }
 
+/// Backup re-arm distance (timer ticks, 1 MHz default => 10 ms) used after
+/// every compare wake so a lost executor wake cannot sleep forever.
+const BACKUP_TICKS: u32 = 10_000;
+
 /// TIMER0 compare-0 handler, bound to CLIC line 52 in [`Timer0Driver::init`]:
 /// mask the compare interrupt (deasserting the level line), clear its
 /// latched status, and wake the parked task.
 extern "C" fn timer0_wake() {
     let t = timer();
-    // Disarm first: in UP mode the compare status re-asserts while the
-    // counter is >= the match value, so clearing it with the old match
-    // value still programmed would re-latch immediately.
+    // Raw counter read (never `Driver::now`): the trap may have
+    // preempted `now` while holding TIME_LOCK.
+    let now = t.timer_tcr0().read().timer_tcr0_cnt().bits();
+    // Re-arm a short backup instead of leaving the compare disarmed: a
+    // wake landing between the executor's signal check and `wfi` would
+    // otherwise sleep forever. With this backup the `wfi` always has a
+    // pending timer within BACKUP_TICKS.
     t.timer_tmr0_0()
-        .write(|w| unsafe { w.timer_tmr0_0().bits(u32::MAX) });
+        .write(|w| unsafe { w.timer_tmr0_0().bits(now.wrapping_add(BACKUP_TICKS)) });
     t.timer_tier0().modify(|_, w| w.timer_tier0_0().clear_bit());
     t.timer_ticr0().write(|w| w.timer_tclr0_0().set_bit());
     let waker = critical_section::with(|cs| WAKE_WAKER.borrow(cs).borrow_mut().take());
