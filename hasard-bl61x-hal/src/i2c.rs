@@ -134,49 +134,47 @@ fn clear_irq_state() {
     let _ = take_irq_waker();
 }
 
-/// Masks every peripheral interrupt source without clearing status bits.
-///
-/// Read-modify-write is essential here (and in [`arm_interrupts`]):
-/// the interrupt register also holds per-source *enable* bits
-/// (24:29, reset to 1), and a full-register write would clear them
-/// and silence the peripheral's interrupt output for good.
-#[cfg(feature = "i2c-irq")]
-fn mask_all_interrupts(regs: &pac::i2c::RegisterBlock) {
-    regs.interrupt().modify(|_, w| {
-        w.transfer_end_mask().mask();
-        w.transmit_fifo_ready_mask().mask();
-        w.receive_fifo_ready_mask().mask();
-        w.not_acknowledged_mask().mask();
-        w.arbitrate_lost_mask().mask();
-        w.fifo_error_mask().mask();
-        w
-    });
-}
-
 /// Unmasks the sources an interrupt-driven wait can make progress on.
+///
+/// Read-modify-write is essential: the interrupt register also holds
+/// per-source *enable* bits (24:29, reset to 1), and a full-register
+/// write would clear them and silence the peripheral's interrupt output
+/// for good.
 #[cfg(feature = "i2c-irq")]
 fn arm_interrupts(regs: &pac::i2c::RegisterBlock) {
-    regs.interrupt().modify(|_, w| {
-        w.transfer_end_mask().unmask();
-        w.transmit_fifo_ready_mask().unmask();
-        w.receive_fifo_ready_mask().unmask();
-        w.not_acknowledged_mask().unmask();
-        w.arbitrate_lost_mask().unmask();
-        w.fifo_error_mask().unmask();
-        w
-    });
+    // Full write, never read-modify-write: state bits (0:5) are
+    // write-1-to-clear, so a RMW writes the latched 1s back and clears a
+    // just-raised transfer-end state; the final wait would then never see
+    // it (deterministic hang, verified by analysis on hardware symptoms).
+    // Write: state bits 0, clear bits 0, enable bits preserved (24:29),
+    // mask bits 0 (unmask).
+    let enables = regs.interrupt().read().bits() & 0x3F00_0000;
+    regs.interrupt().write(|w| unsafe { w.bits(enables) });
 }
 
 /// I2C0 CLIC handler entry point, called from `crate::interrupt`.
 ///
-/// Deliberately minimal: mask the sources so the level-triggered line
-/// cannot storm, record the event, and wake the parked task. The task
-/// re-reads the status registers (state bits survive masking) and does
-/// all FIFO/transfer work in poll context.
+/// Masks every source, records the event and wakes the parked task.
+///
+/// The mask write is a full-register write with a precisely chosen value:
+/// - state bits (0:5) are written as 0. They are effectively
+///   write-1-to-clear: a read-modify-write writes the latched 1s back and
+///   clears a just-raised transfer-end state before the task polls it
+///   (verified on BL616 hardware);
+/// - clear bits (16, 19, 20) are written as 0: the task observes the
+///   latched state, it clears on completion;
+/// - per-source enable bits (24:29) are read and written back
+///   unchanged: they reset to 1 and a plain write of 0 would silence
+///   the peripheral's interrupt output for good;
+/// - mask bits (8:13) are written as 1 so the level-triggered line drops
+///   (the CLIC pending bit mirrors a level input, so leaving the source
+///   asserted would re-trap at `mret` and starve the main context,
+///   verified on hardware).
 #[cfg(feature = "i2c-irq")]
 pub(crate) extern "C" fn handle_irq() {
     let regs = unsafe { pac::I2c0::steal() };
-    mask_all_interrupts(&regs);
+    let enables = regs.interrupt().read().bits() & 0x3F00_0000;
+    regs.interrupt().write(|w| unsafe { w.bits(enables | 0x0000_3F00) });
     IRQ_EVENT.store(true, Ordering::SeqCst);
     if let Some(waker) = take_irq_waker() {
         waker.wake();
@@ -343,12 +341,6 @@ impl I2c0 {
     ///   call [`I2c0::recover_bus`] if you want to know whether it worked.
     /// - The bus needs external pull-up resistors.
     pub fn new(i2c: pac::I2c0, glb: pac::Glb, config: Config) -> Result<Self, Error> {
-        #[cfg(feature = "i2c-irq")]
-        crate::interrupt::bind(
-            crate::interrupt::ExternalInterrupt::I2C0,
-            handle_irq,
-            crate::interrupt::Priority::DEFAULT,
-        );
         let timings = timing(config.xclk.0, config.frequency.0)?;
         let this = Self {
             i2c,
@@ -359,6 +351,16 @@ impl I2c0 {
             in_flight: false,
         };
         let _bus_free = this.init();
+        // Bind (which enables the CLIC line and global interrupts) only
+        // after the controller is configured and all its interrupt
+        // sources are masked: binding first let a stale peripheral
+        // interrupt trap before the controller was even initialised.
+        #[cfg(feature = "i2c-irq")]
+        crate::interrupt::bind(
+            crate::interrupt::ExternalInterrupt::I2C0,
+            handle_irq,
+            crate::interrupt::Priority::DEFAULT,
+        );
         Ok(this)
     }
 
@@ -717,17 +719,13 @@ fn reset(regs: &pac::i2c::RegisterBlock) {
     regs.config().modify(|_, w| w.master_enable().disable());
     regs.fifo_config_0()
         .write(|w| w.transmit_clear().clear().receive_clear().clear());
-    // Read-modify-write: preserve the per-source enable bits (24:29).
-    regs.interrupt().modify(|_, w| {
-        w.transfer_end_mask().mask();
-        w.transmit_fifo_ready_mask().mask();
-        w.receive_fifo_ready_mask().mask();
-        w.not_acknowledged_mask().mask();
-        w.arbitrate_lost_mask().mask();
-        w.fifo_error_mask().mask();
-        w.transfer_end_clear().clear();
-        w.not_acknowledged_clear().clear();
-        w.arbitrate_lost_clear().clear()
+    // Full write with a precise value (no RMW: state bits are
+    // write-1-to-clear and must not be written back as 1):
+    // mask all sources (bits 8:13 = 1), clear latched END/NAK/ARB
+    // (bits 16, 19, 20 = 1), preserve the enable bits (24:29).
+    let enables = regs.interrupt().read().bits() & 0x3F00_0000;
+    regs.interrupt().write(|w| unsafe {
+        w.bits(enables | 0x0000_3F00 | (1 << 16) | (1 << 19) | (1 << 20))
     });
 }
 

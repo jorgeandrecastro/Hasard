@@ -1,5 +1,21 @@
 # Changelog
 
+## 0.32.0
+
+### Changed
+
+- The BL616 `quirky` template runs the OLED as a `hasard-executor`
+  task again, now on `hasard-executor` 0.5.0's `platform-riscv32-e907`
+  idle (interrupts-enabled `wfi`), with HAL 0.8.0's `i2c-irq` and
+  `time-driver` features enabled (TIMER0 compare wake). On
+  E907 the generic section-guarded idle lost CLIC wakes because `wfi`
+  with global interrupts disabled does not wake for pending CLIC
+  interrupts; the E907 platform fixes the wake path itself, so no
+  template-level workaround is needed. Projects generated with
+  CLI 0.31.1 should update `hasard-bl61x-hal` to 0.8.0 and
+  `hasard-executor` to 0.5.0, enabling `platform-riscv32-e907`
+  (replacing `platform-riscv32`) plus `i2c-irq`/`time-driver`.
+
 ## 0.31.1 - 2026-12-14
 
 ### Changed

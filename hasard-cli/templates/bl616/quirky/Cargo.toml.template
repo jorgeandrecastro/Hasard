@@ -5,7 +5,8 @@ edition = "2024"
 build = "build.rs"
 
 [dependencies]
-hasard-bl61x-hal = { version = "0.7.1", features = ["bl616", "rt", "critical-section-impl"] }
+hasard-bl61x-hal = { version = "0.8.0", features = ["bl616", "rt", "critical-section-impl", "executor-thread", "i2c-irq", "time-driver"] }
+hasard-executor = { version = "0.5.0", features = ["platform-riscv32-e907", "executor-thread"] }
 hasard-ssd1306 = { version = "0.8", default-features = false, features = ["riscv"] }
 hasard-ssd1306-sprites = { version = "0.2", default-features = false, features = ["riscv"] }
 hasard-time = "0.5"

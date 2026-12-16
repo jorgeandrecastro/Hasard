@@ -56,7 +56,7 @@ riscv-rt = { version = "0.18", optional = true, features = ["memory", "device"] 
 ch32-metapac = { version = "0.3.0", features = ["pac"] }
 hasard-time = { version = "0.5.2", path = "../hasard-time", optional = true }
 hasard-time-driver = { version = "0.3.1", path = "../hasard-time-driver", optional = true }
-hasard-executor = { version = "0.4.2", path = "../hasard-executor", optional = true }
+ hasard-executor = { version = "0.5.0", path = "../hasard-executor", optional = true }
 
 [package.metadata.docs.rs]
 default-target = "riscv32imac-unknown-none-elf"

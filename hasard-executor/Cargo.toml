@@ -1,6 +1,6 @@
 [package]
 name = "hasard-executor"
-version = "0.4.2"
+version = "0.5.0"
 edition = "2024"
 license = "MIT OR Apache-2.0"
 description = "Async/await executor for RISC-V embedded systems."
@@ -105,6 +105,19 @@ platform-std = ["_platform"]
 ## - Only usable on **bare-metal**.
 ## - Only usable on **privileged mode**.
 platform-riscv32 = ["_platform"]
+## RISC-V 32-bit platform for T-Head E907 cores (e.g. Bouffalo Lab BL61x).
+## Uses WFI for the thread executor, with interrupts enabled while sleeping:
+## on E907, `wfi` executed with global interrupts disabled does not wake
+## for pending CLIC interrupts (verified on BL616 hardware), so the generic
+## section-guarded idle loses CLIC wakes. No backup timer is armed (the
+## BL616 systimer compare trap is unreliable there, verified on hardware);
+## wakeups come from device interrupt sources handled by the
+## application/HAL (on BL616: peripheral CLIC lines and TIMER0 compare).
+##
+## - Only usable on **single-core chips** for now.
+## - Only usable on **bare-metal**.
+## - Only usable on **privileged mode**.
+platform-riscv32-e907 = ["_platform"]
 ## RISC-V 64-bit platform. Uses WFI for the thread executor.
 ##
 ## - Only usable on **single-core chips**.

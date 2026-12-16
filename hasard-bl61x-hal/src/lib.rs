@@ -17,7 +17,7 @@ pub use riscv_rt::entry;
 
 pub mod time;
 
-#[cfg(feature = "i2c-irq")]
+#[cfg(feature = "_clic")]
 pub mod interrupt;
 
 #[cfg(feature = "time-driver")]

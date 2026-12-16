@@ -1,34 +1,28 @@
-//! CLIC interrupt support for the BL616, behind the `i2c-irq` feature
-//! (currently used by the interrupt-driven `I2C0` driver, and by the
-//! template time driver's `schedule_wake` on `TIMER0_CH0`).
+//! CLIC interrupt support for the BL616, behind the internal `_clic`
+//! feature (enabled by `i2c-irq` and `time-driver`).
 //!
-//! The PAC already provides the `ExternalInterrupt` enum and the
+//! The PAC provides the `ExternalInterrupt` enum and the
 //! `PROVIDE(...)` table in `device.x`, but `riscv-rt` does not dispatch
-//! CLIC interrupts through it: it never programs the CLIC in its setup.
-//! This module fills that gap, following the Bouffalo SDK startup
-//! (`drivers/soc/bl616/std/startup/start.S` and `system_bl616.c`):
+//! CLIC interrupts through it. This module fills that gap, following the
+//! Bouffalo SDK startup (`start.S`, `system_bl616.c`, `interrupt.c`):
 //!
-//! - the default `riscv-rt` trap setup is kept (`mtvec` direct mode):
-//!   the CLIC asserts the standard machine-external interrupt and the
-//!   crate trap frame does the saving/restoring;
-//! - [`init`] programs `CLICCFG`/`MINTTHRESH` and clears every line;
-//! - [`bind`] registers a handler for a line (level/priority, non-vector
-//!   mode) in a small static table;
-//! - [`_dispatch_core_interrupt`] claims CLIC interrupts through the
-//!   `mnxti` CSR (0x345) and calls the handler registered for each line.
+//! - [`init`] programs `CLICCFG`/`MINTTHRESH`, clears every line, and
+//!   configures the core like the SDK: `mie.MEIE`, `mstatus.MIE`,
+//!   `MXSTATUS` (THEADISAEE/MM), `MEXSTATUS` (no push/pop), `mstatus.FS`
+//!   (Initial), `mtvec` in CLIC mode (3) pointing at our own trap entry,
+//!   and `MTVT` at a vector table whose entries all jump to that entry;
+//! - the trap entry (`_hasard_trap_entry`, 64-byte aligned global asm)
+//!   saves the caller-saved registers, reads `mcause` and calls
+//!   [`clic_trap_dispatch`];
+//! - [`bind`] registers a handler for a line (priority, non-vector mode)
+//!   in a small static table; handlers must deassert their source;
+//! - [`_dispatch_core_interrupt`]/[`_dispatch_exception`] remain as the
+//!   `riscv-rt` overrides for builds that keep riscv-rt's `mtvec`.
 //!
-//! Enabling `i2c-irq` turns on `riscv-rt/custom-interrupts`, so the
-//! dispatch symbol defined here is the one linked into the application.
-//! Applications must not define their own `_dispatch_core_interrupt`
-//! when this feature is enabled.
-//!
-//! Only machine-external interrupts (core code 11) are dispatched.
-//! Software/timer core interrupts have no handlers in this runtime yet;
-//! unknown CLIC lines are claimed and completed without action so they
-//! cannot wedge the controller. [`init`] enables the core external
-//! interrupt and global machine interrupts.
+//! Only machine interrupts are dispatched. Core codes < 16 that are not
+//! CLIC lines have no handlers in this runtime.
 
-use core::sync::atomic::{AtomicBool, AtomicU8, AtomicUsize, Ordering};
+use core::sync::atomic::{AtomicBool, AtomicU32, AtomicU8, AtomicUsize, Ordering};
 
 pub use crate::pac::interrupt::ExternalInterrupt;
 
@@ -100,6 +94,10 @@ unsafe fn write32(addr: usize, value: u32) {
     unsafe { core::ptr::write_volatile(addr as *mut u32, value) }
 }
 
+unsafe fn read8(addr: usize) -> u8 {
+    unsafe { core::ptr::read_volatile(addr as *const u8) }
+}
+
 unsafe fn write8(addr: usize, value: u8) {
     unsafe { core::ptr::write_volatile(addr as *mut u8, value) }
 }
@@ -130,6 +128,95 @@ unsafe fn complete_mnxti() -> usize {
         );
     }
     value
+}
+
+core::arch::global_asm!(
+    r#"
+    .section .text.hasard_trap_entry, "ax"
+    .balign 64
+    .global _hasard_trap_entry
+_hasard_trap_entry:
+    addi sp, sp, -64
+    sw ra, 0(sp)
+    sw t0, 4(sp)
+    sw t1, 8(sp)
+    sw t2, 12(sp)
+    sw a0, 16(sp)
+    sw a1, 20(sp)
+    sw a2, 24(sp)
+    sw a3, 28(sp)
+    sw a4, 32(sp)
+    sw a5, 36(sp)
+    sw a6, 40(sp)
+    sw a7, 44(sp)
+    sw t3, 48(sp)
+    sw t4, 52(sp)
+    sw t5, 56(sp)
+    sw t6, 60(sp)
+    csrr a0, mcause
+    call clic_trap_dispatch
+    lw ra, 0(sp)
+    lw t0, 4(sp)
+    lw t1, 8(sp)
+    lw t2, 12(sp)
+    lw a0, 16(sp)
+    lw a1, 20(sp)
+    lw a2, 24(sp)
+    lw a3, 28(sp)
+    lw a4, 32(sp)
+    lw a5, 36(sp)
+    lw a6, 40(sp)
+    lw a7, 44(sp)
+    lw t3, 48(sp)
+    lw t4, 52(sp)
+    lw t5, 56(sp)
+    lw t6, 60(sp)
+    addi sp, sp, 64
+    mret
+    "#
+);
+
+unsafe extern "C" {
+    fn _hasard_trap_entry();
+}
+
+core::arch::global_asm!(
+    r#"
+    .section .text.hasard_mtvt, "ax"
+    .balign 64
+    .global _hasard_vector_table
+_hasard_vector_table:
+    .option push
+    .option norvc
+    .rept 80
+    jal zero, _hasard_trap_entry
+    .endr
+    .option pop
+    "#
+);
+
+unsafe extern "C" {
+    fn _hasard_vector_table();
+}
+
+/// Rust side of [`_hasard_trap_entry`]: dispatches by `mcause` code.
+#[unsafe(no_mangle)]
+extern "C" fn clic_trap_dispatch(cause: usize) {
+    let code = cause & 0x3FF;
+    if code == 11 {
+        // Generic machine-external without a line id: first pending
+        // enabled line.
+        for line in 0..CLIC_LINES {
+            let ip = unsafe { read8(clicint(line, CLICINT_IP)) };
+            let ie = unsafe { read8(clicint(line, CLICINT_IE)) };
+            if ip & 1 != 0 && ie & 1 != 0 {
+                dispatch_line(line);
+                break;
+            }
+        }
+    } else if code < CLIC_LINES {
+        dispatch_line(code);
+    }
 }
 
 unsafe fn set_core_external_interrupt() {
@@ -166,6 +253,39 @@ pub fn init() {
         }
 
         set_core_external_interrupt();
+
+        // T-Head core extensions, as the SDK does at startup
+        // (`system_bl616.c`): enable THEADISAEE (MXSTATUS bit 22) and MM
+        // (bit 15) so T-Head CSRs/instructions (e.g. `mnxti`) are legal,
+        // and clear MEXSTATUS SPUSHEN/SPSWAPEN (bits 16-17) so the core
+        // does not use push/pop interrupt stacking.
+        let mut mxstatus: usize;
+        core::arch::asm!("csrr {0}, 0x7c0", out(reg) mxstatus, options(nomem, nostack));
+        mxstatus |= (1 << 22) | (1 << 15);
+        core::arch::asm!("csrw 0x7c0, {0}", in(reg) mxstatus, options(nomem, nostack));
+        let mut mexstatus: usize;
+        core::arch::asm!("csrr {0}, 0x7e1", out(reg) mexstatus, options(nomem, nostack));
+        mexstatus &= !(0x3 << 16);
+        core::arch::asm!("csrw 0x7e1, {0}", in(reg) mexstatus, options(nomem, nostack));
+
+        // Point mtvec at our own trap entry in CLIC mode (MODE = 3, as
+        // the SDK does): this bypasses riscv-rt's trap entry entirely.
+        let entry = _hasard_trap_entry as *const () as usize;
+        core::arch::asm!("csrw mtvec, {0}", in(reg) entry | 0x3, options(nostack, nomem));
+        // MTVT: vector table consulted by the CLIC in CLIC mode; every
+        // entry jumps to our trap entry (vectorization is transparent).
+        let vectors = _hasard_vector_table as *const () as usize;
+        core::arch::asm!("csrw 0x307, {0}", in(reg) vectors, options(nostack, nomem));
+
+        // mstatus.FS = Initial (as the SDK does in `start.S`): with FS
+        // Off, any floating-point instruction in a trap handler raises an
+        // illegal-instruction exception, which nests traps until the
+        // stack dies (the trap then never returns).
+        let mut mstatus: usize;
+        core::arch::asm!("csrr {0}, mstatus", out(reg) mstatus, options(nomem, nostack));
+        mstatus &= !(0x3 << 13);
+        mstatus |= 1 << 13;
+        core::arch::asm!("csrw mstatus, {0}", in(reg) mstatus, options(nomem, nostack));
     }
 }
 
@@ -205,6 +325,15 @@ pub fn unbind(interrupt: ExternalInterrupt) {
     }
 }
 
+/// Enables or disables a CLIC line without touching its handler or
+/// priority (`CLICINT[line].IE`). Used by drivers that want one-shot
+/// interrupt arming per operation.
+pub(crate) fn set_line_enabled(line: usize, enabled: bool) {
+    unsafe {
+        write8(clicint(line, CLICINT_IE), u8::from(enabled));
+    }
+}
+
 fn dispatch_line(id: usize) {
     if id >= CLIC_LINES {
         return;
@@ -217,33 +346,38 @@ fn dispatch_line(id: usize) {
     }
 }
 
-/// `riscv-rt` core-interrupt dispatch override.
+/// `riscv-rt` core-interrupt dispatch override (kept for builds that keep
+/// riscv-rt's `mtvec`; [`init`] normally points `mtvec` at
+/// `_hasard_trap_entry` instead).
 ///
-/// The CLIC interrupt is claimed through `mnxti` regardless of how it
-/// was delivered: in CLIC mode `mcause` already carries the line ID
-/// (low 10 bits, as the SDK's `interrupt_entry` masks), but the line
-/// is only properly claimed/completed through `mnxti` — reading it
-/// claims the highest-priority pending line, writing 0 completes it
-/// (and returns the next claimed line for tail-chaining). The direct
-/// ID from `mcause` is kept as a fallback for the case where the
-/// claim read returns 0. Other core interrupts (software/timer) have
-/// no handlers in this runtime yet.
+/// Dispatches by the line ID in `mcause` (low 10 bits), like the SDK's
+/// `interrupt_entry`. Code 11 (generic machine-external) claims through
+/// `mnxti` and falls back to scanning the pending enabled CLIC lines.
+/// Direct line codes dispatch their bound handler only: the trap entry
+/// already claimed the line, and the handler deasserts the source (a
+/// level input mirrors the source into the pending bit, so the handler
+/// must clear it; re-trapping otherwise starves the main context).
 #[unsafe(no_mangle)]
 pub extern "C" fn _dispatch_core_interrupt(code: usize) {
     // CLIC delivers the line ID in the low 10 bits of `mcause` (the SDK
     // masks with 0x3FF); level bits may sit above them.
     let code = code & 0x3FF;
-    if code == 7 {
-        // Machine timer interrupt: used by the time driver's
-        // `schedule_wake` (standard RISC-V trap path, no CLIC line).
-        #[cfg(feature = "time-driver")]
-        crate::time_driver::mtimer_wake();
-        return;
-    }
-    if code == 11 || (16..CLIC_LINES).contains(&code) {
+    if code == 11 {
         let mut id = unsafe { read_mnxti() } & 0x3FF;
-        if id == 0 && code >= 16 {
-            dispatch_line(code);
+        if id == 0 {
+            // Scan for the pending enabled line, dispatch, complete.
+            let mut found = 0usize;
+            for line in 0..CLIC_LINES {
+                let ip = unsafe { read8(clicint(line, CLICINT_IP)) };
+                let ie = unsafe { read8(clicint(line, CLICINT_IE)) };
+                if ip & 1 != 0 && ie & 1 != 0 {
+                    found = line;
+                    break;
+                }
+            }
+            if found != 0 {
+                dispatch_line(found);
+            }
             let _ = unsafe { complete_mnxti() };
             return;
         }
@@ -255,5 +389,50 @@ pub extern "C" fn _dispatch_core_interrupt(code: usize) {
             }
             id = next;
         }
+    } else if code < CLIC_LINES {
+        // Direct line delivery: the trap entry already claimed the line, so
+        // do NOT read `mnxti` first (a read claims the *next* interrupt and
+        // the following complete would release that one, leaving the entry
+        // claim active forever: the pending bit stays set and `mret`
+        // re-delivers it, starving the main context - verified on hardware:
+        // IP stayed 1 after masking the source and after writing IP=0).
+        // Dispatch the handler only. Lines bound as edge-triggered
+        // (see `set_edge_triggered`) have their pending bit cleared by
+        // hardware when the trap is taken, so `mret` after the handler
+        // returns to the main context; level lines rely on the handler
+        // deasserting its source.
+        dispatch_line(code);
     }
 }
+
+/// `riscv-rt` exception dispatch override (enabled through the
+/// `custom-exceptions` feature).
+///
+/// The BL616 CLIC can deliver a peripheral line as an
+/// exception-style cause (bit 31 of `mcause` clear, code = line ID).
+/// `riscv-rt` would then call this function instead of
+/// [`_dispatch_core_interrupt`], and its default implementation ends in
+/// an infinite loop for unknown codes, silently swallowing the
+/// interrupt. Route codes >= 16 through the same CLIC claim/dispatch
+/// loop as interrupts; real exceptions (codes < 16) are recorded and
+/// halt.
+#[unsafe(no_mangle)]
+pub extern "C" fn _dispatch_exception(_trap_frame: &riscv_rt::TrapFrame, code: usize) {
+    let code = code & 0x3FF;
+    if code >= 16 {
+        // Same rule as `_dispatch_core_interrupt`: no `mnxti` read before
+        // the handler (it would claim a different interrupt than the one
+        // taken on trap entry); handler first, then one complete.
+        dispatch_line(code);
+        let _ = unsafe { complete_mnxti() };
+        return;
+    }
+    LAST_EXCEPTION.store(code as u32, Ordering::SeqCst);
+    loop {
+        core::hint::spin_loop();
+    }
+}
+
+/// Last real (non-CLIC) exception code trapped, kept for debuggers and
+/// [`_dispatch_exception`]'s halt loop.
+pub static LAST_EXCEPTION: AtomicU32 = AtomicU32::new(0);

@@ -109,8 +109,10 @@ full register and feature details.
 
 The optional `time` feature re-exports `hasard-time` types from
 `hasard_bl61x_hal::time`. The optional `executor-thread` feature exposes the
-shared RISC-V executor as `hasard_bl61x_hal::executor` (it sleeps in `wfi`
-when idle). The optional `time-driver` feature (implies `i2c-irq`) provides
+shared E907 RISC-V executor as `hasard_bl61x_hal::executor` (it sleeps in
+`wfi` with interrupts enabled when idle — see the
+`platform-riscv32-e907` feature in `hasard-executor`). The
+optional `time-driver` feature (implies `i2c-irq`) provides
 `time_driver::Timer0Driver`, a TIMER0 Hasard time driver whose
 `schedule_wake` arms a compare interrupt (`TIMER0_CH0`) through the CLIC
 `bind` API so sleeping executors park until expiration; register it with

@@ -2,13 +2,13 @@
 //!
 //! `now()` reads TIMER0 in up mode from XTAL divided down to `TICK_HZ`
 //! (1 MHz by default: `XTAL_HZ / TICK_HZ` must be exact and <= 256).
-//! `schedule_wake` arms the RISC-V machine timer (CORET `MTIMECMP`,
-//! MTIP) at the same tick rate — configured from the same XTAL/divider
-//! via the MCU E907 RTC registers, like the SDK `CPU_Set_MTimer_CLK` —
-//! so a sleeping executor wakes at the deadline instead of polling
-//! [`Timer0Driver::now`]. TIMER0 compare interrupts are not used: parts
-//! of the SDK examples only ever exercise them in preload mode, while
-//! the machine-timer path is the standard RISC-V trap route.
+//! `schedule_wake` arms TIMER0 compare 0 (CLIC line 52) at the
+//! deadline, so a sleeping executor wakes at the deadline instead of
+//! polling [`Timer0Driver::now`]. The CORET systimer compare is
+//! deliberately not used: on BL616 its trap (CLIC line 7) re-traps at
+//! `mret` and starves the main context (verified on hardware with
+//! register-level probes), while TIMER0 compare follows the regular
+//! peripheral CLIC path.
 //!
 //! The driver is a singleton: hardware state and wakeup bookkeeping are
 //! module-level statics, so use exactly one instance (the usual
@@ -42,13 +42,6 @@ use crate::pac;
 /// TIMER0 clock source code for XTAL (SDK `TIMER_CLKSRC_XTAL`).
 const TIMER_CLKSRC_XTAL: u8 = 3;
 
-/// CORET (machine timer) base address (SDK `CORET_BASE`).
-const CORET_BASE: usize = 0xE000_4000;
-/// `MTIMECMP` offset (64-bit compare at base + 0).
-const MTIMECMP: usize = CORET_BASE;
-/// `MTIME` offset (64-bit counter; SDK `CORET_Type` layout).
-const MTIME: usize = CORET_BASE + 0x7FF4;
-
 static LAST_TICKS: AtomicU32 = AtomicU32::new(0);
 static HIGH_TICKS: AtomicU32 = AtomicU32::new(0);
 static TIME_LOCK: AtomicBool = AtomicBool::new(false);
@@ -61,37 +54,18 @@ fn timer() -> pac::Timer {
     unsafe { pac::Timer::steal() }
 }
 
-unsafe fn read32(addr: usize) -> u32 {
-    unsafe { core::ptr::read_volatile(addr as *const u32) }
-}
-
-unsafe fn write32(addr: usize, value: u32) {
-    unsafe { core::ptr::write_volatile(addr as *mut u32, value) }
-}
-
-fn read_mtime() -> u64 {
-    loop {
-        let hi1 = unsafe { read32(MTIME + 4) };
-        let lo = unsafe { read32(MTIME) };
-        let hi2 = unsafe { read32(MTIME + 4) };
-        if hi1 == hi2 {
-            return (u64::from(hi2) << 32) | u64::from(lo);
-        }
-    }
-}
-
-fn write_mtimecmp(value: u64) {
-    // High half first so a firing compare can never be armed halfway.
-    unsafe {
-        write32(MTIMECMP + 4, (value >> 32) as u32);
-        write32(MTIMECMP, value as u32);
-    }
-}
-
-/// Machine-timer handler entry, called from the CLIC dispatch on core
-/// code 7: disarm the compare and wake the parked task.
-pub(crate) fn mtimer_wake() {
-    write_mtimecmp(u64::MAX);
+/// TIMER0 compare-0 handler, bound to CLIC line 52 in [`Timer0Driver::init`]:
+/// mask the compare interrupt (deasserting the level line), clear its
+/// latched status, and wake the parked task.
+extern "C" fn timer0_wake() {
+    let t = timer();
+    // Disarm first: in UP mode the compare status re-asserts while the
+    // counter is >= the match value, so clearing it with the old match
+    // value still programmed would re-latch immediately.
+    t.timer_tmr0_0()
+        .write(|w| unsafe { w.timer_tmr0_0().bits(u32::MAX) });
+    t.timer_tier0().modify(|_, w| w.timer_tier0_0().clear_bit());
+    t.timer_ticr0().write(|w| w.timer_tclr0_0().set_bit());
     let waker = critical_section::with(|cs| WAKE_WAKER.borrow(cs).borrow_mut().take());
     if let Some(waker) = waker {
         waker.wake();
@@ -109,27 +83,12 @@ impl<const XTAL_HZ: u32, const TICK_HZ: u32> Timer0Driver<XTAL_HZ, TICK_HZ> {
         Self
     }
 
-    /// Initialises the CLIC runtime, the machine timer (same tick rate
-    /// as TIMER0 below) and TIMER0 counting up at `TICK_HZ`. Must be
+    /// Initialises the CLIC runtime and TIMER0 counting up at `TICK_HZ`
+    /// with compare 0 bound for [`Driver::schedule_wake`]. Must be
     /// called once before [`Driver::now`] is relied on.
     pub fn init(&self, glb: &pac::Glb) {
         crate::interrupt::init();
         debug_assert!(XTAL_HZ.is_multiple_of(TICK_HZ) && XTAL_HZ / TICK_HZ <= 256);
-
-        // Machine timer clock: XCLK source, divider XTAL/TICK,
-        // enabled (SDK `CPU_Set_MTimer_CLK` equivalent).
-        let misc = unsafe { pac::McuMisc::steal() };
-        misc.mcu_e907_rtc().modify(|_, w| unsafe {
-            w.reg_mcu_rtc_en().clear_bit();
-            w.reg_mcu_rtc_clk_sel().bit(false);
-            w.reg_mcu_rtc_div().bits((XTAL_HZ / TICK_HZ - 1) as u16);
-            w.reg_mcu_rtc_en().set_bit()
-        });
-        write_mtimecmp(u64::MAX);
-        unsafe {
-            // `mie.MTIE` (bit 7).
-            core::arch::asm!("csrs mie, {0}", in(reg) 1usize << 7, options(nostack, nomem));
-        }
 
         glb.cgen_cfg1().modify(|_, w| w.cgen_s1a_timer().set_bit());
 
@@ -149,6 +108,14 @@ impl<const XTAL_HZ: u32, const TICK_HZ: u32> Timer0Driver<XTAL_HZ, TICK_HZ> {
         t.timer_ticr0().write(|w| w.timer_tclr0_0().set_bit());
         t.timer_tier0().modify(|_, w| w.timer_tier0_0().clear_bit());
         t.timer_tcer().modify(|_, w| w.timer0_en().set_bit());
+
+        // Compare 0 stays masked in TIMER0 (`tier0_0` = 0) until the
+        // first `schedule_wake` arms a deadline and unmasks it.
+        crate::interrupt::bind(
+            crate::interrupt::ExternalInterrupt::TIMER0_CH0,
+            timer0_wake,
+            crate::interrupt::Priority::DEFAULT,
+        );
     }
 }
 
@@ -189,7 +156,15 @@ impl<const XTAL_HZ: u32, const TICK_HZ: u32> Driver for Timer0Driver<XTAL_HZ, TI
         critical_section::with(|cs| {
             *WAKE_WAKER.borrow(cs).borrow_mut() = Some(waker.clone());
         });
-        let delta = at - now;
-        write_mtimecmp(read_mtime().wrapping_add(delta));
+        // Arm TIMER0 compare 0 at the deadline (SDK programs the match
+        // value two ticks early), clear any latched status, then unmask
+        // the compare interrupt so its CLIC trap wakes the task.
+        let t = timer();
+        t.timer_tmr0_0()
+            .write(|w| unsafe { w.timer_tmr0_0().bits((at as u32).wrapping_sub(2)) });
+        t.timer_ticr0().write(|w| w.timer_tclr0_0().set_bit());
+        t.timer_tier0().modify(|_, w| w.timer_tier0_0().set_bit());
+        // Re-enable the one-shot CLIC line disabled by the last wake.
+        crate::interrupt::set_line_enabled(crate::interrupt::ExternalInterrupt::TIMER0_CH0 as usize, true);
     }
 }

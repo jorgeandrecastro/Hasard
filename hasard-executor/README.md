@@ -56,6 +56,12 @@ releases. The `embassy-time-driver` feature was also renamed to
 Built-in embedded platform support is limited to RISC-V:
 
 - `platform-riscv32` for 32-bit RISC-V targets.
+- `platform-riscv32-e907` for 32-bit RISC-V targets on T-Head E907 cores
+  (e.g. Bouffalo Lab BL61x): `wfi` with interrupts enabled, for cores where
+  `wfi` with global interrupts disabled does not wake for pending CLIC
+  interrupts. No backup timer is armed (the BL616 systimer compare trap is
+  unreliable there); wakeups come from device interrupt sources handled by
+  the application/HAL.
 - `platform-riscv64` for 64-bit RISC-V targets.
 
 Both platforms use `WFI` for the thread-mode executor and currently require

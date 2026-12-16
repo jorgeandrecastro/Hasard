@@ -1,5 +1,11 @@
 # Changelog for hasard-executor
 
+## 0.5.0
+
+### Added
+
+- New `platform-riscv32-e907` platform feature for T-Head E907 cores (e.g. Bouffalo Lab BL61x): thread-executor idle sleeps with interrupts enabled, because on E907 `wfi` with global interrupts disabled does not wake for pending CLIC interrupts. No backup timer is armed (the BL616 systimer compare trap re-traps at `mret` and starves the main context, verified on hardware); wakeups rely on device interrupt sources. The generic `platform-riscv32` behavior is unchanged.
+
 ## Ecosystem rename - 2026-12-09
 
 ### Changed

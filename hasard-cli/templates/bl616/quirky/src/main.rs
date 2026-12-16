@@ -1,103 +1,32 @@
 #![no_std]
 #![no_main]
 
-use core::future::Future;
-use core::pin::pin;
-use core::sync::atomic::{AtomicBool, AtomicU32, Ordering};
-use core::task::{Context, Poll, Waker};
-
 use embedded_sprites_macro::include_png_as_rgb565_sized;
 use hasard_bl61x_hal::i2c::{Config, I2c0};
 use hasard_bl61x_hal::time::{khz, mhz};
-use hasard_bl61x_hal::{entry, pac};
+use hasard_bl61x_hal::time_driver::Timer0Driver;
+use hasard_bl61x_hal::pac;
+use hasard_executor::Spawner;
 use hasard_ssd1306::Ssd1306;
 use hasard_ssd1306_sprites::{SpriteConfig, SpriteDrawExt, convert_rgb565};
 use hasard_time::Timer;
-use hasard_time_driver::{Driver, time_driver_impl};
+use hasard_time_driver::time_driver_impl;
 use panic_halt as _;
 
 static QUIRKY: (u32, u32, [u16; 4096]) = include_png_as_rgb565_sized!("assets/quirky.png");
 
 const QUIRKY_BUF_LEN: usize = 64_usize.div_ceil(8) * 64;
-const XTAL_HZ: u32 = 40_000_000;
-const TICK_HZ: u32 = 1_000_000;
-const TIMER_CLKSRC_XTAL: u8 = 3;
 
-fn timer() -> pac::Timer {
-    unsafe { pac::Timer::steal() }
-}
+time_driver_impl!(static TIME_DRIVER: Timer0Driver = Timer0Driver::new());
 
-struct Bl616TimeDriver;
-
-time_driver_impl!(static TIME_DRIVER: Bl616TimeDriver = Bl616TimeDriver);
-
-static LAST_TICKS: AtomicU32 = AtomicU32::new(0);
-static HIGH_TICKS: AtomicU32 = AtomicU32::new(0);
-static TIME_LOCK: AtomicBool = AtomicBool::new(false);
-
-impl Driver for Bl616TimeDriver {
-    fn now(&self) -> u64 {
-        while TIME_LOCK
-            .compare_exchange_weak(false, true, Ordering::Acquire, Ordering::Relaxed)
-            .is_err()
-        {
-            core::hint::spin_loop();
-        }
-
-        let low = timer().timer_tcr0().read().timer_tcr0_cnt().bits();
-        let last = LAST_TICKS.load(Ordering::Relaxed);
-        let mut high = HIGH_TICKS.load(Ordering::Relaxed);
-        if low < last {
-            high = high.wrapping_add(1);
-            HIGH_TICKS.store(high, Ordering::Relaxed);
-        }
-        LAST_TICKS.store(low, Ordering::Relaxed);
-        TIME_LOCK.store(false, Ordering::Release);
-
-        (u64::from(high) << 32) | u64::from(low)
+#[hasard_executor::task]
+async fn oled_task(mut oled: Ssd1306<I2c0>) {
+    // Retry instead of hanging silently: a transient bus error (loose
+    // SDA/SCL, a glitch) must not leave the screen dead forever. The
+    // driver recovers the bus itself after errors, so re-init is enough.
+    while oled.init().await.is_err() {
+        Timer::after_millis(100).await;
     }
-
-    fn schedule_wake(&self, _at: u64, _waker: &Waker) {}
-}
-
-fn init_time_driver(glb: &pac::Glb) {
-    glb.cgen_cfg1().modify(|_, w| w.cgen_s1a_timer().set_bit());
-
-    let timer = timer();
-    timer.timer_tcer().modify(|_, w| w.timer0_en().clear_bit());
-    timer
-        .timer_tccr()
-        .modify(|_, w| unsafe { w.timer_cs_0().bits(TIMER_CLKSRC_XTAL) });
-    timer
-        .timer_tcdr()
-        .modify(|_, w| unsafe { w.timer_tcdr0().bits((XTAL_HZ / TICK_HZ - 1) as u8) });
-    timer.timer_tcmr().modify(|_, w| w.timer0_mode().set_bit());
-    timer
-        .timer_tmr0_0()
-        .write(|w| unsafe { w.timer_tmr0_0().bits(u32::MAX) });
-    timer
-        .timer_tmr0_1()
-        .write(|w| unsafe { w.timer_tmr0_1().bits(u32::MAX) });
-    timer
-        .timer_tmr0_2()
-        .write(|w| unsafe { w.timer_tmr0_2().bits(u32::MAX) });
-    timer.timer_tcer().modify(|_, w| w.timer0_en().set_bit());
-}
-
-fn block_on<F: Future>(future: F) -> F::Output {
-    let mut future = pin!(future);
-    let waker = Waker::noop();
-    let mut context = Context::from_waker(waker);
-    loop {
-        if let Poll::Ready(output) = future.as_mut().poll(&mut context) {
-            return output;
-        }
-        core::hint::spin_loop();
-    }
-}
-
-async fn show_quirky(oled: &mut Ssd1306<I2c0>) -> Result<(), hasard_bl61x_hal::i2c::Error> {
-    oled.init().await?;
 
     let (width, height, pixels) = &QUIRKY;
     let mut bits = [0u8; QUIRKY_BUF_LEN];
@@ -134,7 +63,9 @@ async fn show_quirky(oled: &mut Ssd1306<I2c0>) -> Result<(), hasard_bl61x_hal::i
 
     // Cycle through three screens forever — Quirky, "Hello Hasard!!",
     // inverted Quirky — with a running counter on every screen. Each
-    // 200 ms step is a full SSD1306 flush over I2C0 (polling waits).
+    // 200 ms step is a full SSD1306 flush over I2C0; between flushes the
+    // executor sleeps (E907 idle: `wfi` with interrupts enabled, and a
+    // TIMER0 compare backup re-armed by the time driver on every wake).
     let mut counter: u32 = 0;
     loop {
         oled.clear();
@@ -145,17 +76,23 @@ async fn show_quirky(oled: &mut Ssd1306<I2c0>) -> Result<(), hasard_bl61x_hal::i
             }
             _ => oled.draw_sprite(&sprite_inv, 32, 0),
         }
-        oled.draw_i16(0, 0, (counter % 100_000) as i16);
-        oled.flush().await?;
+        oled.draw_i16(0, 0, (counter % 32_767) as i16);
+        if oled.flush().await.is_err() {
+            // Recover and re-initialise, then retry the frame.
+            while oled.init().await.is_err() {
+                Timer::after_millis(100).await;
+            }
+            continue;
+        }
         counter = counter.wrapping_add(1);
         Timer::after_millis(200).await;
     }
 }
 
-#[entry]
-fn main() -> ! {
+#[hasard_executor::main(entry = "hasard_bl61x_hal::entry")]
+async fn main(spawner: Spawner) {
     let peripherals = pac::Peripherals::take().expect("peripherals already taken");
-    init_time_driver(&peripherals.glb);
+    TIME_DRIVER.init(&peripherals.glb);
 
     let i2c = I2c0::new(
         peripherals.i2c0,
@@ -163,15 +100,7 @@ fn main() -> ! {
         Config::new(mhz(40)).frequency(khz(100)),
     )
     .expect("I2C0 configuration is valid");
-    let mut oled = Ssd1306::new(i2c, 0x3C);
+    let oled = Ssd1306::new(i2c, 0x3C);
 
-    if block_on(show_quirky(&mut oled)).is_err() {
-        loop {
-            core::hint::spin_loop();
-        }
-    }
-
-    loop {
-        core::hint::spin_loop();
-    }
+    spawner.spawn(oled_task(oled).expect("failed to create OLED task"));
 }

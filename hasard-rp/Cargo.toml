@@ -138,7 +138,7 @@ hasard-usb-driver = { version = "0.3.2",
     path = "../hasard-usb-driver",
 }
 
-hasard-executor = { version = "0.4.1",
+hasard-executor = { version = "0.5.0",
     path = "../hasard-executor",
     optional = true,
 }

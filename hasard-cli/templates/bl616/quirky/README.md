@@ -64,13 +64,14 @@ The example assumes:
 - XCLK/XTAL = 40 MHz. Change `XTAL_HZ` in `src/main.rs` if your board uses a
   different crystal.
 - I2C0 on GPIO14 (SCL) and GPIO11 (SDA), as on the BL616DK.
-- Polling by default: async I2C/timeout waits poll the status registers
-  under a small blocking executor. The HAL also offers opt-in `i2c-irq`
-  (CLIC line 48) and `time-driver` (TIMER0 + machine-timer `schedule_wake`)
-  features for interrupt-driven executors; they are not enabled here yet.
+- Interrupt-driven executor by default: the OLED runs as a
+  `hasard-executor` task on the E907 platform (idle `wfi` with interrupts
+  enabled), I2C waits use the HAL `i2c-irq` CLIC path (line 48), and
+  timeouts use the HAL `time-driver` (`Timer0Driver` + TIMER0 compare
+  `schedule_wake`). XTAL is 40 MHz.
 
-`src/main.rs` configures TIMER0 from XTAL/40 for a 1 MHz Hasard tick, enables
-the timer clock in GLB, and extends the 32-bit counter to 64 bits in software.
+`src/main.rs` registers the HAL `Timer0Driver` (TIMER0 from XTAL/40 for a
+1 MHz Hasard tick, extended to 64 bits by the driver).
 `hasard-ssd1306` uses that tick for its 200 ms power-on delay.
 
 Thanks for using the Hasard CLI!

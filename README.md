@@ -68,13 +68,16 @@ difficile à réaliser.
   Hasard!!` / inverted Quirky rotation with a counter refreshed every
   200 ms).
 - HAL 0.6.0 adds the opt-in `i2c-irq` feature: a minimal CLIC runtime in the
-  HAL (standard trap setup, `mnxti` claim dispatch) that parks async I2C waits on
+  HAL (CLIC setup, trap entry and dispatch) that parks async I2C waits on
   the interrupt instead of busy-polling. HAL 0.7.0 generalizes it into a
   table-driven `bind` API for any CLIC line and adds the reusable
-  `time-driver` `Timer0Driver` (machine-timer `schedule_wake`) — the
+  `time-driver` `Timer0Driver` (TIMER0 compare `schedule_wake`) — the
   foundation for interrupt-driven work later (background computation,
-  WiFi, …). The `bl616` template defaults to the proven polling
-  configuration for now, with the executor/CLIC path available opt-in.
+  WiFi, …). HAL 0.8.0's `executor-thread` selects the executor's new
+  `platform-riscv32-e907` idle (interrupts-enabled `wfi`), because on
+  E907 the generic
+  section-guarded idle does not wake for pending CLIC interrupts; the
+  `bl616` template runs the OLED as an executor task on that path.
 
 ### CH32 I2C and UART validation
 

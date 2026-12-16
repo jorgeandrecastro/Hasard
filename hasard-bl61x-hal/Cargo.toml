@@ -1,6 +1,6 @@
 [package]
 name = "hasard-bl61x-hal"
-version = "0.7.1"
+version = "0.8.0"
 edition = "2024"
 license = "MIT OR Apache-2.0"
 repository = "https://github.com/jorgeandrecastro/Hasard"
@@ -22,28 +22,33 @@ bl618 = ["hasard-bl61x-pac/bl618"]
 rt = ["dep:riscv-rt", "hasard-bl61x-pac/rt"]
 critical-section-impl = ["hasard-bl61x-pac/critical-section"]
 
-# Interrupt-driven BL616 I2C0 through the CLIC (see `interrupt` module).
-# Requires the PAC single-hart critical-section implementation for the
-# handler/task waker slot, and opts riscv-rt out of its default interrupt
-# setup/dispatch so this crate can provide the CLIC versions.
-i2c-irq = [
+# CLIC runtime (see `interrupt` module). Requires the PAC single-hart
+# critical-section implementation and opts riscv-rt out of its default
+# interrupt/exception setup so this crate provides the CLIC versions.
+# Internal: enabled by `i2c-irq` and `time-driver`.
+_clic = [
     "bl616",
     "rt",
     "critical-section-impl",
     "dep:critical-section",
     "riscv-rt/custom-interrupts",
+    "riscv-rt/custom-exceptions",
 ]
 
-# TIMER0 Hasard time driver with CLIC-backed `schedule_wake`
-# (implies `i2c-irq`; the application selects the tick rate through
-# `hasard-time-driver` features such as `tick-hz-1_000_000`).
-time-driver = ["i2c-irq", "dep:hasard-time-driver"]
+# Interrupt-driven BL616 I2C0 through the CLIC (see `interrupt` module).
+i2c-irq = ["_clic"]
+
+# TIMER0 Hasard time driver with CLIC-backed `schedule_wake` (the
+# application selects the tick rate through `hasard-time-driver`
+# features such as `tick-hz-1_000_000`). Does not require `i2c-irq`:
+# I2C waits then use cooperative polling while the executor sleeps.
+time-driver = ["_clic", "dep:hasard-time-driver"]
 
 # Hasard ecosystem integration.
 time = ["dep:hasard-time"]
 executor-thread = [
     "dep:hasard-executor",
-    "hasard-executor/platform-riscv32",
+    "hasard-executor/platform-riscv32-e907",
     "hasard-executor/executor-thread",
 ]
 
@@ -51,7 +56,7 @@ executor-thread = [
 hasard-bl61x-pac = { version = "0.4.0", path = "../hasard-bl61x-pac", default-features = false }
 riscv-rt = { version = "0.18", optional = true }
 hasard-time = { version = "0.5.2", path = "../hasard-time", optional = true }
-hasard-executor = { version = "0.4.2", path = "../hasard-executor", optional = true }
+hasard-executor = { version = "0.5.0", path = "../hasard-executor", optional = true }
 embedded-hal = { version = "1.0", optional = true }
 embedded-hal-async = { version = "1.0", optional = true }
 critical-section = { version = "1.1", optional = true }

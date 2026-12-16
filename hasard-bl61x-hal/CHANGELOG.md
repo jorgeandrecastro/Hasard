@@ -1,5 +1,44 @@
 # Changelog
 
+## 0.8.0
+
+### Changed
+
+- The `executor-thread` feature now selects `hasard-executor`'s new
+  `platform-riscv32-e907` platform (requires `hasard-executor` 0.5.0)
+  instead of the generic `platform-riscv32`. On E907, `wfi` with global
+  interrupts disabled does not wake for pending CLIC interrupts
+  (verified on BL616 hardware), so the generic section-guarded idle
+  lost interrupt wakes; the E907 idle sleeps with interrupts enabled.
+  This pairs with the `time-driver` feature, whose TIMER0 compare
+  wakeups interrupt the sleep.
+- `time-driver` no longer implies `i2c-irq`; both now enable the
+  internal CLIC runtime. I2C waits use the interrupt when `i2c-irq` is
+  on, cooperative polling otherwise.
+- Core initialisation now mirrors the SDK (`start.S`/`system_bl616.c`):
+  `mtvec` in CLIC mode (3) pointing at the crate's own 64-byte aligned
+  trap entry with an `MTVT` vector table, `MXSTATUS` (THEADISAEE, MM),
+  `MEXSTATUS` (no push/pop) and `mstatus.FS` (Initial).
+- `I2c0::new` binds the I2C0 CLIC line only after the controller is
+  initialised with all its interrupt sources masked.
+- `schedule_wake` uses TIMER0 compare 0 (CLIC line 52) instead of the
+  CORET systimer compare, which on BL616 traps through CLIC line 7 in a
+  way that never returns to the main context (verified on hardware).
+  `MTIME` is at compare-base + 0x7FF8 (ACLINT layout), not the SDK
+  header's 0x7FF4.
+
+### Fixed
+
+- I2C0 interrupt register handling no longer clobbers latched state.
+  State bits (0:5) are write-1-to-clear: the previous read-modify-write
+  in the handler and in `arm_interrupts` wrote the latched 1s back and
+  cleared a just-raised transfer-end state before the parked task could
+  poll it, so interrupt-driven (`i2c-irq`) transfers never completed
+  (verified on BL616 hardware). Handler, `reset` and `arm_interrupts`
+  now use full-register writes with a precise value: state and clear
+  bits written 0, per-source enable bits (24:29) preserved, mask bits
+  set/unmasked as intended.
+
 ## 0.7.1 - 2026-12-14
 
 ### Fixed
