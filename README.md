@@ -52,7 +52,7 @@ difficile à réaliser.
 |---|---|---|---|
 | **RP235x** (Raspberry Pi Pico 2 / Pico 2 W) | RP2350, Hazard3 core (RV32IMAC + bit-manipulation) | [`hasard-rp`](hasard-rp/), [`hasard-rp-pac`](hasard-rp-pac/) | 0.9.1, tested on hardware |
 | **ESP32-C3** | Espressif ESP32-C3 (RV32IMC) | [`hasard-esp32-c3-hal`](hasard-esp32-c3-hal/) | released 0.4.0 |
-| **Bouffalo Lab BL61x** | BL616 / BL618, T-Head E907 (RV32IMAFC + DSP, CLIC 64 IRQ) | [`hasard-bl61x-pac`](hasard-bl61x-pac/), [`hasard-bl61x-hal`](hasard-bl61x-hal/) | PAC 0.4.0, HAL 0.7.1, I2C0 blocking/async + opt-in `i2c-irq`, hardware-validated on BL616DK + SSD1306 |
+| **Bouffalo Lab BL61x** | BL616 / BL618, T-Head E907 (RV32IMAFC + DSP, CLIC 64 IRQ) | [`hasard-bl61x-pac`](hasard-bl61x-pac/), [`hasard-bl61x-hal`](hasard-bl61x-hal/) | PAC 0.4.0, HAL 0.8.0, I2C0 blocking/async with validated `i2c-irq`, TIMER0 CLIC time driver, executor-task template hardware-validated on BL616DK + SSD1306 |
 | **WCH CH32** | CH32V203C8T6, QingKe V4B (RV32IMAC) | [`hasard-ch32`](hasard-ch32/) | released 0.6.1, I2C polling and 256000-baud USART1 bursts validated |
 
 ### BL61x I2C validation
@@ -73,11 +73,20 @@ difficile à réaliser.
   table-driven `bind` API for any CLIC line and adds the reusable
   `time-driver` `Timer0Driver` (TIMER0 compare `schedule_wake`) — the
   foundation for interrupt-driven work later (background computation,
-  WiFi, …). HAL 0.8.0's `executor-thread` selects the executor's new
-  `platform-riscv32-e907` idle (interrupts-enabled `wfi`), because on
-  E907 the generic
-  section-guarded idle does not wake for pending CLIC interrupts; the
-  `bl616` template runs the OLED as an executor task on that path.
+  WiFi, …).
+- HAL 0.8.0 completes the interrupt path on hardware: `hasard-executor`
+  0.5.0 adds a dedicated `platform-riscv32-e907` idle (interrupts-enabled
+  `wfi`, since the generic section-guarded idle does not wake for pending
+  CLIC interrupts on E907), and the HAL's CLIC runtime mirrors the SDK core
+  setup (CLIC-mode `mtvec` with its own aligned trap entry, `MTVT`, T-Head
+  `MXSTATUS`/`MEXSTATUS`, `mstatus.FS`). The BL616 `quirky` template now
+  runs the OLED as an executor task with `i2c-irq` and the TIMER0 CLIC
+  time driver, validated on the BL616DK + SSD1306. The CORET systimer
+  compare is deliberately not used for wakes: on BL616 its trap (CLIC
+  line 7) never returns control to the main context, while the TIMER0
+  compare (line 52) follows the regular peripheral CLIC path. Known
+  limit: without a periodic backup wake, a very narrow wake/`wfi` race
+  could stall the executor.
 
 ### CH32 I2C and UART validation
 
