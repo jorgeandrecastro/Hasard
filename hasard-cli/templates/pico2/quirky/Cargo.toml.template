@@ -4,14 +4,14 @@ version = "0.1.0"
 edition = "2024"
 
 [dependencies]
-hasard-rp = { version = "0.9.1", features = ["rp235xa", "time-driver", "critical-section-impl", "imagedef-none"] }
-hasard-executor = { version = "0.4.2", features = ["platform-riscv32", "executor-thread"] }
+hasard-rp = { version = "0.9.3", features = ["rp235xa", "time-driver", "critical-section-impl", "imagedef-none"] }
+hasard-executor = { version = "0.5.1", features = ["platform-riscv32", "executor-thread"] }
 hasard-time = "0.5.2"
 hasard-ssd1306 = "0.8"           
 hasard-ssd1306-sprites = "0.2"    
 embedded-hal-async = "1"
 embedded-sprites-macro = "0.2"
-panic-halt = "0.2"
+panic-halt = "1.0"
 riscv-rt = "0.18"
 rp2350-riscv-linker = "1.0"
 

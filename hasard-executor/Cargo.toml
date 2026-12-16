@@ -1,6 +1,6 @@
 [package]
 name = "hasard-executor"
-version = "0.5.0"
+version = "0.5.1"
 edition = "2024"
 license = "MIT OR Apache-2.0"
 description = "Async/await executor for RISC-V embedded systems."
@@ -58,7 +58,7 @@ features = ["defmt", "platform-riscv32", "executor-thread", "scheduler-deadline"
 defmt = { version = "1.0.1", optional = true }
 log = { version = "0.4.14", optional = true }
 
-hasard-executor-macros = { version = "0.3.2", path = "../hasard-executor-macros" }
+hasard-executor-macros = { version = "0.3.3", path = "../hasard-executor-macros" }
 hasard-time-driver = { version = "0.3.1", path = "../hasard-time-driver", optional = true }
 hasard-executor-timer-queue = { version = "0.3.3", path = "../hasard-executor-timer-queue" }
 hasard-unitrait = { version = "0.3.2", path = "../hasard-unitrait" }

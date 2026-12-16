@@ -1,7 +1,7 @@
 [package]
 edition = "2024"
 name = "hasard-boot"
-version = "0.3.2"
+version = "0.3.3"
 description = "Power-fail-safe bootloader for RISC-V embedded firmware, with trial boots, updates, and rollback."
 license = "MIT OR Apache-2.0"
 repository = "https://github.com/jorgeandrecastro/Hasard"
@@ -31,7 +31,7 @@ document-features = "0.2.7"
 log = { version = "0.4", optional = true }
 hasard-crypto = { version = "0.1.2", path = "../hasard-crypto" }
 hasard-embedded-hal = { version = "0.5.2", path = "../hasard-embedded-hal" }
-hasard-sync = { version = "0.3.1", path = "../hasard-sync" }
+hasard-sync = { version = "0.3.2", path = "../hasard-sync" }
 embedded-storage = "0.3.1"
 embedded-storage-async = { version = "0.4.1" }
 
@@ -40,7 +40,7 @@ log = "0.4"
 hasard-futures = { version = "0.1.3", path = "../hasard-futures" }
 critical-section = { version = "1.1.1", features = ["std"] }
 hasard-crypto-rustcrypto = { version = "0.1.2", path = "../hasard-crypto-rustcrypto", features = ["hasard-crypto-sha1", "hasard-crypto-sha512", "hasard-crypto-ed25519"] }
-hasard-crypto-rand = { version = "0.1.1", path = "../hasard-crypto-rand" }
+hasard-crypto-rand = { version = "0.1.2", path = "../hasard-crypto-rand" }
 
 [features]
 ## Use [`defmt`](https://docs.rs/defmt/latest/defmt/) for logging

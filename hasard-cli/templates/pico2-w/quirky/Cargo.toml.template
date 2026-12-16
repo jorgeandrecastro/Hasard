@@ -4,17 +4,17 @@ version = "0.1.0"
 edition = "2024"
 
 [dependencies]
-hasard-rp = { version = "0.9.1", features = ["rp235xa", "time-driver", "critical-section-impl", "imagedef-none"] }
-hasard-executor = { version = "0.4.2", features = ["platform-riscv32", "executor-thread"] }
+hasard-rp = { version = "0.9.3", features = ["rp235xa", "time-driver", "critical-section-impl", "imagedef-none"] }
+hasard-executor = { version = "0.5.1", features = ["platform-riscv32", "executor-thread"] }
 hasard-time = "0.5.2"
-hasard-cyw43 = "0.7.2"
-hasard-cyw43-pio = "0.9.1"
+hasard-cyw43 = "0.7.3"
+hasard-cyw43-pio = "0.9.2"
 hasard-st7789v = "0.10"
 cyw43-setup = "1.0"
 embedded-hal-bus = { version = "0.3", features = ["async"] }
 embedded-sprites-macro = "0.2"
 static_cell = "2"
-panic-halt = "0.2"
+panic-halt = "1.0"
 riscv-rt = "0.18"
 rp2350-riscv-linker = "1.0"
 

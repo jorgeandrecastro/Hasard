@@ -1,6 +1,6 @@
 [package]
 name = "hasard-usb"
-version = "0.3.2"
+version = "0.3.3"
 edition = "2024"
 license = "MIT OR Apache-2.0"
 description = "Async USB device and host stack for RISC-V embedded Rust."
@@ -126,9 +126,9 @@ max-handler-count-8 = []
 [dependencies]
 hasard-futures = { version = "0.1.3", path = "../hasard-futures" }
 hasard-usb-driver = { version = "0.3.2", path = "../hasard-usb-driver" }
-hasard-sync = { version = "0.3.1", path = "../hasard-sync" }
+hasard-sync = { version = "0.3.2", path = "../hasard-sync" }
 hasard-net-driver-channel = { version = "0.5.1", path = "../hasard-net-driver-channel", optional = true }
-hasard-time = { version = "0.5.1", path = "../hasard-time", optional = true }
+hasard-time = { version = "0.5.2", path = "../hasard-time", optional = true }
 
 defmt = { version = "1", optional = true }
 log = { version = "0.4.14", optional = true }
@@ -146,4 +146,4 @@ portable-atomic = "1.5"
 [dev-dependencies]
 env_logger = "0.11"
 critical-section = { version = "1.1", features = ["std"] }
-hasard-time = { version = "0.5.1", path = "../hasard-time", features = ["mock-driver", "generic-queue-8"] }
+hasard-time = { version = "0.5.2", path = "../hasard-time", features = ["mock-driver", "generic-queue-8"] }
