@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.10.2
+
+### Changed
+
+- Clarified README (quick start, feature/IRQ table, SPI/GPIO/delay section, time-driver setup) and updated package description.
+
 ## 0.10.1
 
 ### Changed

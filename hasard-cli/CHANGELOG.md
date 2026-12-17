@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.34.2
+
+### Changed
+
+- BL616 `gc9a01` template now uses hardware `Spi0` (SPI0 default pins) instead of bit-banged SPI; README wiring updated.
+
 ## 0.34.1
 
 ### Changed

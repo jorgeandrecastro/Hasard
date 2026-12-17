@@ -38,7 +38,7 @@ support is enabled by default. The PAC is available through
 | `critical-section-impl` | Single-hart `critical-section` implementation from the PAC (required by the CLIC runtime). |
 | `time` | Re-exports `hasard-time` types as `hasard_bl61x_hal::time`. |
 | `executor-thread` | E907 single-hart executor re-exported as `hasard_bl61x_hal::executor` (uses `wfi` with interrupts enabled when idle). |
-| `time-driver` | TIMER0 Hasard time driver (`Timer0Driver`) with CLIC-backed `schedule_wake` (TIMER0 compare). Enables the CLIC runtime; does **not** enable `i2c-irq` (I2C stays cooperative-polling unless you also enable it). |
+| `time-driver` | TIMER0 Hasard time driver (`Timer0Driver`) with CLIC-backed `schedule_wake` (TIMER0 compare line 52). Enables the CLIC runtime; does **not** enable `i2c-irq` (I2C stays cooperative-polling unless you also enable it). |
 | `i2c-irq` | Interrupt-driven async `I2C0` waits on the CLIC (line 48). Also enables the CLIC runtime, so async UART waits can park on IRQ too. |
 
 `time-driver` and/or `i2c-irq` install the HAL CLIC runtime (`mtvec` in CLIC mode,
@@ -115,9 +115,11 @@ cargo check --manifest-path examples/ssd1306/Cargo.toml \
 This is an integration example, **not yet a flashable firmware**. A board
 startup must configure XCLK and flash, and the application must install a
 Hasard time driver before calling it: `Ssd1306::init()` uses a 200 ms timer.
-With `i2c-irq` the HAL provides BL616 CLIC dispatch for `I2C0` (but no time
-driver); the `hasard-cli` `bl616` / `quirky` template includes a polling
-TIMER0 time driver. The PAC's `memory.x` is only a template. A bootable
+Enable `time-driver` (and select a `hasard-time-driver` tick feature such as
+`tick-hz-1_000_000`) to use the built-in `Timer0Driver`, and `i2c-irq` for
+interrupt-driven I2C waits; the `hasard-cli` `bl616` / `quirky` template shows
+the recommended executor + `time-driver` + `i2c-irq` setup. The PAC's
+`memory.x` is only a template. A bootable
 Bouffalo image also requires the correct board-specific flash configuration
 and image header; do not flash this example as-is. The driver and wiring
 were validated on a BL616DK board with an SSD1306 at `0x3c` (see the
@@ -162,14 +164,9 @@ full register and feature details.
 The optional `time` feature re-exports `hasard-time` types from
 `hasard_bl61x_hal::time`. The optional `executor-thread` feature exposes the
 shared E907 RISC-V executor as `hasard_bl61x_hal::executor` (it sleeps in
-`wfi` with interrupts enabled when idle — see the
-`platform-riscv32-e907` feature in `hasard-executor`). The
-optional `time-driver` feature (implies `i2c-irq`) provides
-`time_driver::Timer0Driver`, a TIMER0 Hasard time driver whose
-`schedule_wake` arms a compare interrupt (`TIMER0_CH0`) through the CLIC
-`bind` API so sleeping executors park until expiration; register it with
-`time_driver_impl!`, call `init(&peripherals.glb)` once from `main`, and
-enable the matching `hasard-time-driver` tick feature (e.g.
-`tick-hz-1_000_000` for the default 40 MHz XTAL / 1 MHz tick).
+`wfi` with interrupts enabled when idle — see the `platform-riscv32-e907`
+feature in `hasard-executor`). `time-driver` provides `Timer0Driver` (register
+with `time_driver_impl!`, call `init(&peripherals.glb)` once, and enable the
+matching `hasard-time-driver` tick feature, e.g. `tick-hz-1_000_000`).
 
 The crate targets `riscv32imafc-unknown-none-elf`.

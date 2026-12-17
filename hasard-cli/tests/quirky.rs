@@ -494,11 +494,11 @@ fn generates_bl616_gc9a01_project() {
     let root = dir.join("my-bl616-gc9a01");
     let manifest = fs::read_to_string(root.join("Cargo.toml")).unwrap();
     assert!(manifest.contains("hasard-gc9a01"));
-    assert!(manifest.contains("hasard-bl61x-hal = { version = \"0.10.0\""));
+    assert!(manifest.contains("hasard-bl61x-hal = { version = \"0.10.2\""));
     assert!(manifest.contains("name = \"gc9a01\""));
 
     let main_rs = fs::read_to_string(root.join("src/main.rs")).unwrap();
-    assert!(main_rs.contains("SoftSpi::new"));
+    assert!(main_rs.contains("Spi0::new"));
     assert!(main_rs.contains("Gc9a01"));
     assert!(main_rs.contains("draw_quirky"));
     assert!(main_rs.contains("Hello Hasard!!"));
@@ -529,7 +529,7 @@ fn generates_bl616_ld2410c_project() {
     let root = dir.join("my-bl616-ld2410c");
     let manifest = fs::read_to_string(root.join("Cargo.toml")).unwrap();
     assert!(manifest.contains("name = \"my-bl616-ld2410c\""));
-    assert!(manifest.contains("hasard-bl61x-hal = { version = \"0.10.0\""));
+    assert!(manifest.contains("hasard-bl61x-hal = { version = \"0.10.2\""));
     assert!(manifest.contains("hasard-ssd1306"));
     assert!(manifest.contains("name = \"ld2410c\""));
 
@@ -567,7 +567,7 @@ fn generates_bl616_quirky_project() {
     let root = dir.join("my-bl616-quirky");
     let manifest = fs::read_to_string(root.join("Cargo.toml")).unwrap();
     assert!(manifest.contains("name = \"my-bl616-quirky\""));
-    assert!(manifest.contains("hasard-bl61x-hal = { version = \"0.10.0\""));
+    assert!(manifest.contains("hasard-bl61x-hal = { version = \"0.10.2\""));
     assert!(manifest.contains("hasard-ssd1306"));
     assert!(manifest.contains("hasard-ssd1306-sprites"));
     assert!(manifest.contains("hasard-time-driver"));

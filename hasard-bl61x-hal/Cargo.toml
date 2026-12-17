@@ -1,12 +1,12 @@
 [package]
 name = "hasard-bl61x-hal"
-version = "0.10.1"
+version = "0.10.2"
 edition = "2024"
 license = "MIT OR Apache-2.0"
 repository = "https://github.com/jorgeandrecastro/Hasard"
 documentation = "https://docs.rs/hasard-bl61x-hal"
 readme = "README.md"
-description = "HAL for Bouffalo Lab BL616 and BL618 microcontrollers, with a BL616 I2C0 driver."
+description = "HAL for Bouffalo Lab BL616/BL618: I2C0, UART0, SPI0, GPIO, delay, CLIC IRQ and TIMER0 time driver."
 keywords = ["embedded", "async", "riscv", "bl616", "bouffalo"]
 categories = ["embedded", "hardware-support", "no-std", "asynchronous"]
 exclude = ["target/", "Cargo.lock"]
