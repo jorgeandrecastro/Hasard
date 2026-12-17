@@ -281,6 +281,31 @@ displayed on the SSD1306. Projects generated with CLI 0.30.0 must update
 `hasard-bl61x-hal` to 0.7.0 (which requires PAC 0.4.0) or be regenerated to
 get the generalized interrupt API and HAL time driver.
 
+### GC9A01 round LCD (SPI, Quirky)
+
+```sh
+hasard-cli new my-bl616-gc9a01 --chip bl616 --example gc9a01
+cd my-bl616-gc9a01
+BL_SDK_BASE=/path/to/bouffalo_sdk ./flash.sh
+```
+
+Draws Quirky on a GC9A01 240x240 round LCD over bit-banged SPI, then runs a
+color bring-up test and refreshes `Hello Hasard!!` plus a running counter every
+200 ms on the E907 executor.
+
+| GC9A01 | BL616 (default) |
+|---|---|
+| SCLK | GPIO10 |
+| MOSI/SDA | GPIO16 |
+| CS | GPIO12 |
+| DC | GPIO13 |
+| RST | GPIO15 |
+| BLK | 3V3 (or a GPIO output) |
+| VCC/GND | 3V3 / GND |
+
+Pins are bit-banged (SoftSpi) so any exposed GPIO pad works; adjust the
+constants in `src/main.rs` for your board.
+
 ## ESP32-C3
 
 All ESP32-C3 projects target `riscv32imc-unknown-none-elf` and are flashed with

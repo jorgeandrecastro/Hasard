@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.34.1
+
+### Changed
+
+- Document the BL616 GC9A01 (SPI, Quirky) template in the CLI README.
+
 ## 0.34.0
 
 ### Added
