@@ -536,6 +536,30 @@ fn generates_bl616_boot_button_project() {
 }
 
 #[test]
+fn generates_bl616_servo_project() {
+    let nonce = SystemTime::now().duration_since(UNIX_EPOCH).unwrap().as_nanos();
+    let dir = std::env::temp_dir().join(format!("hasard-cli-bl616-servo-{}-{nonce}", std::process::id()));
+    fs::create_dir(&dir).unwrap();
+    let output = Command::new(env!("CARGO_BIN_EXE_hasard-cli"))
+        .current_dir(&dir)
+        .args(["new", "my-bl616-servo", "--chip", "bl616", "--example", "servo"])
+        .output()
+        .unwrap();
+    assert!(output.status.success(), "{}", String::from_utf8_lossy(&output.stderr));
+    let root = dir.join("my-bl616-servo");
+    let manifest = fs::read_to_string(root.join("Cargo.toml")).unwrap();
+    assert!(manifest.contains("name = \"my-bl616-servo\""));
+    assert!(manifest.contains("hasard-bl61x-hal = { version = \"0.10.5\""));
+    let main_rs = fs::read_to_string(root.join("src/main.rs")).unwrap();
+    assert!(main_rs.contains("Pwm::new"));
+    assert!(main_rs.contains("Config::servo_50hz()"));
+    assert!(main_rs.contains("enable_positive(Channel::Ch0"));
+    assert!(main_rs.contains("set_threshold"));
+    assert!(root.join("flash.sh").is_file());
+    fs::remove_dir_all(dir).unwrap();
+}
+
+#[test]
 fn generates_bl616_ld2410c_project() {
     let nonce = SystemTime::now().duration_since(UNIX_EPOCH).unwrap().as_nanos();
     let dir = std::env::temp_dir().join(format!("hasard-cli-bl616-ld2410c-{}-{nonce}", std::process::id()));
@@ -658,7 +682,7 @@ fn generates_bl616_quirky_project() {
         .output()
         .unwrap();
     assert!(!output.status.success());
-    assert!(String::from_utf8_lossy(&output.stderr).contains("bl616 supports only the quirky, ld2410c, gc9a01 and boot-button examples"));
+    assert!(String::from_utf8_lossy(&output.stderr).contains("bl616 supports only the quirky, ld2410c, gc9a01, boot-button and servo examples"));
     assert!(!dir.join("unsupported").exists());
 
     fs::remove_dir_all(dir).unwrap();

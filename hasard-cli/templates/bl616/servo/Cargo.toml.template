@@ -1,0 +1,21 @@
+[package]
+name = "{{project-name}}"
+version = "0.1.0"
+edition = "2024"
+build = "build.rs"
+
+[dependencies]
+hasard-bl61x-hal = { version = "0.10.5", default-features = false, features = ["bl616", "rt", "critical-section-impl"] }
+riscv-rt = "0.18"
+panic-halt = "1.0"
+
+[[bin]]
+name = "servo"
+path = "src/main.rs"
+
+[profile.release]
+opt-level = "z"
+lto = true
+codegen-units = 1
+panic = "abort"
+strip = true

@@ -1,5 +1,19 @@
 # Changelog
 
+## 0.36.0
+
+### Added
+
+- New `bl616` / `servo` template: hobby-servo sweep on PWM v2 MC0 (GPIO11
+  default, 50 Hz, 1.0–2.0 ms pulse). Requires `hasard-bl61x-hal` 0.10.5.
+
+### Changed
+
+- Point the BL616 templates at `hasard-bl61x-hal` 0.10.5 (adds `pwm::Pwm`).
+- BL616/ESP32-C3 GC9A01 templates: bump `hasard-gc9a01` to 0.4.1 and center text
+  for round displays.
+- README: document BL616 `boot-button` and `servo` examples (wiring/power notes).
+
 ## 0.35.0
 
 ### Added

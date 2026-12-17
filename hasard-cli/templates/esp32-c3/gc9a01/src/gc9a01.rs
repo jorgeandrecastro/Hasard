@@ -109,9 +109,12 @@ async fn main(_spawner: hasard_executor::Spawner) {
 
     check!("clear", display.fill_screen(Color::BLACK).await);
     check!("fill_rect", display.fill_rect(40, 40, 160, 160, Color::BLUE).await);
+    let label = b"HASARD";
+    let text_w = (label.len() as u16) * 6 - 1;
+    let x = (240u16 - text_w) / 2;
     check!(
         "draw_str",
-        display.draw_str(48, 112, b"HASARD", Color::WHITE, Color::BLUE).await
+        display.draw_str(x, 116, label, Color::WHITE, Color::BLUE).await
     );
     println!("8. Dessin termine, entree boucle blinky");
 

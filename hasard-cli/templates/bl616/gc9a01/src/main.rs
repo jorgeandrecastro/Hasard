@@ -78,14 +78,15 @@ async fn main(_spawner: Spawner) {
 
     let mut counter: u32 = 0;
     let mut line = [0u8; 16];
+    let hello = b"Hello Hasard!!";
     loop {
         // Counter under the sprite, refreshed every 200 ms.
         let text = format_u32(counter % 100_000, &mut line);
         let _ = display
-            .draw_str(96, 208, text, Color::WHITE, Color::BLACK)
+            .draw_str(centered_x(text.len()), 196, text, Color::WHITE, Color::BLACK)
             .await;
         let _ = display
-            .draw_str(48, 16, b"Hello Hasard!!", Color::GREEN, Color::BLACK)
+            .draw_str(centered_x(hello.len()), 44, hello, Color::GREEN, Color::BLACK)
             .await;
         counter = counter.wrapping_add(1);
         Timer::after_millis(200).await;
@@ -93,6 +94,13 @@ async fn main(_spawner: Spawner) {
 }
 
 /// Formats `value` into `buf`, returning the written slice.
+const fn text_width(len: usize) -> u16 {
+    if len == 0 { 0 } else { (len as u16) * 6 - 1 }
+}
+const fn centered_x(len: usize) -> u16 {
+    240u16.saturating_sub(text_width(len)) / 2
+}
+
 fn format_u32(value: u32, buf: &mut [u8; 16]) -> &[u8] {
     let mut digits = [0u8; 10];
     let mut n = value;

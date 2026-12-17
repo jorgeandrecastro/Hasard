@@ -27,6 +27,18 @@ impl Delay {
     pub const fn new() -> Self {
         Self
     }
+
+    /// Busy-waits for `ms` milliseconds.
+    pub fn delay_ms(&mut self, ms: u32) {
+        for _ in 0..ms {
+            self.delay_us(1000);
+        }
+    }
+
+    /// Busy-waits for `us` microseconds.
+    pub fn delay_us(&mut self, us: u32) {
+        embedded_hal::delay::DelayNs::delay_ns(self, us.saturating_mul(1000));
+    }
 }
 
 impl embedded_hal::delay::DelayNs for Delay {

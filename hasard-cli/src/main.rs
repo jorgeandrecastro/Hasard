@@ -9,7 +9,7 @@ use clap::{Args, Parser, Subcommand, ValueEnum};
 #[command(
     version,
     about,
-    after_help = "Examples:\n  hasard-cli help new\n  hasard-cli new my-project --chip pico2 --example quirky\n  hasard-cli new my-project --chip pico2-w --example quirky\n      hasard-cli new my-project --chip pico2-w --example quirky-pio\n  hasard-cli new my-project --chip bl616 --example quirky\n  hasard-cli new my-project --chip bl616 --example ld2410c\n  hasard-cli new my-project --chip ch32v203c8t6 --example ssd1306\n  hasard-cli new my-project --chip ch32v203c8t6 --example aht10\n  hasard-cli new my-project --chip ch32v203c8t6 --example lm75a\n  hasard-cli new my-project --chip ch32v203c8t6 --example apds9960\n  hasard-cli new my-project --chip ch32v203c8t6 --example apds9930\n  hasard-cli new my-project --chip ch32v203c8t6 --example vl53l0x\n  hasard-cli new my-project --chip ch32v203c8t6 --example ld2410c\n  hasard-cli quirky"
+    after_help = "Examples:\n  hasard-cli help new\n  hasard-cli new my-project --chip pico2 --example quirky\n  hasard-cli new my-project --chip pico2-w --example quirky\n      hasard-cli new my-project --chip pico2-w --example quirky-pio\n  hasard-cli new my-project --chip bl616 --example quirky\n  hasard-cli new my-project --chip bl616 --example ld2410c\n  hasard-cli new my-project --chip bl616 --example servo\n  hasard-cli new my-project --chip ch32v203c8t6 --example ssd1306\n  hasard-cli new my-project --chip ch32v203c8t6 --example aht10\n  hasard-cli new my-project --chip ch32v203c8t6 --example lm75a\n  hasard-cli new my-project --chip ch32v203c8t6 --example apds9960\n  hasard-cli new my-project --chip ch32v203c8t6 --example apds9930\n  hasard-cli new my-project --chip ch32v203c8t6 --example vl53l0x\n  hasard-cli new my-project --chip ch32v203c8t6 --example ld2410c\n  hasard-cli quirky"
 )]
 struct Cli {
     #[command(subcommand)]
@@ -20,7 +20,7 @@ struct Cli {
 enum Command {
     /// Generate a new embedded project.
     #[command(
-        after_help = "Supported combinations:\n  esp32-c3:       ld2410c, ssd1306, quirky, gc9a01\n  bl616:          quirky, ld2410c, gc9a01, boot-button (flashing requires the Bouffalo Lab SDK)\n  pico2:          quirky\n  pico2-w:        quirky, quirky-pio\n  ch32v203c8t6:   ssd1306, aht10, lm75a, apds9960, apds9930, vl53l0x, ld2410c"
+        after_help = "Supported combinations:\n  esp32-c3:       ld2410c, ssd1306, quirky, gc9a01\n  bl616:          quirky, ld2410c, gc9a01, boot-button, servo (flashing requires the Bouffalo Lab SDK)\n  pico2:          quirky\n  pico2-w:        quirky, quirky-pio\n  ch32v203c8t6:   ssd1306, aht10, lm75a, apds9960, apds9930, vl53l0x, ld2410c"
     )]
     New(NewArgs),
     /// Display Quirky, the Hasard mascot.
@@ -73,6 +73,8 @@ enum Example {
     Gc9a01,
     #[value(name = "boot-button")]
     BootButton,
+    #[value(name = "servo")]
+    Servo,
     #[value(name = "quirky")]
     Quirky,
     #[value(name = "quirky-pio")]
@@ -403,6 +405,22 @@ fn generate_project(args: NewArgs) -> Result<(), Box<dyn Error>> {
                 ("src/main.rs", include_str!("../templates/bl616/boot-button/src/main.rs")),
             ],
         ),
+        (Chip::Bl616, Example::Servo) => (
+            "bl616",
+            "servo",
+            [
+                (
+                    "Cargo.toml",
+                    include_str!("../templates/bl616/servo/Cargo.toml.template"),
+                ),
+                ("README.md", include_str!("../templates/bl616/servo/README.md")),
+                (
+                    ".cargo/config.toml",
+                    include_str!("../templates/bl616/servo/cargo-config.toml"),
+                ),
+                ("src/main.rs", include_str!("../templates/bl616/servo/src/main.rs.template")),
+            ],
+        ),
         (Chip::Pico2W, Example::Quirky) => (
             "pico2-w",
             "quirky",
@@ -484,8 +502,20 @@ fn generate_project(args: NewArgs) -> Result<(), Box<dyn Error>> {
         (Chip::Ch32v203c8t6, Example::BootButton) => {
             return Err(io::Error::new(io::ErrorKind::InvalidInput, "boot-button is only available for bl616").into());
         }
+        (Chip::Esp32C3, Example::Servo) => {
+            return Err(io::Error::new(io::ErrorKind::InvalidInput, "servo is only available for bl616").into());
+        }
+        (Chip::Pico2, Example::Servo) => {
+            return Err(io::Error::new(io::ErrorKind::InvalidInput, "servo is only available for bl616").into());
+        }
+        (Chip::Pico2W, Example::Servo) => {
+            return Err(io::Error::new(io::ErrorKind::InvalidInput, "servo is only available for bl616").into());
+        }
+        (Chip::Ch32v203c8t6, Example::Servo) => {
+            return Err(io::Error::new(io::ErrorKind::InvalidInput, "servo is only available for bl616").into());
+        }
         (Chip::Bl616, _) => {
-            return Err(io::Error::new(io::ErrorKind::InvalidInput, "bl616 supports only the quirky, ld2410c, gc9a01 and boot-button examples").into());
+            return Err(io::Error::new(io::ErrorKind::InvalidInput, "bl616 supports only the quirky, ld2410c, gc9a01, boot-button and servo examples").into());
         }
         (Chip::Ch32v203c8t6, _) => {
             return Err(io::Error::new(

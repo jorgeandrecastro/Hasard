@@ -1,5 +1,14 @@
 # Changelog
 
+## 0.10.5
+
+### Added
+
+- `pwm::Pwm` (PWM v2 MC0): configure clock/period, set channel threshold/duty, route
+  positive output to any GPIO pad (`GPIO_FUNC_PWM0`) and start/stop. Includes a
+  `Config::servo_50hz()` preset (32 kHz / 1, 20 ms frame) for hobby servos.
+- `delay::Delay::delay_ms` / `delay_us` convenience helpers.
+
 ## 0.10.4
 
 ### Added

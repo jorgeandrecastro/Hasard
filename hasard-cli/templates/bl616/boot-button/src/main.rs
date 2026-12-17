@@ -36,6 +36,13 @@ async fn draw_quirky(display: &mut Gc9a01<SoftSpi, Output, Output>) {
     }
 }
 
+const fn text_width(len: usize) -> u16 {
+    if len == 0 { 0 } else { (len as u16) * 6 - 1 }
+}
+const fn centered_x(len: usize) -> u16 {
+    240u16.saturating_sub(text_width(len)) / 2
+}
+
 fn format_u32(value: u32, buf: &mut [u8; 16]) -> &[u8] {
     let mut digits = [0u8; 10];
     let mut n = value;
@@ -72,33 +79,37 @@ async fn main(_spawner: Spawner) {
     }
     let _ = display.fill_screen(Color::BLACK).await;
     draw_quirky(&mut display).await;
+    let title = b"BOOT IRQ test";
+    let released = b"RELEASED";
+    let pressed = b"PRESSED ";
     let _ = display
-        .draw_str(28, 16, b"BOOT IRQ test", Color::GREEN, Color::BLACK)
+        .draw_str(centered_x(title.len()), 44, title, Color::GREEN, Color::BLACK)
         .await;
     let _ = display
-        .draw_str(56, 208, b"RELEASED", Color::WHITE, Color::BLACK)
+        .draw_str(centered_x(released.len()), 196, released, Color::WHITE, Color::BLACK)
         .await;
 
     let mut count: u32 = 0;
     let mut line = [0u8; 16];
+    let mut nline = [0u8; 16];
     loop {
         boot.wait_for_interrupt(InterruptMode::SyncRisingEdge).await;
         count = count.wrapping_add(1);
         let _ = display
-            .draw_str(56, 208, b"PRESSED ", Color::RED, Color::BLACK)
-            .await;
-        let _ = display
-            .draw_str(72, 190, b"n=", Color::WHITE, Color::BLACK)
+            .draw_str(centered_x(pressed.len()), 196, pressed, Color::RED, Color::BLACK)
             .await;
         let text = format_u32(count % 100_000, &mut line);
+        nline[0] = b'n'; nline[1] = b'=';
+        nline[2..2+text.len()].copy_from_slice(text);
+        let shown = &nline[..2+text.len()];
         let _ = display
-            .draw_str(96, 190, text, Color::WHITE, Color::BLACK)
+            .draw_str(centered_x(shown.len()), 178, shown, Color::WHITE, Color::BLACK)
             .await;
 
         // wait for release (falling edge) before next count
         boot.wait_for_interrupt(InterruptMode::SyncFallingEdge).await;
         let _ = display
-            .draw_str(56, 208, b"RELEASED", Color::WHITE, Color::BLACK)
+            .draw_str(centered_x(released.len()), 196, released, Color::WHITE, Color::BLACK)
             .await;
     }
 }

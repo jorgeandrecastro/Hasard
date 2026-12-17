@@ -6,15 +6,15 @@ HAL for Bouffalo Lab BL616 and BL618 microcontrollers based on
 See [CHANGELOG.md](CHANGELOG.md) for release history.
 
 The crate establishes the chip and runtime feature selection, provides access
-to the PAC, and includes BL616 I2C0, UART0, SPI0, GPIO and delay drivers.
+to the PAC, and includes BL616 I2C0, UART0, SPI0, PWM, GPIO and delay drivers.
 
 ```toml
 [dependencies]
 # Minimal (blocking / cooperative polling):
-hasard-bl61x-hal = { version = "0.10.4", features = ["bl616", "rt", "critical-section-impl"] }
+hasard-bl61x-hal = { version = "0.10.5", features = ["bl616", "rt", "critical-section-impl"] }
 
 # Recommended for async apps (executor + TIMER0 time driver + CLIC IRQ wakes):
-hasard-bl61x-hal = { version = "0.10.4", features = [
+hasard-bl61x-hal = { version = "0.10.5", features = [
     "bl616",
     "rt",
     "critical-section-impl",
@@ -46,6 +46,12 @@ support is enabled by default. The PAC is available through
 `_dispatch_core_interrupt` symbols when using them.
 
 ## BL616 SPI, GPIO and delay
+
+- `pwm::Pwm` (PWM v2 MC0): configures clock/period, sets channel duty (thresholds
+  or percent) and routes the positive output to any GPIO pad (`GPIO_FUNC_PWM0`).
+  `Config::servo_50hz()` gives a 20 ms frame (32 kHz clock) for hobby servos;
+  `set_pulse_us` / `set_threshold` set the pulse. Power servos from an external
+  5V supply with common GND (not from board 3.3V).
 
 - `spi::Spi0`: SPI0 master (mode 0, 8-bit, MSB first), polled FIFO. Blocking
   `SpiBus` and async `SpiDevice` (transaction runs inline). Pins/clock

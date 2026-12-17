@@ -41,7 +41,7 @@ hasard-cli help new
 |---|---|---|---|
 | `ch32v203c8t6` | `ssd1306`, `aht10`, `lm75a`, `apds9960`, `apds9930`, `vl53l0x`, `ld2410c` | `riscv32imac-unknown-none-elf` | `./flash.sh` (`wchisp`) |
 | `esp32-c3` | `ld2410c`, `ssd1306`, `gc9a01`, `quirky` | `riscv32imc-unknown-none-elf` | `espflash` |
-| `bl616` | `quirky` | `riscv32imafc-unknown-none-elf` | `./flash.sh` (Bouffalo Lab SDK) |
+| `bl616` | `quirky`, `ld2410c`, `gc9a01`, `boot-button`, `servo` | `riscv32imafc-unknown-none-elf` | `./flash.sh` (Bouffalo Lab SDK) |
 | `pico2` | `quirky` | `riscv32imac-unknown-none-elf` | `./flash.sh` (`picotool`) |
 | `pico2-w` | `quirky`, `quirky-pio` | `riscv32imac-unknown-none-elf` | `./flash.sh` (`picotool`) |
 
@@ -298,6 +298,32 @@ exposed GPIO pads), then runs a color bring-up test and refreshes
 | SCLK | GPIO10 |
 | MOSI/SDA | GPIO16 |
 | CS | GPIO12 |
+| DC | GPIO13 |
+| RST | GPIO15 |
+| BLK | 3V3 |
+
+### BOOT button IRQ
+
+```sh
+hasard-cli new my-bl616-boot --chip bl616 --example boot-button
+cd my-bl616-boot
+BL_SDK_BASE=/path/to/bouffalo_sdk ./flash.sh
+```
+
+Reads the BL616DK BOOT button (GPIO2, active-high, pull-down) via CLIC GPIO IRQ
+and shows press/release state + counter on a GC9A01 (SoftSpi wiring as above).
+
+### Servo (PWM)
+
+```sh
+hasard-cli new my-bl616-servo --chip bl616 --example servo
+cd my-bl616-servo
+BL_SDK_BASE=/path/to/bouffalo_sdk ./flash.sh
+```
+
+Drives a hobby servo on GPIO11 (PWM v2 MC0, 50 Hz frame, 1.0–2.0 ms pulse).
+Power the servo from a suitable 5V supply with common GND to the BL616DK;
+adjust `pin` in `src/main.rs`.
 | DC | GPIO13 |
 | RST | GPIO15 |
 | BLK | 3V3 (or a GPIO output) |
