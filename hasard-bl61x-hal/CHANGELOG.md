@@ -1,5 +1,12 @@
 # Changelog
 
+## 0.10.3
+
+### Added
+
+- `gpio::Input` (pull-up/pull-down/none) with `embedded-hal` `InputPin`, and
+  `gpio::Pull` configuration. Validated on BL616DK BOOT button (GPIO2).
+
 ## 0.10.2
 
 ### Changed

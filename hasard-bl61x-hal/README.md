@@ -11,10 +11,10 @@ to the PAC, and includes BL616 I2C0, UART0, SPI0, GPIO and delay drivers.
 ```toml
 [dependencies]
 # Minimal (blocking / cooperative polling):
-hasard-bl61x-hal = { version = "0.10.2", features = ["bl616", "rt", "critical-section-impl"] }
+hasard-bl61x-hal = { version = "0.10.3", features = ["bl616", "rt", "critical-section-impl"] }
 
 # Recommended for async apps (executor + TIMER0 time driver + CLIC IRQ wakes):
-hasard-bl61x-hal = { version = "0.10.2", features = [
+hasard-bl61x-hal = { version = "0.10.3", features = [
     "bl616",
     "rt",
     "critical-section-impl",
@@ -54,6 +54,8 @@ support is enabled by default. The PAC is available through
   async `SpiDevice` trait for display drivers.
 - `gpio::Output`: push-pull software GPIO output on any pad (0..=45), with
   `embedded-hal` `OutputPin`.
+- `gpio::Input`: software GPIO input with pull-up/pull-down/none (`Pull`), with
+  `embedded-hal` `InputPin` (e.g. BL616DK BOOT button on GPIO2, active-high).
 - `delay::Delay`: blocking `DelayNs` backed by the TIMER0 free-running counter
   (1 µs ticks, matches the default time-driver rate).
 
