@@ -356,6 +356,25 @@ ambient at boot: start with **no flame** in front of the sensor.
 
 Adjust the pin constants in `src/main.rs` for your board.
 
+| SSD1306 | BL616 pin | Notes |
+|---|---|---|
+| `SCL` | `GPIO14` | I2C0 SCL. |
+| `SDA` | `GPIO11` | I2C0 SDA. |
+| `VCC` | `3V3` | 3.3V. |
+| `GND` | `GND` | Common ground. |
+
+### Watchdog + DMA + SSD1306
+
+```sh
+hasard-cli new my-bl616-wdg --chip bl616 --example wdg-dma-ssd1306
+cd my-bl616-wdg
+BL_SDK_BASE=/path/to/bouffalo_sdk ./flash.sh
+```
+
+Runs a DMA0 mem-to-mem copy and shows the copied message on SSD1306 while feeding
+the watchdog (~3s reset). To verify the watchdog resets the board, comment out
+`wdg.feed();` in `src/main.rs`.
+
 ## ESP32-C3
 
 All ESP32-C3 projects target `riscv32imc-unknown-none-elf` and are flashed with

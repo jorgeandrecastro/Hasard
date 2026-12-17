@@ -77,6 +77,8 @@ enum Example {
     Servo,
     #[value(name = "flame-ssd1306")]
     FlameSsd1306,
+    #[value(name = "wdg-dma-ssd1306")]
+    WdgDmaSsd1306,
     #[value(name = "quirky")]
     Quirky,
     #[value(name = "quirky-pio")]
@@ -442,6 +444,28 @@ fn generate_project(args: NewArgs) -> Result<(), Box<dyn Error>> {
                 ),
             ],
         ),
+        (Chip::Bl616, Example::WdgDmaSsd1306) => (
+            "bl616",
+            "wdg-dma-ssd1306",
+            [
+                (
+                    "Cargo.toml",
+                    include_str!("../templates/bl616/wdg-dma-ssd1306/Cargo.toml.template"),
+                ),
+                (
+                    "README.md",
+                    include_str!("../templates/bl616/wdg-dma-ssd1306/README.md"),
+                ),
+                (
+                    ".cargo/config.toml",
+                    include_str!("../templates/bl616/wdg-dma-ssd1306/cargo-config.toml"),
+                ),
+                (
+                    "src/main.rs",
+                    include_str!("../templates/bl616/wdg-dma-ssd1306/src/main.rs.template"),
+                ),
+            ],
+        ),
         (Chip::Pico2W, Example::Quirky) => (
             "pico2-w",
             "quirky",
@@ -567,10 +591,38 @@ fn generate_project(args: NewArgs) -> Result<(), Box<dyn Error>> {
                 io::Error::new(io::ErrorKind::InvalidInput, "flame-ssd1306 is only available for bl616").into(),
             );
         }
+        (Chip::Esp32C3, Example::WdgDmaSsd1306) => {
+            return Err(io::Error::new(
+                io::ErrorKind::InvalidInput,
+                "wdg-dma-ssd1306 is only available for bl616",
+            )
+            .into());
+        }
+        (Chip::Pico2, Example::WdgDmaSsd1306) => {
+            return Err(io::Error::new(
+                io::ErrorKind::InvalidInput,
+                "wdg-dma-ssd1306 is only available for bl616",
+            )
+            .into());
+        }
+        (Chip::Pico2W, Example::WdgDmaSsd1306) => {
+            return Err(io::Error::new(
+                io::ErrorKind::InvalidInput,
+                "wdg-dma-ssd1306 is only available for bl616",
+            )
+            .into());
+        }
+        (Chip::Ch32v203c8t6, Example::WdgDmaSsd1306) => {
+            return Err(io::Error::new(
+                io::ErrorKind::InvalidInput,
+                "wdg-dma-ssd1306 is only available for bl616",
+            )
+            .into());
+        }
         (Chip::Bl616, _) => {
             return Err(io::Error::new(
                 io::ErrorKind::InvalidInput,
-                "bl616 supports only the quirky, ld2410c, gc9a01, boot-button, servo and flame-ssd1306 examples",
+                "bl616 supports only the quirky, ld2410c, gc9a01, boot-button, servo, flame-ssd1306 and wdg-dma-ssd1306 examples",
             )
             .into());
         }

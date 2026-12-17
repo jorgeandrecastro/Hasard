@@ -1,5 +1,15 @@
 # Changelog
 
+## 0.37.0
+
+### Added
+
+- New `bl616` / `wdg-dma-ssd1306` template: DMA0 mem-to-mem copy + watchdog feed demo shown on SSD1306 (uses `hasard-bl61x-hal` 0.12.0).
+
+### Changed
+
+- BL616 templates bumped to `hasard-bl61x-hal` 0.12.0.
+
 ## 0.36.4
 
 ### Fixed
