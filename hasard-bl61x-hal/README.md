@@ -71,6 +71,9 @@ support is enabled by default. The PAC is available through
   `adc::configure_analog_pin` sets the pad to analog mode. `Config` selects Vref
   (2.0V/3.2V) and resolution; multichannel is sequential one-shot per channel.
   No scan/DMA and no eFuse offset/gain trim.
+- `wdg::Watchdog`: WDT (TIMER peripheral). `Config::reset_1k_3s()` gives a ~3s
+  reset watchdog; `start()/feed()/stop()`. Uses WDT registers only, so it can
+  coexist with `Timer0Driver`. Verify on hardware by not feeding it (board resets).
 - `delay::Delay`: blocking `DelayNs` backed by the TIMER0 free-running counter
   (1 µs ticks, matches the default time-driver rate).
 

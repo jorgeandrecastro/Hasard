@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.11.0
+
+### Added
+
+- `wdg::Watchdog`: WDT driver (configure/start/stop/feed, reset or interrupt mode).
+
 ## 0.10.8
 
 ### Added
