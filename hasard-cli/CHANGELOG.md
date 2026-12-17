@@ -1,11 +1,18 @@
 # Changelog
 
+## 0.36.1
+
+### Changed
+
+- BL616 `servo` template: use `embedded-lie-fixed` (`Pose2`/SE2) for smooth fixed-point sweep, default signal pin set to GPIO12 (BL616DK-safe).
+
 ## 0.36.0
 
 ### Added
 
-- New `bl616` / `servo` template: hobby-servo sweep on PWM v2 MC0 (GPIO11
-  default, 50 Hz, 1.0–2.0 ms pulse). Requires `hasard-bl61x-hal` 0.10.5.
+- New `bl616` / `servo` template: hobby-servo sweep on PWM v2 MC0 (GPIO12
+  default, 50 Hz) using `embedded-lie-fixed` (SE2 `Pose2`) for smooth motion.
+  Requires `hasard-bl61x-hal` 0.10.5.
 
 ### Changed
 

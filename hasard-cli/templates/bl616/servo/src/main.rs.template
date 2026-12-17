@@ -1,6 +1,7 @@
 #![no_std]
 #![no_main]
 
+use embedded_lie_fixed::{Fixed, Pose2, Twist2};
 use hasard_bl61x_hal::delay::Delay;
 use hasard_bl61x_hal::pac;
 use hasard_bl61x_hal::pwm::{Channel, Config, Pwm};
@@ -12,22 +13,32 @@ fn main() -> ! {
     let mut delay = Delay;
     let mut pwm = Pwm::new(peripherals.pwm, &peripherals.glb, Config::servo_50hz());
 
-    // Servo signal on GPIO11 (change to match your wiring).
-    // Wiring: signal -> GPIO11, VCC -> external 5V supply, GND -> common GND.
+    // Servo signal on GPIO12 (change to match your wiring).
+    // Wiring: signal -> GPIO12, VCC -> external 5V supply, GND -> common GND.
     // Power the servo from a dedicated 5V source (not board 3.3V) and share GND.
-    let pin = 11u8;
+    let pin = 12u8;
     pwm.enable_positive(Channel::Ch0, pin);
     pwm.start();
 
-    // Typical hobby-servo pulse range (32 kHz / 1, period 640 => 1 tick = 31.25 us).
-    let min = 32u16; // ~1.0 ms
-    let mid = 48u16; // ~1.5 ms
-    let max = 64u16; // ~2.0 ms
+    // Pose2 (SE2) gives us a smooth fixed-point heading; we map it to servo pulse.
+    // 32 kHz / 1, period 640 => 1 tick = 31.25 us (1.0ms=32, 1.5ms=48, 2.0ms=64).
+    let mut pose = Pose2::identity();
+    let mut twist = Twist2::new(Fixed::from_int(0), Fixed::from_int(0), Fixed::from_raw(13_107)); // ~0.2 rad/s
+    let dt = Fixed::from_raw(13_107); // 0.2 s in Q16.16
+    let center = Fixed::from_int(48);
+    let amplitude = Fixed::from_int(16);
 
     loop {
-        for pos in [min, mid, max, mid] {
-            pwm.set_threshold(Channel::Ch0, 0, pos);
-            delay.delay_ms(800);
+        pose = pose.integrate(&twist, dt).renormalize();
+        let angle = pose.rot.log(); // radians, Q16.16
+
+        // Reverse at +/- 1.0 rad to keep a safe servo range.
+        if angle > Fixed::from_int(1) || angle < Fixed::from_int(-1) {
+            twist = Twist2::new(Fixed::from_int(0), Fixed::from_int(0), -twist.w);
         }
+
+        let ticks = (center + angle * amplitude).to_int().clamp(16, 80) as u16;
+        pwm.set_threshold(Channel::Ch0, 0, ticks);
+        delay.delay_ms(200);
     }
 }
