@@ -494,7 +494,7 @@ fn generates_bl616_gc9a01_project() {
     let root = dir.join("my-bl616-gc9a01");
     let manifest = fs::read_to_string(root.join("Cargo.toml")).unwrap();
     assert!(manifest.contains("hasard-gc9a01"));
-    assert!(manifest.contains("hasard-bl61x-hal = { version = \"0.10.2\""));
+    assert!(manifest.contains("hasard-bl61x-hal = { version = \"0.10.4\""));
     assert!(manifest.contains("name = \"gc9a01\""));
 
     let main_rs = fs::read_to_string(root.join("src/main.rs")).unwrap();
@@ -514,6 +514,28 @@ fn generates_bl616_gc9a01_project() {
 }
 
 #[test]
+fn generates_bl616_boot_button_project() {
+    let nonce = SystemTime::now().duration_since(UNIX_EPOCH).unwrap().as_nanos();
+    let dir = std::env::temp_dir().join(format!("hasard-cli-bl616-boot-{}-{nonce}", std::process::id()));
+    fs::create_dir(&dir).unwrap();
+    let output = Command::new(env!("CARGO_BIN_EXE_hasard-cli"))
+        .current_dir(&dir)
+        .args(["new", "my-bl616-boot", "--chip", "bl616", "--example", "boot-button"])
+        .output()
+        .unwrap();
+    assert!(output.status.success(), "{}", String::from_utf8_lossy(&output.stderr));
+    let root = dir.join("my-bl616-boot");
+    let manifest = fs::read_to_string(root.join("Cargo.toml")).unwrap();
+    assert!(manifest.contains("hasard-bl61x-hal = { version = \"0.10.4\""));
+    assert!(manifest.contains("name = \"boot-button\""));
+    let main_rs = fs::read_to_string(root.join("src/main.rs")).unwrap();
+    assert!(main_rs.contains("wait_for_interrupt"));
+    assert!(main_rs.contains("InterruptMode::SyncRisingEdge"));
+    assert!(main_rs.contains("Input::new(2"));
+    fs::remove_dir_all(dir).unwrap();
+}
+
+#[test]
 fn generates_bl616_ld2410c_project() {
     let nonce = SystemTime::now().duration_since(UNIX_EPOCH).unwrap().as_nanos();
     let dir = std::env::temp_dir().join(format!("hasard-cli-bl616-ld2410c-{}-{nonce}", std::process::id()));
@@ -529,7 +551,7 @@ fn generates_bl616_ld2410c_project() {
     let root = dir.join("my-bl616-ld2410c");
     let manifest = fs::read_to_string(root.join("Cargo.toml")).unwrap();
     assert!(manifest.contains("name = \"my-bl616-ld2410c\""));
-    assert!(manifest.contains("hasard-bl61x-hal = { version = \"0.10.2\""));
+    assert!(manifest.contains("hasard-bl61x-hal = { version = \"0.10.4\""));
     assert!(manifest.contains("hasard-ssd1306"));
     assert!(manifest.contains("name = \"ld2410c\""));
 
@@ -567,7 +589,7 @@ fn generates_bl616_quirky_project() {
     let root = dir.join("my-bl616-quirky");
     let manifest = fs::read_to_string(root.join("Cargo.toml")).unwrap();
     assert!(manifest.contains("name = \"my-bl616-quirky\""));
-    assert!(manifest.contains("hasard-bl61x-hal = { version = \"0.10.2\""));
+    assert!(manifest.contains("hasard-bl61x-hal = { version = \"0.10.4\""));
     assert!(manifest.contains("hasard-ssd1306"));
     assert!(manifest.contains("hasard-ssd1306-sprites"));
     assert!(manifest.contains("hasard-time-driver"));
@@ -636,7 +658,7 @@ fn generates_bl616_quirky_project() {
         .output()
         .unwrap();
     assert!(!output.status.success());
-    assert!(String::from_utf8_lossy(&output.stderr).contains("bl616 supports only the quirky, ld2410c and gc9a01 examples"));
+    assert!(String::from_utf8_lossy(&output.stderr).contains("bl616 supports only the quirky, ld2410c, gc9a01 and boot-button examples"));
     assert!(!dir.join("unsupported").exists());
 
     fs::remove_dir_all(dir).unwrap();

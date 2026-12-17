@@ -23,7 +23,11 @@ const OE: u32 = 1 << 6;
 const FUNC_SHIFT: u32 = 8;
 const PU: u32 = 1 << 4;
 const PD: u32 = 1 << 5;
-const INT_MASK: u32 = 1 << 22;
+const INT_MODE_SHIFT: u32 = 16;
+const INT_MODE_MASK: u32 = 0xF << INT_MODE_SHIFT;
+const INT_CLR: u32 = 1 << 20;
+const INT_STAT: u32 = 1 << 21;
+const INT_MASK_BIT: u32 = 1 << 22;
 const O: u32 = 1 << 24;
 const I: u32 = 1 << 28;
 const MODE_SHIFT: u32 = 30;
@@ -39,6 +43,30 @@ pub enum Pull {
     Up,
     /// Pull-down resistor.
     Down,
+}
+
+/// GPIO interrupt trigger mode (matches BL616 GLB GPIO interrupt mode values).
+#[derive(Clone, Copy, Debug, Eq, PartialEq)]
+#[repr(u8)]
+pub enum InterruptMode {
+    /// Synchronous falling edge.
+    SyncFallingEdge = 0,
+    /// Synchronous rising edge.
+    SyncRisingEdge = 1,
+    /// Synchronous low level.
+    SyncLowLevel = 2,
+    /// Synchronous high level.
+    SyncHighLevel = 3,
+    /// Synchronous both edges.
+    SyncBothEdges = 4,
+    /// Asynchronous falling edge.
+    AsyncFallingEdge = 8,
+    /// Asynchronous rising edge.
+    AsyncRisingEdge = 9,
+    /// Asynchronous low level.
+    AsyncLowLevel = 10,
+    /// Asynchronous high level.
+    AsyncHighLevel = 11,
 }
 
 fn read_cfg(pin: u8) -> u32 {
@@ -76,7 +104,7 @@ pub(crate) fn configure_output(pin: u8, high: bool) {
     value &= !(0x1F << FUNC_SHIFT);
     value |= FUNC_GPIO << FUNC_SHIFT;
     value &= !(0x3 << MODE_SHIFT); // mode 0: software GPIO
-    value |= IE | SMT | INT_MASK | OE | (1 << DRV_SHIFT);
+    value |= IE | SMT | INT_MASK_BIT | OE | (1 << DRV_SHIFT);
     value &= !(PU | PD);
     if high {
         value |= O;
@@ -93,7 +121,7 @@ pub(crate) fn configure_input(pin: u8, pull: Pull) {
     value &= !(0x1F << FUNC_SHIFT);
     value |= FUNC_GPIO << FUNC_SHIFT;
     value &= !(0x3 << MODE_SHIFT); // mode 0: software GPIO
-    value |= IE | SMT | INT_MASK;
+    value |= IE | SMT | INT_MASK_BIT;
     value &= !(OE | PU | PD);
     match pull {
         Pull::None => {}
@@ -120,7 +148,7 @@ pub(crate) fn configure_peripheral(pin: u8, func: u32) {
     value |= func << FUNC_SHIFT;
     value &= !(0x3 << MODE_SHIFT);
     value |= 1 << MODE_SHIFT; // mode 1: peripheral function
-    value |= IE | SMT | INT_MASK | (1 << DRV_SHIFT);
+    value |= IE | SMT | INT_MASK_BIT | (1 << DRV_SHIFT);
     write_cfg(pin, value);
 }
 
@@ -194,5 +222,133 @@ impl InputPin for Input {
 
     fn is_low(&mut self) -> Result<bool, Self::Error> {
         Ok((*self).is_low())
+    }
+}
+
+impl Input {
+    /// Configures and unmasks the GPIO interrupt for this pin.
+    ///
+    /// Clears any pending status before unmasking. The shared `GPIO_INT0`
+    /// CLIC line must be handled/bound separately when using async waits.
+    pub fn enable_interrupt(&self, mode: InterruptMode) {
+        let mut value = read_cfg(self.pin);
+        value &= !INT_MODE_MASK;
+        value |= (mode as u32) << INT_MODE_SHIFT;
+        value &= !INT_MASK_BIT;
+        value |= INT_CLR;
+        write_cfg(self.pin, value);
+        value &= !INT_CLR;
+        write_cfg(self.pin, value);
+    }
+
+    /// Masks the GPIO interrupt for this pin.
+    pub fn disable_interrupt(&self) {
+        let mut value = read_cfg(self.pin);
+        value |= INT_MASK_BIT;
+        write_cfg(self.pin, value);
+    }
+
+    /// Clears a pending GPIO interrupt status for this pin.
+    pub fn clear_interrupt(&self) {
+        let mut value = read_cfg(self.pin);
+        value |= INT_CLR;
+        write_cfg(self.pin, value);
+        value &= !INT_CLR;
+        write_cfg(self.pin, value);
+    }
+
+    /// Returns whether the GPIO interrupt status is pending for this pin.
+    pub fn is_interrupt_pending(&self) -> bool {
+        read_cfg(self.pin) & INT_STAT != 0
+    }
+}
+
+#[cfg(feature = "_clic")]
+mod irq {
+    use core::cell::RefCell;
+    use core::sync::atomic::{AtomicU32, Ordering};
+    use core::task::{Poll, Waker};
+
+    use super::{INT_CLR, INT_STAT, MAX_PIN, read_cfg, write_cfg};
+
+    static IRQ_WAKER: critical_section::Mutex<RefCell<Option<Waker>>> =
+        critical_section::Mutex::new(RefCell::new(None));
+    static PENDING_LO: AtomicU32 = AtomicU32::new(0);
+    static PENDING_HI: AtomicU32 = AtomicU32::new(0);
+
+    fn take_waker() -> Option<Waker> {
+        critical_section::with(|cs| IRQ_WAKER.borrow(cs).borrow_mut().take())
+    }
+
+    fn take_pending(pin: u8) -> bool {
+        if pin < 32 {
+            let bit = 1u32 << pin;
+            (PENDING_LO.fetch_and(!bit, Ordering::SeqCst) & bit) != 0
+        } else {
+            let bit = 1u32 << (pin - 32);
+            (PENDING_HI.fetch_and(!bit, Ordering::SeqCst) & bit) != 0
+        }
+    }
+
+    fn set_pending(pin: u8) {
+        if pin < 32 {
+            PENDING_LO.fetch_or(1u32 << pin, Ordering::SeqCst);
+        } else {
+            PENDING_HI.fetch_or(1u32 << (pin - 32), Ordering::SeqCst);
+        }
+    }
+
+    /// GPIO_INT0 CLIC handler: clears pending pin statuses and wakes waiter.
+    pub(crate) extern "C" fn handle_irq() {
+        let mut any = false;
+        for pin in 0..=MAX_PIN {
+            let value = read_cfg(pin);
+            if value & INT_STAT != 0 {
+                set_pending(pin);
+                let mut v = value | INT_CLR;
+                write_cfg(pin, v);
+                v &= !INT_CLR;
+                write_cfg(pin, v);
+                any = true;
+            }
+        }
+        if any {
+            if let Some(waker) = take_waker() {
+                waker.wake();
+            }
+        }
+    }
+
+    impl super::Input {
+        /// Waits asynchronously for an interrupt event on this pin.
+        ///
+        /// Enables the pin interrupt in `mode` and parks on the shared
+        /// `GPIO_INT0` CLIC line until this pin's status becomes pending.
+        pub async fn wait_for_interrupt(&mut self, mode: super::InterruptMode) {
+            use crate::interrupt::{self, ExternalInterrupt, Priority};
+            interrupt::bind(ExternalInterrupt::GPIO_INT0, handle_irq, Priority::DEFAULT);
+            let _ = take_pending(self.pin);
+            self.clear_interrupt();
+            self.enable_interrupt(mode);
+            core::future::poll_fn(|cx| {
+                if take_pending(self.pin) || self.is_interrupt_pending() {
+                    self.clear_interrupt();
+                    let _ = take_pending(self.pin);
+                    let _ = take_waker();
+                    return Poll::Ready(());
+                }
+                critical_section::with(|cs| {
+                    *IRQ_WAKER.borrow(cs).borrow_mut() = Some(cx.waker().clone());
+                });
+                if take_pending(self.pin) || self.is_interrupt_pending() {
+                    self.clear_interrupt();
+                    let _ = take_pending(self.pin);
+                    let _ = take_waker();
+                    return Poll::Ready(());
+                }
+                Poll::Pending
+            })
+            .await;
+        }
     }
 }

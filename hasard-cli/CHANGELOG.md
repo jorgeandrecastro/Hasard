@@ -1,5 +1,17 @@
 # Changelog
 
+## 0.35.0
+
+### Added
+
+- New `bl616` / `boot-button` template: BOOT button (GPIO2) GPIO-IRQ demo
+  (rising/falling, CLIC `GPIO_INT0`) showing state on a GC9A01. Requires
+  `hasard-bl61x-hal` 0.10.4.
+
+### Changed
+
+- Point BL616 templates at `hasard-bl61x-hal` 0.10.4 (GPIO input + interrupts).
+
 ## 0.34.3
 
 ### Fixed

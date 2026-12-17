@@ -1,5 +1,13 @@
 # Changelog
 
+## 0.10.4
+
+### Added
+
+- GPIO interrupt support: `InterruptMode`, `Input::enable_interrupt`/`disable_interrupt`/
+  `clear_interrupt`/`is_interrupt_pending`, and async `Input::wait_for_interrupt` (CLIC
+  `GPIO_INT0`) behind the CLIC runtime (`_clic`).
+
 ## 0.10.3
 
 ### Added

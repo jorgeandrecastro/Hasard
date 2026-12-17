@@ -20,7 +20,7 @@ struct Cli {
 enum Command {
     /// Generate a new embedded project.
     #[command(
-        after_help = "Supported combinations:\n  esp32-c3:       ld2410c, ssd1306, quirky, gc9a01\n  bl616:          quirky, ld2410c, gc9a01 (flashing requires the Bouffalo Lab SDK)\n  pico2:          quirky\n  pico2-w:        quirky, quirky-pio\n  ch32v203c8t6:   ssd1306, aht10, lm75a, apds9960, apds9930, vl53l0x, ld2410c"
+        after_help = "Supported combinations:\n  esp32-c3:       ld2410c, ssd1306, quirky, gc9a01\n  bl616:          quirky, ld2410c, gc9a01, boot-button (flashing requires the Bouffalo Lab SDK)\n  pico2:          quirky\n  pico2-w:        quirky, quirky-pio\n  ch32v203c8t6:   ssd1306, aht10, lm75a, apds9960, apds9930, vl53l0x, ld2410c"
     )]
     New(NewArgs),
     /// Display Quirky, the Hasard mascot.
@@ -71,6 +71,8 @@ enum Example {
     Vl53l0x,
     #[value(name = "gc9a01")]
     Gc9a01,
+    #[value(name = "boot-button")]
+    BootButton,
     #[value(name = "quirky")]
     Quirky,
     #[value(name = "quirky-pio")]
@@ -385,6 +387,22 @@ fn generate_project(args: NewArgs) -> Result<(), Box<dyn Error>> {
                 ("src/main.rs", include_str!("../templates/bl616/gc9a01/src/main.rs")),
             ],
         ),
+        (Chip::Bl616, Example::BootButton) => (
+            "bl616",
+            "boot-button",
+            [
+                (
+                    "Cargo.toml",
+                    include_str!("../templates/bl616/boot-button/Cargo.toml.template"),
+                ),
+                ("README.md", include_str!("../templates/bl616/boot-button/README.md")),
+                (
+                    ".cargo/config.toml",
+                    include_str!("../templates/bl616/quirky/cargo-config.toml"),
+                ),
+                ("src/main.rs", include_str!("../templates/bl616/boot-button/src/main.rs")),
+            ],
+        ),
         (Chip::Pico2W, Example::Quirky) => (
             "pico2-w",
             "quirky",
@@ -454,8 +472,20 @@ fn generate_project(args: NewArgs) -> Result<(), Box<dyn Error>> {
         (Chip::Esp32C3, Example::QuirkyPio) => {
             return Err(io::Error::new(io::ErrorKind::InvalidInput, "quirky-pio is only available for pico2-w").into());
         }
+        (Chip::Esp32C3, Example::BootButton) => {
+            return Err(io::Error::new(io::ErrorKind::InvalidInput, "boot-button is only available for bl616").into());
+        }
+        (Chip::Pico2, Example::BootButton) => {
+            return Err(io::Error::new(io::ErrorKind::InvalidInput, "boot-button is only available for bl616").into());
+        }
+        (Chip::Pico2W, Example::BootButton) => {
+            return Err(io::Error::new(io::ErrorKind::InvalidInput, "boot-button is only available for bl616").into());
+        }
+        (Chip::Ch32v203c8t6, Example::BootButton) => {
+            return Err(io::Error::new(io::ErrorKind::InvalidInput, "boot-button is only available for bl616").into());
+        }
         (Chip::Bl616, _) => {
-            return Err(io::Error::new(io::ErrorKind::InvalidInput, "bl616 supports only the quirky, ld2410c and gc9a01 examples").into());
+            return Err(io::Error::new(io::ErrorKind::InvalidInput, "bl616 supports only the quirky, ld2410c, gc9a01 and boot-button examples").into());
         }
         (Chip::Ch32v203c8t6, _) => {
             return Err(io::Error::new(
@@ -570,7 +600,7 @@ fn generate_project(args: NewArgs) -> Result<(), Box<dyn Error>> {
     }
 
     let needs_quirky_asset = matches!(args.example, Example::Quirky | Example::QuirkyPio)
-        || (matches!(args.chip, Chip::Bl616) && matches!(args.example, Example::Gc9a01));
+        || (matches!(args.chip, Chip::Bl616) && matches!(args.example, Example::Gc9a01 | Example::BootButton));
     if needs_quirky_asset {
         let assets = root.join("assets");
         fs::create_dir_all(&assets)?;
