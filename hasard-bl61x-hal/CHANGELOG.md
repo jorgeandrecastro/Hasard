@@ -1,5 +1,14 @@
 # Changelog
 
+## 0.10.1
+
+### Changed
+
+- Documented feature selection (quick start with `time-driver`/`i2c-irq`/`executor-thread`)
+  and clarified CLIC IRQ behaviour: I2C async waits park on CLIC line 48 with `i2c-irq`;
+  UART async waits park on CLIC line 44 when the CLIC runtime is enabled (`i2c-irq` or
+  `time-driver`); `time-driver` arms TIMER0 compare wakeups via CLIC.
+
 ## 0.10.0
 
 ### Added

@@ -10,13 +10,52 @@ to the PAC, and includes BL616 I2C0, UART0, SPI0, GPIO and delay drivers.
 
 ```toml
 [dependencies]
-hasard-bl61x-hal = { version = "0.10.0", features = ["bl616", "rt"] }
+# Minimal (blocking / cooperative polling):
+hasard-bl61x-hal = { version = "0.10.1", features = ["bl616", "rt", "critical-section-impl"] }
+
+# Recommended for async apps (executor + TIMER0 time driver + CLIC IRQ wakes):
+hasard-bl61x-hal = { version = "0.10.1", features = [
+    "bl616",
+    "rt",
+    "critical-section-impl",
+    "executor-thread",
+    "time-driver",
+    "i2c-irq",
+] }
+hasard-time-driver = { version = "0.3.1", features = ["tick-hz-1_000_000"] }
 ```
 
 Select `bl616` or `bl618` (not both). The default chip is `bl616`; runtime
-support is enabled by default. The `critical-section-impl` feature provides
-the PAC's single-hart critical-section implementation. The PAC is available
-through `hasard_bl61x_hal::pac`.
+support is enabled by default. The PAC is available through
+`hasard_bl61x_hal::pac`.
+
+## Features
+
+| Feature | What it enables |
+|---|---|
+| `bl616` / `bl618` | Target chip (pick one; `bl616` is the default). |
+| `rt` | `riscv-rt` entry/runtime support (default). |
+| `critical-section-impl` | Single-hart `critical-section` implementation from the PAC (required by the CLIC runtime). |
+| `time` | Re-exports `hasard-time` types as `hasard_bl61x_hal::time`. |
+| `executor-thread` | E907 single-hart executor re-exported as `hasard_bl61x_hal::executor` (uses `wfi` with interrupts enabled when idle). |
+| `time-driver` | TIMER0 Hasard time driver (`Timer0Driver`) with CLIC-backed `schedule_wake` (TIMER0 compare). Enables the CLIC runtime; does **not** enable `i2c-irq` (I2C stays cooperative-polling unless you also enable it). |
+| `i2c-irq` | Interrupt-driven async `I2C0` waits on the CLIC (line 48). Also enables the CLIC runtime, so async UART waits can park on IRQ too. |
+
+`time-driver` and/or `i2c-irq` install the HAL CLIC runtime (`mtvec` in CLIC mode,
+`mnxti` dispatch). Do not define your own `_setup_interrupts` or
+`_dispatch_core_interrupt` symbols when using them.
+
+## BL616 SPI, GPIO and delay
+
+- `spi::Spi0`: SPI0 master (mode 0, 8-bit, MSB first), polled FIFO. Blocking
+  `SpiBus` and async `SpiDevice` (transaction runs inline). Pins/clock
+  configured via `spi::Config` (XCLK + divisor).
+- `spi::SoftSpi`: bit-banged SPI (mode 0) on any GPIO pads, implements the
+  async `SpiDevice` trait for display drivers.
+- `gpio::Output`: push-pull software GPIO output on any pad (0..=45), with
+  `embedded-hal` `OutputPin`.
+- `delay::Delay`: blocking `DelayNs` backed by the TIMER0 free-running counter
+  (1 µs ticks, matches the default time-driver rate).
 
 ## BL616 I2C and SSD1306
 
@@ -90,11 +129,14 @@ interrupt-driven path). BL618 I2C is not implemented.
 
 The `uart::Uart0` driver provides blocking `write`/`flush`/`read` and async
 `write_async`/`read_async` for `UART0` (GPIO21 TX, GPIO22 RX on the
-BL616DK). Async waits poll cooperatively, or park on the `UART0` CLIC
-interrupt (line 44) when the CLIC runtime is enabled (`i2c-irq` or
-`time-driver`). The line is 8N1 at the configured baud rate, derived from
-XCLK with the SDK divisor formula. Hardware-validated with an LD2410C
-24 GHz radar in the `hasard-cli` `bl616` / `ld2410c` template.
+BL616DK). The line is 8N1 at the configured baud rate, derived from XCLK with
+the SDK divisor formula.
+
+Async waits poll cooperatively by default. When the CLIC runtime is enabled
+(feature `i2c-irq` or `time-driver`), `Uart0::new` binds the UART0 CLIC line
+(44) and async waits park on that interrupt (the handler masks the source,
+latches the event and wakes the parked task). Hardware-validated with an
+LD2410C 24 GHz radar in the `hasard-cli` `bl616` / `ld2410c` template.
 
 ## PAC 0.4.0 (breaking)
 
