@@ -1,9 +1,9 @@
 //! GPADC one-shot driver for the BL616 (AON GPADC + GPIP FIFO).
 //!
-//! Minimal blocking single-channel reads. Pin must be configured as analog
-//! before reading (see [`configure_analog_pin`]). Raw 16-bit FIFO values are
-//! returned; calibration/voltage conversion is left to the caller (or to
-//! `hasard-flame`'s ambient calibration for the flame sensor use case).
+//! Blocking single-channel reads. Configure the pin as analog first
+//! ([`configure_analog_pin`]), then read raw or millivolt values.
+//! Multichannel: call [`Adc::read_raw`] / [`Adc::read_mv`] per channel
+//! (sequential one-shot). No scan/DMA and no eFuse offset trim.
 
 use crate::pac;
 
@@ -58,16 +58,87 @@ impl Channel {
     }
 }
 
+/// ADC reference voltage.
+#[derive(Clone, Copy, Debug, Eq, PartialEq)]
+pub enum Vref {
+    /// 3.2V (VDDA). Do not exceed VDDA on the pin.
+    V3p2,
+    /// 2.0V internal reference.
+    V2p0,
+}
+
+impl Vref {
+    fn mv(self) -> u32 {
+        match self {
+            Self::V3p2 => 3200,
+            Self::V2p0 => 2000,
+        }
+    }
+    fn sel_bit(self) -> bool {
+        matches!(self, Self::V2p0)
+    }
+}
+
+/// ADC result resolution / raw format.
+#[derive(Clone, Copy, Debug, Eq, PartialEq)]
+pub enum Resolution {
+    /// 12-bit (raw shifted to 12-bit range in SDK parsing).
+    B12,
+    /// 14-bit.
+    B14,
+    /// 16-bit.
+    B16,
+}
+
+impl Resolution {
+    fn bits(self) -> u8 {
+        match self {
+            Self::B12 => 0,
+            Self::B14 => 2,
+            Self::B16 => 4,
+        }
+    }
+    fn scale(self) -> u32 {
+        match self {
+            Self::B12 => 4096,
+            Self::B14 => 16384,
+            Self::B16 => 65536,
+        }
+    }
+}
+
+/// ADC configuration.
+#[derive(Clone, Copy, Debug, Eq, PartialEq)]
+pub struct Config {
+    pub vref: Vref,
+    pub resolution: Resolution,
+}
+
+impl Default for Config {
+    fn default() -> Self {
+        Self {
+            vref: Vref::V2p0,
+            resolution: Resolution::B12,
+        }
+    }
+}
+
 /// GPADC handle.
 pub struct Adc {
     gpip: pac::Gpip,
     aon: pac::Aon,
+    config: Config,
 }
 
 impl Adc {
-    /// Initializes GPADC for single-ended one-shot conversions (2.0V ref, 12b).
+    /// Initializes GPADC for single-ended one-shot conversions (default 2.0V ref, 12b).
     pub fn new(gpip: pac::Gpip, aon: pac::Aon) -> Self {
-        let adc = Self { gpip, aon };
+        Self::with_config(gpip, aon, Config::default())
+    }
+
+    /// Initializes GPADC with the given config.
+    pub fn with_config(gpip: pac::Gpip, aon: pac::Aon, config: Config) -> Self {
+        let adc = Self { gpip, aon, config };
         adc.init();
         adc
     }
@@ -100,16 +171,18 @@ impl Adc {
         }
         a.gpadc_reg_cmd().modify(|_, w| w.gpadc_global_en().set_bit());
 
-        // config1: v18_sel=2, v11_sel=1, clk_div_ratio=32, res_sel=0 (12b)
+        // config1: v18_sel=2, v11_sel=1, clk_div_ratio=32
+        let res = self.config.resolution.bits();
         a.gpadc_reg_config1().write(|w| unsafe {
             w.gpadc_v18_sel().bits(2);
             w.gpadc_v11_sel().bits(1);
             w.gpadc_clk_div_ratio().bits(3); // /32
-            w.gpadc_res_sel().bits(0); // 12b
+            w.gpadc_res_sel().bits(res);
             w
         });
 
-        // config2: dly_sel=2, chop_mode=2, pga1=1, pga2=1, pga_en, os_cal=8, pga_vcm=1, vref=2V
+        // config2: dly_sel=2, chop_mode=2, pga1=1, pga2=1, pga_en, os_cal=8, pga_vcm=1
+        let vref_2v = self.config.vref.sel_bit();
         a.gpadc_reg_config2().write(|w| unsafe {
             w.gpadc_dly_sel().bits(2);
             w.gpadc_chop_mode().bits(2);
@@ -118,7 +191,7 @@ impl Adc {
             w.gpadc_pga_en().set_bit();
             w.gpadc_pga_os_cal().bits(8);
             w.gpadc_pga_vcm().bits(1);
-            w.gpadc_vref_sel().set_bit(); // 2.0V
+            w.gpadc_vref_sel().bit(vref_2v);
             w
         });
 
@@ -162,9 +235,22 @@ impl Adc {
         });
     }
 
-    /// Blocking one-shot read of `channel` against GND. Returns raw 16-bit value.
+    /// Blocking one-shot read of `channel` against GND. Returns raw 16-bit FIFO value.
     pub fn read_raw(&mut self, channel: Channel) -> u16 {
         self.read_raw_count(channel).0
+    }
+
+    /// Blocking one-shot read converted to millivolts (saturated to Vref).
+    /// No eFuse offset/gain trim is applied.
+    pub fn read_mv(&mut self, channel: Channel) -> u32 {
+        let raw = self.read_raw(channel) as u32;
+        let scale = self.config.resolution.scale();
+        let value = match self.config.resolution {
+            Resolution::B12 => raw >> 4,
+            Resolution::B14 => raw >> 2,
+            Resolution::B16 => raw,
+        };
+        (value.min(scale - 1) * self.config.vref.mv()) / scale
     }
 
     /// Blocking one-shot read; returns (raw, fifo_count_seen).

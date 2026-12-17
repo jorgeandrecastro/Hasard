@@ -66,10 +66,11 @@ support is enabled by default. The PAC is available through
   GPIO interrupts can be configured (`InterruptMode`, enable/clear/status) and,
   with the CLIC runtime enabled, awaited asynchronously via
   `Input::wait_for_interrupt` (shared `GPIO_INT0` line).
-- `adc::Adc`: BL616 GPADC one-shot blocking reads (`read_raw`/`read_raw_count`)
+- `adc::Adc`: BL616 GPADC one-shot blocking reads (`read_raw`/`read_raw_count`/`read_mv`)
   with GPIO->channel mapping for BL616DK (`adc::Channel::from_gpio`, e.g. GPIO12=CH6).
-  `adc::configure_analog_pin` sets the pad to analog mode. Driver is minimal
-  (raw 16-bit FIFO value; no calibration/voltage conversion yet).
+  `adc::configure_analog_pin` sets the pad to analog mode. `Config` selects Vref
+  (2.0V/3.2V) and resolution; multichannel is sequential one-shot per channel.
+  No scan/DMA and no eFuse offset/gain trim.
 - `delay::Delay`: blocking `DelayNs` backed by the TIMER0 free-running counter
   (1 µs ticks, matches the default time-driver rate).
 

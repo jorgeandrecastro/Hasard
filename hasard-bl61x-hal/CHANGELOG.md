@@ -1,5 +1,12 @@
 # Changelog
 
+## 0.10.8
+
+### Added
+
+- `adc::Config` (`Vref`, `Resolution`) and `Adc::with_config`.
+- `Adc::read_mv()` (raw to millivolts, no eFuse trim). Sequential multichannel supported by calling `read_raw`/`read_mv` per channel.
+
 ## 0.10.7
 
 ### Added
