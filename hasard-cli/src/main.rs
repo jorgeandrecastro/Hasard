@@ -132,7 +132,7 @@ const QUIRKY_ART: &str = r#"
 fn generate_project(args: NewArgs) -> Result<(), Box<dyn Error>> {
     validate_project_name(&args.project_name)?;
 
-    let (chip_name, example_name, files) = match (args.chip, args.example) {
+    let (board_name, example_name, files) = match (args.chip, args.example) {
         (Chip::Ch32v203c8t6, Example::Aht10) => (
             "ch32v203c8t6",
             "aht10",
@@ -653,7 +653,11 @@ fn generate_project(args: NewArgs) -> Result<(), Box<dyn Error>> {
         if let Some(parent) = destination.parent() {
             fs::create_dir_all(parent)?;
         }
-        fs::write(destination, contents.replace("{{project-name}}", &args.project_name))?;
+        let contents = contents
+            .replace("{{project-name}}", &args.project_name)
+            .replace("{{project_name}}", &args.project_name)
+            .replace("{{board_name}}", board_name);
+        fs::write(destination, contents)?;
     }
 
     if matches!(args.chip, Chip::Ch32v203c8t6) {
@@ -749,7 +753,7 @@ fn generate_project(args: NewArgs) -> Result<(), Box<dyn Error>> {
         )?;
     }
 
-    println!("Generated {} for {} / {}.", args.project_name, chip_name, example_name);
+    println!("Generated {} for {} / {}.", args.project_name, board_name, example_name);
     if matches!(args.chip, Chip::Bl616) {
         println!(
             "Next: cd {} && BL_SDK_BASE=/path/to/bouffalo_sdk ./flash.sh",

@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.37.1
+
+### Fixed
+
+- Replace `{{project_name}}`/`{{board_name}}` placeholders when generating templates.
+
 ## 0.37.0
 
 ### Added
