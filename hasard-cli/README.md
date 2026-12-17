@@ -289,22 +289,21 @@ cd my-bl616-gc9a01
 BL_SDK_BASE=/path/to/bouffalo_sdk ./flash.sh
 ```
 
-Draws Quirky on a GC9A01 240x240 round LCD over hardware SPI0, then runs a
-color bring-up test and refreshes `Hello Hasard!!` plus a running counter every
-200 ms on the E907 executor.
+Draws Quirky on a GC9A01 240x240 round LCD over bit-banged SPI (works on any
+exposed GPIO pads), then runs a color bring-up test and refreshes
+`Hello Hasard!!` plus a running counter every 200 ms on the E907 executor.
 
 | GC9A01 | BL616 (default) |
 |---|---|
-| SCLK | GPIO3 |
-| MOSI/SDA | GPIO1 |
-| CS | GPIO2 |
-| DC | GPIO4 |
-| RST | GPIO5 |
+| SCLK | GPIO10 |
+| MOSI/SDA | GPIO16 |
+| CS | GPIO12 |
+| DC | GPIO13 |
+| RST | GPIO15 |
 | BLK | 3V3 (or a GPIO output) |
 | VCC/GND | 3V3 / GND |
 
-Uses `Spi0` (1 MHz). Adjust the pin constants / XTAL in `src/main.rs` for your
-board.
+Adjust the pin constants in `src/main.rs` for your board.
 
 ## ESP32-C3
 

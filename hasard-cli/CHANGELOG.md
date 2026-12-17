@@ -1,5 +1,12 @@
 # Changelog
 
+## 0.34.3
+
+### Fixed
+
+- Reverted BL616 `gc9a01` template to bit-banged `SoftSpi` on GPIO10/16/12/13/15
+  (the hardware SPI0 default pins were not validated on hardware and produced a black screen).
+
 ## 0.34.2
 
 ### Changed

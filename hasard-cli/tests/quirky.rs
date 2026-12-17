@@ -498,7 +498,7 @@ fn generates_bl616_gc9a01_project() {
     assert!(manifest.contains("name = \"gc9a01\""));
 
     let main_rs = fs::read_to_string(root.join("src/main.rs")).unwrap();
-    assert!(main_rs.contains("Spi0::new"));
+    assert!(main_rs.contains("SoftSpi::new"));
     assert!(main_rs.contains("Gc9a01"));
     assert!(main_rs.contains("draw_quirky"));
     assert!(main_rs.contains("Hello Hasard!!"));
