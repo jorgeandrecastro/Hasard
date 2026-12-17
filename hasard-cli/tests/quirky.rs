@@ -549,7 +549,7 @@ fn generates_bl616_servo_project() {
     let root = dir.join("my-bl616-servo");
     let manifest = fs::read_to_string(root.join("Cargo.toml")).unwrap();
     assert!(manifest.contains("name = \"my-bl616-servo\""));
-    assert!(manifest.contains("hasard-bl61x-hal = { version = \"0.10.5\""));
+    assert!(manifest.contains("hasard-bl61x-hal = { version = \"0.10.6\""));
     let main_rs = fs::read_to_string(root.join("src/main.rs")).unwrap();
     assert!(main_rs.contains("Pwm::new"));
     assert!(main_rs.contains("Config::servo_50hz()"));

@@ -1,5 +1,12 @@
 # Changelog
 
+## 0.36.2
+
+### Changed
+
+- Point the BL616 servo template at `hasard-bl61x-hal` 0.10.6.
+- Doc: warn that BL616DK GPIO17 is reserved by CAM/I2S (prefer GPIO12/11).
+
 ## 0.36.1
 
 ### Changed

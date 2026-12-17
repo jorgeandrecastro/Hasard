@@ -1,5 +1,12 @@
 # Changelog
 
+## 0.10.6
+
+### Changed
+
+- PWM docs: note BL616DK GPIO17 is reserved by CAM/I2S in the SDK board config; prefer free pads such as GPIO11/GPIO12.
+- Fix `set_line_enabled` dead_code warning when building with `_clic` but without `time-driver`.
+
 ## 0.10.5
 
 ### Added

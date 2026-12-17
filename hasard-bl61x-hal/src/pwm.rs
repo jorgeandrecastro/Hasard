@@ -3,6 +3,9 @@
 //! Simple single-channel output: configures period + duty and routes the
 //! positive PWM output to a GPIO pad (function PWM0). Suitable for servo
 //! control and LED dimming.
+//!
+//! Use a free GPIO pad; on the BL616DK, GPIO17 is reserved by CAM/I2S in the
+//! SDK board config, so prefer an exposed pad such as GPIO11/GPIO12.
 
 use crate::pac;
 

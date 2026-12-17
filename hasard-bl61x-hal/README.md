@@ -51,7 +51,8 @@ support is enabled by default. The PAC is available through
   or percent) and routes the positive output to any GPIO pad (`GPIO_FUNC_PWM0`).
   `Config::servo_50hz()` gives a 20 ms frame (32 kHz clock) for hobby servos;
   `set_pulse_us` / `set_threshold` set the pulse. Power servos from an external
-  5V supply with common GND (not from board 3.3V).
+  5V supply with common GND (not from board 3.3V). Use a free pad (on the
+  BL616DK, GPIO17 is CAM/I2S in the SDK board config; prefer GPIO11/GPIO12).
 
 - `spi::Spi0`: SPI0 master (mode 0, 8-bit, MSB first), polled FIFO. Blocking
   `SpiBus` and async `SpiDevice` (transaction runs inline). Pins/clock
