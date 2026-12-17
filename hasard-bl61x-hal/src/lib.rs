@@ -39,6 +39,9 @@ pub mod spi;
 pub mod pwm;
 
 #[cfg(feature = "bl616")]
+pub mod adc;
+
+#[cfg(feature = "bl616")]
 pub mod uart;
 
 #[cfg(feature = "executor-thread")]

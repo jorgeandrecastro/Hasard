@@ -1,5 +1,13 @@
 # Changelog
 
+## 0.10.7
+
+### Added
+
+- `adc::Adc`: minimal BL616 GPADC one-shot blocking driver (`read_raw` / `read_raw_count`).
+- `adc::Channel` with BL616DK GPIO mapping (`from_gpio`, e.g. GPIO12 = CH6).
+- `adc::configure_analog_pin` to switch a pad to analog mode (func=10/AE), and GLB GPADC clock enable in `Adc::new`.
+
 ## 0.10.6
 
 ### Changed

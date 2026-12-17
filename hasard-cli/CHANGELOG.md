@@ -1,5 +1,17 @@
 # Changelog
 
+## 0.36.3
+
+### Added
+
+- New `bl616` / `flame-ssd1306` template: analog flame sensor (`AO`, GPADC) with
+  ambient calibration and raw/level display on SSD1306. Default wiring: flame AO
+  on GPIO12 (ADC CH6), SSD1306 on GPIO14/11.
+
+### Changed
+
+- Point BL616 templates at `hasard-bl61x-hal` 0.10.7 (adds GPADC ADC driver).
+
 ## 0.36.2
 
 ### Changed

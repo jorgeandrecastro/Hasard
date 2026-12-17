@@ -321,9 +321,34 @@ cd my-bl616-servo
 BL_SDK_BASE=/path/to/bouffalo_sdk ./flash.sh
 ```
 
-Drives a hobby servo on GPIO11 (PWM v2 MC0, 50 Hz frame, 1.0–2.0 ms pulse).
+Drives a hobby servo on GPIO12 (PWM v2 MC0, 50 Hz frame, 1.0–2.0 ms pulse).
 Power the servo from a suitable 5V supply with common GND to the BL616DK;
 adjust `pin` in `src/main.rs`.
+
+### Flame sensor + SSD1306 (ADC)
+
+```sh
+hasard-cli new my-bl616-flame --chip bl616 --example flame-ssd1306
+cd my-bl616-flame
+BL_SDK_BASE=/path/to/bouffalo_sdk ./flash.sh
+```
+
+Reads an analog flame sensor (`AO`) with the BL616 GPADC and displays `raw`,
+ambient baseline and a flame level (`0..1000`) on a 128x64 SSD1306. Calibrates
+ambient at boot: start with **no flame** in front of the sensor.
+
+| Flame sensor | BL616 pin | Notes |
+|---|---|---|
+| `AO` | `GPIO12` | ADC CH6 (`ADC_0_CH6`). |
+| `VCC` | `3V3` | 3.3V module power. |
+| `GND` | `GND` | Common ground. |
+
+| SSD1306 | BL616 pin | Notes |
+|---|---|---|
+| `SCL` | `GPIO14` | I2C0 SCL. |
+| `SDA` | `GPIO11` | I2C0 SDA. |
+| `VCC` | `3V3` | 3.3V. |
+| `GND` | `GND` | Common ground. |
 | DC | GPIO13 |
 | RST | GPIO15 |
 | BLK | 3V3 (or a GPIO output) |

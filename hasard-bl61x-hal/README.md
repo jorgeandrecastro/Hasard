@@ -1,12 +1,12 @@
 # hasard-bl61x-hal
 
 HAL for Bouffalo Lab BL616 and BL618 microcontrollers based on
-[`hasard-bl61x-pac`](../hasard-bl61x-pac/), with BL616 I2C0, UART0, SPI0, GPIO and delay drivers.
+[`hasard-bl61x-pac`](../hasard-bl61x-pac/), with BL616 I2C0, UART0, SPI0, PWM, GPIO, ADC and delay drivers.
 
 See [CHANGELOG.md](CHANGELOG.md) for release history.
 
 The crate establishes the chip and runtime feature selection, provides access
-to the PAC, and includes BL616 I2C0, UART0, SPI0, PWM, GPIO and delay drivers.
+to the PAC, and includes BL616 I2C0, UART0, SPI0, PWM, GPIO, ADC and delay drivers.
 
 ```toml
 [dependencies]
@@ -45,7 +45,7 @@ support is enabled by default. The PAC is available through
 `mnxti` dispatch). Do not define your own `_setup_interrupts` or
 `_dispatch_core_interrupt` symbols when using them.
 
-## BL616 SPI, GPIO and delay
+## BL616 SPI, GPIO, ADC and delay
 
 - `pwm::Pwm` (PWM v2 MC0): configures clock/period, sets channel duty (thresholds
   or percent) and routes the positive output to any GPIO pad (`GPIO_FUNC_PWM0`).
@@ -66,6 +66,10 @@ support is enabled by default. The PAC is available through
   GPIO interrupts can be configured (`InterruptMode`, enable/clear/status) and,
   with the CLIC runtime enabled, awaited asynchronously via
   `Input::wait_for_interrupt` (shared `GPIO_INT0` line).
+- `adc::Adc`: BL616 GPADC one-shot blocking reads (`read_raw`/`read_raw_count`)
+  with GPIO->channel mapping for BL616DK (`adc::Channel::from_gpio`, e.g. GPIO12=CH6).
+  `adc::configure_analog_pin` sets the pad to analog mode. Driver is minimal
+  (raw 16-bit FIFO value; no calibration/voltage conversion yet).
 - `delay::Delay`: blocking `DelayNs` backed by the TIMER0 free-running counter
   (1 µs ticks, matches the default time-driver rate).
 

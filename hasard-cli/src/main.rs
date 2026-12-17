@@ -75,6 +75,8 @@ enum Example {
     BootButton,
     #[value(name = "servo")]
     Servo,
+    #[value(name = "flame-ssd1306")]
+    FlameSsd1306,
     #[value(name = "quirky")]
     Quirky,
     #[value(name = "quirky-pio")]
@@ -219,10 +221,7 @@ fn generate_project(args: NewArgs) -> Result<(), Box<dyn Error>> {
                     "Cargo.toml",
                     include_str!("../templates/ch32v203c8t6/vl53l0x/Cargo.toml.template"),
                 ),
-                (
-                    "README.md",
-                    include_str!("../templates/ch32v203c8t6/vl53l0x/README.md"),
-                ),
+                ("README.md", include_str!("../templates/ch32v203c8t6/vl53l0x/README.md")),
                 (
                     ".cargo/config.toml",
                     include_str!("../templates/ch32v203c8t6/vl53l0x/cargo-config.toml"),
@@ -241,10 +240,7 @@ fn generate_project(args: NewArgs) -> Result<(), Box<dyn Error>> {
                     "Cargo.toml",
                     include_str!("../templates/ch32v203c8t6/ld2410c/Cargo.toml.template"),
                 ),
-                (
-                    "README.md",
-                    include_str!("../templates/ch32v203c8t6/ld2410c/README.md"),
-                ),
+                ("README.md", include_str!("../templates/ch32v203c8t6/ld2410c/README.md")),
                 (
                     ".cargo/config.toml",
                     include_str!("../templates/ch32v203c8t6/ld2410c/cargo-config.toml"),
@@ -402,7 +398,10 @@ fn generate_project(args: NewArgs) -> Result<(), Box<dyn Error>> {
                     ".cargo/config.toml",
                     include_str!("../templates/bl616/quirky/cargo-config.toml"),
                 ),
-                ("src/main.rs", include_str!("../templates/bl616/boot-button/src/main.rs")),
+                (
+                    "src/main.rs",
+                    include_str!("../templates/bl616/boot-button/src/main.rs"),
+                ),
             ],
         ),
         (Chip::Bl616, Example::Servo) => (
@@ -418,7 +417,29 @@ fn generate_project(args: NewArgs) -> Result<(), Box<dyn Error>> {
                     ".cargo/config.toml",
                     include_str!("../templates/bl616/servo/cargo-config.toml"),
                 ),
-                ("src/main.rs", include_str!("../templates/bl616/servo/src/main.rs.template")),
+                (
+                    "src/main.rs",
+                    include_str!("../templates/bl616/servo/src/main.rs.template"),
+                ),
+            ],
+        ),
+        (Chip::Bl616, Example::FlameSsd1306) => (
+            "bl616",
+            "flame-ssd1306",
+            [
+                (
+                    "Cargo.toml",
+                    include_str!("../templates/bl616/flame-ssd1306/Cargo.toml.template"),
+                ),
+                ("README.md", include_str!("../templates/bl616/flame-ssd1306/README.md")),
+                (
+                    ".cargo/config.toml",
+                    include_str!("../templates/bl616/flame-ssd1306/cargo-config.toml"),
+                ),
+                (
+                    "src/main.rs",
+                    include_str!("../templates/bl616/flame-ssd1306/src/main.rs.template"),
+                ),
             ],
         ),
         (Chip::Pico2W, Example::Quirky) => (
@@ -479,13 +500,25 @@ fn generate_project(args: NewArgs) -> Result<(), Box<dyn Error>> {
             return Err(io::Error::new(io::ErrorKind::InvalidInput, "lm75a is only available for ch32v203c8t6").into());
         }
         (Chip::Esp32C3, Example::Apds9960) => {
-            return Err(io::Error::new(io::ErrorKind::InvalidInput, "apds9960 is only available for ch32v203c8t6").into());
+            return Err(io::Error::new(
+                io::ErrorKind::InvalidInput,
+                "apds9960 is only available for ch32v203c8t6",
+            )
+            .into());
         }
         (Chip::Esp32C3, Example::Apds9930) => {
-            return Err(io::Error::new(io::ErrorKind::InvalidInput, "apds9930 is only available for ch32v203c8t6").into());
+            return Err(io::Error::new(
+                io::ErrorKind::InvalidInput,
+                "apds9930 is only available for ch32v203c8t6",
+            )
+            .into());
         }
         (Chip::Esp32C3, Example::Vl53l0x) => {
-            return Err(io::Error::new(io::ErrorKind::InvalidInput, "vl53l0x is only available for ch32v203c8t6").into());
+            return Err(io::Error::new(
+                io::ErrorKind::InvalidInput,
+                "vl53l0x is only available for ch32v203c8t6",
+            )
+            .into());
         }
         (Chip::Esp32C3, Example::QuirkyPio) => {
             return Err(io::Error::new(io::ErrorKind::InvalidInput, "quirky-pio is only available for pico2-w").into());
@@ -505,17 +538,41 @@ fn generate_project(args: NewArgs) -> Result<(), Box<dyn Error>> {
         (Chip::Esp32C3, Example::Servo) => {
             return Err(io::Error::new(io::ErrorKind::InvalidInput, "servo is only available for bl616").into());
         }
+        (Chip::Esp32C3, Example::FlameSsd1306) => {
+            return Err(
+                io::Error::new(io::ErrorKind::InvalidInput, "flame-ssd1306 is only available for bl616").into(),
+            );
+        }
         (Chip::Pico2, Example::Servo) => {
             return Err(io::Error::new(io::ErrorKind::InvalidInput, "servo is only available for bl616").into());
+        }
+        (Chip::Pico2, Example::FlameSsd1306) => {
+            return Err(
+                io::Error::new(io::ErrorKind::InvalidInput, "flame-ssd1306 is only available for bl616").into(),
+            );
         }
         (Chip::Pico2W, Example::Servo) => {
             return Err(io::Error::new(io::ErrorKind::InvalidInput, "servo is only available for bl616").into());
         }
+        (Chip::Pico2W, Example::FlameSsd1306) => {
+            return Err(
+                io::Error::new(io::ErrorKind::InvalidInput, "flame-ssd1306 is only available for bl616").into(),
+            );
+        }
         (Chip::Ch32v203c8t6, Example::Servo) => {
             return Err(io::Error::new(io::ErrorKind::InvalidInput, "servo is only available for bl616").into());
         }
+        (Chip::Ch32v203c8t6, Example::FlameSsd1306) => {
+            return Err(
+                io::Error::new(io::ErrorKind::InvalidInput, "flame-ssd1306 is only available for bl616").into(),
+            );
+        }
         (Chip::Bl616, _) => {
-            return Err(io::Error::new(io::ErrorKind::InvalidInput, "bl616 supports only the quirky, ld2410c, gc9a01, boot-button and servo examples").into());
+            return Err(io::Error::new(
+                io::ErrorKind::InvalidInput,
+                "bl616 supports only the quirky, ld2410c, gc9a01, boot-button, servo and flame-ssd1306 examples",
+            )
+            .into());
         }
         (Chip::Ch32v203c8t6, _) => {
             return Err(io::Error::new(
