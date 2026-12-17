@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.36.4
+
+### Fixed
+
+- `bl616/flame-ssd1306` template: fix dependency versions (`hasard-executor` 0.5.1, `hasard-time-driver` 0.3.1).
+
 ## 0.36.3
 
 ### Added
