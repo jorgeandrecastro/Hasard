@@ -1,12 +1,12 @@
 # hasard-bl61x-hal
 
 HAL for Bouffalo Lab BL616 and BL618 microcontrollers based on
-[`hasard-bl61x-pac`](../hasard-bl61x-pac/), with BL616 I2C0, UART0, SPI0, PWM, GPIO, ADC and delay drivers.
+[`hasard-bl61x-pac`](../hasard-bl61x-pac/), with BL616 I2C0, UART0, SPI0, PWM, GPIO, ADC, WDT, DMA and delay drivers.
 
 See [CHANGELOG.md](CHANGELOG.md) for release history.
 
 The crate establishes the chip and runtime feature selection, provides access
-to the PAC, and includes BL616 I2C0, UART0, SPI0, PWM, GPIO, ADC and delay drivers.
+to the PAC, and includes BL616 I2C0, UART0, SPI0, PWM, GPIO, ADC, WDT, DMA and delay drivers.
 
 ```toml
 [dependencies]
@@ -74,6 +74,8 @@ support is enabled by default. The PAC is available through
 - `wdg::Watchdog`: WDT (TIMER peripheral). `Config::reset_1k_3s()` gives a ~3s
   reset watchdog; `start()/feed()/stop()`. Uses WDT registers only, so it can
   coexist with `Timer0Driver`. Verify on hardware by not feeding it (board resets).
+- `dma::Dma` (DMA0, 4 channels): minimal blocking `configure/start/wait` and
+  `copy_mem` (mem-to-mem). Peripheral request IDs in `dma::request`.
 - `delay::Delay`: blocking `DelayNs` backed by the TIMER0 free-running counter
   (1 µs ticks, matches the default time-driver rate).
 

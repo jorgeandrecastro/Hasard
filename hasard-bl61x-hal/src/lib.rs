@@ -47,6 +47,9 @@ pub mod uart;
 #[cfg(feature = "bl616")]
 pub mod wdg;
 
+#[cfg(feature = "bl616")]
+pub mod dma;
+
 #[cfg(feature = "executor-thread")]
 pub mod executor {
     pub use hasard_executor::*;

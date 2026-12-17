@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.12.0
+
+### Added
+
+- `dma::Dma` / `DmaChannel` (DMA0, 4 channels): minimal blocking driver. Raw `configure/start/wait` and `copy_mem` helper (mem-to-mem, byte). Periph request IDs exposed.
+
 ## 0.11.0
 
 ### Added
