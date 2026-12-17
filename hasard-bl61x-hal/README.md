@@ -11,10 +11,10 @@ to the PAC, and includes BL616 I2C0, UART0, SPI0, GPIO and delay drivers.
 ```toml
 [dependencies]
 # Minimal (blocking / cooperative polling):
-hasard-bl61x-hal = { version = "0.10.1", features = ["bl616", "rt", "critical-section-impl"] }
+hasard-bl61x-hal = { version = "0.10.2", features = ["bl616", "rt", "critical-section-impl"] }
 
 # Recommended for async apps (executor + TIMER0 time driver + CLIC IRQ wakes):
-hasard-bl61x-hal = { version = "0.10.1", features = [
+hasard-bl61x-hal = { version = "0.10.2", features = [
     "bl616",
     "rt",
     "critical-section-impl",
@@ -56,6 +56,14 @@ support is enabled by default. The PAC is available through
   `embedded-hal` `OutputPin`.
 - `delay::Delay`: blocking `DelayNs` backed by the TIMER0 free-running counter
   (1 µs ticks, matches the default time-driver rate).
+
+`SoftSpi` is recommended for displays (e.g. GC9A01) when the SPI0 hardware
+signal pins are not exposed on your board: it works on any GPIO pad. `Spi0`
+routes the SPI0 peripheral to the pins you pass, but the BL616 SPI0 signals
+are subject to pad-group routing/swap (SDK `spi_swap_set`, groups of 12 pins);
+the default BL616DK mapping is SCLK=GPIO13, MOSI=GPIO19, MISO=GPIO18, CS=GPIO12.
+If you do not have those pins (or a validated group mapping) available, prefer
+`SoftSpi`.
 
 ## BL616 I2C and SSD1306
 
