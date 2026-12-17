@@ -46,8 +46,7 @@ const RX_FIFO_READY: u32 = 1 << 3;
 const DEFAULT_TIMEOUT_POLLS: u32 = 2_000_000;
 
 #[cfg(feature = "_clic")]
-static IRQ_WAKER: critical_section::Mutex<RefCell<Option<Waker>>> =
-    critical_section::Mutex::new(RefCell::new(None));
+static IRQ_WAKER: critical_section::Mutex<RefCell<Option<Waker>>> = critical_section::Mutex::new(RefCell::new(None));
 #[cfg(feature = "_clic")]
 static IRQ_EVENT: AtomicBool = AtomicBool::new(false);
 
@@ -62,10 +61,8 @@ fn take_irq_waker() -> Option<Waker> {
 #[cfg(feature = "_clic")]
 pub(crate) extern "C" fn handle_irq() {
     let uart = unsafe { pac::Uart0::steal() };
-    uart.interrupt_mask()
-        .write(|w| unsafe { w.bits(u32::MAX) });
-    uart.interrupt_clear()
-        .write(|w| unsafe { w.bits(u32::MAX) });
+    uart.interrupt_mask().write(|w| unsafe { w.bits(u32::MAX) });
+    uart.interrupt_clear().write(|w| unsafe { w.bits(u32::MAX) });
     IRQ_EVENT.store(true, Ordering::SeqCst);
     if let Some(waker) = take_irq_waker() {
         waker.wake();
@@ -191,12 +188,9 @@ impl Uart0 {
     /// Programs the controller: clock gate, bit period, 8N1, FIFOs.
     fn configure(&self, div: u16) {
         let uart = &self.uart;
-        self.glb
-            .cgen_cfg1()
-            .modify(|_, w| w.cgen_s1a_uart0().set_bit());
+        self.glb.cgen_cfg1().modify(|_, w| w.cgen_s1a_uart0().set_bit());
 
-        uart.transmit_config()
-            .modify(|_, w| w.function().disable());
+        uart.transmit_config().modify(|_, w| w.function().disable());
         uart.receive_config().modify(|_, w| w.function().disable());
 
         let period = u32::from(div - 1);
@@ -227,8 +221,7 @@ impl Uart0 {
         uart.fifo_config_0()
             .write(|w| w.transmit_clear().clear().receive_clear().clear());
 
-        uart.interrupt_mask()
-            .write(|w| unsafe { w.bits(0xFFFF_FFFF) });
+        uart.interrupt_mask().write(|w| unsafe { w.bits(0xFFFF_FFFF) });
     }
 
     /// Writes bytes, waiting for FIFO space as needed.
@@ -237,9 +230,7 @@ impl Uart0 {
             while self.uart.fifo_config_1().read().transmit_count().bits() == 0 {
                 core::hint::spin_loop();
             }
-            self.uart
-                .data_write()
-                .write(|w| unsafe { w.value().bits(byte) });
+            self.uart.data_write().write(|w| unsafe { w.value().bits(byte) });
         }
     }
 
@@ -279,9 +270,7 @@ impl Uart0 {
         } else {
             mask &= !bit;
         }
-        self.uart
-            .interrupt_mask()
-            .write(|w| unsafe { w.bits(mask) });
+        self.uart.interrupt_mask().write(|w| unsafe { w.bits(mask) });
     }
 
     /// Waits until `ready()` holds or the poll budget expires.
@@ -331,9 +320,7 @@ impl Uart0 {
                 self.uart.fifo_config_1().read().transmit_count().bits() != 0
             })
             .await?;
-            self.uart
-                .data_write()
-                .write(|w| unsafe { w.value().bits(byte) });
+            self.uart.data_write().write(|w| unsafe { w.value().bits(byte) });
         }
         Ok(())
     }
@@ -364,23 +351,23 @@ fn configure_pad(glb: &pac::Glb, pin: u8) {
     match pin {
         21 => {
             glb.gpio_cfg21().write(|w| unsafe {
-            w.reg_gpio_21_ie().set_bit();
-            w.reg_gpio_21_smt().set_bit();
-            w.reg_gpio_21_drv().bits(1);
-            w.reg_gpio_21_pu().set_bit();
-            w.reg_gpio_21_func_sel().bits(FUNC_UART);
-            w.reg_gpio_21_int_mask().set_bit();
+                w.reg_gpio_21_ie().set_bit();
+                w.reg_gpio_21_smt().set_bit();
+                w.reg_gpio_21_drv().bits(1);
+                w.reg_gpio_21_pu().set_bit();
+                w.reg_gpio_21_func_sel().bits(FUNC_UART);
+                w.reg_gpio_21_int_mask().set_bit();
                 w.reg_gpio_21_mode().bits(1)
             });
         }
         22 => {
             glb.gpio_cfg22().write(|w| unsafe {
-            w.reg_gpio_22_ie().set_bit();
-            w.reg_gpio_22_smt().set_bit();
-            w.reg_gpio_22_drv().bits(1);
-            w.reg_gpio_22_pu().set_bit();
-            w.reg_gpio_22_func_sel().bits(FUNC_UART);
-            w.reg_gpio_22_int_mask().set_bit();
+                w.reg_gpio_22_ie().set_bit();
+                w.reg_gpio_22_smt().set_bit();
+                w.reg_gpio_22_drv().bits(1);
+                w.reg_gpio_22_pu().set_bit();
+                w.reg_gpio_22_func_sel().bits(FUNC_UART);
+                w.reg_gpio_22_int_mask().set_bit();
                 w.reg_gpio_22_mode().bits(1)
             });
         }

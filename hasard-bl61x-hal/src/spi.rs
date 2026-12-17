@@ -149,16 +149,14 @@ impl Spi0 {
     fn configure(&self, glb: pac::Glb, div: u8) {
         let spi = &self.spi;
 
-        glb.cgen_cfg1()
-            .modify(|_, w| w.cgen_s1a_spi().set_bit());
+        glb.cgen_cfg1().modify(|_, w| w.cgen_s1a_spi().set_bit());
         glb.spi_cfg0().modify(|_, w| unsafe {
             w.spi_clk_en().clear_bit();
             w.spi_clk_sel().clear_bit();
             w.spi_clk_div().bits(0);
             w.spi_clk_en().set_bit()
         });
-        glb.glb_parm_cfg0()
-            .modify(|_, w| w.reg_spi_0_master_mode().set_bit());
+        glb.glb_parm_cfg0().modify(|_, w| w.reg_spi_0_master_mode().set_bit());
 
         // Timing: the same divider for all phases (SDK `bflb_spi_init`).
         spi.period_control().write(|w| unsafe {
@@ -191,8 +189,7 @@ impl Spi0 {
             w.spi_tx_fifo_th().bits(0);
             w.spi_rx_fifo_th().bits(0)
         });
-        spi.interrupt_state()
-            .write(|w| unsafe { w.bits(u32::MAX) });
+        spi.interrupt_state().write(|w| unsafe { w.bits(u32::MAX) });
     }
 
     /// Sends bytes and waits for the bus to drain (received bytes are
@@ -233,13 +230,7 @@ impl Spi0 {
 
     /// Waits for the bus to go idle and drains the RX FIFO.
     pub fn flush_blocking(&mut self) {
-        while self
-            .spi
-            .bus_busy()
-            .read()
-            .spi_sts_spi_bus_busy()
-            .bit_is_set()
-        {
+        while self.spi.bus_busy().read().spi_sts_spi_bus_busy().bit_is_set() {
             core::hint::spin_loop();
         }
         while self.spi.fifo_config_1().read().spi_rx_fifo_cnt().bits() != 0 {

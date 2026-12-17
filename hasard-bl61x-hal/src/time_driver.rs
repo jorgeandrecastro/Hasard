@@ -47,8 +47,7 @@ static HIGH_TICKS: AtomicU32 = AtomicU32::new(0);
 static TIME_LOCK: AtomicBool = AtomicBool::new(false);
 
 /// Waker parked by the latest `schedule_wake` call.
-static WAKE_WAKER: critical_section::Mutex<RefCell<Option<Waker>>> =
-    critical_section::Mutex::new(RefCell::new(None));
+static WAKE_WAKER: critical_section::Mutex<RefCell<Option<Waker>>> = critical_section::Mutex::new(RefCell::new(None));
 
 fn timer() -> pac::Timer {
     unsafe { pac::Timer::steal() }
@@ -107,12 +106,9 @@ impl<const XTAL_HZ: u32, const TICK_HZ: u32> Timer0Driver<XTAL_HZ, TICK_HZ> {
         t.timer_tcdr()
             .modify(|_, w| unsafe { w.timer_tcdr0().bits((XTAL_HZ / TICK_HZ - 1) as u8) });
         t.timer_tcmr().modify(|_, w| w.timer0_mode().set_bit());
-        t.timer_tmr0_0()
-            .write(|w| unsafe { w.timer_tmr0_0().bits(u32::MAX) });
-        t.timer_tmr0_1()
-            .write(|w| unsafe { w.timer_tmr0_1().bits(u32::MAX) });
-        t.timer_tmr0_2()
-            .write(|w| unsafe { w.timer_tmr0_2().bits(u32::MAX) });
+        t.timer_tmr0_0().write(|w| unsafe { w.timer_tmr0_0().bits(u32::MAX) });
+        t.timer_tmr0_1().write(|w| unsafe { w.timer_tmr0_1().bits(u32::MAX) });
+        t.timer_tmr0_2().write(|w| unsafe { w.timer_tmr0_2().bits(u32::MAX) });
         t.timer_ticr0().write(|w| w.timer_tclr0_0().set_bit());
         t.timer_tier0().modify(|_, w| w.timer_tier0_0().clear_bit());
         t.timer_tcer().modify(|_, w| w.timer0_en().set_bit());

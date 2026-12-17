@@ -79,7 +79,8 @@ impl Pwm {
             w.pwm_clk_div().bits(config.divider);
             w
         });
-        p.pwm_mc0_period().modify(|_, w| unsafe { w.pwm_period().bits(config.period) });
+        p.pwm_mc0_period()
+            .modify(|_, w| unsafe { w.pwm_period().bits(config.period) });
     }
 
     /// Sets duty as low/high threshold ticks (SDK style): duty = (high-low)/period.

@@ -22,7 +22,7 @@
 //! Only machine interrupts are dispatched. Core codes < 16 that are not
 //! CLIC lines have no handlers in this runtime.
 
-use core::sync::atomic::{AtomicBool, AtomicU32, AtomicU8, AtomicUsize, Ordering};
+use core::sync::atomic::{AtomicBool, AtomicU8, AtomicU32, AtomicUsize, Ordering};
 
 pub use crate::pac::interrupt::ExternalInterrupt;
 
@@ -341,8 +341,7 @@ fn dispatch_line(id: usize) {
     }
     let addr = HANDLERS[id].load(Ordering::SeqCst);
     if addr != 0 {
-        let handler: Handler =
-            unsafe { core::mem::transmute::<*const (), Handler>(addr as *const ()) };
+        let handler: Handler = unsafe { core::mem::transmute::<*const (), Handler>(addr as *const ()) };
         handler();
     }
 }

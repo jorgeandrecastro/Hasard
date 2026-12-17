@@ -116,8 +116,7 @@ const FUNC_GPIO: u8 = 11;
 
 /// Waker of the task currently parked in an interrupt-driven wait.
 #[cfg(feature = "i2c-irq")]
-static IRQ_WAKER: critical_section::Mutex<RefCell<Option<Waker>>> =
-    critical_section::Mutex::new(RefCell::new(None));
+static IRQ_WAKER: critical_section::Mutex<RefCell<Option<Waker>>> = critical_section::Mutex::new(RefCell::new(None));
 /// Set by the handler before waking, so a wakeup that raced with waker
 /// registration is not lost.
 #[cfg(feature = "i2c-irq")]
@@ -724,9 +723,8 @@ fn reset(regs: &pac::i2c::RegisterBlock) {
     // mask all sources (bits 8:13 = 1), clear latched END/NAK/ARB
     // (bits 16, 19, 20 = 1), preserve the enable bits (24:29).
     let enables = regs.interrupt().read().bits() & 0x3F00_0000;
-    regs.interrupt().write(|w| unsafe {
-        w.bits(enables | 0x0000_3F00 | (1 << 16) | (1 << 19) | (1 << 20))
-    });
+    regs.interrupt()
+        .write(|w| unsafe { w.bits(enables | 0x0000_3F00 | (1 << 16) | (1 << 19) | (1 << 20)) });
 }
 
 /// Resets the controller when a transfer ends or its future is dropped.
@@ -837,10 +835,7 @@ mod tests {
 
     #[test]
     fn timing_rejects_unrepresentable_frequencies() {
-        assert_eq!(
-            timing(40_000_000, 100_000),
-            Ok((0x6363_6063, 0x63c7_c763, 0x6363_c763))
-        );
+        assert_eq!(timing(40_000_000, 100_000), Ok((0x6363_6063, 0x63c7_c763, 0x6363_c763)));
         assert!(timing(32_000_000, 100_000).is_ok());
         assert_eq!(timing(0, 100_000), Err(Error::InvalidArgument));
         assert_eq!(timing(40_000_000, 0), Err(Error::InvalidArgument));
