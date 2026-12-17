@@ -1,5 +1,18 @@
 # Changelog
 
+## 0.34.0
+
+### Added
+
+- New `bl616` / `gc9a01` template: GC9A01 240x240 round LCD on a BL616 over
+  bit-banged SPI, with a Quirky sprite, color bring-up test and a running
+  counter on the E907 executor. Requires `hasard-bl61x-hal` 0.10.0.
+
+### Changed
+
+- Point the BL616 templates at `hasard-bl61x-hal` 0.10.0 (adds `gpio::Output`,
+  `spi::Spi0`, `spi::SoftSpi` and `delay::Delay`).
+
 ## 0.33.0
 
 ### Added

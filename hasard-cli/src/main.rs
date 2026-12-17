@@ -20,7 +20,7 @@ struct Cli {
 enum Command {
     /// Generate a new embedded project.
     #[command(
-        after_help = "Supported combinations:\n  esp32-c3:       ld2410c, ssd1306, quirky, gc9a01\n  bl616:          quirky, ld2410c (flashing requires the Bouffalo Lab SDK)\n  pico2:          quirky\n  pico2-w:        quirky, quirky-pio\n  ch32v203c8t6:   ssd1306, aht10, lm75a, apds9960, apds9930, vl53l0x, ld2410c"
+        after_help = "Supported combinations:\n  esp32-c3:       ld2410c, ssd1306, quirky, gc9a01\n  bl616:          quirky, ld2410c, gc9a01 (flashing requires the Bouffalo Lab SDK)\n  pico2:          quirky\n  pico2-w:        quirky, quirky-pio\n  ch32v203c8t6:   ssd1306, aht10, lm75a, apds9960, apds9930, vl53l0x, ld2410c"
     )]
     New(NewArgs),
     /// Display Quirky, the Hasard mascot.
@@ -369,6 +369,22 @@ fn generate_project(args: NewArgs) -> Result<(), Box<dyn Error>> {
                 ("src/main.rs", include_str!("../templates/bl616/ld2410c/src/main.rs")),
             ],
         ),
+        (Chip::Bl616, Example::Gc9a01) => (
+            "bl616",
+            "gc9a01",
+            [
+                (
+                    "Cargo.toml",
+                    include_str!("../templates/bl616/gc9a01/Cargo.toml.template"),
+                ),
+                ("README.md", include_str!("../templates/bl616/gc9a01/README.md")),
+                (
+                    ".cargo/config.toml",
+                    include_str!("../templates/bl616/quirky/cargo-config.toml"),
+                ),
+                ("src/main.rs", include_str!("../templates/bl616/gc9a01/src/main.rs")),
+            ],
+        ),
         (Chip::Pico2W, Example::Quirky) => (
             "pico2-w",
             "quirky",
@@ -439,7 +455,7 @@ fn generate_project(args: NewArgs) -> Result<(), Box<dyn Error>> {
             return Err(io::Error::new(io::ErrorKind::InvalidInput, "quirky-pio is only available for pico2-w").into());
         }
         (Chip::Bl616, _) => {
-            return Err(io::Error::new(io::ErrorKind::InvalidInput, "bl616 supports only the quirky and ld2410c examples").into());
+            return Err(io::Error::new(io::ErrorKind::InvalidInput, "bl616 supports only the quirky, ld2410c and gc9a01 examples").into());
         }
         (Chip::Ch32v203c8t6, _) => {
             return Err(io::Error::new(
@@ -553,7 +569,9 @@ fn generate_project(args: NewArgs) -> Result<(), Box<dyn Error>> {
         }
     }
 
-    if matches!(args.example, Example::Quirky | Example::QuirkyPio) {
+    let needs_quirky_asset = matches!(args.example, Example::Quirky | Example::QuirkyPio)
+        || (matches!(args.chip, Chip::Bl616) && matches!(args.example, Example::Gc9a01));
+    if needs_quirky_asset {
         let assets = root.join("assets");
         fs::create_dir_all(&assets)?;
         fs::write(

@@ -1,5 +1,20 @@
 # Changelog
 
+## 0.10.0
+
+### Added
+
+- `gpio::Output`: software-controlled push-pull GPIO output (any pad 0..=45),
+  with `embedded-hal` `OutputPin` and a raw `set_high`/`set_low` API.
+- `spi::Spi0`: blocking SPI0 master (mode 0, 8-bit, MSB first) with
+  `embedded-hal` `SpiBus` and `embedded-hal-async` `SpiDevice` (polled FIFO,
+  clock from XCLK via the SDK divisor formula).
+- `spi::SoftSpi`: bit-banged SPI device (mode 0, MSB first) on any GPIO pads,
+  implementing `embedded-hal-async` `SpiDevice` for display drivers that need
+  the async trait.
+- `delay::Delay`: blocking `DelayNs` backed by the free-running TIMER0 counter
+  (1 µs ticks).
+
 ## 0.9.0
 
 ### Added

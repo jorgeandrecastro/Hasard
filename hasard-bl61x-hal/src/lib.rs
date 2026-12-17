@@ -27,6 +27,15 @@ pub mod time_driver;
 pub mod i2c;
 
 #[cfg(feature = "bl616")]
+pub mod delay;
+
+#[cfg(feature = "bl616")]
+pub mod gpio;
+
+#[cfg(feature = "bl616")]
+pub mod spi;
+
+#[cfg(feature = "bl616")]
 pub mod uart;
 
 #[cfg(feature = "executor-thread")]

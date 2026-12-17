@@ -1,16 +1,16 @@
 # hasard-bl61x-hal
 
 HAL for Bouffalo Lab BL616 and BL618 microcontrollers based on
-[`hasard-bl61x-pac`](../hasard-bl61x-pac/), with BL616 I2C0 and UART0 drivers.
+[`hasard-bl61x-pac`](../hasard-bl61x-pac/), with BL616 I2C0, UART0, SPI0, GPIO and delay drivers.
 
 See [CHANGELOG.md](CHANGELOG.md) for release history.
 
 The crate establishes the chip and runtime feature selection, provides access
-to the PAC, and includes an initial BL616 I2C0 driver.
+to the PAC, and includes BL616 I2C0, UART0, SPI0, GPIO and delay drivers.
 
 ```toml
 [dependencies]
-hasard-bl61x-hal = { version = "0.7", features = ["bl616", "rt"] }
+hasard-bl61x-hal = { version = "0.10.0", features = ["bl616", "rt"] }
 ```
 
 Select `bl616` or `bl618` (not both). The default chip is `bl616`; runtime
