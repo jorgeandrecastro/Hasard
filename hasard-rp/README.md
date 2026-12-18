@@ -5,6 +5,16 @@
 > Upstream license and attribution notices are retained. The new Rust library name
 > applies to future releases.
 
+Part of the [Hasard](https://github.com/jorgeandrecastro/Hasard) ecosystem.
+The fastest way to start a Pico 2 (Hazard3 RISC-V) project is
+[`hasard-cli`](../hasard-cli/):
+
+```sh
+cargo install hasard-cli
+hasard-cli new my-pico2 --chip pico2 --example quirky
+cd my-pico2 && ./flash.sh
+```
+
 [![Crates.io](https://img.shields.io/crates/v/hasard-rp.svg)](https://crates.io/crates/hasard-rp)
 [![docs.rs](https://docs.rs/hasard-rp/badge.svg)](https://docs.rs/hasard-rp)
 [![License: MIT OR Apache-2.0](https://img.shields.io/badge/License-MIT%20or%20Apache--2.0-blue.svg)](https://opensource.org/licenses/MIT)

@@ -50,9 +50,9 @@ difficile à réaliser.
 
 | Platform | Silicon | Rust support | Status |
 |---|---|---|---|
-| **RP235x** (Raspberry Pi Pico 2 / Pico 2 W) | RP2350, Hazard3 core (RV32IMAC + bit-manipulation) | [`hasard-rp`](hasard-rp/), [`hasard-rp-pac`](hasard-rp-pac/) | 0.9.2, tested on hardware |
+| **RP235x** (Raspberry Pi Pico 2 / Pico 2 W) | RP2350, Hazard3 core (RV32IMAC + bit-manipulation) | [`hasard-rp`](hasard-rp/), [`hasard-rp-pac`](hasard-rp-pac/) | 0.9.3, tested on hardware |
 | **ESP32-C3** | Espressif ESP32-C3 (RV32IMC) | [`hasard-esp32-c3-hal`](hasard-esp32-c3-hal/) | released 0.4.1 |
-| **Bouffalo Lab BL61x** | BL616 / BL618, T-Head E907 (RV32IMAFC + DSP, CLIC 64 IRQ) | [`hasard-bl61x-pac`](hasard-bl61x-pac/), [`hasard-bl61x-hal`](hasard-bl61x-hal/) | PAC 0.4.0, HAL 0.9.0, I2C0 + UART0 blocking/async with validated `i2c-irq`, TIMER0 CLIC time driver, executor-task templates hardware-validated on BL616DK + SSD1306 |
+| **Bouffalo Lab BL61x** | BL616 / BL618, T-Head E907 (RV32IMAFC + DSP, CLIC 64 IRQ) | [`hasard-bl61x-pac`](hasard-bl61x-pac/), [`hasard-bl61x-hal`](hasard-bl61x-hal/) | PAC 0.4.0, HAL 0.13.0, I2C0/UART0/SPI/SoftSpi/GPIO/PWM/ADC/WDT/DMA, CLIC IRQ + TIMER0 time driver, validated on BL616DK (SSD1306, LD2410C, GC9A01, servo, flame, watchdog, DMA) |
 | **WCH CH32** | CH32V203C8T6, QingKe V4B (RV32IMAC) | [`hasard-ch32`](hasard-ch32/) | released 0.6.2, I2C polling and 256000-baud USART1 bursts validated |
 
 ### BL61x I2C validation
@@ -244,8 +244,8 @@ in exactly what you need: nothing else.
 | [`hasard-rp-pac`](hasard-rp-pac/) | `hasard_rp_pac` | RP2350 PAC |
 | [`hasard-esp32-c3-hal`](hasard-esp32-c3-hal/) | `hasard_esp32_c3_hal` | ESP32-C3 HAL |
 | [`hasard-bl61x-pac`](hasard-bl61x-pac/) | `hasard_bl61x_pac` | Bouffalo Lab BL616/BL618 PAC (0.4.0) |
-| [`hasard-bl61x-hal`](hasard-bl61x-hal/) | `hasard_bl61x_hal` | Bouffalo Lab BL616/BL618 HAL with I2C0 (0.7.1) |
-| [`hasard-ch32`](hasard-ch32/) | `hasard_ch32` | WCH CH32V203C8T6 HAL (0.6.1) |
+| [`hasard-bl61x-hal`](hasard-bl61x-hal/) | `hasard_bl61x_hal` | Bouffalo Lab BL616/BL618 HAL (I2C0/UART0/SPI/GPIO/PWM/ADC/WDT/DMA, 0.13.0) |
+| [`hasard-ch32`](hasard-ch32/) | `hasard_ch32` | WCH CH32V203C8T6 HAL (0.6.2) |
 
 ### Core and service crates
 
@@ -351,7 +351,7 @@ The following versions are available on crates.io:
 - ESP32-C3: `hasard-esp32-c3-hal` 0.4.0.
 - Displays: `hasard-gc9a01` 0.4.0.
 - CLI: `hasard-cli` 0.31.1.
-- BL61x: `hasard-bl61x-pac` 0.4.0 and `hasard-bl61x-hal` 0.7.1.
+- BL61x: `hasard-bl61x-pac` 0.4.0 and `hasard-bl61x-hal` 0.13.0.
 - CH32: `hasard-ch32` 0.6.1.
 
 `hasard-bl61x-hal` 0.7.1 reworks BL616 I2C0 around `i2c::Config` with

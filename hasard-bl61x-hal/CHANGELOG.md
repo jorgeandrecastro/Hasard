@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.14.0
+
+### Changed
+
+- README/metadata synced: document `hasard-cli` quickstart and full driver list (I2C0/UART0/SPI/SoftSpi/GPIO/PWM/ADC/WDT/DMA).
+
 ## 0.13.0
 
 ### Fixed

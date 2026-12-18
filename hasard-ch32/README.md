@@ -2,6 +2,16 @@
 
 RISC-V HAL for WCH CH32 microcontrollers.
 
+Part of the [Hasard](https://github.com/jorgeandrecastro/Hasard) ecosystem.
+The fastest way to start is [`hasard-cli`](../hasard-cli/), which generates a
+ready-to-build CH32V203C8T6 project (wiring, linker, flash script, pinned deps):
+
+```sh
+cargo install hasard-cli
+hasard-cli new my-ch32 --chip ch32v203c8t6 --example ssd1306
+cd my-ch32 && ./flash.sh
+```
+
 This HAL targets the exact `CH32V203C8T6` package using
 [`ch32-metapac`](https://crates.io/crates/ch32-metapac) for peripheral
 register access and `riscv-rt` for runtime support.

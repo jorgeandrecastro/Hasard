@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.39.0
+
+### Changed
+
+- CLI help/README synced (BL616 flame/wdg-dma-ssd1306 examples). Docs emphasize `hasard-cli` as the ecosystem entry point.
+
 ## 0.38.0
 
 ### Changed

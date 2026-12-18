@@ -2,6 +2,16 @@
 
 RISC-V HAL for Espressif ESP32-C3 microcontrollers.
 
+Part of the [Hasard](https://github.com/jorgeandrecastro/Hasard) ecosystem.
+The fastest way to start is [`hasard-cli`](../hasard-cli/), which generates a
+ready-to-build project (wiring, linker, flash command, pinned deps):
+
+```sh
+cargo install hasard-cli
+hasard-cli new my-esp32c3 --chip esp32-c3 --example quirky
+cd my-esp32c3
+```
+
 This crate uses the official [`esp32c3`](https://crates.io/crates/esp32c3)
 Peripheral Access Crate directly. It does not fork `esp-hal` or create a
 replacement PAC.
