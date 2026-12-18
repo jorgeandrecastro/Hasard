@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.4.2
+
+### Changed
+
+- Add a `hasard-cli` quickstart to the README.
+
 ## 0.4.1
 
 ### Changed

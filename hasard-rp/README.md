@@ -41,6 +41,10 @@ complete operations in low power mode and handling interrupts, so that applicati
 * [Examples](https://github.com/jorgeandrecastro/Hasard/tree/main/examples/rp/src/bin)
 * [Changelog](./CHANGELOG.md)
 
+## Version 0.9.4
+
+The README includes a `hasard-cli` quickstart for Pico 2 projects.
+
 ## Version 0.9.1
 
 The RP2350 ROM and PSRAM paths no longer include ARM-specific implementations.
@@ -236,7 +240,7 @@ application to avoid duplicate or incompatible copies of the same crate:
 
 ```toml
 hasard-time = { version = "0.5" }
-hasard-executor = { version = "0.4", features = ["platform-riscv32", "executor-thread"] }
+hasard-executor = { version = "0.5.1", features = ["platform-riscv32", "executor-thread"] }
 hasard-sync = { version = "0.3" }
 ```
 

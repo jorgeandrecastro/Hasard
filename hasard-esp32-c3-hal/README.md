@@ -18,7 +18,7 @@ replacement PAC.
 
 ```toml
 [dependencies]
-hasard-esp32-c3-hal = { version = "0.4", features = ["esp32c3", "rt"] }
+hasard-esp32-c3-hal = { version = "0.4.2", features = ["esp32c3", "rt"] }
 ```
 
 See [CHANGELOG.md](CHANGELOG.md) for the changes in each release.
@@ -50,7 +50,7 @@ The crate exposes optional integration with the shared Hasard runtime:
 
 ```toml
 hasard-esp32-c3-hal = {
-    version = "0.4",
+    version = "0.4.2",
     features = [
         "esp32c3",
         "rt",

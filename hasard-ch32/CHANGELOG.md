@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.6.3
+
+### Changed
+
+- Add a `hasard-cli` quickstart to the README and update its dependency examples.
+
 ## 0.6.2
 
 ### Changed

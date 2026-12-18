@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.14.1
+
+### Changed
+
+- Update the README dependency examples for this patch release.
+
 ## 0.14.0
 
 ### Changed

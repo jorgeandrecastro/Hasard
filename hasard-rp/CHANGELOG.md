@@ -1,5 +1,19 @@
 # Changelog for hasard-rp
 
+## 0.9.4
+
+### Changed
+
+- Add a `hasard-cli` quickstart to the README and align its executor example
+  with the HAL dependency.
+
+## 0.9.3
+
+### Changed
+
+- Align dependency versions, including `hasard-executor` 0.5.1,
+  `hasard-sync` 0.3.2 and `hasard-time` 0.5.2.
+
 ## 0.9.2
 
 ### Changed
