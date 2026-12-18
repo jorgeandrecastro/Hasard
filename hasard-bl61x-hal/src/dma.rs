@@ -78,6 +78,7 @@ pub struct TransferConfig {
 #[derive(Debug, Clone, Copy, Eq, PartialEq)]
 pub enum Error {
     Dma,
+    Timeout,
 }
 
 /// DMA0 handle.
@@ -85,16 +86,35 @@ pub struct Dma {
     dma: pac::Dma,
 }
 
+fn dma_addr(addr: u32) -> u32 {
+    // DMA must use non-cacheable alias for OCRAM/WRAM.
+    if (0x6200_0000..0x6400_0000).contains(&addr) {
+        addr & !0x4000_0000
+    } else {
+        addr
+    }
+}
+
 impl Dma {
-    /// Takes DMA0 and enables it (DMA0 clock + global enable).
+    /// Takes DMA0 and enables it (clock/reset + global enable).
     pub fn new(dma: pac::Dma) -> Self {
         let glb = unsafe { &*pac::Glb::ptr() };
+        // reset DMA pulse (SDK GLB_AHB_MCU_Software_Reset DMA): clear-set-clear
+        glb.swrst_cfg1().modify(|_, w| w.swrst_s1c().clear_bit());
+        glb.swrst_cfg1().modify(|_, w| w.swrst_s1c().set_bit());
+        glb.swrst_cfg1().modify(|_, w| w.swrst_s1c().clear_bit());
+        // clocks: master + slave + per-channel
+        glb.cgen_cfg0().modify(|_, w| w.cgen_m_dma().set_bit());
+        glb.cgen_cfg1().modify(|_, w| w.cgen_s1_dma().set_bit());
         glb.dma_cfg0().modify(|r, w| unsafe {
             let mut v = r.dma_clk_en().bits();
             v |= 0x0F; // CH0-3
             w.dma_clk_en().bits(v)
         });
-        dma.dma_top_config().modify(|_, w| w.dma_e().set_bit());
+        // global enable
+        let top = 0x2000_C030usize;
+        let v = unsafe { core::ptr::read_volatile(top as *const u32) };
+        unsafe { core::ptr::write_volatile(top as *mut u32, v | 0x1) };
         Self { dma }
     }
 
@@ -138,31 +158,41 @@ impl<'d> DmaChannel<'d> {
         self.dma.dma_inttcclear().write(|w| unsafe { w.bits(mask) });
         self.dma.dma_interrclr().write(|w| unsafe { w.bits(mask) });
 
+        let src = dma_addr(cfg.src);
+        let dst = dma_addr(cfg.dst);
+
         macro_rules! apply {
             ($src:ident,$dst:ident,$lli:ident,$ctrl:ident,$cfgreg:ident) => {{
-                self.dma.$src().write(|w| unsafe { w.bits(cfg.src) });
-                self.dma.$dst().write(|w| unsafe { w.bits(cfg.dst) });
+                self.dma.$src().write(|w| unsafe { w.bits(src) });
+                self.dma.$dst().write(|w| unsafe { w.bits(dst) });
                 self.dma.$lli().write(|w| unsafe { w.bits(0) });
-                self.dma.$ctrl().write(|w| unsafe {
-                    w.dma_transfersize().bits(cfg.len);
-                    w.dma_sbsize().bits(cfg.src_burst as u8);
-                    w.dma_dbsize().bits(cfg.dst_burst as u8);
-                    w.dma_swidth().bits(cfg.src_width as u8);
-                    w.dma_dwidth().bits(cfg.dst_width as u8);
-                    w.dma_si().bit(cfg.src_inc);
-                    w.dma_di().bit(cfg.dst_inc);
-                    w.dma_i().clear_bit();
-                    w
-                });
-                self.dma.$cfgreg().write(|w| unsafe {
-                    w.dma_srcperipheral().bits(cfg.src_req);
-                    w.dma_dstperipheral().bits(cfg.dst_req);
-                    w.dma_flowcntrl().bits(cfg.direction as u8);
-                    w.dma_ie().set_bit();
-                    w.dma_itc().set_bit();
-                    w.dma_e().clear_bit();
-                    w
-                });
+                // Use raw bits for control: PAC field names/positions are suspect for BL616.
+                // DMA_CxControl: [11:0] TransferSize, [13:12] SBSize, [14] dst_min_mode,
+                // [16:15] DBSize, [17] dst_add_mode, [20:18] SWidth, [22:21] DWidth,
+                // [25:23] fix_cnt, [26] SI, [27] DI, [30:28] Prot, [31] I.
+                let mut ctrl: u32 = 0;
+                ctrl |= (cfg.len as u32) & 0x0fff;
+                ctrl |= ((cfg.src_burst as u32) & 0x3) << 12;
+                ctrl |= ((cfg.dst_burst as u32) & 0x3) << 15;
+                ctrl |= ((cfg.src_width as u32) & 0x3) << 18;
+                ctrl |= ((cfg.dst_width as u32) & 0x3) << 21;
+                if cfg.src_inc {
+                    ctrl |= 1 << 26;
+                }
+                if cfg.dst_inc {
+                    ctrl |= 1 << 27;
+                }
+                // bit31 (I/TC) must be set for terminal count to complete.
+                ctrl |= 1 << 31;
+                self.dma.$ctrl().write(|w| unsafe { w.bits(ctrl) });
+                // Raw config: avoid PAC field-position ambiguity.
+                let mut c: u32 = 0;
+                c |= ((cfg.src_req as u32) & 0x1f) << 1;
+                c |= ((cfg.dst_req as u32) & 0x1f) << 6;
+                c |= ((cfg.direction as u32) & 0x7) << 11;
+                c |= 1 << 14; // IE
+                c |= 1 << 15; // ITC
+                self.dma.$cfgreg().write(|w| unsafe { w.bits(c) });
             }};
         }
         match self.ch {
@@ -174,20 +204,9 @@ impl<'d> DmaChannel<'d> {
     }
 
     pub fn start(&mut self) {
-        match self.ch {
-            Channel::Ch0 => {
-                self.dma.dma_c0config().modify(|_, w| w.dma_e().set_bit());
-            }
-            Channel::Ch1 => {
-                self.dma.dma_c1config().modify(|_, w| w.dma_e().set_bit());
-            }
-            Channel::Ch2 => {
-                self.dma.dma_c2config().modify(|_, w| w.dma_e().set_bit());
-            }
-            Channel::Ch3 => {
-                self.dma.dma_c3config().modify(|_, w| w.dma_e().set_bit());
-            }
-        }
+        let base = 0x2000_C000usize + 0x100 + (self.ch as usize) * 0x100;
+        let cfg = unsafe { core::ptr::read_volatile((base + 0x10) as *const u32) };
+        unsafe { core::ptr::write_volatile((base + 0x10) as *mut u32, cfg | 1) };
     }
 
     pub fn busy(&self) -> bool {
@@ -195,11 +214,11 @@ impl<'d> DmaChannel<'d> {
     }
 
     pub fn is_complete(&self) -> bool {
-        (self.dma.dma_inttcstatus().read().bits() & self.mask()) != 0
+        (self.dma.dma_rawinttcstatus().read().bits() & self.mask()) != 0
     }
 
     pub fn is_error(&self) -> bool {
-        (self.dma.dma_interrorstatus().read().bits() & self.mask()) != 0
+        (self.dma.dma_rawinterrorstatus().read().bits() & self.mask()) != 0
     }
 
     pub fn clear(&mut self) {
@@ -209,6 +228,7 @@ impl<'d> DmaChannel<'d> {
     }
 
     pub fn wait(&mut self) -> Result<(), Error> {
+        let mut spins: u32 = 0;
         loop {
             if self.is_error() {
                 self.clear();
@@ -219,6 +239,13 @@ impl<'d> DmaChannel<'d> {
                 self.clear();
                 return Ok(());
             }
+            spins = spins.wrapping_add(1);
+            if spins > 4_000_000 {
+                self.clear();
+                self.disable();
+                return Err(Error::Timeout);
+            }
+            core::hint::spin_loop();
         }
     }
 
@@ -240,14 +267,37 @@ impl<'d> DmaChannel<'d> {
     }
 
     /// Blocking memory-to-memory copy (byte units).
+    ///
+    /// Uses non-cacheable OCRAM/WRAM aliases when needed. For cacheable RAM
+    /// buffers this performs a small CPU bounce to keep coherency (no dcache ops).
     pub fn copy_mem(&mut self, src: &[u8], dst: &mut [u8]) -> Result<(), Error> {
         let n = src.len().min(dst.len()).min(u16::MAX as usize);
         if n == 0 {
             return Ok(());
         }
+        let src_ptr = src.as_ptr() as u32;
+        let dst_ptr = dst.as_mut_ptr() as u32;
+        let src_dma = dma_addr(src_ptr);
+        let dst_dma = dma_addr(dst_ptr);
+        unsafe {
+            if src_dma != src_ptr {
+                let nc = src_dma as *mut u8;
+                let c = src.as_ptr();
+                for i in 0..n {
+                    nc.add(i).write_volatile(c.add(i).read_volatile());
+                }
+            }
+            if dst_dma != dst_ptr {
+                let nc = dst_dma as *mut u8;
+                let c = dst.as_ptr() as *const u8;
+                for i in 0..n {
+                    nc.add(i).write_volatile(c.add(i).read_volatile());
+                }
+            }
+        }
         self.configure(TransferConfig {
-            src: src.as_ptr() as u32,
-            dst: dst.as_mut_ptr() as u32,
+            src: src_dma,
+            dst: dst_dma,
             len: n as u16,
             src_width: Width::Byte,
             dst_width: Width::Byte,
@@ -262,6 +312,15 @@ impl<'d> DmaChannel<'d> {
         self.start();
         core::sync::atomic::compiler_fence(core::sync::atomic::Ordering::SeqCst);
         let r = self.wait();
+        unsafe {
+            if dst_dma != dst_ptr {
+                let nc = dst_dma as *const u8;
+                let c = dst.as_mut_ptr();
+                for i in 0..n {
+                    c.add(i).write_volatile(nc.add(i).read_volatile());
+                }
+            }
+        }
         core::sync::atomic::compiler_fence(core::sync::atomic::Ordering::SeqCst);
         r
     }

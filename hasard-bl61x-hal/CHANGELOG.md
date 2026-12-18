@@ -1,5 +1,22 @@
 # Changelog
 
+## 0.13.0
+
+### Fixed
+
+- DMA (BL616): make mem-to-mem transfers actually complete on hardware.
+  - enable DMA master/slave clocks (`cgen_m_dma` + `cgen_s1_dma`) and apply DMA reset pulse (`swrst_s1c`);
+  - use non-cacheable OCRAM/WRAM alias (`0x22FC...`) and a small CPU bounce for cacheable RAM buffers;
+  - set control bit `I` (TC) and poll RAW TC/ERR status (masked status can stay 0) so `wait()` returns success.
+
+### Added
+
+- `dma::Error::Timeout`.
+
+### Breaking
+
+- `DmaChannel::wait()`/`copy_mem()` now return `Error::Timeout` instead of hanging or misreporting a completed transfer as an error.
+
 ## 0.12.0
 
 ### Added

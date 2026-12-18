@@ -59,6 +59,11 @@ async fn main(_spawner: Spawner) {
         Timer::after_millis(100).await;
     }
 
+    oled.clear();
+    let _ = oled.draw_str(0, 0, b"BL616 DMA+WDG");
+    let _ = oled.draw_str(0, 2, b"DMA test...");
+    let _ = oled.flush().await;
+
     let mut dma = Dma::new(peripherals.dma);
     let mut ch = dma.channel(DmaCh::Ch0);
     let src = *b"DMA+WDG OK      BL616   ";

@@ -75,7 +75,17 @@ support is enabled by default. The PAC is available through
   reset watchdog; `start()/feed()/stop()`. Uses WDT registers only, so it can
   coexist with `Timer0Driver`. Verify on hardware by not feeding it (board resets).
 - `dma::Dma` (DMA0, 4 channels): minimal blocking `configure/start/wait` and
-  `copy_mem` (mem-to-mem). Peripheral request IDs in `dma::request`.
+  `copy_mem` (mem-to-mem). Peripheral request IDs in `dma::request`. Hardware-validated
+  on BL616DK mem-to-mem; uses non-cacheable OCRAM/WRAM alias for RAM buffers and
+  returns `dma::Error::Timeout`/`Error::Dma`.
+
+  ```rust,no_run
+  let mut dma = hasard_bl61x_hal::dma::Dma::new(p.dma);
+  let mut ch = dma.channel(hasard_bl61x_hal::dma::Channel::Ch0);
+  let src = *b"DMA OK!!";
+  let mut dst = [0u8; 8];
+  ch.copy_mem(&src, &mut dst).unwrap(); // dst == src
+  ```
 - `delay::Delay`: blocking `DelayNs` backed by the TIMER0 free-running counter
   (1 µs ticks, matches the default time-driver rate).
 

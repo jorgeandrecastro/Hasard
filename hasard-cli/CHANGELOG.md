@@ -1,5 +1,12 @@
 # Changelog
 
+## 0.38.0
+
+### Changed
+
+- BL616 `wdg-dma-ssd1306` template bumped to `hasard-bl61x-hal` 0.13.0 (DMA mem-to-mem fix validated on BL616DK).
+- HAL dependency docs/quickstart notes for DMA reflect `copy_mem`/`wait()` timeout and non-cacheable alias handling.
+
 ## 0.37.1
 
 ### Fixed
