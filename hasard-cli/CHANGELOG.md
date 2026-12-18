@@ -1,5 +1,15 @@
 # Changelog
 
+## 0.41.0
+
+### Added
+
+- New `bl616` / `rtos-ssd1306-counter` template: FreeRTOS task + SSD1306 counter using `hasard-bl61x-rtos-ffi` (requires `BL_SDK_BASE`).
+
+### Changed
+
+- Published `hasard-bl61x-rtos-ffi 0.1.0` (WIP, `sdk-c`) and removed debug OLED trap hooks from RTOS support C.
+
 ## 0.40.0
 
 ### Added

@@ -19,19 +19,23 @@ void *bflb_get_no_cache_addr(void *p) {
 }
 void bflb_l1c_dcache_clean_invalidate_range(void *p, uint32_t size) { (void)p; (void)size; }
 
-extern void wifi_main(void *param);
+extern void __attribute__((weak)) wifi_main(void *param);
 static TaskHandle_t s_wifi_task;
-void _wifi_task_create(void) {
-    xTaskCreate(wifi_main, "wifi fw", 2048, NULL, 27, &s_wifi_task);
+void __attribute__((weak)) _wifi_task_create(void) {
+    if (wifi_main) {
+        xTaskCreate(wifi_main, "wifi fw", 2048, NULL, 27, &s_wifi_task);
+    }
 }
-void wifi_task_resume(void) { if (s_wifi_task) vTaskResume(s_wifi_task); }
-void wifi_task_suspend(void) { if (s_wifi_task) vTaskSuspend(s_wifi_task); }
+void __attribute__((weak)) wifi_task_resume(void) { if (s_wifi_task) vTaskResume(s_wifi_task); }
+void __attribute__((weak)) wifi_task_suspend(void) { if (s_wifi_task) vTaskSuspend(s_wifi_task); }
 
 /* weak so real SDK platform can override */
 int __attribute__((weak)) platform_chip_rf_init(void) { return 0; }
 
-/* debug trap report shown on OLED */
-extern void oled_show_lines(const char *l0, const char *l1, const char *l2, const char *l3);
+/* Optional debug hook (override in app to show on OLED). */
+void __attribute__((weak)) oled_show_lines(const char *l0, const char *l1, const char *l2, const char *l3){
+    (void)l0; (void)l1; (void)l2; (void)l3;
+}
 static void hex32(char *out, uint32_t v){
     const char *h="0123456789abcdef";
     out[0]='0'; out[1]='x';

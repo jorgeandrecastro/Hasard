@@ -2,8 +2,11 @@
 name = "hasard-bl61x-rtos-ffi"
 version = "0.1.0"
 edition = "2024"
-publish = false
-description = "FreeRTOS/SDK C-FFI bring-up primitives for BL61x (WIP)"
+license = "MIT OR Apache-2.0"
+repository = "https://github.com/jorgeandrecastro/Hasard"
+readme = "README.md"
+description = "FreeRTOS/SDK C-FFI bring-up primitives for BL61x (WIP, Bouffalo SDK bridge)."
+publish = true
 
 [features]
 default = []

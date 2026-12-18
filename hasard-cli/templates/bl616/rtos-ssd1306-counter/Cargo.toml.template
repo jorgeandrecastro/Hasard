@@ -1,0 +1,22 @@
+[package]
+name = "{{project-name}}"
+version = "0.1.0"
+edition = "2024"
+build = "build.rs"
+
+[dependencies]
+hasard-bl61x-hal = { version = "0.14.1", default-features = false, features = ["bl616", "rt", "critical-section-impl"] }
+hasard-bl61x-rtos-ffi = { version = "0.1.0", default-features = false, features = ["sdk-c"] }
+embedded-hal = "1"
+panic-halt = "1.0"
+
+[[bin]]
+name = "{{project-name}}"
+path = "src/main.rs"
+
+[profile.release]
+opt-level = "z"
+lto = true
+codegen-units = 1
+panic = "abort"
+strip = true

@@ -20,7 +20,7 @@ struct Cli {
 enum Command {
     /// Generate a new embedded project.
     #[command(
-        after_help = "Supported combinations:\n  esp32-c3:       ld2410c, ssd1306, quirky, gc9a01\n  bl616:          quirky, ld2410c, gc9a01, boot-button, servo, flame-ssd1306, wdg-dma-ssd1306, ssd1306-counter (flashing requires the Bouffalo Lab SDK)\n  pico2:          quirky\n  pico2-w:        quirky, quirky-pio\n  ch32v203c8t6:   ssd1306, aht10, lm75a, apds9960, apds9930, vl53l0x, ld2410c"
+        after_help = "Supported combinations:\n  esp32-c3:       ld2410c, ssd1306, quirky, gc9a01\n  bl616:          quirky, ld2410c, gc9a01, boot-button, servo, flame-ssd1306, wdg-dma-ssd1306, ssd1306-counter, rtos-ssd1306-counter (flashing requires Bouffalo Lab SDK)\n  pico2:          quirky\n  pico2-w:        quirky, quirky-pio\n  ch32v203c8t6:   ssd1306, aht10, lm75a, apds9960, apds9930, vl53l0x, ld2410c"
     )]
     New(NewArgs),
     /// Display Quirky, the Hasard mascot.
@@ -81,6 +81,8 @@ enum Example {
     WdgDmaSsd1306,
     #[value(name = "ssd1306-counter")]
     Ssd1306Counter,
+    #[value(name = "rtos-ssd1306-counter")]
+    RtosSsd1306Counter,
     #[value(name = "quirky")]
     Quirky,
     #[value(name = "quirky-pio")]
@@ -478,6 +480,16 @@ fn generate_project(args: NewArgs) -> Result<(), Box<dyn Error>> {
                 ("src/main.rs", include_str!("../templates/bl616/ssd1306-counter/src/main.rs.template")),
             ],
         ),
+        (Chip::Bl616, Example::RtosSsd1306Counter) => (
+            "bl616",
+            "rtos-ssd1306-counter",
+            [
+                ("Cargo.toml", include_str!("../templates/bl616/rtos-ssd1306-counter/Cargo.toml.template")),
+                ("README.md", include_str!("../templates/bl616/rtos-ssd1306-counter/README.md")),
+                (".cargo/config.toml", include_str!("../templates/bl616/rtos-ssd1306-counter/.cargo/config.toml")),
+                ("src/main.rs", include_str!("../templates/bl616/rtos-ssd1306-counter/src/main.rs.template")),
+            ],
+        ),
         (Chip::Pico2W, Example::Quirky) => (
             "pico2-w",
             "quirky",
@@ -634,10 +646,13 @@ fn generate_project(args: NewArgs) -> Result<(), Box<dyn Error>> {
         (Chip::Esp32C3, Example::Ssd1306Counter) | (Chip::Pico2, Example::Ssd1306Counter) | (Chip::Pico2W, Example::Ssd1306Counter) | (Chip::Ch32v203c8t6, Example::Ssd1306Counter) => {
             return Err(io::Error::new(io::ErrorKind::InvalidInput, "ssd1306-counter is only available for bl616").into());
         }
+        (Chip::Esp32C3, Example::RtosSsd1306Counter) | (Chip::Pico2, Example::RtosSsd1306Counter) | (Chip::Pico2W, Example::RtosSsd1306Counter) | (Chip::Ch32v203c8t6, Example::RtosSsd1306Counter) => {
+            return Err(io::Error::new(io::ErrorKind::InvalidInput, "rtos-ssd1306-counter is only available for bl616").into());
+        }
         (Chip::Bl616, _) => {
             return Err(io::Error::new(
                 io::ErrorKind::InvalidInput,
-                "bl616 supports only the quirky, ld2410c, gc9a01, boot-button, servo, flame-ssd1306, wdg-dma-ssd1306 and ssd1306-counter examples",
+                "bl616 supports only the quirky, ld2410c, gc9a01, boot-button, servo, flame-ssd1306, wdg-dma-ssd1306, ssd1306-counter and rtos-ssd1306-counter examples",
             )
             .into());
         }
@@ -725,16 +740,27 @@ fn generate_project(args: NewArgs) -> Result<(), Box<dyn Error>> {
     }
 
     if matches!(args.chip, Chip::Bl616) {
-        fs::write(
-            root.join("build.rs"),
-            include_str!("../templates/bl616/quirky/build.rs"),
-        )?;
-        fs::write(
-            root.join("memory.x"),
-            include_str!("../templates/bl616/quirky/memory.x"),
-        )?;
+        let (build, memory_x, flash_sh) = match args.example {
+            Example::RtosSsd1306Counter => (
+                include_str!("../templates/bl616/rtos-ssd1306-counter/build.rs"),
+                include_str!("../templates/bl616/rtos-ssd1306-counter/memory.x"),
+                include_str!("../templates/bl616/rtos-ssd1306-counter/flash.sh"),
+            ),
+            Example::Ssd1306Counter => (
+                include_str!("../templates/bl616/ssd1306-counter/build.rs"),
+                include_str!("../templates/bl616/ssd1306-counter/memory.x"),
+                include_str!("../templates/bl616/ssd1306-counter/flash.sh"),
+            ),
+            _ => (
+                include_str!("../templates/bl616/quirky/build.rs"),
+                include_str!("../templates/bl616/quirky/memory.x"),
+                include_str!("../templates/bl616/quirky/flash.sh"),
+            ),
+        };
+        fs::write(root.join("build.rs"), build)?;
+        fs::write(root.join("memory.x"), memory_x)?;
         let script = root.join("flash.sh");
-        fs::write(&script, include_str!("../templates/bl616/quirky/flash.sh"))?;
+        fs::write(&script, flash_sh)?;
         #[cfg(unix)]
         {
             use std::os::unix::fs::PermissionsExt;

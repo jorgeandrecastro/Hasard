@@ -38,7 +38,6 @@
 
 /* Standard includes. */
 #include "string.h"
-void oled_show_lines(const char *l0, const char *l1, const char *l2, const char *l3);
 
 #ifdef configCLINT_BASE_ADDRESS
     #warning The configCLINT_BASE_ADDRESS constant has been deprecated.  configMTIME_BASE_ADDRESS and configMTIMECMP_BASE_ADDRESS are currently being derived from the (possibly 0) configCLINT_BASE_ADDRESS setting.  Please update to define configMTIME_BASE_ADDRESS and configMTIMECMP_BASE_ADDRESS dirctly in place of configCLINT_BASE_ADDRESS.  See https://www.FreeRTOS.org/Using-FreeRTOS-on-RISC-V.html
@@ -198,39 +197,8 @@ extern void xPortStartFirstTask( void );
     #endif
     extern void bflb_irq_enable(int irq);
     bflb_irq_enable(7);
-    {
-        uint32_t mie=0,mstatus=0; __asm volatile("csrr %0,mie":"=r"(mie)); __asm volatile("csrr %0,mstatus":"=r"(mstatus));
-        char a[11],b[11]; const char *h="0123456789abcdef";
-        a[0]='0';a[1]='x'; b[0]='0';b[1]='x';
-        for(int i=0;i<8;i++){ a[2+i]=h[(mie>>(28-4*i))&0xF]; b[2+i]=h[(mstatus>>(28-4*i))&0xF]; }
-        a[10]=0;b[10]=0;
-        char l2[20]="mie "; char l3[20]="mst ";
-        for(int i=0;i<10;i++){ l2[4+i]=a[i]; l3[4+i]=b[i]; } l2[14]=0; l3[14]=0;
-        oled_show_lines("port","first task...", l2, l3);
-        for(volatile int i=0;i<12000000;i++){}
-    }
-    {
-        extern void * volatile pxCurrentTCB;
-        uint32_t tcb = (uint32_t)(uintptr_t)pxCurrentTCB;
-        uint32_t spv = 0, ra=0, mstatus=0;
-        if (pxCurrentTCB) {
-            spv = *(uint32_t*)pxCurrentTCB;
-            ra = ((uint32_t*)spv)[0];
-            mstatus = ((uint32_t*)spv)[1];
-        }
-        char a[11],b[11]; const char *h="0123456789abcdef";
-        a[0]='0';a[1]='x'; b[0]='0';b[1]='x';
-        for(int i=0;i<8;i++){ a[2+i]=h[(ra>>(28-4*i))&0xF]; b[2+i]=h[(mstatus>>(28-4*i))&0xF]; }
-        a[10]=0;b[10]=0;
-        char l2[16]="ra "; char l3[16]="ms ";
-        for(int i=0;i<10;i++){ l2[3+i]=a[i]; l3[3+i]=b[i]; } l2[13]=0; l3[13]=0;
-        oled_show_lines("port","xPortStart1st",l2,l3);
-        for(volatile int i=0;i<12000000;i++){}
-    }
-    /* keep debug trap handler active across first task start */
     xPortStartFirstTask();
-    xPortStartFirstTask();
-    oled_show_lines("port","returned!","","");
+
 
     /* Should not get here as after calling xPortStartFirstTask() only tasks
      * should be executing. */
