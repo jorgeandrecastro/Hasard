@@ -7,7 +7,7 @@ if [[ -z "${BL_SDK_BASE:-}" ]]; then
 fi
 BL_SDK_BASE="${BL_SDK_BASE%/}"; BOARD="${BOARD:-bl616dk}"; PORT="${PORT:-/dev/ttyACM0}"; BAUDRATE="${BAUDRATE:-2000000}"; TARGET="riscv32imafc-unknown-none-elf"
 BINARY_NAME="$(awk '/^\[\[bin\]\]/{f=1} f && /^name = /{gsub(/[ "\047]/, "", $3); print $3; exit}' Cargo.toml 2>/dev/null || true)"
-BINARY_NAME="${BINARY_NAME:-{{project-name}}}"
+if [[ -z "$BINARY_NAME" ]]; then BINARY_NAME="$(awk -F'"' '/^name *=/{print $2; exit}' Cargo.toml)"; fi
 TARGET_DIR="${CARGO_TARGET_DIR:-target}"; [[ "$TARGET_DIR" != /* ]] && TARGET_DIR="$(pwd)/$TARGET_DIR"
 ELF="$TARGET_DIR/$TARGET/release/$BINARY_NAME"
 FLASH_DIR="${FLASH_DIR:-$TARGET_DIR/bl616-flash}"; RAW_BIN="$FLASH_DIR/$BINARY_NAME.bin"

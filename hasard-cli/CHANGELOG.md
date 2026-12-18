@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.41.2
+
+- Fixed BL616 counter templates `flash.sh` binary-name fallback (no unresolved placeholder).
+
 ## 0.41.1
 
 - Fixed `rtos-ssd1306-counter` template: link FreeRTOS FFI crate (`use hasard_bl61x_rtos_ffi as _;`), remove unused import.
