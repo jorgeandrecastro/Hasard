@@ -20,7 +20,7 @@ struct Cli {
 enum Command {
     /// Generate a new embedded project.
     #[command(
-        after_help = "Supported combinations:\n  esp32-c3:       ld2410c, ssd1306, quirky, gc9a01\n  bl616:          quirky, ld2410c, gc9a01, boot-button, servo, flame-ssd1306, wdg-dma-ssd1306, ssd1306-counter, rtos-ssd1306-counter (flashing requires Bouffalo Lab SDK)\n  pico2:          quirky\n  pico2-w:        quirky, quirky-pio\n  ch32v203c8t6:   ssd1306, aht10, lm75a, apds9960, apds9930, vl53l0x, ld2410c"
+        after_help = "Supported combinations:\n  esp32-c3:       ld2410c, ssd1306, quirky, gc9a01\n  bl616:          quirky, ld2410c, gc9a01, boot-button, servo, flame-ssd1306, wdg-dma-ssd1306, ssd1306-counter, rtos-ssd1306-counter (flashing requires the Bouffalo Lab SDK)\n  pico2:          quirky\n  pico2-w:        quirky, quirky-pio\n  ch32v203c8t6:   ssd1306, aht10, lm75a, apds9960, apds9930, vl53l0x, ld2410c"
     )]
     New(NewArgs),
     /// Display Quirky, the Hasard mascot.

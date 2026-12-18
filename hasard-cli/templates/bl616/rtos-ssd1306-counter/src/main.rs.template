@@ -7,7 +7,7 @@ use hasard_bl61x_hal::i2c::{Config as I2cConfig, I2c0};
 use hasard_bl61x_hal::pac;
 use hasard_bl61x_hal::time::{khz, mhz};
 use panic_halt as _;
-use embedded_hal::i2c::I2c;
+use hasard_bl61x_rtos_ffi as _;
 
 static mut I2C: Option<I2c0> = None;
 const OLED_ADDR: u8 = 0x3C;
