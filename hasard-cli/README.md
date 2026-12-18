@@ -19,12 +19,17 @@ cd my-project
 
 The generated directory contains:
 
-- `Cargo.toml` pinned to the current `hasard-*` releases;
+- `Cargo.toml` with minimum compatible `hasard-*` versions;
 - `.cargo/config.toml` with the right target and linker settings;
 - `src/main.rs` with a complete working example, including the default pin
   assignments (adjust them for your wiring);
 - a `README.md` with the wiring table and build/flash instructions;
 - `flash.sh` for boards that support scripted flashing.
+
+The templates require `hasard-bl61x-hal` 0.14.1, `hasard-esp32-c3-hal`
+0.4.2, `hasard-ch32` 0.6.3 or `hasard-rp` 0.9.4, depending on the chip.
+These versions must be published before the generated projects can resolve them
+from crates.io.
 
 To see the available chips and examples:
 
@@ -41,9 +46,33 @@ hasard-cli help new
 |---|---|---|---|
 | `ch32v203c8t6` | `ssd1306`, `aht10`, `lm75a`, `apds9960`, `apds9930`, `vl53l0x`, `ld2410c` | `riscv32imac-unknown-none-elf` | `./flash.sh` (`wchisp`) |
 | `esp32-c3` | `ld2410c`, `ssd1306`, `gc9a01`, `quirky` | `riscv32imc-unknown-none-elf` | `espflash` |
-| `bl616` | `quirky`, `ld2410c`, `gc9a01`, `boot-button`, `servo`, `flame-ssd1306`, `wdg-dma-ssd1306` | `riscv32imafc-unknown-none-elf` | `./flash.sh` (Bouffalo Lab SDK) |
+| `bl616` | `quirky`, `ld2410c`, `gc9a01`, `boot-button`, `servo`, `flame-ssd1306`, `wdg-dma-ssd1306`, `ssd1306-counter` | `riscv32imafc-unknown-none-elf` | `./flash.sh` (Bouffalo Lab SDK) |
 | `pico2` | `quirky` | `riscv32imac-unknown-none-elf` | `./flash.sh` (`picotool`) |
 | `pico2-w` | `quirky`, `quirky-pio` | `riscv32imac-unknown-none-elf` | `./flash.sh` (`picotool`) |
+
+### BL616 quick test (hardware-validated: `ssd1306-counter`)
+
+```sh
+# generate (run CLI from host target; do not build the CLI for riscv)
+env -u CARGO_BUILD_TARGET cargo install hasard-cli
+hasard-cli new bl616-counter --chip bl616 --example ssd1306-counter
+cd bl616-counter
+
+# build
+BL_SDK_BASE=/path/to/bouffalo_sdk cargo build --release --target riscv32imafc-unknown-none-elf
+
+# flash (hold BOOT at prompt; set PORT if not /dev/ttyACM0)
+PORT=/dev/ttyUSB0 BL_SDK_BASE=/path/to/bouffalo_sdk ./flash.sh
+```
+
+Wiring (SSD1306): `SCL=GPIO14`, `SDA=GPIO11`, `VCC=3V3`, `GND=GND`, addr `0x3C`.
+
+### Troubleshooting
+
+- `anstyle` / `cannot find trait Copy ...` while running `hasard-cli`: the CLI was built for a no_std target. Run with host target and clear env: `env -u CARGO_BUILD_TARGET cargo run --target x86_64-unknown-linux-gnu -- ...` (or `cargo install hasard-cli`).
+- `project name must start with an ASCII letter...`: pass a name, not a path (`new bl616-counter`, not `/tmp/bl616-counter`).
+- `failed to select a version for hasard-bl61x-hal = ^0.14.1`: generated project needs published HAL versions; update/install latest `hasard-cli` (`cargo install hasard-cli`) or patch locally for dev.
+- Flash `could not open port /dev/ttyACM0`: wrong port. Check `ls /dev/ttyUSB* /dev/ttyACM*` and pass `PORT=/dev/ttyUSB0 ... ./flash.sh`; keep BOOT pressed at prompt.
 
 ## CH32V203C8T6
 

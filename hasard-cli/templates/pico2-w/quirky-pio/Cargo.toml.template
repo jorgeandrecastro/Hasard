@@ -4,7 +4,7 @@ version = "0.1.0"
 edition = "2024"
 
 [dependencies]
-hasard-rp = { version = "0.9.3", features = ["rp235xa", "time-driver", "critical-section-impl", "imagedef-none"] }
+hasard-rp = { version = "0.9.4", features = ["rp235xa", "time-driver", "critical-section-impl", "imagedef-none"] }
 hasard-executor = { version = "0.5.1", features = ["platform-riscv32", "executor-thread"] }
 hasard-time = "0.5.2"
 hasard-cyw43 = "0.7.3"

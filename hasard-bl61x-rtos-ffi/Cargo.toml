@@ -1,0 +1,15 @@
+[package]
+name = "hasard-bl61x-rtos-ffi"
+version = "0.1.0"
+edition = "2024"
+publish = false
+description = "FreeRTOS/SDK C-FFI bring-up primitives for BL61x (WIP)"
+
+[features]
+default = []
+sdk-c = []
+
+[dependencies]
+
+[build-dependencies]
+cc = "1"

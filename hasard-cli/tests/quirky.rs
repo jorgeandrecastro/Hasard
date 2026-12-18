@@ -57,7 +57,7 @@ fn generates_ch32v203c8t6_ssd1306_project() {
     let root = dir.join("my-ch32-display");
     let manifest = fs::read_to_string(root.join("Cargo.toml")).unwrap();
     assert!(manifest.contains("name = \"my-ch32-display\""));
-    assert!(manifest.contains("hasard-ch32 = { version = \"0.6.2\""));
+    assert!(manifest.contains("hasard-ch32 = { version = \"0.6.3\""));
     assert!(manifest.contains("hasard-ssd1306"));
     assert!(fs::read_to_string(root.join("src/main.rs")).unwrap().contains("PB6"));
     assert!(fs::read_to_string(root.join("src/main.rs")).unwrap().contains("PB7"));
@@ -110,7 +110,7 @@ fn generates_ch32v203c8t6_aht10_project() {
     let root = dir.join("my-ch32-sensor");
     let manifest = fs::read_to_string(root.join("Cargo.toml")).unwrap();
     assert!(manifest.contains("name = \"my-ch32-sensor\""));
-    assert!(manifest.contains("hasard-ch32 = { version = \"0.6.2\""));
+    assert!(manifest.contains("hasard-ch32 = { version = \"0.6.3\""));
     assert!(manifest.contains("hasard-aht10"));
     assert!(manifest.contains("hasard-ssd1306"));
     assert!(manifest.contains("hasard-embedded-hal = \"0.5.2\""));
@@ -169,7 +169,7 @@ fn generates_ch32v203c8t6_lm75a_project() {
     let root = dir.join("my-ch32-temp");
     let manifest = fs::read_to_string(root.join("Cargo.toml")).unwrap();
     assert!(manifest.contains("name = \"my-ch32-temp\""));
-    assert!(manifest.contains("hasard-ch32 = { version = \"0.6.2\""));
+    assert!(manifest.contains("hasard-ch32 = { version = \"0.6.3\""));
     assert!(manifest.contains("hasard-lm75a"));
     assert!(manifest.contains("hasard-ssd1306"));
     assert!(manifest.contains("hasard-embedded-hal = \"0.5.2\""));
@@ -228,7 +228,7 @@ fn generates_ch32v203c8t6_apds9960_project() {
     let root = dir.join("my-ch32-prox");
     let manifest = fs::read_to_string(root.join("Cargo.toml")).unwrap();
     assert!(manifest.contains("name = \"my-ch32-prox\""));
-    assert!(manifest.contains("hasard-ch32 = { version = \"0.6.2\""));
+    assert!(manifest.contains("hasard-ch32 = { version = \"0.6.3\""));
     assert!(manifest.contains("hasard-apds9960"));
     assert!(manifest.contains("hasard-ssd1306"));
     assert!(manifest.contains("hasard-embedded-hal = \"0.5.2\""));
@@ -288,7 +288,7 @@ fn generates_ch32v203c8t6_apds9930_project() {
     let root = dir.join("my-ch32-light");
     let manifest = fs::read_to_string(root.join("Cargo.toml")).unwrap();
     assert!(manifest.contains("name = \"my-ch32-light\""));
-    assert!(manifest.contains("hasard-ch32 = { version = \"0.6.2\""));
+    assert!(manifest.contains("hasard-ch32 = { version = \"0.6.3\""));
     assert!(manifest.contains("hasard-apds9930"));
     assert!(manifest.contains("hasard-ssd1306"));
     assert!(manifest.contains("hasard-embedded-hal = \"0.5.2\""));
@@ -348,7 +348,7 @@ fn generates_ch32v203c8t6_vl53l0x_project() {
     let root = dir.join("my-ch32-tof");
     let manifest = fs::read_to_string(root.join("Cargo.toml")).unwrap();
     assert!(manifest.contains("name = \"my-ch32-tof\""));
-    assert!(manifest.contains("hasard-ch32 = { version = \"0.6.2\""));
+    assert!(manifest.contains("hasard-ch32 = { version = \"0.6.3\""));
     assert!(manifest.contains("hasard-vl53l0x"));
     assert!(manifest.contains("hasard-ssd1306"));
     assert!(manifest.contains("hasard-embedded-hal = \"0.5.2\""));
@@ -408,7 +408,7 @@ fn generates_ch32v203c8t6_ld2410c_project() {
     let root = dir.join("my-ch32-radar");
     let manifest = fs::read_to_string(root.join("Cargo.toml")).unwrap();
     assert!(manifest.contains("name = \"my-ch32-radar\""));
-    assert!(manifest.contains("hasard-ch32 = { version = \"0.6.2\""));
+    assert!(manifest.contains("hasard-ch32 = { version = \"0.6.3\""));
     assert!(manifest.contains("hasard-ssd1306"));
     assert!(manifest.contains("hasard-embedded-hal = \"0.5.2\""));
     assert!(manifest.contains("hasard-sync = \"0.3.2\""));
@@ -473,9 +473,27 @@ fn generates_quirky_project_with_image() {
             .contains("assets/quirky.png")
     );
     let manifest = fs::read_to_string(root.join("Cargo.toml")).unwrap();
-    assert!(manifest.contains("hasard-esp32-c3-hal = { version = \"0.4.1\""));
+    assert!(manifest.contains("hasard-esp32-c3-hal = { version = \"0.4.2\""));
     assert!(manifest.contains("hasard-executor = { version = \"0.5.1\""));
     assert!(root.join(".cargo/config.toml").is_file());
+    fs::remove_dir_all(dir).unwrap();
+}
+
+#[test]
+fn esp32_templates_use_current_hal() {
+    let nonce = SystemTime::now().duration_since(UNIX_EPOCH).unwrap().as_nanos();
+    let dir = std::env::temp_dir().join(format!("hasard-cli-esp32-{}-{nonce}", std::process::id()));
+    fs::create_dir(&dir).unwrap();
+    for example in ["ssd1306", "gc9a01", "ld2410c"] {
+        let output = Command::new(env!("CARGO_BIN_EXE_hasard-cli"))
+            .current_dir(&dir)
+            .args(["new", example, "--chip", "esp32-c3", "--example", example])
+            .output()
+            .unwrap();
+        assert!(output.status.success(), "{}", String::from_utf8_lossy(&output.stderr));
+        let manifest = fs::read_to_string(dir.join(example).join("Cargo.toml")).unwrap();
+        assert!(manifest.contains("hasard-esp32-c3-hal = { version = \"0.4.2\""));
+    }
     fs::remove_dir_all(dir).unwrap();
 }
 
@@ -494,7 +512,7 @@ fn generates_bl616_gc9a01_project() {
     let root = dir.join("my-bl616-gc9a01");
     let manifest = fs::read_to_string(root.join("Cargo.toml")).unwrap();
     assert!(manifest.contains("hasard-gc9a01"));
-    assert!(manifest.contains("hasard-bl61x-hal = { version = \"0.14.0\""));
+    assert!(manifest.contains("hasard-bl61x-hal = { version = \"0.14.1\""));
     assert!(manifest.contains("name = \"gc9a01\""));
 
     let main_rs = fs::read_to_string(root.join("src/main.rs")).unwrap();
@@ -526,7 +544,7 @@ fn generates_bl616_boot_button_project() {
     assert!(output.status.success(), "{}", String::from_utf8_lossy(&output.stderr));
     let root = dir.join("my-bl616-boot");
     let manifest = fs::read_to_string(root.join("Cargo.toml")).unwrap();
-    assert!(manifest.contains("hasard-bl61x-hal = { version = \"0.14.0\""));
+    assert!(manifest.contains("hasard-bl61x-hal = { version = \"0.14.1\""));
     assert!(manifest.contains("name = \"boot-button\""));
     let main_rs = fs::read_to_string(root.join("src/main.rs")).unwrap();
     assert!(main_rs.contains("wait_for_interrupt"));
@@ -549,7 +567,7 @@ fn generates_bl616_servo_project() {
     let root = dir.join("my-bl616-servo");
     let manifest = fs::read_to_string(root.join("Cargo.toml")).unwrap();
     assert!(manifest.contains("name = \"my-bl616-servo\""));
-    assert!(manifest.contains("hasard-bl61x-hal = { version = \"0.14.0\""));
+    assert!(manifest.contains("hasard-bl61x-hal = { version = \"0.14.1\""));
     let main_rs = fs::read_to_string(root.join("src/main.rs")).unwrap();
     assert!(main_rs.contains("Pwm::new"));
     assert!(main_rs.contains("Config::servo_50hz()"));
@@ -573,7 +591,7 @@ fn generates_bl616_flame_ssd1306_project() {
     let root = dir.join("my-bl616-flame");
     let manifest = fs::read_to_string(root.join("Cargo.toml")).unwrap();
     assert!(manifest.contains("name = \"my-bl616-flame\""));
-    assert!(manifest.contains("hasard-bl61x-hal = { version = \"0.14.0\""));
+    assert!(manifest.contains("hasard-bl61x-hal = { version = \"0.14.1\""));
     let main_rs = fs::read_to_string(root.join("src/main.rs")).unwrap();
     assert!(main_rs.contains("adc::configure_analog_pin"));
     assert!(main_rs.contains("Adc::new"));
@@ -595,7 +613,7 @@ fn generates_bl616_wdg_dma_ssd1306_project() {
     assert!(output.status.success(), "{}", String::from_utf8_lossy(&output.stderr));
     let root = dir.join("my-bl616-wdg");
     let manifest = fs::read_to_string(root.join("Cargo.toml")).unwrap();
-    assert!(manifest.contains("hasard-bl61x-hal = { version = \"0.14.0\""));
+    assert!(manifest.contains("hasard-bl61x-hal = { version = \"0.14.1\""));
     let main_rs = fs::read_to_string(root.join("src/main.rs")).unwrap();
     assert!(main_rs.contains("Watchdog::steal"));
     assert!(main_rs.contains("Dma::new"));
@@ -619,7 +637,7 @@ fn generates_bl616_ld2410c_project() {
     let root = dir.join("my-bl616-ld2410c");
     let manifest = fs::read_to_string(root.join("Cargo.toml")).unwrap();
     assert!(manifest.contains("name = \"my-bl616-ld2410c\""));
-    assert!(manifest.contains("hasard-bl61x-hal = { version = \"0.14.0\""));
+    assert!(manifest.contains("hasard-bl61x-hal = { version = \"0.14.1\""));
     assert!(manifest.contains("hasard-ssd1306"));
     assert!(manifest.contains("name = \"ld2410c\""));
 
@@ -657,7 +675,7 @@ fn generates_bl616_quirky_project() {
     let root = dir.join("my-bl616-quirky");
     let manifest = fs::read_to_string(root.join("Cargo.toml")).unwrap();
     assert!(manifest.contains("name = \"my-bl616-quirky\""));
-    assert!(manifest.contains("hasard-bl61x-hal = { version = \"0.14.0\""));
+    assert!(manifest.contains("hasard-bl61x-hal = { version = \"0.14.1\""));
     assert!(manifest.contains("hasard-ssd1306"));
     assert!(manifest.contains("hasard-ssd1306-sprites"));
     assert!(manifest.contains("hasard-time-driver"));
@@ -726,7 +744,7 @@ fn generates_bl616_quirky_project() {
         .output()
         .unwrap();
     assert!(!output.status.success());
-    assert!(String::from_utf8_lossy(&output.stderr).contains("bl616 supports only the quirky, ld2410c, gc9a01, boot-button, servo, flame-ssd1306 and wdg-dma-ssd1306 examples"));
+    assert!(String::from_utf8_lossy(&output.stderr).contains("bl616 supports only the quirky, ld2410c, gc9a01, boot-button, servo, flame-ssd1306, wdg-dma-ssd1306 and ssd1306-counter examples"));
     assert!(!dir.join("unsupported").exists());
 
     fs::remove_dir_all(dir).unwrap();
@@ -749,7 +767,7 @@ fn pico_templates_use_compatible_rp_dependencies() {
             .unwrap();
         assert!(output.status.success(), "{}", String::from_utf8_lossy(&output.stderr));
         let manifest = fs::read_to_string(dir.join(name).join("Cargo.toml")).unwrap();
-        assert!(manifest.contains("hasard-rp = { version = \"0.9.3\""));
+        assert!(manifest.contains("hasard-rp = { version = \"0.9.4\""));
         assert!(manifest.contains("hasard-executor = { version = \"0.5.1\""));
         assert!(!manifest.contains("\"riscv\""));
         if wifi {

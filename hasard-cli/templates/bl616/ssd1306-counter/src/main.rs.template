@@ -1,0 +1,59 @@
+#![no_std]
+#![no_main]
+
+use core::fmt::{self, Write as _};
+
+use hasard_bl61x_hal::i2c::{Config as I2cConfig, I2c0};
+use hasard_bl61x_hal::pac;
+use hasard_bl61x_hal::time::{khz, mhz};
+use hasard_bl61x_hal::time_driver::Timer0Driver;
+use hasard_executor::Spawner;
+use hasard_ssd1306::Ssd1306;
+use hasard_time::Timer;
+use hasard_time_driver::time_driver_impl;
+use panic_halt as _;
+
+time_driver_impl!(static TIME_DRIVER: Timer0Driver = Timer0Driver::new());
+
+struct LineBuf { buf: [u8; 24], len: usize }
+impl LineBuf {
+    const fn new() -> Self { Self { buf: [b' '; 24], len: 0 } }
+    fn as_str(&self) -> &str { core::str::from_utf8(&self.buf[..self.len]).unwrap_or("") }
+    fn clear(&mut self) { self.len = 0; self.buf = [b' '; 24]; }
+}
+impl fmt::Write for LineBuf {
+    fn write_str(&mut self, s: &str) -> fmt::Result {
+        let bytes = s.as_bytes();
+        let n = bytes.len().min(self.buf.len().saturating_sub(self.len));
+        self.buf[self.len..self.len + n].copy_from_slice(&bytes[..n]);
+        self.len += n;
+        Ok(())
+    }
+}
+
+#[hasard_executor::main(entry = "hasard_bl61x_hal::entry")]
+async fn main(_spawner: Spawner) {
+    let peripherals = pac::Peripherals::take().expect("peripherals already taken");
+    TIME_DRIVER.init(&peripherals.glb);
+
+    let i2c = I2c0::new(peripherals.i2c0, peripherals.glb, I2cConfig::new(mhz(40)).frequency(khz(100)))
+        .expect("I2C init failed");
+    let mut oled = Ssd1306::new(i2c, 0x3C);
+    while oled.init().await.is_err() {
+        Timer::after_millis(100).await;
+    }
+
+    let mut line = LineBuf::new();
+    let mut count: u32 = 0;
+    loop {
+        oled.clear();
+        let _ = oled.draw_str(0, 0, b"BL616 SSD1306");
+        let _ = oled.draw_str(0, 2, b"Counter:");
+        line.clear();
+        let _ = write!(&mut line, "{:>10}", count);
+        let _ = oled.draw_str(0, 4, line.as_str().as_bytes());
+        let _ = oled.flush().await;
+        count = count.wrapping_add(1);
+        Timer::after_millis(500).await;
+    }
+}

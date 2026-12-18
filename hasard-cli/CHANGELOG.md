@@ -1,5 +1,23 @@
 # Changelog
 
+## 0.40.0
+
+### Added
+
+- New `bl616` / `ssd1306-counter` template: async counter on SSD1306 (I2C0 GPIO14/11, addr 0x3C), with `memory.x`/`build.rs`/`flash.sh` (validated on hardware).
+
+### Changed
+
+- Update generated projects to `hasard-bl61x-hal` 0.14.1, `hasard-esp32-c3-hal` 0.4.2, `hasard-ch32` 0.6.3 and `hasard-rp` 0.9.4.
+- README: BL616 quick test command + troubleshooting (host-target CLI build, project name vs path, missing published HAL version, wrong serial port).
+
+## 0.39.1
+
+### Changed
+
+- Update generated projects to `hasard-bl61x-hal` 0.14.1,
+  `hasard-esp32-c3-hal` 0.4.2, `hasard-ch32` 0.6.3 and `hasard-rp` 0.9.4.
+
 ## 0.39.0
 
 ### Changed

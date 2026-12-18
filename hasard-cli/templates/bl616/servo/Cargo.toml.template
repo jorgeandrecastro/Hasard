@@ -5,7 +5,7 @@ edition = "2024"
 build = "build.rs"
 
 [dependencies]
-hasard-bl61x-hal = { version = "0.14.0", default-features = false, features = ["bl616", "rt", "critical-section-impl"] }
+hasard-bl61x-hal = { version = "0.14.1", default-features = false, features = ["bl616", "rt", "critical-section-impl"] }
 embedded-lie-fixed = "0.1"
 riscv-rt = "0.18"
 panic-halt = "1.0"
