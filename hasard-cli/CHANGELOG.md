@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.41.4
+
+- Fixed `rtos-ssd1306-counter` flicker: draw static frame once and update only the counter line (no full clear/redraw each frame). Documented RTOS vs `hasard-ssd1306`/executor usage.
+
 ## 0.41.3
 
 - Fixed BL616 counter templates `flash.sh`: use Bouffalo SDK `flash_prog_cfg.py` `--partition-table/--output/--application/--standard` interface.
