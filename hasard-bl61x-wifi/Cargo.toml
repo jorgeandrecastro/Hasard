@@ -1,0 +1,25 @@
+[package]
+name = "hasard-bl61x-wifi"
+version = "0.1.0"
+edition = "2024"
+license = "MIT OR Apache-2.0"
+repository = "https://github.com/jorgeandrecastro/Hasard"
+description = "BL616/BL618 WiFi driver for the Hasard ecosystem (uses Bouffalo proprietary WiFi blobs)."
+readme = "README.md"
+publish = false
+
+[features]
+default = []
+# Enable FFI/shim symbols for linking against Bouffalo proprietary WiFi blobs.
+blobs = []
+# Hybrid mode (preferred): compile Bouffalo SDK C bring-up (rtos/platform). WIP.
+sdk-c = ["blobs", "dep:hasard-bl61x-rtos-ffi", "hasard-bl61x-rtos-ffi?/sdk-c"]
+
+[dependencies]
+hasard-net-driver = { version = "0.3.2", path = "../hasard-net/hasard-net-driver" }
+hasard-net-driver-channel = { version = "0.5.1", path = "../hasard-net-driver-channel" }
+hasard-bl61x-rtos-ffi = { version = "0.1.0", path = "../hasard-bl61x-rtos-ffi", optional = true, default-features = false }
+hasard-sync = { version = "0.3.2", path = "../hasard-sync" }
+
+[build-dependencies]
+cc = "1"
