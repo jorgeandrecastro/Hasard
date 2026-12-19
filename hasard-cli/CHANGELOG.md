@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.41.5
+
+- README: document `rtos-ssd1306-counter` (FreeRTOS) BL616 variant and flash command (`PORT=... BL_SDK_BASE=... ./flash.sh`).
+
 ## 0.41.4
 
 - Fixed `rtos-ssd1306-counter` flicker: draw static frame once and update only the counter line (no full clear/redraw each frame). Documented RTOS vs `hasard-ssd1306`/executor usage.

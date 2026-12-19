@@ -46,7 +46,7 @@ hasard-cli help new
 |---|---|---|---|
 | `ch32v203c8t6` | `ssd1306`, `aht10`, `lm75a`, `apds9960`, `apds9930`, `vl53l0x`, `ld2410c` | `riscv32imac-unknown-none-elf` | `./flash.sh` (`wchisp`) |
 | `esp32-c3` | `ld2410c`, `ssd1306`, `gc9a01`, `quirky` | `riscv32imc-unknown-none-elf` | `espflash` |
-| `bl616` | `quirky`, `ld2410c`, `gc9a01`, `boot-button`, `servo`, `flame-ssd1306`, `wdg-dma-ssd1306`, `ssd1306-counter` | `riscv32imafc-unknown-none-elf` | `./flash.sh` (Bouffalo Lab SDK) |
+| `bl616` | `quirky`, `ld2410c`, `gc9a01`, `boot-button`, `servo`, `flame-ssd1306`, `wdg-dma-ssd1306`, `ssd1306-counter`, `rtos-ssd1306-counter` | `riscv32imafc-unknown-none-elf` | `./flash.sh` (Bouffalo Lab SDK) |
 | `pico2` | `quirky` | `riscv32imac-unknown-none-elf` | `./flash.sh` (`picotool`) |
 | `pico2-w` | `quirky`, `quirky-pio` | `riscv32imac-unknown-none-elf` | `./flash.sh` (`picotool`) |
 
@@ -66,6 +66,8 @@ PORT=/dev/ttyUSB0 BL_SDK_BASE=/path/to/bouffalo_sdk ./flash.sh
 ```
 
 Wiring (SSD1306): `SCL=GPIO14`, `SDA=GPIO11`, `VCC=3V3`, `GND=GND`, addr `0x3C`.
+
+FreeRTOS variant (same wiring/flash command): `--example rtos-ssd1306-counter` uses `hasard-bl61x-rtos-ffi` (FreeRTOS task) instead of `hasard-executor`/`hasard-ssd1306`.
 
 ### Troubleshooting
 
