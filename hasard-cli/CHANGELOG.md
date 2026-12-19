@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.41.3
+
+- Fixed BL616 counter templates `flash.sh`: use Bouffalo SDK `flash_prog_cfg.py` `--partition-table/--output/--application/--standard` interface.
+
 ## 0.41.2
 
 - Fixed BL616 counter templates `flash.sh` binary-name fallback (no unresolved placeholder).
