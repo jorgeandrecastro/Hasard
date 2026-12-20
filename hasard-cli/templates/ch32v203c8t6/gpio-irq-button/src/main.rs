@@ -32,7 +32,7 @@ async fn main(_spawner: Spawner) {
     let clocks = ClockConfig::default().freeze();
     TIME_DRIVER.init(clocks.hclk);
 
-    // Onboard LED on PC13 (active-low).
+    // Onboard LED (PC13, active-low).
     let mut led = gpio::PC13::new();
     led.configure(Mode::Output(Speed::Mhz2));
     led.set_level(Level::High);
@@ -50,19 +50,19 @@ async fn main(_spawner: Spawner) {
     let mut oled = Ssd1306::new(&mut i2c1, 0x3C);
     let _ = oled.init().await;
     oled.clear();
-    oled.draw_text(0, 0, "BOOT0 IRQ (PB8)");
-    oled.draw_text(0, 2, "Press BOOT0");
+    oled.draw_text(0, 0, "BOOT IRQ (PA0)");
+    oled.draw_text(0, 2, "Press BOOT/KEY");
     oled.draw_text(0, 4, "LED blinks PC13");
     oled.draw_text(0, 6, "IRQs: 0  n=0");
     let _ = oled.flush().await;
 
-    // BOOT0 button on PB8, active-high with pull-down (like BL BOOT).
-    // EXTI line 8, port B -> EXTI9_5 IRQ. Both edges (press+release).
-    let mut boot = exti::ExtiInput::<1, 8>::new(gpio::PB8::new(), Pull::Down, exti::Edge::Both);
+    // Onboard BOOT/KEY button on PA0 (active-low, internal pull-up) — no external button.
+    // EXTI line 0, port A -> EXTI0 IRQ. Both edges (press+release).
+    let mut boot = exti::ExtiInput::<0, 0>::new(gpio::PA0::new(), Pull::Up, exti::Edge::Both);
 
     let mut count: u32 = 0;
     loop {
-        boot.wait_for_high().await; // press (active-high)
+        boot.wait_for_low().await; // press
         count = count.wrapping_add(1);
         led.set_level(Level::Low); // blink on
 
@@ -80,7 +80,7 @@ async fn main(_spawner: Spawner) {
         oled.draw_text(0, 6, text);
         let _ = oled.flush().await;
 
-        boot.wait_for_low().await; // release
+        boot.wait_for_high().await; // release
         led.set_level(Level::High); // off
         oled.fill_rect(0, 16, 127, 23, false);
         oled.draw_text(0, 2, "RELEASED       ");
