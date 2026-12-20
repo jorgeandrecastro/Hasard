@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.43.4
+
+### Fixed
+
+- `uart-irq-ld2410c` template: depend on `hasard-ch32 0.7.2` (`Uart1Rx::irq_count`) and correct `hasard-embedded-hal` version.
+
 ## 0.43.3
 
 ### Added
