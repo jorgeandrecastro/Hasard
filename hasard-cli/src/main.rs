@@ -919,6 +919,16 @@ fn generate_project(args: NewArgs) -> Result<(), Box<dyn Error>> {
                 include_str!("../templates/ch32v203c8t6/ld2410c/memory.x"),
                 include_str!("../templates/ch32v203c8t6/ld2410c/flash.sh"),
             ),
+            Example::I2cIrqSsd1306 => (
+                include_str!("../templates/ch32v203c8t6/i2c-irq-ssd1306/build.rs"),
+                include_str!("../templates/ch32v203c8t6/i2c-irq-ssd1306/memory.x"),
+                include_str!("../templates/ch32v203c8t6/i2c-irq-ssd1306/flash.sh"),
+            ),
+            Example::UartIrqLd2410c => (
+                include_str!("../templates/ch32v203c8t6/uart-irq-ld2410c/build.rs"),
+                include_str!("../templates/ch32v203c8t6/uart-irq-ld2410c/memory.x"),
+                include_str!("../templates/ch32v203c8t6/uart-irq-ld2410c/flash.sh"),
+            ),
             _ => (
                 include_str!("../templates/ch32v203c8t6/ssd1306/build.rs"),
                 include_str!("../templates/ch32v203c8t6/ssd1306/memory.x"),

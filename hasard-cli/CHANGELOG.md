@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.43.5
+
+### Fixed
+
+- CH32 templates: wire `i2c-irq-ssd1306`/`uart-irq-ld2410c` into the CH32 build/memory/flash.sh selection (they were falling back to the ssd1306 flash script).
+
 ## 0.43.4
 
 ### Fixed
