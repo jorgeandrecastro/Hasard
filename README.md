@@ -50,10 +50,17 @@ difficile à réaliser.
 
 | Platform | Silicon | Rust support | Status |
 |---|---|---|---|
-| **RP235x** (Raspberry Pi Pico 2 / Pico 2 W) | RP2350, Hazard3 core (RV32IMAC + bit-manipulation) | [`hasard-rp`](hasard-rp/), [`hasard-rp-pac`](hasard-rp-pac/) | 0.9.3, tested on hardware |
-| **ESP32-C3** | Espressif ESP32-C3 (RV32IMC) | [`hasard-esp32-c3-hal`](hasard-esp32-c3-hal/) | released 0.4.1 |
-| **Bouffalo Lab BL61x** | BL616 / BL618, T-Head E907 (RV32IMAFC + DSP, CLIC 64 IRQ) | [`hasard-bl61x-pac`](hasard-bl61x-pac/), [`hasard-bl61x-hal`](hasard-bl61x-hal/) | PAC 0.4.0, HAL 0.14.0, I2C0/UART0/SPI/SoftSpi/GPIO/PWM/ADC/WDT/DMA, CLIC IRQ + TIMER0 time driver, validated on BL616DK (SSD1306, LD2410C, GC9A01, servo, flame, watchdog, DMA) |
-| **WCH CH32** | CH32V203C8T6, QingKe V4B (RV32IMAC) | [`hasard-ch32`](hasard-ch32/) | released 0.6.2, I2C polling and 256000-baud USART1 bursts validated |
+| **RP235x** (Raspberry Pi Pico 2 / Pico 2 W) | RP2350, Hazard3 core (RV32IMAC + bit-manipulation) | [`hasard-rp`](hasard-rp/), [`hasard-rp-pac`](hasard-rp-pac/) | 0.9.4, tested on hardware |
+| **ESP32-C3** | Espressif ESP32-C3 (RV32IMC) | [`hasard-esp32-c3-hal`](hasard-esp32-c3-hal/) | released 0.4.2 |
+| **Bouffalo Lab BL61x** | BL616 / BL618, T-Head E907 (RV32IMAFC + DSP, CLIC 64 IRQ) | [`hasard-bl61x-pac`](hasard-bl61x-pac/), [`hasard-bl61x-hal`](hasard-bl61x-hal/) | PAC 0.4.0, HAL 0.14.1, I2C0/UART0/SPI/SoftSpi/GPIO/PWM/ADC/WDT/DMA, CLIC IRQ + TIMER0 time driver, validated on BL616DK (SSD1306, LD2410C, GC9A01, servo, flame, watchdog, DMA); WiFi v1 template (`wifi-sdk-rust`, SDK FreeRTOS/lwIP + Rust staticlib) validated for STA `GOT_IP` |
+| **WCH CH32** | CH32V203C8T6, QingKe V4B (RV32IMAC) | [`hasard-ch32`](hasard-ch32/) | released 0.6.3, I2C polling and 256000-baud USART1 bursts validated |
+
+### BL61x WiFi v1 (validated)
+
+- `hasard-cli` `bl616` / `wifi-sdk-rust` generates a 1-card + 1-SSD1306 project (SCL=GPIO14 SDA=GPIO11, like quirky). Status is shown on the OLED.
+- Architecture: Bouffalo SDK FreeRTOS/lwIP is the sole scheduler; Rust app is compiled as `staticlib` and linked into the SDK `wifi_sta` app as a FreeRTOS task. No `hasard-executor`/smoltcp in this path.
+- Build requires `BL_SDK_BASE`, RISC-V GCC toolchain, and `WIFI_SSID`/`WIFI_PASS` (or `ssid`/`pass`) at build time; flash with `COMX=/dev/ttyUSB0 ./build.sh flash` (BOOT held at reset, then normal reset).
+- Hardware-validated on BL616: STA connect + `GOT_IP` + Rust task alive on OLED.
 
 ### BL61x I2C validation
 
@@ -244,8 +251,8 @@ in exactly what you need: nothing else.
 | [`hasard-rp-pac`](hasard-rp-pac/) | `hasard_rp_pac` | RP2350 PAC |
 | [`hasard-esp32-c3-hal`](hasard-esp32-c3-hal/) | `hasard_esp32_c3_hal` | ESP32-C3 HAL |
 | [`hasard-bl61x-pac`](hasard-bl61x-pac/) | `hasard_bl61x_pac` | Bouffalo Lab BL616/BL618 PAC (0.4.0) |
-| [`hasard-bl61x-hal`](hasard-bl61x-hal/) | `hasard_bl61x_hal` | Bouffalo Lab BL616/BL618 HAL (I2C0/UART0/SPI/GPIO/PWM/ADC/WDT/DMA, 0.14.0) |
-| [`hasard-ch32`](hasard-ch32/) | `hasard_ch32` | WCH CH32V203C8T6 HAL (0.6.2) |
+| [`hasard-bl61x-hal`](hasard-bl61x-hal/) | `hasard_bl61x_hal` | Bouffalo Lab BL616/BL618 HAL (I2C0/UART0/SPI/GPIO/PWM/ADC/WDT/DMA, 0.14.1) |
+| [`hasard-ch32`](hasard-ch32/) | `hasard_ch32` | WCH CH32V203C8T6 HAL (0.6.3) |
 
 ### Core and service crates
 
@@ -336,7 +343,7 @@ dependencies. Check crates.io for each package's availability.
 
 The following versions are available on crates.io:
 
-- RP2350: `hasard-rp` 0.9.3, `hasard-hal-internal` 0.5.0,
+- RP2350: `hasard-rp` 0.9.4, `hasard-hal-internal` 0.5.0,
   `hasard-cyw43` 0.7.2 and `hasard-cyw43-pio` 0.9.1.
 - Core utilities: `hasard-futures` 0.1.3, `hasard-embedded-hal` 0.5.2,
   `hasard-executor` 0.4.2, `hasard-executor-macros` 0.3.3,
@@ -348,11 +355,11 @@ The following versions are available on crates.io:
   `hasard-crypto-test` 0.1.2.
 - USB: `hasard-usb`, `hasard-usb-dfu`, `hasard-usb-driver`,
   `hasard-usb-logger` and `hasard-usb-synopsys-otg` 0.3.2.
-- ESP32-C3: `hasard-esp32-c3-hal` 0.4.1.
+- ESP32-C3: `hasard-esp32-c3-hal` 0.4.2.
 - Displays: `hasard-gc9a01` 0.4.0.
-- CLI: `hasard-cli` 0.31.1.
-- BL61x: `hasard-bl61x-pac` 0.4.0 and `hasard-bl61x-hal` 0.14.0.
-- CH32: `hasard-ch32` 0.6.2.
+- CLI: `hasard-cli` 0.42.0 (`bl616` includes `wifi-sdk-rust` HW-validated v1 template).
+- BL61x: `hasard-bl61x-pac` 0.4.0 and `hasard-bl61x-hal` 0.14.1.
+- CH32: `hasard-ch32` 0.6.3.
 
 `hasard-bl61x-hal` 0.7.1 reworks BL616 I2C0 around `i2c::Config` with
 blocking/async embedded-hal support, bus recovery and a configurable polling
@@ -361,11 +368,7 @@ timeout, requires PAC 0.4.0 (which fixes the BL616 I2C `config` layout —
 black with PAC 0.3.0), and adds the opt-in `i2c-irq` CLIC support plus a
 reusable `time-driver`.
 `hasard-ch32` 0.6.1 fixes USART1 burst reception at high baud rates (no more
-overruns that cut radar frames), and `hasard-cli` 0.31.1 updates the BL616
-`quirky` template with a Bouffalo SDK `flash.sh` to HAL 0.7.1 (polling by
-default, interrupt features opt-in), while keeping the CH32 templates updated and adding per-type
-receive-error counters to the LD2410C example. The BL616 template was
-hardware-validated on a BL616DK board (Quirky displayed on an SSD1306).
+overruns that cut radar frames). `hasard-cli` 0.42.0 includes the BL616 `wifi-sdk-rust` template (HW-validated WiFi v1: SDK FreeRTOS/lwIP + Rust staticlib, STA GOT_IP, OLED status on 1 card) and keeps BL616/CH32 templates updated.
 
 The `riscv` features were removed from `hasard-rp` and
 `hasard-hal-internal`; Hasard interrupt support is unconditional.
