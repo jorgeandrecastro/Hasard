@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.43.1
+
+### Changed
+
+- Document `ch32v203c8t6/i2c-irq-ssd1306` template in README (wiring/usage).
+
 ## 0.43.0
 
 ### Added

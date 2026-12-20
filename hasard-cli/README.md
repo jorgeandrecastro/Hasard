@@ -108,6 +108,25 @@ Displays a static frame on a 128x64 SSD1306.
 | SDA | PB7/I2C1 |
 | I2C address | `0x3C` |
 
+### SSD1306 + I2C IRQ (async)
+
+```sh
+hasard-cli new my-ch32-irq --chip ch32v203c8t6 --example i2c-irq-ssd1306
+cd my-ch32-irq
+./flash.sh
+```
+
+Async I2C on I2C1 driven by real PFIC interrupts (`i2c-irq`). The firmware runs
+async SSD1306 transactions, counts I2C IRQ handler entries, and displays
+`I2C: OK`, `IRQs: <n>`, `IRQ: PASS >0` on the OLED (hardware-validated on
+CH32V203C8T6).
+
+| Signal | Pin |
+|---|---|
+| SCL | PB6/I2C1 |
+| SDA | PB7/I2C1 |
+| I2C address | `0x3C` |
+
 ### AHT10 + SSD1306
 
 ```sh
