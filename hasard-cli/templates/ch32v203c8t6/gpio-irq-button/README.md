@@ -12,11 +12,13 @@ OLED, and the onboard LED (PC13) blinks on every press.
 - `PB7` = I2C1 SDA (SSD1306), remap = 0
 - `3.3V` and `GND` to the OLED
 
+> If your board's BOOT button is on `PB8` (active-high) instead of PA0, use
+> `ExtiInput::<1, 8>::new(gpio::PB8::new(), Pull::Down, exti::Edge::Both)` and wait for high/low.
+
 ## Behavior
 
-- Press (and release) BOOT/KEY: `n` increments once per press, `IRQs` shows EXTI0 interrupts,
-  and the onboard LED lights while pressed.
-- OLED shows `PRESSED`/`RELEASED` and the IRQ/press counters.
+- Press BOOT/KEY: `n` increments, `IRQs` shows EXTI0 interrupts, onboard LED turns on.
+- Release: LED turns off.
 - If `IRQs` stays at 0, the interrupt path is not firing.
 
 ## Flash

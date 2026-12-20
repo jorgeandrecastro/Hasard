@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.43.10
+
+### Fixed
+
+- `ch32v203c8t6` `gpio-irq-button`: fix template to use the actual CH32 template style (no executor macro/prelude/bind_interrupts; uses `time_driver::init()` + `block_on`), so it compiles.
+
 ## 0.43.9
 
 ### Fixed
