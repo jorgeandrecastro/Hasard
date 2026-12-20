@@ -27,7 +27,7 @@ The generated directory contains:
 - `flash.sh` for boards that support scripted flashing.
 
 The templates require `hasard-bl61x-hal` 0.14.1, `hasard-esp32-c3-hal`
-0.4.2, `hasard-ch32` 0.7.0 or `hasard-rp` 0.9.4, depending on the chip.
+0.4.2, `hasard-ch32` 0.7.1 or `hasard-rp` 0.9.4, depending on the chip.
 - CH32V203C8T6: `i2c-irq-ssd1306` (async I2C driven by PFIC interrupts, shows IRQ count on OLED)
 
 These versions must be published before the generated projects can resolve them
@@ -272,6 +272,14 @@ help diagnose wiring, power or pull-up problems, and keeps retrying.
 ```sh
 hasard-cli new my-ch32-radar --chip ch32v203c8t6 --example ld2410c
 cd my-ch32-radar
+./flash.sh
+```
+
+IRQ variant (async USART1 driven by PFIC interrupts, shows `irq:` count on OLED):
+
+```sh
+hasard-cli new my-ch32-radar-irq --chip ch32v203c8t6 --example uart-irq-ld2410c
+cd my-ch32-radar-irq
 ./flash.sh
 ```
 

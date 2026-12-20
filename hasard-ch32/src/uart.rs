@@ -169,11 +169,15 @@ const USART1_IRQ: u16 = 53;
 mod irq {
     use crate::pac::USART1 as UART;
     use core::cell::RefCell;
+    use core::sync::atomic::{AtomicU32, Ordering};
     use core::task::{Context, Waker};
     use critical_section::Mutex;
 
     static RX_WAKER: Mutex<RefCell<Option<Waker>>> = Mutex::new(RefCell::new(None));
     static TX_WAKER: Mutex<RefCell<Option<Waker>>> = Mutex::new(RefCell::new(None));
+    static IRQ_COUNT: AtomicU32 = AtomicU32::new(0);
+
+    pub(super) fn irq_count() -> u32 { IRQ_COUNT.load(Ordering::Relaxed) }
 
     pub(super) fn arm_rx() {
         UART.ctlr1().modify(|v| {
@@ -248,6 +252,7 @@ mod irq {
     }
 
     fn on_interrupt() {
+        IRQ_COUNT.fetch_add(1, Ordering::Relaxed);
         let s = UART.statr().read();
         // RXNE/ORE fire under RXNEIE; PE under PEIE. FE/NE are detected by the
         // task when it wakes on RXNE/ORE/PE.
@@ -487,6 +492,14 @@ impl<TX> fmt::Write for Uart1Tx<TX> {
 }
 
 impl<RX> Uart1Rx<RX> {
+    /// Number of USART1 IRQ handler entries observed (requires `uart-irq`).
+    pub fn irq_count(&self) -> u32 {
+        #[cfg(feature = "uart-irq")]
+        { return irq::irq_count(); }
+        #[cfg(not(feature = "uart-irq"))]
+        { 0 }
+    }
+
     /// Copies the bytes that are ready into `buf`.
     ///
     /// `Ok(None)`: nothing yet. `Ok(Some(n))`: `n >= 1` bytes copied.

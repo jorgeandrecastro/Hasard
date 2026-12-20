@@ -1,5 +1,15 @@
 # Changelog
 
+## 0.43.3
+
+### Added
+
+- New `ch32v203c8t6` / `uart-irq-ld2410c` template: LD2410C radar over async USART1 driven by PFIC interrupts (`uart-irq`), shows IRQ count on OLED.
+
+### Changed
+
+- Bump generated CH32 projects to `hasard-ch32` 0.7.1 (`uart-irq`).
+
 ## 0.43.2
 
 ### Fixed

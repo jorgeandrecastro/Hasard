@@ -9,7 +9,7 @@ use clap::{Args, Parser, Subcommand, ValueEnum};
 #[command(
     version,
     about,
-    after_help = "Examples:\n  hasard-cli help new\n  hasard-cli new my-project --chip pico2 --example quirky\n  hasard-cli new my-project --chip pico2-w --example quirky\n      hasard-cli new my-project --chip pico2-w --example quirky-pio\n  hasard-cli new my-project --chip bl616 --example quirky\n  hasard-cli new my-project --chip bl616 --example ld2410c\n  hasard-cli new my-project --chip bl616 --example servo\n  hasard-cli new my-project --chip bl616 --example wifi-sdk-rust\n  hasard-cli new my-project --chip ch32v203c8t6 --example ssd1306\n  hasard-cli new my-project --chip ch32v203c8t6 --example aht10\n  hasard-cli new my-project --chip ch32v203c8t6 --example lm75a\n  hasard-cli new my-project --chip ch32v203c8t6 --example apds9960\n  hasard-cli new my-project --chip ch32v203c8t6 --example apds9930\n  hasard-cli new my-project --chip ch32v203c8t6 --example vl53l0x\n  hasard-cli new my-project --chip ch32v203c8t6 --example ld2410c\n  hasard-cli quirky"
+    after_help = "Examples:\n  hasard-cli help new\n  hasard-cli new my-project --chip pico2 --example quirky\n  hasard-cli new my-project --chip pico2-w --example quirky\n      hasard-cli new my-project --chip pico2-w --example quirky-pio\n  hasard-cli new my-project --chip bl616 --example quirky\n  hasard-cli new my-project --chip bl616 --example ld2410c\n  hasard-cli new my-project --chip bl616 --example servo\n  hasard-cli new my-project --chip bl616 --example wifi-sdk-rust\n  hasard-cli new my-project --chip ch32v203c8t6 --example ssd1306\n  hasard-cli new my-project --chip ch32v203c8t6 --example aht10\n  hasard-cli new my-project --chip ch32v203c8t6 --example lm75a\n  hasard-cli new my-project --chip ch32v203c8t6 --example apds9960\n  hasard-cli new my-project --chip ch32v203c8t6 --example apds9930\n  hasard-cli new my-project --chip ch32v203c8t6 --example vl53l0x\n  hasard-cli new my-project --chip ch32v203c8t6 --example ld2410c\n  hasard-cli new my-project --chip ch32v203c8t6 --example uart-irq-ld2410c\n  hasard-cli quirky"
 )]
 struct Cli {
     #[command(subcommand)]
@@ -57,6 +57,8 @@ enum Chip {
 enum Example {
     #[value(name = "ld2410c")]
     Ld2410c,
+    #[value(name = "uart-irq-ld2410c")]
+    UartIrqLd2410c,
     #[value(name = "ssd1306")]
     Ssd1306,
     #[value(name = "i2c-irq-ssd1306")]
@@ -312,6 +314,9 @@ fn generate_project(args: NewArgs) -> Result<(), Box<dyn Error>> {
                     include_str!("../templates/ch32v203c8t6/ld2410c/Cargo.toml.template"),
                 ),
                 ("README.md", include_str!("../templates/ch32v203c8t6/ld2410c/README.md")),
+                ("build.rs", include_str!("../templates/ch32v203c8t6/ld2410c/build.rs")),
+                ("memory.x", include_str!("../templates/ch32v203c8t6/ld2410c/memory.x")),
+                ("flash.sh", include_str!("../templates/ch32v203c8t6/ld2410c/flash.sh")),
                 (
                     ".cargo/config.toml",
                     include_str!("../templates/ch32v203c8t6/ld2410c/cargo-config.toml"),
@@ -319,6 +324,28 @@ fn generate_project(args: NewArgs) -> Result<(), Box<dyn Error>> {
                 (
                     "src/main.rs",
                     include_str!("../templates/ch32v203c8t6/ld2410c/src/main.rs"),
+                ),
+            ],
+        ),
+        (Chip::Ch32v203c8t6, Example::UartIrqLd2410c) => (
+            "ch32v203c8t6",
+            "uart-irq-ld2410c",
+            vec![
+                (
+                    "Cargo.toml",
+                    include_str!("../templates/ch32v203c8t6/uart-irq-ld2410c/Cargo.toml.template"),
+                ),
+                ("README.md", include_str!("../templates/ch32v203c8t6/uart-irq-ld2410c/README.md")),
+                ("build.rs", include_str!("../templates/ch32v203c8t6/uart-irq-ld2410c/build.rs")),
+                ("memory.x", include_str!("../templates/ch32v203c8t6/uart-irq-ld2410c/memory.x")),
+                ("flash.sh", include_str!("../templates/ch32v203c8t6/uart-irq-ld2410c/flash.sh")),
+                (
+                    ".cargo/config.toml",
+                    include_str!("../templates/ch32v203c8t6/uart-irq-ld2410c/cargo-config.toml"),
+                ),
+                (
+                    "src/main.rs",
+                    include_str!("../templates/ch32v203c8t6/uart-irq-ld2410c/src/main.rs"),
                 ),
             ],
         ),
@@ -719,6 +746,16 @@ fn generate_project(args: NewArgs) -> Result<(), Box<dyn Error>> {
             )
             .into());
         }
+        (Chip::Esp32C3, Example::UartIrqLd2410c)
+        | (Chip::Pico2, Example::UartIrqLd2410c)
+        | (Chip::Pico2W, Example::UartIrqLd2410c)
+        | (Chip::Bl616, Example::UartIrqLd2410c) => {
+            return Err(io::Error::new(
+                io::ErrorKind::InvalidInput,
+                "uart-irq-ld2410c is only available for ch32v203c8t6",
+            )
+            .into());
+        }
         (Chip::Esp32C3, Example::Servo) => {
             return Err(io::Error::new(io::ErrorKind::InvalidInput, "servo is only available for bl616").into());
         }
@@ -819,7 +856,7 @@ fn generate_project(args: NewArgs) -> Result<(), Box<dyn Error>> {
         (Chip::Ch32v203c8t6, _) => {
             return Err(io::Error::new(
                 io::ErrorKind::InvalidInput,
-                "ch32v203c8t6 supports only the ssd1306, i2c-irq-ssd1306, aht10, lm75a, apds9960, apds9930, vl53l0x and ld2410c examples",
+                "ch32v203c8t6 supports only the ssd1306, i2c-irq-ssd1306, aht10, lm75a, apds9960, apds9930, vl53l0x, ld2410c and uart-irq-ld2410c examples",
             )
             .into());
         }

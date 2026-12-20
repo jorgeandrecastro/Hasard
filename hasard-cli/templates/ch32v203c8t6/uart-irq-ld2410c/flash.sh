@@ -1,0 +1,20 @@
+#!/usr/bin/env bash
+set -euo pipefail
+
+TARGET=riscv32imac-unknown-none-elf
+ELF=target/$TARGET/release/uart-irq-ld2410c
+BIN=target/$TARGET/release/uart-irq-ld2410c.bin
+
+cargo build --release --target "$TARGET" --bin uart-irq-ld2410c
+rust-objcopy -O binary "$ELF" "$BIN"
+if ! wchisp flash "$BIN"; then
+    cat >&2 <<'EOF'
+
+WCHISP detected the USB device but the bootloader did not answer the first command.
+Set BOOT0/BOOT to bootloader mode, press RESET, keep BOOT asserted while RESET
+is released, reconnect only if needed, then retry ./flash.sh.
+
+Also use a direct USB 2.0 port/cable and close any other WCH/CH32 flashing tools.
+EOF
+    exit 1
+fi
