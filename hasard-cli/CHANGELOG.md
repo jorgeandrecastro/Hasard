@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.43.11
+
+### Changed
+
+- `ch32v203c8t6` `gpio-irq-button`: configurable board pins (`BTN_*`, `LED_*`, `OLED_ADDR`), optional `SCAN_PINS` mode to identify the real button GPIO, and notes for boards where BOOT0/PB8 is not a runtime GPIO IRQ source and LED is unconfirmed.
+
 ## 0.43.10
 
 ### Fixed
