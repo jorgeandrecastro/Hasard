@@ -1,5 +1,23 @@
 # Changelog
 
+## 0.7.0
+
+### Added
+
+- `interrupt` module: PFIC init + IRQ enable/disable helpers, and
+  `riscv-rt` external interrupt dispatch (`_dispatch_core_interrupt`)
+  routing CH32V203 PFIC IRQs (e.g. I2C1_EV/ER) to `ch32-metapac`'s
+  `__EXTERNAL_INTERRUPTS` (requires `rt`).
+- `i2c-irq` (async I2C): IRQ-driven waits now wired through PFIC dispatch;
+  `I2c::irq_count()` exposes handler entries for validation.
+
+### Changed
+
+- `rt` feature enables `riscv-rt/custom-interrupts` so the HAL owns core
+  interrupt dispatch.
+- Interrupt-driven async I2C hardware-validated on CH32V203C8T6 + SSD1306
+  (IRQ handler entries observed).
+
 ## 0.6.3
 
 ### Changed

@@ -1,6 +1,6 @@
 [package]
 name = "hasard-ch32"
-version = "0.6.3"
+version = "0.7.0"
 edition = "2024"
 license = "MIT OR Apache-2.0"
 repository = "https://github.com/jorgeandrecastro/Hasard"
@@ -16,7 +16,7 @@ exclude = ["target/", "Cargo.lock"]
 [features]
 default = ["rt", "ch32v203c8t6"]
 
-rt = ["dep:riscv-rt", "ch32-metapac/rt"]
+rt = ["dep:riscv-rt", "ch32-metapac/rt", "riscv-rt/custom-interrupts"]
 defmt = ["dep:defmt"]
 log = ["dep:log"]
 unstable-pac = []

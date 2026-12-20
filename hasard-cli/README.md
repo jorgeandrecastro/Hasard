@@ -27,7 +27,9 @@ The generated directory contains:
 - `flash.sh` for boards that support scripted flashing.
 
 The templates require `hasard-bl61x-hal` 0.14.1, `hasard-esp32-c3-hal`
-0.4.2, `hasard-ch32` 0.6.3 or `hasard-rp` 0.9.4, depending on the chip.
+0.4.2, `hasard-ch32` 0.7.0 or `hasard-rp` 0.9.4, depending on the chip.
+- CH32V203C8T6: `i2c-irq-ssd1306` (async I2C driven by PFIC interrupts, shows IRQ count on OLED)
+
 These versions must be published before the generated projects can resolve them
 from crates.io.
 
@@ -44,7 +46,7 @@ hasard-cli help new
 
 | Chip | Examples | Rust target | Flashing |
 |---|---|---|---|
-| `ch32v203c8t6` | `ssd1306`, `aht10`, `lm75a`, `apds9960`, `apds9930`, `vl53l0x`, `ld2410c` | `riscv32imac-unknown-none-elf` | `./flash.sh` (`wchisp`) |
+| `ch32v203c8t6` | `ssd1306`, `i2c-irq-ssd1306`, `aht10`, `lm75a`, `apds9960`, `apds9930`, `vl53l0x`, `ld2410c` | `riscv32imac-unknown-none-elf` | `./flash.sh` (`wchisp`) |
 | `esp32-c3` | `ld2410c`, `ssd1306`, `gc9a01`, `quirky` | `riscv32imc-unknown-none-elf` | `espflash` |
 | `bl616` | `quirky`, `ld2410c`, `gc9a01`, `boot-button`, `servo`, `flame-ssd1306`, `wdg-dma-ssd1306`, `ssd1306-counter`, `rtos-ssd1306-counter`, `wifi-sdk-rust` | `riscv32imafc-unknown-none-elf` | `./flash.sh` / `./build.sh` (Bouffalo Lab SDK) |
 | `pico2` | `quirky` | `riscv32imac-unknown-none-elf` | `./flash.sh` (`picotool`) |

@@ -18,7 +18,7 @@ register access and `riscv-rt` for runtime support.
 
 ```toml
 [dependencies]
-hasard-ch32 = { version = "0.6.3", features = ["ch32v203c8t6", "rt"] }
+hasard-ch32 = { version = "0.7.0", features = ["ch32v203c8t6", "rt"] }
 ```
 
 Enable the same ecosystem integrations as the ESP32-C3 and BL61x HALs:
@@ -26,7 +26,7 @@ Enable the same ecosystem integrations as the ESP32-C3 and BL61x HALs:
 ```toml
 [dependencies]
 hasard-ch32 = {
-    version = "0.6.3",
+    version = "0.7.0",
     features = ["ch32v203c8t6", "rt", "time", "time-driver", "executor-thread"]
 }
 ```
@@ -53,8 +53,8 @@ Supported in this release:
 - I2C1 and I2C2 blocking master support
 - Async I2C master support with hardware-validated cooperative polling
 - I2C1 pins PB6/PB7 and I2C2 pins PB10/PB11
-- Optional interrupt-driven I2C waits with `i2c-irq` (experimental on this
-  release)
+- Optional interrupt-driven async I2C waits with `i2c-irq` (PFIC +
+  riscv-rt external interrupt dispatch)
 - USART1 blocking TX/RX and cooperative async polling on PA9/PA10
 - USART1 8 data bits, optional parity, one or two stop bits and validated
   baud rates (within 1 %)
@@ -70,12 +70,14 @@ validated on physical hardware.
 - `time`: re-exports `hasard-time` types.
 - `time-driver`: initializes SYSTICK as the 1 MHz `hasard-time` clock.
 - `executor-thread`: re-exports `hasard-executor`.
-- `i2c-irq`: interrupt-driven I2C waits.
+- `i2c-irq`: interrupt-driven async I2C waits (PFIC IRQ wakes the async
+  task; `interrupt::init()` enables machine external interrupts).
 
 ## Hardware validation
 
 The CH32V203C8T6 was hardware-validated with the blocking I2C master and with
-cooperative polling used by async I2C:
+cooperative polling used by async I2C (and interrupt-driven async I2C with
+`i2c-irq` on a CH32V203C8T6 + SSD1306, reporting IRQ handler entries):
 
 - SSD1306 OLED initialization and flush at address `0x3C`
 - 1-, 2-, 3- and 4-byte reads

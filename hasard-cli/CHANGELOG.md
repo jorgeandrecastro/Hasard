@@ -1,5 +1,15 @@
 # Changelog
 
+## 0.43.0
+
+### Added
+
+- New `ch32v203c8t6` / `i2c-irq-ssd1306` template: async I2C over real PFIC interrupts (`i2c-irq`), displays I2C IRQ handler count on SSD1306 (hardware-validated).
+
+### Changed
+
+- Bump generated CH32 projects to `hasard-ch32` 0.7.0 (PFIC interrupt dispatch + async IRQ I2C).
+
 ## 0.42.0
 
 - Added `bl616` / `wifi-sdk-rust` template (HW-validated v1): Rust staticlib linked into Bouffalo SDK FreeRTOS/lwIP WiFi runtime (`GOT_IP` + Rust task). FreeRTOS is sole scheduler; no `hasard-executor`/smoltcp in this path.

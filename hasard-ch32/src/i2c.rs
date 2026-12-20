@@ -354,6 +354,19 @@ pub struct I2c<T: Instance, SCL, SDA> {
 }
 
 impl<T: Instance, SCL: SclPin<T>, SDA: SdaPin<T>> I2c<T, SCL, SDA> {
+    /// Number of I2C IRQ handler entries observed for this instance.
+    /// Only meaningful with the `i2c-irq` feature enabled.
+    pub fn irq_count(&self) -> u32 {
+        #[cfg(feature = "i2c-irq")]
+        {
+            return irq::irq_count(T::INDEX);
+        }
+        #[cfg(not(feature = "i2c-irq"))]
+        {
+            0
+        }
+    }
+
     /// Creates and configures the I2C master. A stuck bus is cleared first.
     pub fn new(scl: SCL, sda: SDA, config: Config) -> Result<Self, Error> {
         config.validate()?;
@@ -373,8 +386,8 @@ impl<T: Instance, SCL: SclPin<T>, SDA: SdaPin<T>> I2c<T, SCL, SDA> {
 
         #[cfg(feature = "i2c-irq")]
         {
-            irq::pfic_enable(T::EV_IRQ);
-            irq::pfic_enable(T::ER_IRQ);
+            crate::interrupt::enable(T::EV_IRQ);
+            crate::interrupt::enable(T::ER_IRQ);
         }
         Ok(this)
     }
@@ -775,18 +788,22 @@ impl<T: Instance, SCL: SclPin<T>, SDA: SdaPin<T>> AsyncI2c for I2c<T, SCL, SDA> 
 
 /// The handler only masks the sources and wakes the task; the task re-reads
 /// the flags itself. Flags are never cleared from the handler.
+///
+/// Requires global machine interrupts to be enabled (done by
+/// [`crate::interrupt::init`], called automatically by [`I2c::new`]).
 #[cfg(feature = "i2c-irq")]
 mod irq {
     use super::*;
     use core::cell::RefCell;
+    use core::sync::atomic::{AtomicU32, Ordering};
     use critical_section::Mutex;
 
     static WAKERS: [Mutex<RefCell<Option<Waker>>>; 2] =
         [Mutex::new(RefCell::new(None)), Mutex::new(RefCell::new(None))];
+    static IRQ_COUNT: [AtomicU32; 2] = [AtomicU32::new(0), AtomicU32::new(0)];
 
-    pub(super) fn pfic_enable(irq: u16) {
-        const IENR: *mut u32 = 0xE000_E100 as *mut u32;
-        unsafe { IENR.add((irq / 32) as usize).write_volatile(1 << (irq % 32)) };
+    pub(super) fn irq_count(index: usize) -> u32 {
+        IRQ_COUNT[index].load(Ordering::Relaxed)
     }
 
     fn arm(r: &Regs, ev: Wake) {
@@ -826,6 +843,7 @@ mod irq {
     }
 
     fn on_interrupt<T: Instance>() {
+        IRQ_COUNT[T::INDEX].fetch_add(1, Ordering::Relaxed);
         T::regs().ctlr2().modify(|v| {
             v.set_itevten(false);
             v.set_iterren(false);

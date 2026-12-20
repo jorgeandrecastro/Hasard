@@ -59,6 +59,8 @@ enum Example {
     Ld2410c,
     #[value(name = "ssd1306")]
     Ssd1306,
+    #[value(name = "i2c-irq-ssd1306")]
+    I2cIrqSsd1306,
     #[value(name = "aht10")]
     Aht10,
     #[value(name = "lm75a")]
@@ -142,18 +144,35 @@ fn generate_project(args: NewArgs) -> Result<(), Box<dyn Error>> {
         let root = Path::new(&args.project_name);
         fs::create_dir(root)?;
         let files: [(&str, &str); 8] = [
-            ("Cargo.toml", include_str!("../templates/bl616/wifi-sdk-rust/Cargo.toml.template")),
+            (
+                "Cargo.toml",
+                include_str!("../templates/bl616/wifi-sdk-rust/Cargo.toml.template"),
+            ),
             ("README.md", include_str!("../templates/bl616/wifi-sdk-rust/README.md")),
-            (".cargo/config.toml", include_str!("../templates/bl616/wifi-sdk-rust/.cargo/config.toml")),
-            (".gitignore", include_str!("../templates/bl616/wifi-sdk-rust/.gitignore")),
+            (
+                ".cargo/config.toml",
+                include_str!("../templates/bl616/wifi-sdk-rust/.cargo/config.toml"),
+            ),
+            (
+                ".gitignore",
+                include_str!("../templates/bl616/wifi-sdk-rust/.gitignore"),
+            ),
             ("build.sh", include_str!("../templates/bl616/wifi-sdk-rust/build.sh")),
             ("c_main.c", include_str!("../templates/bl616/wifi-sdk-rust/c_main.c")),
-            ("src/lib.rs", include_str!("../templates/bl616/wifi-sdk-rust/src/lib.rs")),
-            ("src/app.rs", include_str!("../templates/bl616/wifi-sdk-rust/src/app.rs")),
+            (
+                "src/lib.rs",
+                include_str!("../templates/bl616/wifi-sdk-rust/src/lib.rs"),
+            ),
+            (
+                "src/app.rs",
+                include_str!("../templates/bl616/wifi-sdk-rust/src/app.rs"),
+            ),
         ];
         for (relative_path, contents) in files {
             let destination = root.join(relative_path);
-            if let Some(parent) = destination.parent() { fs::create_dir_all(parent)?; }
+            if let Some(parent) = destination.parent() {
+                fs::create_dir_all(parent)?;
+            }
             let contents = contents
                 .replace("{{project-name}}", &args.project_name)
                 .replace("{{project_name}}", &args.project_name)
@@ -164,9 +183,14 @@ fn generate_project(args: NewArgs) -> Result<(), Box<dyn Error>> {
         {
             use std::os::unix::fs::PermissionsExt;
             let script = root.join("build.sh");
-            if script.exists() { fs::set_permissions(&script, fs::Permissions::from_mode(0o755))?; }
+            if script.exists() {
+                fs::set_permissions(&script, fs::Permissions::from_mode(0o755))?;
+            }
         }
-        println!("Created Hasard project '{}' for bl616 (wifi-sdk-rust).", args.project_name);
+        println!(
+            "Created Hasard project '{}' for bl616 (wifi-sdk-rust).",
+            args.project_name
+        );
         println!();
         println!("Next steps:");
         println!("  cd {}", args.project_name);
@@ -177,11 +201,11 @@ fn generate_project(args: NewArgs) -> Result<(), Box<dyn Error>> {
         return Ok(());
     }
 
-    let (board_name, example_name, files) = match (args.chip, args.example) {
+    let (board_name, example_name, files): (&str, &str, Vec<(&str, &str)>) = match (args.chip, args.example) {
         (Chip::Ch32v203c8t6, Example::Aht10) => (
             "ch32v203c8t6",
             "aht10",
-            [
+            vec![
                 (
                     "Cargo.toml",
                     include_str!("../templates/ch32v203c8t6/aht10/Cargo.toml.template"),
@@ -200,7 +224,7 @@ fn generate_project(args: NewArgs) -> Result<(), Box<dyn Error>> {
         (Chip::Ch32v203c8t6, Example::Lm75a) => (
             "ch32v203c8t6",
             "lm75a",
-            [
+            vec![
                 (
                     "Cargo.toml",
                     include_str!("../templates/ch32v203c8t6/lm75a/Cargo.toml.template"),
@@ -219,7 +243,7 @@ fn generate_project(args: NewArgs) -> Result<(), Box<dyn Error>> {
         (Chip::Ch32v203c8t6, Example::Apds9960) => (
             "ch32v203c8t6",
             "apds9960",
-            [
+            vec![
                 (
                     "Cargo.toml",
                     include_str!("../templates/ch32v203c8t6/apds9960/Cargo.toml.template"),
@@ -241,7 +265,7 @@ fn generate_project(args: NewArgs) -> Result<(), Box<dyn Error>> {
         (Chip::Ch32v203c8t6, Example::Apds9930) => (
             "ch32v203c8t6",
             "apds9930",
-            [
+            vec![
                 (
                     "Cargo.toml",
                     include_str!("../templates/ch32v203c8t6/apds9930/Cargo.toml.template"),
@@ -263,7 +287,7 @@ fn generate_project(args: NewArgs) -> Result<(), Box<dyn Error>> {
         (Chip::Ch32v203c8t6, Example::Vl53l0x) => (
             "ch32v203c8t6",
             "vl53l0x",
-            [
+            vec![
                 (
                     "Cargo.toml",
                     include_str!("../templates/ch32v203c8t6/vl53l0x/Cargo.toml.template"),
@@ -282,7 +306,7 @@ fn generate_project(args: NewArgs) -> Result<(), Box<dyn Error>> {
         (Chip::Ch32v203c8t6, Example::Ld2410c) => (
             "ch32v203c8t6",
             "ld2410c",
-            [
+            vec![
                 (
                     "Cargo.toml",
                     include_str!("../templates/ch32v203c8t6/ld2410c/Cargo.toml.template"),
@@ -301,12 +325,15 @@ fn generate_project(args: NewArgs) -> Result<(), Box<dyn Error>> {
         (Chip::Ch32v203c8t6, Example::Ssd1306) => (
             "ch32v203c8t6",
             "ssd1306",
-            [
+            vec![
                 (
                     "Cargo.toml",
                     include_str!("../templates/ch32v203c8t6/ssd1306/Cargo.toml.template"),
                 ),
                 ("README.md", include_str!("../templates/ch32v203c8t6/ssd1306/README.md")),
+                ("build.rs", include_str!("../templates/ch32v203c8t6/ssd1306/build.rs")),
+                ("memory.x", include_str!("../templates/ch32v203c8t6/ssd1306/memory.x")),
+                ("flash.sh", include_str!("../templates/ch32v203c8t6/ssd1306/flash.sh")),
                 (
                     ".cargo/config.toml",
                     include_str!("../templates/ch32v203c8t6/ssd1306/cargo-config.toml"),
@@ -317,10 +344,44 @@ fn generate_project(args: NewArgs) -> Result<(), Box<dyn Error>> {
                 ),
             ],
         ),
+        (Chip::Ch32v203c8t6, Example::I2cIrqSsd1306) => (
+            "ch32v203c8t6",
+            "i2c-irq-ssd1306",
+            vec![
+                (
+                    "Cargo.toml",
+                    include_str!("../templates/ch32v203c8t6/i2c-irq-ssd1306/Cargo.toml.template"),
+                ),
+                (
+                    "README.md",
+                    include_str!("../templates/ch32v203c8t6/i2c-irq-ssd1306/README.md"),
+                ),
+                (
+                    "build.rs",
+                    include_str!("../templates/ch32v203c8t6/i2c-irq-ssd1306/build.rs"),
+                ),
+                (
+                    "memory.x",
+                    include_str!("../templates/ch32v203c8t6/i2c-irq-ssd1306/memory.x"),
+                ),
+                (
+                    "flash.sh",
+                    include_str!("../templates/ch32v203c8t6/i2c-irq-ssd1306/flash.sh"),
+                ),
+                (
+                    ".cargo/config.toml",
+                    include_str!("../templates/ch32v203c8t6/i2c-irq-ssd1306/cargo-config.toml"),
+                ),
+                (
+                    "src/main.rs",
+                    include_str!("../templates/ch32v203c8t6/i2c-irq-ssd1306/src/main.rs"),
+                ),
+            ],
+        ),
         (Chip::Esp32C3, Example::Ld2410c) => (
             "esp32-c3",
             "ld2410c",
-            [
+            vec![
                 (
                     "Cargo.toml",
                     include_str!("../templates/esp32-c3/ld2410c/Cargo.toml.template"),
@@ -336,7 +397,7 @@ fn generate_project(args: NewArgs) -> Result<(), Box<dyn Error>> {
         (Chip::Esp32C3, Example::Ssd1306) => (
             "esp32-c3",
             "ssd1306",
-            [
+            vec![
                 (
                     "Cargo.toml",
                     include_str!("../templates/esp32-c3/ssd1306/Cargo.toml.template"),
@@ -352,7 +413,7 @@ fn generate_project(args: NewArgs) -> Result<(), Box<dyn Error>> {
         (Chip::Esp32C3, Example::Gc9a01) => (
             "esp32-c3",
             "gc9a01",
-            [
+            vec![
                 (
                     "Cargo.toml",
                     include_str!("../templates/esp32-c3/gc9a01/Cargo.toml.template"),
@@ -371,7 +432,7 @@ fn generate_project(args: NewArgs) -> Result<(), Box<dyn Error>> {
         (Chip::Esp32C3, Example::Quirky) => (
             "esp32-c3",
             "quirky",
-            [
+            vec![
                 (
                     "Cargo.toml",
                     include_str!("../templates/esp32-c3/quirky/Cargo.toml.template"),
@@ -387,7 +448,7 @@ fn generate_project(args: NewArgs) -> Result<(), Box<dyn Error>> {
         (Chip::Bl616, Example::Quirky) => (
             "bl616",
             "quirky",
-            [
+            vec![
                 (
                     "Cargo.toml",
                     include_str!("../templates/bl616/quirky/Cargo.toml.template"),
@@ -403,7 +464,7 @@ fn generate_project(args: NewArgs) -> Result<(), Box<dyn Error>> {
         (Chip::Bl616, Example::Ld2410c) => (
             "bl616",
             "ld2410c",
-            [
+            vec![
                 (
                     "Cargo.toml",
                     include_str!("../templates/bl616/ld2410c/Cargo.toml.template"),
@@ -419,7 +480,7 @@ fn generate_project(args: NewArgs) -> Result<(), Box<dyn Error>> {
         (Chip::Bl616, Example::Gc9a01) => (
             "bl616",
             "gc9a01",
-            [
+            vec![
                 (
                     "Cargo.toml",
                     include_str!("../templates/bl616/gc9a01/Cargo.toml.template"),
@@ -435,7 +496,7 @@ fn generate_project(args: NewArgs) -> Result<(), Box<dyn Error>> {
         (Chip::Bl616, Example::BootButton) => (
             "bl616",
             "boot-button",
-            [
+            vec![
                 (
                     "Cargo.toml",
                     include_str!("../templates/bl616/boot-button/Cargo.toml.template"),
@@ -454,7 +515,7 @@ fn generate_project(args: NewArgs) -> Result<(), Box<dyn Error>> {
         (Chip::Bl616, Example::Servo) => (
             "bl616",
             "servo",
-            [
+            vec![
                 (
                     "Cargo.toml",
                     include_str!("../templates/bl616/servo/Cargo.toml.template"),
@@ -473,7 +534,7 @@ fn generate_project(args: NewArgs) -> Result<(), Box<dyn Error>> {
         (Chip::Bl616, Example::FlameSsd1306) => (
             "bl616",
             "flame-ssd1306",
-            [
+            vec![
                 (
                     "Cargo.toml",
                     include_str!("../templates/bl616/flame-ssd1306/Cargo.toml.template"),
@@ -492,7 +553,7 @@ fn generate_project(args: NewArgs) -> Result<(), Box<dyn Error>> {
         (Chip::Bl616, Example::WdgDmaSsd1306) => (
             "bl616",
             "wdg-dma-ssd1306",
-            [
+            vec![
                 (
                     "Cargo.toml",
                     include_str!("../templates/bl616/wdg-dma-ssd1306/Cargo.toml.template"),
@@ -514,27 +575,51 @@ fn generate_project(args: NewArgs) -> Result<(), Box<dyn Error>> {
         (Chip::Bl616, Example::Ssd1306Counter) => (
             "bl616",
             "ssd1306-counter",
-            [
-                ("Cargo.toml", include_str!("../templates/bl616/ssd1306-counter/Cargo.toml.template")),
-                ("README.md", include_str!("../templates/bl616/ssd1306-counter/README.md")),
-                (".cargo/config.toml", include_str!("../templates/bl616/ssd1306-counter/.cargo/config.toml")),
-                ("src/main.rs", include_str!("../templates/bl616/ssd1306-counter/src/main.rs.template")),
+            vec![
+                (
+                    "Cargo.toml",
+                    include_str!("../templates/bl616/ssd1306-counter/Cargo.toml.template"),
+                ),
+                (
+                    "README.md",
+                    include_str!("../templates/bl616/ssd1306-counter/README.md"),
+                ),
+                (
+                    ".cargo/config.toml",
+                    include_str!("../templates/bl616/ssd1306-counter/.cargo/config.toml"),
+                ),
+                (
+                    "src/main.rs",
+                    include_str!("../templates/bl616/ssd1306-counter/src/main.rs.template"),
+                ),
             ],
         ),
         (Chip::Bl616, Example::RtosSsd1306Counter) => (
             "bl616",
             "rtos-ssd1306-counter",
-            [
-                ("Cargo.toml", include_str!("../templates/bl616/rtos-ssd1306-counter/Cargo.toml.template")),
-                ("README.md", include_str!("../templates/bl616/rtos-ssd1306-counter/README.md")),
-                (".cargo/config.toml", include_str!("../templates/bl616/rtos-ssd1306-counter/.cargo/config.toml")),
-                ("src/main.rs", include_str!("../templates/bl616/rtos-ssd1306-counter/src/main.rs.template")),
+            vec![
+                (
+                    "Cargo.toml",
+                    include_str!("../templates/bl616/rtos-ssd1306-counter/Cargo.toml.template"),
+                ),
+                (
+                    "README.md",
+                    include_str!("../templates/bl616/rtos-ssd1306-counter/README.md"),
+                ),
+                (
+                    ".cargo/config.toml",
+                    include_str!("../templates/bl616/rtos-ssd1306-counter/.cargo/config.toml"),
+                ),
+                (
+                    "src/main.rs",
+                    include_str!("../templates/bl616/rtos-ssd1306-counter/src/main.rs.template"),
+                ),
             ],
         ),
         (Chip::Pico2W, Example::Quirky) => (
             "pico2-w",
             "quirky",
-            [
+            vec![
                 (
                     "Cargo.toml",
                     include_str!("../templates/pico2-w/quirky/Cargo.toml.template"),
@@ -550,7 +635,7 @@ fn generate_project(args: NewArgs) -> Result<(), Box<dyn Error>> {
         (Chip::Pico2, Example::Quirky) => (
             "pico2",
             "quirky",
-            [
+            vec![
                 (
                     "Cargo.toml",
                     include_str!("../templates/pico2/quirky/Cargo.toml.template"),
@@ -566,7 +651,7 @@ fn generate_project(args: NewArgs) -> Result<(), Box<dyn Error>> {
         (Chip::Pico2W, Example::QuirkyPio) => (
             "pico2-w",
             "quirky-pio",
-            [
+            vec![
                 (
                     "Cargo.toml",
                     include_str!("../templates/pico2-w/quirky-pio/Cargo.toml.template"),
@@ -623,6 +708,16 @@ fn generate_project(args: NewArgs) -> Result<(), Box<dyn Error>> {
         }
         (Chip::Ch32v203c8t6, Example::BootButton) => {
             return Err(io::Error::new(io::ErrorKind::InvalidInput, "boot-button is only available for bl616").into());
+        }
+        (Chip::Esp32C3, Example::I2cIrqSsd1306)
+        | (Chip::Pico2, Example::I2cIrqSsd1306)
+        | (Chip::Pico2W, Example::I2cIrqSsd1306)
+        | (Chip::Bl616, Example::I2cIrqSsd1306) => {
+            return Err(io::Error::new(
+                io::ErrorKind::InvalidInput,
+                "i2c-irq-ssd1306 is only available for ch32v203c8t6",
+            )
+            .into());
         }
         (Chip::Esp32C3, Example::Servo) => {
             return Err(io::Error::new(io::ErrorKind::InvalidInput, "servo is only available for bl616").into());
@@ -684,14 +779,35 @@ fn generate_project(args: NewArgs) -> Result<(), Box<dyn Error>> {
             )
             .into());
         }
-        (Chip::Esp32C3, Example::Ssd1306Counter) | (Chip::Pico2, Example::Ssd1306Counter) | (Chip::Pico2W, Example::Ssd1306Counter) | (Chip::Ch32v203c8t6, Example::Ssd1306Counter) => {
-            return Err(io::Error::new(io::ErrorKind::InvalidInput, "ssd1306-counter is only available for bl616").into());
+        (Chip::Esp32C3, Example::Ssd1306Counter)
+        | (Chip::Pico2, Example::Ssd1306Counter)
+        | (Chip::Pico2W, Example::Ssd1306Counter)
+        | (Chip::Ch32v203c8t6, Example::Ssd1306Counter) => {
+            return Err(io::Error::new(
+                io::ErrorKind::InvalidInput,
+                "ssd1306-counter is only available for bl616",
+            )
+            .into());
         }
-        (Chip::Esp32C3, Example::RtosSsd1306Counter) | (Chip::Pico2, Example::RtosSsd1306Counter) | (Chip::Pico2W, Example::RtosSsd1306Counter) | (Chip::Ch32v203c8t6, Example::RtosSsd1306Counter) => {
-            return Err(io::Error::new(io::ErrorKind::InvalidInput, "rtos-ssd1306-counter is only available for bl616").into());
+        (Chip::Esp32C3, Example::RtosSsd1306Counter)
+        | (Chip::Pico2, Example::RtosSsd1306Counter)
+        | (Chip::Pico2W, Example::RtosSsd1306Counter)
+        | (Chip::Ch32v203c8t6, Example::RtosSsd1306Counter) => {
+            return Err(io::Error::new(
+                io::ErrorKind::InvalidInput,
+                "rtos-ssd1306-counter is only available for bl616",
+            )
+            .into());
         }
-        (Chip::Esp32C3, Example::WifiSdkRust) | (Chip::Pico2, Example::WifiSdkRust) | (Chip::Pico2W, Example::WifiSdkRust) | (Chip::Ch32v203c8t6, Example::WifiSdkRust) => {
-            return Err(io::Error::new(io::ErrorKind::InvalidInput, "wifi-sdk-rust is only available for bl616 (Bouffalo SDK runtime)").into());
+        (Chip::Esp32C3, Example::WifiSdkRust)
+        | (Chip::Pico2, Example::WifiSdkRust)
+        | (Chip::Pico2W, Example::WifiSdkRust)
+        | (Chip::Ch32v203c8t6, Example::WifiSdkRust) => {
+            return Err(io::Error::new(
+                io::ErrorKind::InvalidInput,
+                "wifi-sdk-rust is only available for bl616 (Bouffalo SDK runtime)",
+            )
+            .into());
         }
         (Chip::Bl616, _) => {
             return Err(io::Error::new(
@@ -703,7 +819,7 @@ fn generate_project(args: NewArgs) -> Result<(), Box<dyn Error>> {
         (Chip::Ch32v203c8t6, _) => {
             return Err(io::Error::new(
                 io::ErrorKind::InvalidInput,
-                "ch32v203c8t6 supports only the ssd1306, aht10, lm75a, apds9960, apds9930, vl53l0x and ld2410c examples",
+                "ch32v203c8t6 supports only the ssd1306, i2c-irq-ssd1306, aht10, lm75a, apds9960, apds9930, vl53l0x and ld2410c examples",
             )
             .into());
         }
@@ -817,7 +933,9 @@ fn generate_project(args: NewArgs) -> Result<(), Box<dyn Error>> {
             {
                 use std::os::unix::fs::PermissionsExt;
                 let script = root.join("build.sh");
-                if script.exists() { fs::set_permissions(&script, fs::Permissions::from_mode(0o755))?; }
+                if script.exists() {
+                    fs::set_permissions(&script, fs::Permissions::from_mode(0o755))?;
+                }
             }
         }
     }
@@ -1054,7 +1172,13 @@ mod tests {
     #[test]
     fn accepts_bl616_wifi_sdk_rust_example() {
         let cli = Cli::try_parse_from([
-            "hasard-cli", "new", "demo", "--chip", "bl616", "--example", "wifi-sdk-rust",
+            "hasard-cli",
+            "new",
+            "demo",
+            "--chip",
+            "bl616",
+            "--example",
+            "wifi-sdk-rust",
         ])
         .expect("wifi-sdk-rust should parse");
         match cli.command {
