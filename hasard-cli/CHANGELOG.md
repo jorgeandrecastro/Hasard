@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.43.2
+
+### Fixed
+
+- `ch32v203c8t6/i2c-irq-ssd1306` template: `flash.sh` builds/flashes the correct `i2c-irq-ssd1306` bin.
+
 ## 0.43.1
 
 ### Changed
