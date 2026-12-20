@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.43.6
+
+### Changed
+
+- Bump generated CH32 projects to `hasard-ch32 0.7.3` (UART IRQ RX ring buffer).
+
 ## 0.43.5
 
 ### Fixed
@@ -10,7 +16,7 @@
 
 ### Fixed
 
-- `uart-irq-ld2410c` template: depend on `hasard-ch32 0.7.2` (`Uart1Rx::irq_count`) and correct `hasard-embedded-hal` version.
+- `uart-irq-ld2410c` template: depend on `hasard-ch32 0.7.3` (`Uart1Rx::irq_count`) and correct `hasard-embedded-hal` version.
 
 ## 0.43.3
 
@@ -611,7 +617,7 @@
 
 ### Changed
 
-- Update templates to `hasard-rp` 0.9.1, `hasard-cyw43` 0.7.2,
+- Update templates to `hasard-rp` 0.9.1, `hasard-cyw43` 0.7.3,
   `hasard-cyw43-pio` 0.9.1, `hasard-esp32-c3-hal` 0.3.3,
   `hasard-executor` 0.4.2, and `hasard-time` 0.5.2.
 

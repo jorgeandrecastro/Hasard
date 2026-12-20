@@ -157,6 +157,7 @@ impl core::error::Error for Error {}
 
 /// Safety bound for the burst loop: iterations without a new byte and
 /// without the IDLE flag before the read gives up and returns what it has.
+#[cfg(not(feature = "uart-irq"))]
 const BURST_SPINS: u32 = 2_000;
 
 /// Number of live halves (0, 1 or 2). Guards against two `Uart1` at once and
@@ -167,111 +168,126 @@ const USART1_IRQ: u16 = 53;
 
 #[cfg(feature = "uart-irq")]
 mod irq {
+    use super::Error;
     use crate::pac::USART1 as UART;
     use core::cell::RefCell;
     use core::sync::atomic::{AtomicU32, Ordering};
     use core::task::{Context, Waker};
     use critical_section::Mutex;
 
+    const RX_BUF_SIZE: usize = 256;
+
+    struct RxRing {
+        buf: [u8; RX_BUF_SIZE],
+        head: usize,
+        tail: usize,
+        err: Option<Error>,
+    }
+    impl RxRing {
+        const fn new() -> Self { Self { buf: [0; RX_BUF_SIZE], head: 0, tail: 0, err: None } }
+        fn push(&mut self, b: u8) {
+            let next = (self.head + 1) % RX_BUF_SIZE;
+            if next == self.tail {
+                // overflow: drop oldest byte
+                self.tail = (self.tail + 1) % RX_BUF_SIZE;
+                self.err = Some(Error::Overrun);
+            }
+            self.buf[self.head] = b;
+            self.head = next;
+        }
+        fn pop(&mut self) -> Option<u8> {
+            if self.head == self.tail { return None; }
+            let b = self.buf[self.tail];
+            self.tail = (self.tail + 1) % RX_BUF_SIZE;
+            Some(b)
+        }
+        fn take_err(&mut self) -> Option<Error> { self.err.take() }
+        fn has_data_or_err(&self) -> bool { self.head != self.tail || self.err.is_some() }
+    }
+
     static RX_WAKER: Mutex<RefCell<Option<Waker>>> = Mutex::new(RefCell::new(None));
     static TX_WAKER: Mutex<RefCell<Option<Waker>>> = Mutex::new(RefCell::new(None));
+    static RX_RING: Mutex<RefCell<RxRing>> = Mutex::new(RefCell::new(RxRing::new()));
     static IRQ_COUNT: AtomicU32 = AtomicU32::new(0);
 
     pub(super) fn irq_count() -> u32 { IRQ_COUNT.load(Ordering::Relaxed) }
+    pub(super) fn pop_byte() -> Option<u8> { critical_section::with(|cs| RX_RING.borrow_ref_mut(cs).pop()) }
+    pub(super) fn take_err() -> Option<Error> { critical_section::with(|cs| RX_RING.borrow_ref_mut(cs).take_err()) }
+    pub(super) fn has_data_or_err() -> bool { critical_section::with(|cs| RX_RING.borrow_ref(cs).has_data_or_err()) }
 
     pub(super) fn arm_rx() {
         UART.ctlr1().modify(|v| {
             v.set_rxneie(true);
             v.set_peie(true);
+            v.set_idleie(true);
         });
     }
-    pub(super) fn arm_txe() {
-        UART.ctlr1().modify(|v| v.set_txeie(true));
-    }
-    pub(super) fn arm_tc() {
-        UART.ctlr1().modify(|v| v.set_tcie(true));
-    }
-    pub(super) fn disarm_txe() {
-        UART.ctlr1().modify(|v| v.set_txeie(false));
-    }
-    pub(super) fn disarm_tc() {
-        UART.ctlr1().modify(|v| v.set_tcie(false));
-    }
-    pub(super) fn disarm_rx() {
-        UART.ctlr1().modify(|v| {
-            v.set_rxneie(false);
-            v.set_peie(false);
-        });
-    }
+    pub(super) fn arm_txe() { UART.ctlr1().modify(|v| v.set_txeie(true)); }
+    pub(super) fn arm_tc() { UART.ctlr1().modify(|v| v.set_tcie(true)); }
+    pub(super) fn disarm_txe() { UART.ctlr1().modify(|v| v.set_txeie(false)); }
+    pub(super) fn disarm_tc() { UART.ctlr1().modify(|v| v.set_tcie(false)); }
 
     fn reg_rx_waker(cx: &Context<'_>) {
         critical_section::with(|cs| {
             let mut slot = RX_WAKER.borrow_ref_mut(cs);
-            match &*slot {
-                Some(w) if w.will_wake(cx.waker()) => {}
-                _ => *slot = Some(cx.waker().clone()),
-            }
+            match &*slot { Some(w) if w.will_wake(cx.waker()) => {} _ => *slot = Some(cx.waker().clone()) }
         });
     }
     fn reg_tx_waker(cx: &Context<'_>) {
         critical_section::with(|cs| {
             let mut slot = TX_WAKER.borrow_ref_mut(cs);
-            match &*slot {
-                Some(w) if w.will_wake(cx.waker()) => {}
-                _ => *slot = Some(cx.waker().clone()),
-            }
+            match &*slot { Some(w) if w.will_wake(cx.waker()) => {} _ => *slot = Some(cx.waker().clone()) }
         });
     }
 
-    pub(super) fn wait_rx(cx: &Context<'_>) {
-        reg_rx_waker(cx);
-        arm_rx();
-    }
-    pub(super) fn wait_txe(cx: &Context<'_>) {
-        reg_tx_waker(cx);
-        arm_txe();
-    }
-    pub(super) fn wait_tc(cx: &Context<'_>) {
-        reg_tx_waker(cx);
-        arm_tc();
-    }
+    pub(super) fn wait_rx(cx: &Context<'_>) { reg_rx_waker(cx); arm_rx(); }
+    pub(super) fn wait_txe(cx: &Context<'_>) { reg_tx_waker(cx); arm_txe(); }
+    pub(super) fn wait_tc(cx: &Context<'_>) { reg_tx_waker(cx); arm_tc(); }
 
-    fn wake_rx() {
-        critical_section::with(|cs| {
-            if let Some(w) = RX_WAKER.borrow_ref_mut(cs).take() {
-                w.wake();
-            }
-        });
-    }
-    fn wake_tx() {
-        critical_section::with(|cs| {
-            if let Some(w) = TX_WAKER.borrow_ref_mut(cs).take() {
-                w.wake();
-            }
-        });
-    }
+    fn wake_rx() { critical_section::with(|cs| { if let Some(w) = RX_WAKER.borrow_ref_mut(cs).take() { w.wake(); } }); }
+    fn wake_tx() { critical_section::with(|cs| { if let Some(w) = TX_WAKER.borrow_ref_mut(cs).take() { w.wake(); } }); }
 
     fn on_interrupt() {
         IRQ_COUNT.fetch_add(1, Ordering::Relaxed);
         let s = UART.statr().read();
-        // RXNE/ORE fire under RXNEIE; PE under PEIE. FE/NE are detected by the
-        // task when it wakes on RXNE/ORE/PE.
-        let rx = s.rxne() || s.ore() || s.pe();
+        let rxne = s.rxne();
+        let ore = s.ore();
+        let fe = s.fe();
+        let ne = s.ne();
+        let pe = s.pe();
+        let idle = s.idle();
         let txe = s.txe();
         let tc = s.tc();
+
+        if rxne || ore || fe || ne || pe {
+            critical_section::with(|cs| {
+                let mut ring = RX_RING.borrow_ref_mut(cs);
+                while UART.statr().read().rxne() {
+                    let b = UART.datar().read().dr() as u8;
+                    ring.push(b);
+                }
+                let s2 = UART.statr().read();
+                if s2.ore() || s2.fe() || s2.ne() || s2.pe() {
+                    let _ = UART.datar().read();
+                    if ring.err.is_none() {
+                        ring.err = Some(if s2.ore() { Error::Overrun } else if s2.fe() { Error::Framing } else if s2.ne() { Error::Noise } else { Error::Parity });
+                    }
+                }
+            });
+        }
+        if idle {
+            // Clear IDLE: read SR then DR.
+            let _ = UART.statr().read();
+            let _ = UART.datar().read();
+        }
+
+        // TX/TC are one-shot; RX IRQs stay armed (ring-buffer mode).
         UART.ctlr1().modify(|v| {
-            if rx {
-                v.set_rxneie(false);
-                v.set_peie(false);
-            }
-            if txe {
-                v.set_txeie(false);
-            }
-            if tc {
-                v.set_tcie(false);
-            }
+            if txe { v.set_txeie(false); }
+            if tc { v.set_tcie(false); }
         });
-        if rx {
+
+        if rxne || ore || fe || ne || pe || idle {
             wake_rx();
         }
         if txe || tc {
@@ -280,9 +296,7 @@ mod irq {
     }
 
     #[unsafe(no_mangle)]
-    extern "C" fn USART1() {
-        on_interrupt();
-    }
+    extern "C" fn USART1() { on_interrupt(); }
 }
 
 /// Called when a half is dropped; the last one stops the USART.
@@ -311,6 +325,7 @@ pub struct Uart1Tx<TX = PA9> {
 /// Receiving half.
 pub struct Uart1Rx<RX = PA10> {
     _pin: RX,
+    #[cfg_attr(feature = "uart-irq", allow(dead_code))]
     regs: Usart,
 }
 
@@ -505,49 +520,78 @@ impl<RX> Uart1Rx<RX> {
     /// `Ok(None)`: nothing yet. `Ok(Some(n))`: `n >= 1` bytes copied.
     /// `Err`: a receive error was pending and has been cleared.
     fn try_read(&mut self, buf: &mut [u8]) -> Result<Option<usize>, Error> {
-        let mut n = 0;
-        let mut spins = 0u32;
-        while n < buf.len() {
-            let status = self.regs.statr().read();
-            if status.ore() || status.fe() || status.ne() || status.pe() {
-                if n > 0 {
-                    // Good bytes first; the flag stays set for the next call.
+        #[cfg(feature = "uart-irq")]
+        {
+            let mut n = 0;
+            while n < buf.len() {
+                if let Some(b) = irq::pop_byte() {
+                    buf[n] = b;
+                    n += 1;
+                } else {
                     break;
                 }
-                // Reading DATAR after STATR clears the flags (and drops the byte).
-                let _ = self.regs.datar().read();
-                return Err(if status.ore() {
-                    Error::Overrun
-                } else if status.fe() {
-                    Error::Framing
-                } else if status.ne() {
-                    Error::Noise
-                } else {
-                    Error::Parity
-                });
             }
-            if status.rxne() {
-                buf[n] = self.regs.datar().read().dr() as u8; // 8 data bits; drops the parity bit
-                n += 1;
-                spins = 0;
-                continue;
+            if n > 0 {
+                return Ok(Some(n));
             }
-            // No byte ready. Nothing received yet: let the caller wait.
-            // Otherwise a burst is under way: keep spinning (no yielding, no
-            // parsing) until the line goes idle, so that the one-byte receive
-            // register is emptied before the next byte arrives.
-            if n == 0 || status.idle() || spins >= BURST_SPINS {
-                break;
+            if let Some(e) = irq::take_err() {
+                return Err(e);
             }
-            spins += 1;
+            return Ok(None);
         }
-        Ok((n > 0).then_some(n))
+        #[cfg(not(feature = "uart-irq"))]
+        {
+            let mut n = 0;
+            let mut spins = 0u32;
+            while n < buf.len() {
+                let status = self.regs.statr().read();
+                if status.ore() || status.fe() || status.ne() || status.pe() {
+                    if n > 0 {
+                        // Good bytes first; the flag stays set for the next call.
+                        break;
+                    }
+                    // Reading DATAR after STATR clears the flags (and drops the byte).
+                    let _ = self.regs.datar().read();
+                    return Err(if status.ore() {
+                        Error::Overrun
+                    } else if status.fe() {
+                        Error::Framing
+                    } else if status.ne() {
+                        Error::Noise
+                    } else {
+                        Error::Parity
+                    });
+                }
+                if status.rxne() {
+                    buf[n] = self.regs.datar().read().dr() as u8; // 8 data bits; drops the parity bit
+                    n += 1;
+                    spins = 0;
+                    continue;
+                }
+                // No byte ready. Nothing received yet: let the caller wait.
+                // Otherwise a burst is under way: keep spinning (no yielding, no
+                // parsing) until the line goes idle, so that the one-byte receive
+                // register is emptied before the next byte arrives.
+                if n == 0 || status.idle() || spins >= BURST_SPINS {
+                    break;
+                }
+                spins += 1;
+            }
+            Ok((n > 0).then_some(n))
+        }
     }
 
     /// `true` if a read would complete at once (data or a pending error).
     pub fn read_ready(&mut self) -> bool {
-        let s = self.regs.statr().read();
-        s.rxne() || s.ore() || s.fe() || s.ne() || s.pe()
+        #[cfg(feature = "uart-irq")]
+        {
+            return irq::has_data_or_err();
+        }
+        #[cfg(not(feature = "uart-irq"))]
+        {
+            let s = self.regs.statr().read();
+            s.rxne() || s.ore() || s.fe() || s.ne() || s.pe()
+        }
     }
 
     /// Blocks until at least one byte (or an error) is available.
@@ -563,33 +607,42 @@ impl<RX> Uart1Rx<RX> {
         }
     }
 
-    /// Async [`read_blocking`](Self::read_blocking). Cancel-safe: bytes only
-    /// leave the data register when the read completes.
+    /// Async [`read_blocking`](Self::read_blocking). Cancel-safe.
+    /// With `uart-irq` bytes are buffered in an ISR ring; without it bytes are
+    /// pulled directly from the data register.
     pub async fn read_async(&mut self, buf: &mut [u8]) -> Result<usize, Error> {
         if buf.is_empty() {
             return Ok(0);
         }
-        poll_fn(|cx| match self.try_read(buf) {
-            Ok(Some(n)) => {
-                #[cfg(feature = "uart-irq")]
-                irq::disarm_rx();
-                Poll::Ready(Ok(n))
-            }
-            Ok(None) => {
-                #[cfg(feature = "uart-irq")]
-                {
-                    irq::wait_rx(cx);
+        poll_fn(|cx| {
+            #[cfg(feature = "uart-irq")]
+            {
+                // drain ring
+                let mut n = 0;
+                while n < buf.len() {
+                    if let Some(b) = irq::pop_byte() {
+                        buf[n] = b;
+                        n += 1;
+                    } else {
+                        break;
+                    }
                 }
-                #[cfg(not(feature = "uart-irq"))]
-                {
-                    cx.waker().wake_by_ref();
+                if n > 0 {
+                    return Poll::Ready(Ok(n));
                 }
-                Poll::Pending
+                if let Some(e) = irq::take_err() {
+                    return Poll::Ready(Err(e));
+                }
+                irq::wait_rx(cx);
+                return Poll::Pending;
             }
-            Err(e) => {
-                #[cfg(feature = "uart-irq")]
-                irq::disarm_rx();
-                Poll::Ready(Err(e))
+            #[cfg(not(feature = "uart-irq"))]
+            {
+                match self.try_read(buf) {
+                    Ok(Some(n)) => Poll::Ready(Ok(n)),
+                    Ok(None) => { cx.waker().wake_by_ref(); Poll::Pending }
+                    Err(e) => Poll::Ready(Err(e)),
+                }
             }
         })
         .await
