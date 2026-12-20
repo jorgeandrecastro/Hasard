@@ -9,7 +9,7 @@ use clap::{Args, Parser, Subcommand, ValueEnum};
 #[command(
     version,
     about,
-    after_help = "Examples:\n  hasard-cli help new\n  hasard-cli new my-project --chip pico2 --example quirky\n  hasard-cli new my-project --chip pico2-w --example quirky\n      hasard-cli new my-project --chip pico2-w --example quirky-pio\n  hasard-cli new my-project --chip bl616 --example quirky\n  hasard-cli new my-project --chip bl616 --example ld2410c\n  hasard-cli new my-project --chip bl616 --example servo\n  hasard-cli new my-project --chip ch32v203c8t6 --example ssd1306\n  hasard-cli new my-project --chip ch32v203c8t6 --example aht10\n  hasard-cli new my-project --chip ch32v203c8t6 --example lm75a\n  hasard-cli new my-project --chip ch32v203c8t6 --example apds9960\n  hasard-cli new my-project --chip ch32v203c8t6 --example apds9930\n  hasard-cli new my-project --chip ch32v203c8t6 --example vl53l0x\n  hasard-cli new my-project --chip ch32v203c8t6 --example ld2410c\n  hasard-cli quirky"
+    after_help = "Examples:\n  hasard-cli help new\n  hasard-cli new my-project --chip pico2 --example quirky\n  hasard-cli new my-project --chip pico2-w --example quirky\n      hasard-cli new my-project --chip pico2-w --example quirky-pio\n  hasard-cli new my-project --chip bl616 --example quirky\n  hasard-cli new my-project --chip bl616 --example ld2410c\n  hasard-cli new my-project --chip bl616 --example servo\n  hasard-cli new my-project --chip bl616 --example wifi-sdk-rust\n  hasard-cli new my-project --chip ch32v203c8t6 --example ssd1306\n  hasard-cli new my-project --chip ch32v203c8t6 --example aht10\n  hasard-cli new my-project --chip ch32v203c8t6 --example lm75a\n  hasard-cli new my-project --chip ch32v203c8t6 --example apds9960\n  hasard-cli new my-project --chip ch32v203c8t6 --example apds9930\n  hasard-cli new my-project --chip ch32v203c8t6 --example vl53l0x\n  hasard-cli new my-project --chip ch32v203c8t6 --example ld2410c\n  hasard-cli quirky"
 )]
 struct Cli {
     #[command(subcommand)]
@@ -20,7 +20,7 @@ struct Cli {
 enum Command {
     /// Generate a new embedded project.
     #[command(
-        after_help = "Supported combinations:\n  esp32-c3:       ld2410c, ssd1306, quirky, gc9a01\n  bl616:          quirky, ld2410c, gc9a01, boot-button, servo, flame-ssd1306, wdg-dma-ssd1306, ssd1306-counter, rtos-ssd1306-counter (flashing requires the Bouffalo Lab SDK)\n  pico2:          quirky\n  pico2-w:        quirky, quirky-pio\n  ch32v203c8t6:   ssd1306, aht10, lm75a, apds9960, apds9930, vl53l0x, ld2410c"
+        after_help = "Supported combinations:\n  esp32-c3:       ld2410c, ssd1306, quirky, gc9a01\n  bl616:          quirky, ld2410c, gc9a01, boot-button, servo, flame-ssd1306, wdg-dma-ssd1306, ssd1306-counter, rtos-ssd1306-counter, wifi-sdk-rust (WiFi/RTOS require Bouffalo Lab SDK)\n  pico2:          quirky\n  pico2-w:        quirky, quirky-pio\n  ch32v203c8t6:   ssd1306, aht10, lm75a, apds9960, apds9930, vl53l0x, ld2410c"
     )]
     New(NewArgs),
     /// Display Quirky, the Hasard mascot.
@@ -83,6 +83,8 @@ enum Example {
     Ssd1306Counter,
     #[value(name = "rtos-ssd1306-counter")]
     RtosSsd1306Counter,
+    #[value(name = "wifi-sdk-rust")]
+    WifiSdkRust,
     #[value(name = "quirky")]
     Quirky,
     #[value(name = "quirky-pio")]
@@ -135,6 +137,45 @@ const QUIRKY_ART: &str = r#"
 
 fn generate_project(args: NewArgs) -> Result<(), Box<dyn Error>> {
     validate_project_name(&args.project_name)?;
+
+    if matches!((args.chip, args.example), (Chip::Bl616, Example::WifiSdkRust)) {
+        let root = Path::new(&args.project_name);
+        fs::create_dir(root)?;
+        let files: [(&str, &str); 8] = [
+            ("Cargo.toml", include_str!("../templates/bl616/wifi-sdk-rust/Cargo.toml.template")),
+            ("README.md", include_str!("../templates/bl616/wifi-sdk-rust/README.md")),
+            (".cargo/config.toml", include_str!("../templates/bl616/wifi-sdk-rust/.cargo/config.toml")),
+            (".gitignore", include_str!("../templates/bl616/wifi-sdk-rust/.gitignore")),
+            ("build.sh", include_str!("../templates/bl616/wifi-sdk-rust/build.sh")),
+            ("c_main.c", include_str!("../templates/bl616/wifi-sdk-rust/c_main.c")),
+            ("src/lib.rs", include_str!("../templates/bl616/wifi-sdk-rust/src/lib.rs")),
+            ("src/app.rs", include_str!("../templates/bl616/wifi-sdk-rust/src/app.rs")),
+        ];
+        for (relative_path, contents) in files {
+            let destination = root.join(relative_path);
+            if let Some(parent) = destination.parent() { fs::create_dir_all(parent)?; }
+            let contents = contents
+                .replace("{{project-name}}", &args.project_name)
+                .replace("{{project_name}}", &args.project_name)
+                .replace("{{board_name}}", "bl616");
+            fs::write(destination, contents)?;
+        }
+        #[cfg(unix)]
+        {
+            use std::os::unix::fs::PermissionsExt;
+            let script = root.join("build.sh");
+            if script.exists() { fs::set_permissions(&script, fs::Permissions::from_mode(0o755))?; }
+        }
+        println!("Created Hasard project '{}' for bl616 (wifi-sdk-rust).", args.project_name);
+        println!();
+        println!("Next steps:");
+        println!("  cd {}", args.project_name);
+        println!("  export BL_SDK_BASE=/path/to/bouffalo_sdk");
+        println!("  export WIFI_SSID=... WIFI_PASS=...");
+        println!("  ./build.sh            # build");
+        println!("  COMX=/dev/ttyUSB0 ./build.sh flash");
+        return Ok(());
+    }
 
     let (board_name, example_name, files) = match (args.chip, args.example) {
         (Chip::Ch32v203c8t6, Example::Aht10) => (
@@ -649,10 +690,13 @@ fn generate_project(args: NewArgs) -> Result<(), Box<dyn Error>> {
         (Chip::Esp32C3, Example::RtosSsd1306Counter) | (Chip::Pico2, Example::RtosSsd1306Counter) | (Chip::Pico2W, Example::RtosSsd1306Counter) | (Chip::Ch32v203c8t6, Example::RtosSsd1306Counter) => {
             return Err(io::Error::new(io::ErrorKind::InvalidInput, "rtos-ssd1306-counter is only available for bl616").into());
         }
+        (Chip::Esp32C3, Example::WifiSdkRust) | (Chip::Pico2, Example::WifiSdkRust) | (Chip::Pico2W, Example::WifiSdkRust) | (Chip::Ch32v203c8t6, Example::WifiSdkRust) => {
+            return Err(io::Error::new(io::ErrorKind::InvalidInput, "wifi-sdk-rust is only available for bl616 (Bouffalo SDK runtime)").into());
+        }
         (Chip::Bl616, _) => {
             return Err(io::Error::new(
                 io::ErrorKind::InvalidInput,
-                "bl616 supports only the quirky, ld2410c, gc9a01, boot-button, servo, flame-ssd1306, wdg-dma-ssd1306, ssd1306-counter and rtos-ssd1306-counter examples",
+                "bl616 supports only the quirky, ld2410c, gc9a01, boot-button, servo, flame-ssd1306, wdg-dma-ssd1306, ssd1306-counter, rtos-ssd1306-counter and wifi-sdk-rust examples",
             )
             .into());
         }
@@ -740,31 +784,41 @@ fn generate_project(args: NewArgs) -> Result<(), Box<dyn Error>> {
     }
 
     if matches!(args.chip, Chip::Bl616) {
-        let (build, memory_x, flash_sh) = match args.example {
-            Example::RtosSsd1306Counter => (
-                include_str!("../templates/bl616/rtos-ssd1306-counter/build.rs"),
-                include_str!("../templates/bl616/rtos-ssd1306-counter/memory.x"),
-                include_str!("../templates/bl616/rtos-ssd1306-counter/flash.sh"),
-            ),
-            Example::Ssd1306Counter => (
-                include_str!("../templates/bl616/ssd1306-counter/build.rs"),
-                include_str!("../templates/bl616/ssd1306-counter/memory.x"),
-                include_str!("../templates/bl616/ssd1306-counter/flash.sh"),
-            ),
-            _ => (
-                include_str!("../templates/bl616/quirky/build.rs"),
-                include_str!("../templates/bl616/quirky/memory.x"),
-                include_str!("../templates/bl616/quirky/flash.sh"),
-            ),
-        };
-        fs::write(root.join("build.rs"), build)?;
-        fs::write(root.join("memory.x"), memory_x)?;
-        let script = root.join("flash.sh");
-        fs::write(&script, flash_sh)?;
-        #[cfg(unix)]
-        {
-            use std::os::unix::fs::PermissionsExt;
-            fs::set_permissions(&script, fs::Permissions::from_mode(0o755))?;
+        if !matches!(args.example, Example::WifiSdkRust) {
+            let (build, memory_x, flash_sh) = match args.example {
+                Example::RtosSsd1306Counter => (
+                    include_str!("../templates/bl616/rtos-ssd1306-counter/build.rs"),
+                    include_str!("../templates/bl616/rtos-ssd1306-counter/memory.x"),
+                    include_str!("../templates/bl616/rtos-ssd1306-counter/flash.sh"),
+                ),
+                Example::Ssd1306Counter => (
+                    include_str!("../templates/bl616/ssd1306-counter/build.rs"),
+                    include_str!("../templates/bl616/ssd1306-counter/memory.x"),
+                    include_str!("../templates/bl616/ssd1306-counter/flash.sh"),
+                ),
+                _ => (
+                    include_str!("../templates/bl616/quirky/build.rs"),
+                    include_str!("../templates/bl616/quirky/memory.x"),
+                    include_str!("../templates/bl616/quirky/flash.sh"),
+                ),
+            };
+            fs::write(root.join("build.rs"), build)?;
+            fs::write(root.join("memory.x"), memory_x)?;
+            let script = root.join("flash.sh");
+            fs::write(&script, flash_sh)?;
+            #[cfg(unix)]
+            {
+                use std::os::unix::fs::PermissionsExt;
+                fs::set_permissions(&script, fs::Permissions::from_mode(0o755))?;
+            }
+        } else {
+            // wifi-sdk-rust uses build.sh + SDK toolchain flow
+            #[cfg(unix)]
+            {
+                use std::os::unix::fs::PermissionsExt;
+                let script = root.join("build.sh");
+                if script.exists() { fs::set_permissions(&script, fs::Permissions::from_mode(0o755))?; }
+            }
         }
     }
 
@@ -995,6 +1049,21 @@ mod tests {
             ])
             .is_ok()
         );
+    }
+
+    #[test]
+    fn accepts_bl616_wifi_sdk_rust_example() {
+        let cli = Cli::try_parse_from([
+            "hasard-cli", "new", "demo", "--chip", "bl616", "--example", "wifi-sdk-rust",
+        ])
+        .expect("wifi-sdk-rust should parse");
+        match cli.command {
+            crate::Command::New(args) => {
+                assert!(matches!(args.chip, crate::Chip::Bl616));
+                assert!(matches!(args.example, crate::Example::WifiSdkRust));
+            }
+            crate::Command::Quirky => panic!("expected new"),
+        }
     }
 
     #[test]

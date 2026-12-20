@@ -1,6 +1,6 @@
 [package]
 name = "hasard-cli"
-version = "0.41.5"
+version = "0.42.0"
 edition = "2024"
 rust-version = "1.85"
 license = "MIT OR Apache-2.0"
@@ -19,6 +19,9 @@ include = [
     "templates/**/*.sh",
     "templates/**/*.png",
     "templates/**/*.x",
+    "templates/**/*.c",
+    "templates/**/.gitignore",
+    "templates/**/config.toml",
     "README.md",
     "CHANGELOG.md",
     "LICENSE-APACHE",

@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.42.0
+
+- Added `bl616` / `wifi-sdk-rust` template (HW-validated v1): Rust staticlib linked into Bouffalo SDK FreeRTOS/lwIP WiFi runtime (`GOT_IP` + Rust task). FreeRTOS is sole scheduler; no `hasard-executor`/smoltcp in this path.
+- New build flow for WiFi template: `./build.sh` (uses `BL_SDK_BASE`, `WIFI_SSID`/`WIFI_PASS` or `ssid`/`pass`, RISC-V GCC toolchain).
+- Template shows WiFi/IP status on SSD1306 (SCL=GPIO14 SDA=GPIO11, 1 card + 1 screen, no UART) like quirky examples.
+
 ## 0.41.5
 
 - README: document `rtos-ssd1306-counter` (FreeRTOS) BL616 variant and flash command (`PORT=... BL_SDK_BASE=... ./flash.sh`).

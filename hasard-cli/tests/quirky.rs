@@ -31,7 +31,8 @@ fn displays_quirky_and_help() {
         .unwrap();
     assert!(output.status.success());
     let text = String::from_utf8(output.stdout).unwrap();
-    assert!(text.contains("flashing requires the Bouffalo Lab SDK"));
+    assert!(text.contains("Bouffalo Lab SDK"));
+    assert!(text.contains("wifi-sdk-rust"));
 }
 
 #[test]
@@ -744,7 +745,7 @@ fn generates_bl616_quirky_project() {
         .output()
         .unwrap();
     assert!(!output.status.success());
-    assert!(String::from_utf8_lossy(&output.stderr).contains("bl616 supports only the quirky, ld2410c, gc9a01, boot-button, servo, flame-ssd1306, wdg-dma-ssd1306, ssd1306-counter and rtos-ssd1306-counter examples"));
+    assert!(String::from_utf8_lossy(&output.stderr).contains("bl616 supports only the quirky, ld2410c, gc9a01, boot-button, servo, flame-ssd1306, wdg-dma-ssd1306, ssd1306-counter, rtos-ssd1306-counter and wifi-sdk-rust examples"));
     assert!(!dir.join("unsupported").exists());
 
     fs::remove_dir_all(dir).unwrap();
