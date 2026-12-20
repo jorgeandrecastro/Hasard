@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.43.8
+
+### Changed
+
+- `ch32v203c8t6` `gpio-irq-button`: use onboard BOOT0/PA0 button (no external button) and blink onboard LED (PC13) on each press.
+
 ## 0.43.7
 
 ### Added

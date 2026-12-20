@@ -1,81 +1,89 @@
 #![no_std]
 #![no_main]
+#![feature(impl_trait_in_assoc_type)]
 
-use core::future::Future;
-use core::pin::pin;
-use core::task::{Context, Poll, Waker};
+use core::fmt::Write;
 
-use hasard_ch32::{
-    entry,
-    exti::{Edge, ExtiInput},
-    gpio::{PA0, PB6, PB7, Pull},
-    i2c::{Config as I2cConfig, I2c, I2c1},
-};
-use hasard_ssd1306::Ssd1306;
-use panic_halt as _;
+use hasard_ch32::gpio::{self, Level, Mode, Pull, Speed};
+use hasard_ch32::rcc::ClockConfig;
+use hasard_ch32::time_driver::SystickDriver;
+use hasard_ch32::{self as hal, exti, i2c, pac};
+use hasard_executor::Spawner;
+use hasard_ssd1306::{Ssd1306, prelude::*};
+use heapless::String;
+use {ch32_metapac as _, hasard_time_driver as _};
 
-type Bus = I2c<I2c1, PB6, PB7>;
-
-fn block_on<F: Future>(future: F) -> F::Output {
-    let mut future = pin!(future);
-    let mut context = Context::from_waker(Waker::noop());
+#[panic_handler]
+fn panic(_info: &core::panic::PanicInfo) -> ! {
     loop {
-        if let Poll::Ready(output) = future.as_mut().poll(&mut context) {
-            return output;
-        }
         core::hint::spin_loop();
     }
 }
 
-fn show(oled: &mut Ssd1306<Bus>, presses: u32, irqs: u32) {
+hasard_ch32::bind_interrupts! {}
+
+hasard_time_driver::time_driver_impl!(static TIME_DRIVER: SystickDriver = SystickDriver::new());
+
+static I2C1_RESOURCES: i2c::I2cResources<1, 2, 8, 1, 9> = i2c::I2cResources::new();
+
+#[hasard_executor::main(entry = "hasard_ch32::entry")]
+async fn main(_spawner: Spawner) {
+    let p = pac::Peripherals::take().unwrap();
+    let clocks = ClockConfig::default().freeze();
+    TIME_DRIVER.init(clocks.hclk);
+
+    // Onboard LED on PC13 (active-low).
+    let mut led = gpio::PC13::new();
+    led.configure(Mode::Output(Speed::Mhz2));
+    led.set_level(Level::High);
+
+    // I2C1 on PB6/PB7 (remap=0) for SSD1306.
+    let _pb6 = hal::gpio::PB6::new();
+    let _pb7 = hal::gpio::PB7::new();
+    let mut i2c1 = i2c::I2c::<pac::peripherals::I2C1, hal::gpio::PB6, hal::gpio::PB7>::new(
+        p.I2C1,
+        Default::default(),
+        clocks.pclk1,
+        0,
+        &I2C1_RESOURCES,
+    );
+    let mut oled = Ssd1306::new(&mut i2c1, 0x3C);
+    let _ = oled.init().await;
     oled.clear();
-    oled.draw_rect(0, 0, 127, 63, true);
-    oled.draw_text(8, 1, "CH32 GPIO IRQ");
-    let mut line = *b"Press:          ";
-    write_num(&mut line[7..], presses);
-    oled.draw_text(8, 3, core::str::from_utf8(&trim0(&line)).unwrap_or("Press: ?"));
-    let mut line2 = *b"IRQs:           ";
-    write_num(&mut line2[6..], irqs);
-    oled.draw_text(8, 4, core::str::from_utf8(&trim0(&line2)).unwrap_or("IRQs: ?"));
-    oled.draw_text(8, 6, "PA0 press=GND");
-    let _ = block_on(oled.flush());
-}
+    oled.draw_text(0, 0, "BOOT0 IRQ (PB8)");
+    oled.draw_text(0, 2, "Press BOOT0");
+    oled.draw_text(0, 4, "LED blinks PC13");
+    oled.draw_text(0, 6, "IRQs: 0  n=0");
+    let _ = oled.flush().await;
 
-fn write_num(dst: &mut [u8], mut n: u32) {
-    let mut buf = [b'0'; 10];
-    let mut i = buf.len();
-    if n == 0 { i -= 1; buf[i] = b'0'; }
-    else { while n > 0 && i > 0 { i -= 1; buf[i] = b'0' + (n % 10) as u8; n /= 10; } }
-    let nstr = &buf[i..];
-    let len = nstr.len().min(dst.len());
-    dst[..len].copy_from_slice(&nstr[..len]);
-}
-fn trim0(b: &[u8]) -> &[u8] {
-    let mut end = b.len();
-    while end > 0 && b[end - 1] == 0 { end -= 1; }
-    &b[..end]
-}
+    // BOOT0 button on PB8, active-high with pull-down (like BL BOOT).
+    // EXTI line 8, port B -> EXTI9_5 IRQ. Both edges (press+release).
+    let mut boot = exti::ExtiInput::<1, 8>::new(gpio::PB8::new(), Pull::Down, exti::Edge::Both);
 
-async fn run(mut oled: Ssd1306<Bus>, mut btn: ExtiInput<0, 0>) -> ! {
-    let mut presses: u32 = 0;
-    show(&mut oled, presses, btn.irq_count());
+    let mut count: u32 = 0;
     loop {
-        btn.wait_for_low().await; // press (pull-up -> GND)
-        presses = presses.wrapping_add(1);
-        show(&mut oled, presses, btn.irq_count());
-        // simple debounce: wait for release
-        btn.wait_for_high().await;
+        boot.wait_for_high().await; // press (active-high)
+        count = count.wrapping_add(1);
+        led.set_level(Level::Low); // blink on
+
+        let irqs = boot.irq_count();
+        let mut line: String<21> = String::new();
+        let _ = write!(&mut line, "IRQs:{:<5} n={:<4}", irqs, count % 10000);
+        let mut pad = [b' '; 21];
+        let bytes = line.as_bytes();
+        pad[..bytes.len()].copy_from_slice(bytes);
+        let text = core::str::from_utf8(&pad).unwrap_or("IRQs: ?          ");
+
+        oled.fill_rect(0, 16, 127, 23, false);
+        oled.draw_text(0, 2, "PRESSED        ");
+        oled.fill_rect(0, 48, 127, 63, false);
+        oled.draw_text(0, 6, text);
+        let _ = oled.flush().await;
+
+        boot.wait_for_low().await; // release
+        led.set_level(Level::High); // off
+        oled.fill_rect(0, 16, 127, 23, false);
+        oled.draw_text(0, 2, "RELEASED       ");
+        let _ = oled.flush().await;
     }
-}
-
-#[entry]
-fn main() -> ! {
-    hasard_ch32::time_driver::init();
-    let i2c = I2c::<I2c1, PB6, PB7>::new(PB6::new(), PB7::new(), I2cConfig::default().frequency(100_000))
-        .expect("PB6/PB7 I2C1 pins");
-    let mut oled = Ssd1306::new(i2c, 0x3C);
-    let _ = block_on(oled.init());
-
-    let btn = ExtiInput::new(PA0::new(), Pull::Up, Edge::Both);
-    block_on(run(oled, btn))
 }
