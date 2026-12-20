@@ -1,5 +1,13 @@
 # Changelog
 
+## 0.7.1
+
+### Added
+
+- `uart-irq` feature: interrupt-driven async USART1 waits (PFIC `USART1` IRQ
+  wakes RX/TX tasks), same pattern as `i2c-irq`. Cooperative polling remains
+  the default without the feature.
+
 ## 0.7.0
 
 ### Added

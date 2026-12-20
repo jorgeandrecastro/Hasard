@@ -1,6 +1,6 @@
 [package]
 name = "hasard-ch32"
-version = "0.7.0"
+version = "0.7.1"
 edition = "2024"
 license = "MIT OR Apache-2.0"
 repository = "https://github.com/jorgeandrecastro/Hasard"
@@ -27,6 +27,10 @@ critical-section-impl = ["riscv/critical-section-single-hart"]
 # Interrupt-driven async I2C transfers (I2Cx_EV / I2Cx_ER).
 # Without it, async I2C uses cooperative polling.
 i2c-irq = []
+
+# Interrupt-driven async UART waits (USART1 IRQ).
+# Without it, async UART uses cooperative polling.
+uart-irq = []
 
 ch32v203c8t6 = ["ch32-metapac/ch32v203c8t6"]
 ch32v203 = ["ch32v203c8t6"]

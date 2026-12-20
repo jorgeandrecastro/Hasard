@@ -18,7 +18,7 @@ register access and `riscv-rt` for runtime support.
 
 ```toml
 [dependencies]
-hasard-ch32 = { version = "0.7.0", features = ["ch32v203c8t6", "rt"] }
+hasard-ch32 = { version = "0.7.1", features = ["ch32v203c8t6", "rt"] }
 ```
 
 Enable the same ecosystem integrations as the ESP32-C3 and BL61x HALs:
@@ -26,7 +26,7 @@ Enable the same ecosystem integrations as the ESP32-C3 and BL61x HALs:
 ```toml
 [dependencies]
 hasard-ch32 = {
-    version = "0.7.0",
+    version = "0.7.1",
     features = ["ch32v203c8t6", "rt", "time", "time-driver", "executor-thread"]
 }
 ```
@@ -72,6 +72,31 @@ validated on physical hardware.
 - `executor-thread`: re-exports `hasard-executor`.
 - `i2c-irq`: interrupt-driven async I2C waits (PFIC IRQ wakes the async
   task; `interrupt::init()` enables machine external interrupts).
+- `uart-irq`: interrupt-driven async USART1 waits (PFIC IRQ wakes the async
+  task).
+
+## Quickstart (async, interrupt-driven)
+
+```rust,ignore
+#![no_std]
+#![no_main]
+use hasard_ch32::{entry, gpio::{PB6, PB7}, i2c::{Config, I2c, I2c1}};
+
+#[entry]
+fn main() -> ! {
+    hasard_ch32::time_driver::init();
+    let mut i2c = I2c::<I2c1, PB6, PB7>::new(
+        PB6::new(), PB7::new(), Config::default().frequency(100_000),
+    ).unwrap();
+    // async I2C uses PFIC IRQs with the `i2c-irq` feature:
+    // I2c::new() enables the IRQ lines and global MIE.
+    loop { /* drive your async executor / block_on here */ }
+}
+```
+
+Enable features: `ch32v203c8t6,rt,time,time-driver,critical-section-impl,i2c-irq`
+(and `uart-irq` for interrupt-driven async USART1). Without `*-irq`, async
+falls back to cooperative polling.
 
 ## Hardware validation
 

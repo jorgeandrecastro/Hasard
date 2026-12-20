@@ -34,8 +34,14 @@
 //! Only one `Uart1` can exist. The USART is switched off when both halves
 //! are dropped, and can then be created again.
 //!
-//! Async methods poll cooperatively (they wake themselves): they are correct
-//! with any executor but keep the CPU awake while waiting.
+//! # Async
+//!
+//! Without `uart-irq`, async methods poll cooperatively (they wake themselves):
+//! correct with any executor but keep the CPU awake while waiting.
+//!
+//! With the `uart-irq` feature, RX/TX waits are interrupt-driven (PFIC
+//! `USART1` IRQ): the task registers a waker, arms the relevant USART
+//! interrupt, and sleeps until the handler wakes it (like `i2c-irq`).
 
 use core::fmt;
 use core::future::poll_fn;
@@ -44,8 +50,8 @@ use core::sync::atomic::{AtomicU8, Ordering};
 use core::task::Poll;
 
 use crate::gpio::{Mode, PA9, PA10, Pull, Speed};
-use crate::pac::usart::Usart;
 use crate::pac::USART1;
+use crate::pac::usart::Usart;
 
 #[path = "uart_baud.rs"]
 mod baud;
@@ -156,6 +162,123 @@ const BURST_SPINS: u32 = 2_000;
 /// Number of live halves (0, 1 or 2). Guards against two `Uart1` at once and
 /// decides when the peripheral is switched off.
 static LIVE_HALVES: AtomicU8 = AtomicU8::new(0);
+#[cfg(feature = "uart-irq")]
+const USART1_IRQ: u16 = 53;
+
+#[cfg(feature = "uart-irq")]
+mod irq {
+    use crate::pac::USART1 as UART;
+    use core::cell::RefCell;
+    use core::task::{Context, Waker};
+    use critical_section::Mutex;
+
+    static RX_WAKER: Mutex<RefCell<Option<Waker>>> = Mutex::new(RefCell::new(None));
+    static TX_WAKER: Mutex<RefCell<Option<Waker>>> = Mutex::new(RefCell::new(None));
+
+    pub(super) fn arm_rx() {
+        UART.ctlr1().modify(|v| {
+            v.set_rxneie(true);
+            v.set_peie(true);
+        });
+    }
+    pub(super) fn arm_txe() {
+        UART.ctlr1().modify(|v| v.set_txeie(true));
+    }
+    pub(super) fn arm_tc() {
+        UART.ctlr1().modify(|v| v.set_tcie(true));
+    }
+    pub(super) fn disarm_txe() {
+        UART.ctlr1().modify(|v| v.set_txeie(false));
+    }
+    pub(super) fn disarm_tc() {
+        UART.ctlr1().modify(|v| v.set_tcie(false));
+    }
+    pub(super) fn disarm_rx() {
+        UART.ctlr1().modify(|v| {
+            v.set_rxneie(false);
+            v.set_peie(false);
+        });
+    }
+
+    fn reg_rx_waker(cx: &Context<'_>) {
+        critical_section::with(|cs| {
+            let mut slot = RX_WAKER.borrow_ref_mut(cs);
+            match &*slot {
+                Some(w) if w.will_wake(cx.waker()) => {}
+                _ => *slot = Some(cx.waker().clone()),
+            }
+        });
+    }
+    fn reg_tx_waker(cx: &Context<'_>) {
+        critical_section::with(|cs| {
+            let mut slot = TX_WAKER.borrow_ref_mut(cs);
+            match &*slot {
+                Some(w) if w.will_wake(cx.waker()) => {}
+                _ => *slot = Some(cx.waker().clone()),
+            }
+        });
+    }
+
+    pub(super) fn wait_rx(cx: &Context<'_>) {
+        reg_rx_waker(cx);
+        arm_rx();
+    }
+    pub(super) fn wait_txe(cx: &Context<'_>) {
+        reg_tx_waker(cx);
+        arm_txe();
+    }
+    pub(super) fn wait_tc(cx: &Context<'_>) {
+        reg_tx_waker(cx);
+        arm_tc();
+    }
+
+    fn wake_rx() {
+        critical_section::with(|cs| {
+            if let Some(w) = RX_WAKER.borrow_ref_mut(cs).take() {
+                w.wake();
+            }
+        });
+    }
+    fn wake_tx() {
+        critical_section::with(|cs| {
+            if let Some(w) = TX_WAKER.borrow_ref_mut(cs).take() {
+                w.wake();
+            }
+        });
+    }
+
+    fn on_interrupt() {
+        let s = UART.statr().read();
+        // RXNE/ORE fire under RXNEIE; PE under PEIE. FE/NE are detected by the
+        // task when it wakes on RXNE/ORE/PE.
+        let rx = s.rxne() || s.ore() || s.pe();
+        let txe = s.txe();
+        let tc = s.tc();
+        UART.ctlr1().modify(|v| {
+            if rx {
+                v.set_rxneie(false);
+                v.set_peie(false);
+            }
+            if txe {
+                v.set_txeie(false);
+            }
+            if tc {
+                v.set_tcie(false);
+            }
+        });
+        if rx {
+            wake_rx();
+        }
+        if txe || tc {
+            wake_tx();
+        }
+    }
+
+    #[unsafe(no_mangle)]
+    extern "C" fn USART1() {
+        on_interrupt();
+    }
+}
 
 /// Called when a half is dropped; the last one stops the USART.
 fn release() {
@@ -227,6 +350,10 @@ impl<TX: TxPin, RX: RxPin> Uart1<TX, RX> {
             v.set_te(true);
             v.set_ue(true);
         });
+        #[cfg(feature = "uart-irq")]
+        {
+            crate::interrupt::enable(USART1_IRQ);
+        }
         // Drop whatever the line produced while it was being connected.
         let _ = regs.statr().read();
         let _ = regs.datar().read();
@@ -302,9 +429,18 @@ impl<TX> Uart1Tx<TX> {
         };
         poll_fn(|cx| {
             if self.try_write_byte(first) {
+                #[cfg(feature = "uart-irq")]
+                irq::disarm_txe();
                 Poll::Ready(Ok(1))
             } else {
-                cx.waker().wake_by_ref();
+                #[cfg(feature = "uart-irq")]
+                {
+                    irq::wait_txe(cx);
+                }
+                #[cfg(not(feature = "uart-irq"))]
+                {
+                    cx.waker().wake_by_ref();
+                }
                 Poll::Pending
             }
         })
@@ -325,9 +461,18 @@ impl<TX> Uart1Tx<TX> {
     pub async fn flush_async(&mut self) -> Result<(), Error> {
         poll_fn(|cx| {
             if self.regs.statr().read().tc() {
+                #[cfg(feature = "uart-irq")]
+                irq::disarm_tc();
                 Poll::Ready(Ok(()))
             } else {
-                cx.waker().wake_by_ref();
+                #[cfg(feature = "uart-irq")]
+                {
+                    irq::wait_tc(cx);
+                }
+                #[cfg(not(feature = "uart-irq"))]
+                {
+                    cx.waker().wake_by_ref();
+                }
                 Poll::Pending
             }
         })
@@ -412,12 +557,27 @@ impl<RX> Uart1Rx<RX> {
             return Ok(0);
         }
         poll_fn(|cx| match self.try_read(buf) {
-            Ok(Some(n)) => Poll::Ready(Ok(n)),
+            Ok(Some(n)) => {
+                #[cfg(feature = "uart-irq")]
+                irq::disarm_rx();
+                Poll::Ready(Ok(n))
+            }
             Ok(None) => {
-                cx.waker().wake_by_ref();
+                #[cfg(feature = "uart-irq")]
+                {
+                    irq::wait_rx(cx);
+                }
+                #[cfg(not(feature = "uart-irq"))]
+                {
+                    cx.waker().wake_by_ref();
+                }
                 Poll::Pending
             }
-            Err(e) => Poll::Ready(Err(e)),
+            Err(e) => {
+                #[cfg(feature = "uart-irq")]
+                irq::disarm_rx();
+                Poll::Ready(Err(e))
+            }
         })
         .await
     }
