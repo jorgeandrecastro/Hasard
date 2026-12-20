@@ -18,6 +18,7 @@ pub(crate) use ch32_metapac as pac;
 pub use riscv_rt::entry;
 
 pub mod cpu;
+pub mod exti;
 pub mod gpio;
 pub mod i2c;
 pub mod interrupt;

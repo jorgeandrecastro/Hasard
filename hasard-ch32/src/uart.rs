@@ -184,7 +184,14 @@ mod irq {
         err: Option<Error>,
     }
     impl RxRing {
-        const fn new() -> Self { Self { buf: [0; RX_BUF_SIZE], head: 0, tail: 0, err: None } }
+        const fn new() -> Self {
+            Self {
+                buf: [0; RX_BUF_SIZE],
+                head: 0,
+                tail: 0,
+                err: None,
+            }
+        }
         fn push(&mut self, b: u8) {
             let next = (self.head + 1) % RX_BUF_SIZE;
             if next == self.tail {
@@ -196,13 +203,19 @@ mod irq {
             self.head = next;
         }
         fn pop(&mut self) -> Option<u8> {
-            if self.head == self.tail { return None; }
+            if self.head == self.tail {
+                return None;
+            }
             let b = self.buf[self.tail];
             self.tail = (self.tail + 1) % RX_BUF_SIZE;
             Some(b)
         }
-        fn take_err(&mut self) -> Option<Error> { self.err.take() }
-        fn has_data_or_err(&self) -> bool { self.head != self.tail || self.err.is_some() }
+        fn take_err(&mut self) -> Option<Error> {
+            self.err.take()
+        }
+        fn has_data_or_err(&self) -> bool {
+            self.head != self.tail || self.err.is_some()
+        }
     }
 
     static RX_WAKER: Mutex<RefCell<Option<Waker>>> = Mutex::new(RefCell::new(None));
@@ -210,10 +223,18 @@ mod irq {
     static RX_RING: Mutex<RefCell<RxRing>> = Mutex::new(RefCell::new(RxRing::new()));
     static IRQ_COUNT: AtomicU32 = AtomicU32::new(0);
 
-    pub(super) fn irq_count() -> u32 { IRQ_COUNT.load(Ordering::Relaxed) }
-    pub(super) fn pop_byte() -> Option<u8> { critical_section::with(|cs| RX_RING.borrow_ref_mut(cs).pop()) }
-    pub(super) fn take_err() -> Option<Error> { critical_section::with(|cs| RX_RING.borrow_ref_mut(cs).take_err()) }
-    pub(super) fn has_data_or_err() -> bool { critical_section::with(|cs| RX_RING.borrow_ref(cs).has_data_or_err()) }
+    pub(super) fn irq_count() -> u32 {
+        IRQ_COUNT.load(Ordering::Relaxed)
+    }
+    pub(super) fn pop_byte() -> Option<u8> {
+        critical_section::with(|cs| RX_RING.borrow_ref_mut(cs).pop())
+    }
+    pub(super) fn take_err() -> Option<Error> {
+        critical_section::with(|cs| RX_RING.borrow_ref_mut(cs).take_err())
+    }
+    pub(super) fn has_data_or_err() -> bool {
+        critical_section::with(|cs| RX_RING.borrow_ref(cs).has_data_or_err())
+    }
 
     pub(super) fn arm_rx() {
         UART.ctlr1().modify(|v| {
@@ -222,30 +243,65 @@ mod irq {
             v.set_idleie(true);
         });
     }
-    pub(super) fn arm_txe() { UART.ctlr1().modify(|v| v.set_txeie(true)); }
-    pub(super) fn arm_tc() { UART.ctlr1().modify(|v| v.set_tcie(true)); }
-    pub(super) fn disarm_txe() { UART.ctlr1().modify(|v| v.set_txeie(false)); }
-    pub(super) fn disarm_tc() { UART.ctlr1().modify(|v| v.set_tcie(false)); }
+    pub(super) fn arm_txe() {
+        UART.ctlr1().modify(|v| v.set_txeie(true));
+    }
+    pub(super) fn arm_tc() {
+        UART.ctlr1().modify(|v| v.set_tcie(true));
+    }
+    pub(super) fn disarm_txe() {
+        UART.ctlr1().modify(|v| v.set_txeie(false));
+    }
+    pub(super) fn disarm_tc() {
+        UART.ctlr1().modify(|v| v.set_tcie(false));
+    }
 
     fn reg_rx_waker(cx: &Context<'_>) {
         critical_section::with(|cs| {
             let mut slot = RX_WAKER.borrow_ref_mut(cs);
-            match &*slot { Some(w) if w.will_wake(cx.waker()) => {} _ => *slot = Some(cx.waker().clone()) }
+            match &*slot {
+                Some(w) if w.will_wake(cx.waker()) => {}
+                _ => *slot = Some(cx.waker().clone()),
+            }
         });
     }
     fn reg_tx_waker(cx: &Context<'_>) {
         critical_section::with(|cs| {
             let mut slot = TX_WAKER.borrow_ref_mut(cs);
-            match &*slot { Some(w) if w.will_wake(cx.waker()) => {} _ => *slot = Some(cx.waker().clone()) }
+            match &*slot {
+                Some(w) if w.will_wake(cx.waker()) => {}
+                _ => *slot = Some(cx.waker().clone()),
+            }
         });
     }
 
-    pub(super) fn wait_rx(cx: &Context<'_>) { reg_rx_waker(cx); arm_rx(); }
-    pub(super) fn wait_txe(cx: &Context<'_>) { reg_tx_waker(cx); arm_txe(); }
-    pub(super) fn wait_tc(cx: &Context<'_>) { reg_tx_waker(cx); arm_tc(); }
+    pub(super) fn wait_rx(cx: &Context<'_>) {
+        reg_rx_waker(cx);
+        arm_rx();
+    }
+    pub(super) fn wait_txe(cx: &Context<'_>) {
+        reg_tx_waker(cx);
+        arm_txe();
+    }
+    pub(super) fn wait_tc(cx: &Context<'_>) {
+        reg_tx_waker(cx);
+        arm_tc();
+    }
 
-    fn wake_rx() { critical_section::with(|cs| { if let Some(w) = RX_WAKER.borrow_ref_mut(cs).take() { w.wake(); } }); }
-    fn wake_tx() { critical_section::with(|cs| { if let Some(w) = TX_WAKER.borrow_ref_mut(cs).take() { w.wake(); } }); }
+    fn wake_rx() {
+        critical_section::with(|cs| {
+            if let Some(w) = RX_WAKER.borrow_ref_mut(cs).take() {
+                w.wake();
+            }
+        });
+    }
+    fn wake_tx() {
+        critical_section::with(|cs| {
+            if let Some(w) = TX_WAKER.borrow_ref_mut(cs).take() {
+                w.wake();
+            }
+        });
+    }
 
     fn on_interrupt() {
         IRQ_COUNT.fetch_add(1, Ordering::Relaxed);
@@ -270,7 +326,15 @@ mod irq {
                 if s2.ore() || s2.fe() || s2.ne() || s2.pe() {
                     let _ = UART.datar().read();
                     if ring.err.is_none() {
-                        ring.err = Some(if s2.ore() { Error::Overrun } else if s2.fe() { Error::Framing } else if s2.ne() { Error::Noise } else { Error::Parity });
+                        ring.err = Some(if s2.ore() {
+                            Error::Overrun
+                        } else if s2.fe() {
+                            Error::Framing
+                        } else if s2.ne() {
+                            Error::Noise
+                        } else {
+                            Error::Parity
+                        });
                     }
                 }
             });
@@ -283,8 +347,12 @@ mod irq {
 
         // TX/TC are one-shot; RX IRQs stay armed (ring-buffer mode).
         UART.ctlr1().modify(|v| {
-            if txe { v.set_txeie(false); }
-            if tc { v.set_tcie(false); }
+            if txe {
+                v.set_txeie(false);
+            }
+            if tc {
+                v.set_tcie(false);
+            }
         });
 
         if rxne || ore || fe || ne || pe || idle {
@@ -296,7 +364,9 @@ mod irq {
     }
 
     #[unsafe(no_mangle)]
-    extern "C" fn USART1() { on_interrupt(); }
+    extern "C" fn USART1() {
+        on_interrupt();
+    }
 }
 
 /// Called when a half is dropped; the last one stops the USART.
@@ -510,9 +580,13 @@ impl<RX> Uart1Rx<RX> {
     /// Number of USART1 IRQ handler entries observed (requires `uart-irq`).
     pub fn irq_count(&self) -> u32 {
         #[cfg(feature = "uart-irq")]
-        { return irq::irq_count(); }
+        {
+            return irq::irq_count();
+        }
         #[cfg(not(feature = "uart-irq"))]
-        { 0 }
+        {
+            0
+        }
     }
 
     /// Copies the bytes that are ready into `buf`.
@@ -640,7 +714,10 @@ impl<RX> Uart1Rx<RX> {
             {
                 match self.try_read(buf) {
                     Ok(Some(n)) => Poll::Ready(Ok(n)),
-                    Ok(None) => { cx.waker().wake_by_ref(); Poll::Pending }
+                    Ok(None) => {
+                        cx.waker().wake_by_ref();
+                        Poll::Pending
+                    }
                     Err(e) => Poll::Ready(Err(e)),
                 }
             }

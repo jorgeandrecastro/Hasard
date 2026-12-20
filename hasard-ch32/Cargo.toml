@@ -1,6 +1,6 @@
 [package]
 name = "hasard-ch32"
-version = "0.7.3"
+version = "0.7.4"
 edition = "2024"
 license = "MIT OR Apache-2.0"
 repository = "https://github.com/jorgeandrecastro/Hasard"
@@ -31,6 +31,10 @@ i2c-irq = []
 # Interrupt-driven async UART waits (USART1 IRQ).
 # Without it, async UART uses cooperative polling.
 uart-irq = []
+
+# Interrupt-driven async EXTI GPIO waits.
+# Without it, async EXTI uses cooperative polling.
+gpio-irq = []
 
 ch32v203c8t6 = ["ch32-metapac/ch32v203c8t6"]
 ch32v203 = ["ch32v203c8t6"]

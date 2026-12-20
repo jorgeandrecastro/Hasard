@@ -41,3 +41,9 @@ pub fn enable_usart1() {
     let rcc = crate::pac::RCC;
     rcc.apb2pcenr().modify(|v| v.set_usart1en(true));
 }
+
+/// Enable the AFIO peripheral clock.
+pub fn enable_afio() {
+    let rcc = crate::pac::RCC;
+    rcc.apb2pcenr().modify(|v| v.set_afioen(true));
+}

@@ -1,5 +1,15 @@
 # Changelog
 
+## 0.43.7
+
+### Added
+
+- New `ch32v203c8t6` / `gpio-irq-button` template: async EXTI button (PA0) with IRQ count on SSD1306.
+
+### Changed
+
+- Bump generated CH32 projects to `hasard-ch32 0.7.4` (`gpio-irq`/EXTI).
+
 ## 0.43.6
 
 ### Changed

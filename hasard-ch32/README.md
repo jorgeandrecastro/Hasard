@@ -18,7 +18,7 @@ register access and `riscv-rt` for runtime support.
 
 ```toml
 [dependencies]
-hasard-ch32 = { version = "0.7.3", features = ["ch32v203c8t6", "rt"] }
+hasard-ch32 = { version = "0.7.4", features = ["ch32v203c8t6", "rt"] }
 ```
 
 Enable the same ecosystem integrations as the ESP32-C3 and BL61x HALs:
@@ -26,7 +26,7 @@ Enable the same ecosystem integrations as the ESP32-C3 and BL61x HALs:
 ```toml
 [dependencies]
 hasard-ch32 = {
-    version = "0.7.3",
+    version = "0.7.4",
     features = ["ch32v203c8t6", "rt", "time", "time-driver", "executor-thread"]
 }
 ```
@@ -74,6 +74,7 @@ validated on physical hardware.
   task; `interrupt::init()` enables machine external interrupts).
 - `uart-irq`: interrupt-driven async USART1 waits (PFIC IRQ wakes the async
   task).
+- `gpio-irq`: interrupt-driven async EXTI GPIO waits (`ExtiInput`).
 
 ## Quickstart (async, interrupt-driven)
 

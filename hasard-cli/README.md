@@ -27,7 +27,7 @@ The generated directory contains:
 - `flash.sh` for boards that support scripted flashing.
 
 The templates require `hasard-bl61x-hal` 0.14.1, `hasard-esp32-c3-hal`
-0.4.2, `hasard-ch32` 0.7.3 or `hasard-rp` 0.9.4, depending on the chip.
+0.4.2, `hasard-ch32` 0.7.4 or `hasard-rp` 0.9.4, depending on the chip.
 - CH32V203C8T6: `i2c-irq-ssd1306` (async I2C driven by PFIC interrupts, shows IRQ count on OLED)
 
 These versions must be published before the generated projects can resolve them
@@ -107,6 +107,15 @@ Displays a static frame on a 128x64 SSD1306.
 | SCL | PB6/I2C1 |
 | SDA | PB7/I2C1 |
 | I2C address | `0x3C` |
+
+### GPIO IRQ button + SSD1306
+
+```sh
+hasard-cli new my-ch32-btn --chip ch32v203c8t6 --example gpio-irq-button
+cd my-ch32-btn && ./flash.sh
+```
+
+Button on PA0 (pull-up to GND), EXTI IRQ wakes async task; OLED shows press/IRQ count.
 
 ### SSD1306 + I2C IRQ (async)
 
