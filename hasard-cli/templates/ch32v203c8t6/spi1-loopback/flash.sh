@@ -2,10 +2,11 @@
 set -euo pipefail
 
 TARGET=riscv32imac-unknown-none-elf
-ELF=target/$TARGET/release/ssd1306
-BIN=target/$TARGET/release/ssd1306.bin
+BIN_NAME=spi1-loopback
+ELF=target/$TARGET/release/$BIN_NAME
+BIN=target/$TARGET/release/$BIN_NAME.bin
 
-cargo build --release --target "$TARGET" --bin ssd1306
+cargo build --release --target "$TARGET" --bin "$BIN_NAME"
 rust-objcopy -O binary "$ELF" "$BIN"
 if ! wchisp flash "$BIN"; then
     cat >&2 <<'EOF'

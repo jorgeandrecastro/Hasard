@@ -1,5 +1,12 @@
 # Changelog
 
+## 0.44.3
+
+### Fixed
+
+- `ch32v203c8t6` `gc9a01-quirky`: fix `flash.sh` to build/flash `gc9a01-quirky` bin (was `ssd1306`).
+- `ch32v203c8t6` `spi1-loopback` / `adc1-pot`: fix `flash.sh` to build/flash the correct bin name.
+
 ## 0.44.2
 
 ### Added
