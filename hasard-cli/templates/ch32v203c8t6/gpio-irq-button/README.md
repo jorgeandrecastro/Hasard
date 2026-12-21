@@ -1,23 +1,19 @@
-# CH32V203C8T6 BOOT button IRQ + LED blink (SSD1306)
+# CH32V203C8T6 bouton (GPIO) + LED + SSD1306
 
-Async EXTI IRQ demo for CH32V203C8T6, modeled after the BL616 BOOT-button IRQ example:
-press BOOT once -> IRQ fires, counter increments, onboard LED blinks.
+Exemple bouton sur CH32V203C8T6 (style simple, polling GPIO) : affiche l'état sur OLED
+et incrémente un compteur à chaque appui. Fait aussi clignoter la LED onboard (si présente).
 
-## Default (like BL616 BOOT)
+## Câblage (défaut)
 
-- Button: **PB8 / BOOT0** (active-high, internal pull-down), EXTI8 (EXTI9_5). One press = +1.
-- LED: `PC13` (active-low).
-- OLED: `PB6` SCL / `PB7` SDA, addr `0x3C`.
+- Interrupteur/bouton 3 pattes : **milieu -> PA0**, **un côté -> GND**, 3e patte libre (3.3V).
+- `PA0` = bouton (actif bas, pull-up interne) — configurable (`BTN_PORT/BTN_LINE/BTN_ACTIVE_LOW`).
+- `PC13` = LED onboard (active-low) — configurable (`LED_ENABLED/LED_PORT/LED_PIN/LED_ACTIVE_LOW`).
+- `PB6` = I2C1 SCL (SSD1306), remap = 0
+- `PB7` = I2C1 SDA (SSD1306), remap = 0
+- `3.3V` / `GND` vers l'OLED
 
-## If it doesn't count on your board
-
-On some CH32V203 packages BOOT0 is a dedicated strap pin (not readable as GPIO at runtime),
-and the onboard LED may not be on PC13. No external button needed to diagnose:
-1. Set `SCAN_PINS = true` in `src/main.rs` and flash.
-2. Press the button you want to use; the OLED shows live levels (PA0/PA8/PB8/PB2/PC13) — the value that changes is your button pin.
-3. Set `BTN_PORT/BTN_LINE/BTN_PULL_UP/BTN_ACTIVE_LOW` (and `LED_*` / `LED_ENABLED`) to match, set `SCAN_PINS=false`, rebuild.
-
-All of these are constants at the top of `src/main.rs`.
+> Note : sur certaines cartes CH32V203, `BOOT0` est une broche strap (pas un GPIO runtime
+> fiable) et la LED n'est pas confirmée. Utilise PA0 (ou un autre GPIO) et règle `LED_*`.
 
 ## Flash
 

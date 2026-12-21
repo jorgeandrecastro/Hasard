@@ -9,34 +9,25 @@ use core::task::{Context, Poll, Waker};
 use embedded_hal_async::i2c::{ErrorType, I2c as AsyncI2c, Operation};
 use hasard_ch32::gpio::{self, Level, Mode, Pull, Speed};
 use hasard_ch32::i2c::{Config, Error, I2c, I2c1};
-use hasard_ch32::{self as hal, exti, time_driver};
+use hasard_ch32::{self as hal, time_driver};
 use hasard_ssd1306::Ssd1306;
 use panic_halt as _;
 
-// ---- board config (adjust for your PCB) ----
 const OLED_ADDR: u8 = 0x3C;
 
-// Onboard LED (set LED_ENABLED=false if your board has no confirmed LED).
+// LED onboard (PC13, active-low). Mettre LED_ENABLED=false si absente sur la carte.
 const LED_ENABLED: bool = true;
-const LED_PORT: u8 = 2; // 0=A,1=B,2=C
+const LED_PORT: u8 = 2; // C
 const LED_PIN: u8 = 13; // PC13
 const LED_ACTIVE_LOW: bool = true;
 
-// Button for IRQ test.
-// Default: BOOT0 (PB8 on boards where BOOT0 is muxed with PB8), active-high, pull-down,
-// like the BL616 BOOT button example. If BOOT0 is a dedicated strap-only pin on your
-// board/package (not readable as GPIO at runtime), this will NOT trigger: set SCAN_PINS=true
-// to find which GPIO actually changes, or wire a momentary button PA0->GND and use PA0.
-const BTN_PORT: u8 = 1; // 0=A,1=B,2=C  (PB8)
-const BTN_LINE: u8 = 8; // PB8 / BOOT0-mux
-const BTN_PULL_UP: bool = false; // pull-down for active-high BOOT
-const BTN_ACTIVE_LOW: bool = false;
-
-// Set true to show live levels of candidate pins on OLED (to find the real button pin).
-const SCAN_PINS: bool = false;
+// Bouton/interrupteur: milieu -> PA0, un cote -> GND, 3e patte libre (3.3V).
+// (BOOT0 est une broche strap sur certaines cartes CH32V203: pas un GPIO runtime fiable.)
+const BTN_PORT: u8 = 0; // A
+const BTN_LINE: u8 = 0; // PA0
+const BTN_ACTIVE_LOW: bool = true;
 
 type Bus = I2c<I2c1, hal::gpio::PB6, hal::gpio::PB7>;
-
 struct AsyncDisplayBus<'a>(&'a mut Bus);
 impl ErrorType for AsyncDisplayBus<'_> {
     type Error = Error;
@@ -62,11 +53,6 @@ fn block_on<F: Future>(future: F) -> F::Output {
     }
 }
 
-fn make_input<const P: u8, const N: u8>(mut p: gpio::Pin<P, N>, pull: Pull) -> gpio::Pin<P, N> {
-    p.configure(Mode::Input(pull));
-    p
-}
-
 fn led_set(on: bool) {
     if !LED_ENABLED {
         return;
@@ -75,40 +61,6 @@ fn led_set(on: bool) {
     let mut led = gpio::Pin::<LED_PORT, LED_PIN>::new();
     led.configure(Mode::Output(Speed::Mhz2));
     led.set_level(if high { Level::High } else { Level::Low });
-}
-
-async fn scan_mode(oled: &mut Ssd1306<AsyncDisplayBus<'_>>) -> ! {
-    // candidate button pins: adjust as needed for your board
-    let mut pa0 = make_input(gpio::PA0::new(), Pull::Up);
-    let mut pa8 = make_input(gpio::Pin::<0, 8>::new(), Pull::Up);
-    let mut pb2 = make_input(gpio::Pin::<1, 2>::new(), Pull::Down); // BOOT1 strap
-    let mut pb8 = make_input(gpio::PB8::new(), Pull::Down); // often BOOT0-muxed: may NOT be readable
-    let mut pc13 = make_input(gpio::PC13::new(), Pull::Up);
-    loop {
-        let a0 = pa0.is_high() as u8;
-        let a8 = pa8.is_high() as u8;
-        let b2 = pb2.is_high() as u8;
-        let b8 = pb8.is_high() as u8;
-        let c13 = pc13.is_high() as u8;
-        let mut l1 = heapless::String::<24>::new();
-        let mut l2 = heapless::String::<24>::new();
-        let mut l3 = heapless::String::<24>::new();
-        let _ = write!(&mut l1, "PA0={} PA8={} C13={}", a0, a8, c13);
-        let _ = write!(&mut l2, "PB8={} PB2/BT1={}", b8, b2);
-        let _ = write!(&mut l3, "chg=pressed btn");
-        oled.clear();
-        oled.draw_rect(0, 0, 127, 63, true);
-        oled.draw_text(0, 0, "PIN SCAN (levels)");
-        oled.draw_text(0, 2, l1.as_str());
-        oled.draw_text(0, 3, l2.as_str());
-        oled.draw_text(0, 5, l3.as_str());
-        oled.draw_text(0, 6, "set BTN_PORT/LINE");
-        let _ = oled.flush().await;
-        // crude delay
-        for _ in 0..200_000 {
-            core::hint::spin_loop();
-        }
-    }
 }
 
 async fn run() -> ! {
@@ -122,60 +74,41 @@ async fn run() -> ! {
     .expect("PB6/PB7 I2C1 pins");
     let mut oled = Ssd1306::new(AsyncDisplayBus(&mut bus), OLED_ADDR);
     let _ = oled.init().await;
-    oled.clear();
-    oled.draw_rect(0, 0, 127, 63, true);
-    oled.draw_text(8, 1, "CH32 IRQ TEST");
-    oled.draw_text(8, 3, "boot/key test");
-    let _ = oled.flush().await;
 
-    if SCAN_PINS {
-        scan_mode(&mut oled).await;
-    }
-
-    let pull = if BTN_PULL_UP { Pull::Up } else { Pull::Down };
-    let btn_pin = gpio::Pin::<BTN_PORT, BTN_LINE>::new();
-    let mut boot = exti::ExtiInput::<BTN_PORT, BTN_LINE>::new(btn_pin, pull, exti::Edge::Both);
+    let mut btn = gpio::Pin::<BTN_PORT, BTN_LINE>::new();
+    btn.configure(Mode::Input(Pull::Up));
 
     let mut count: u32 = 0;
+    let mut last = btn.is_high();
+
     loop {
-        // wait for press
-        if BTN_ACTIVE_LOW {
-            boot.wait_for_low().await;
-        } else {
-            boot.wait_for_high().await;
-        }
-        count = count.wrapping_add(1);
-        led_set(true);
+        let now = btn.is_high();
+        let pressed = if BTN_ACTIVE_LOW { last && !now } else { !last && now };
+        let released = if BTN_ACTIVE_LOW { !last && now } else { last && !now };
 
-        let irqs = boot.irq_count();
-        let mut line2 = heapless::String::<24>::new();
-        let _ = write!(&mut line2, "IRQs:{:<6} n={}", irqs, count % 10000);
+        if pressed {
+            count = count.wrapping_add(1);
+            led_set(true);
+        }
+        if released {
+            led_set(false);
+        }
+
+        let is_pressed = if BTN_ACTIVE_LOW { !now } else { now };
+        let mut l2 = heapless::String::<24>::new();
+        let _ = write!(&mut l2, "n={}", count % 10000);
+
         oled.clear();
         oled.draw_rect(0, 0, 127, 63, true);
-        oled.draw_text(8, 1, "CH32 IRQ TEST");
-        oled.draw_text(8, 2, "BTN IRQ EXTI");
-        oled.draw_text(8, 3, line2.as_str());
-        oled.draw_text(8, 5, "PRESSED  LED ON");
+        oled.draw_text(8, 1, "CH32 BTN TEST");
+        oled.draw_text(8, 3, l2.as_str());
+        oled.draw_text(8, 5, if is_pressed { "PRESSED " } else { "RELEASED" });
         let _ = oled.flush().await;
 
-        // wait for release
-        if BTN_ACTIVE_LOW {
-            boot.wait_for_high().await;
-        } else {
-            boot.wait_for_low().await;
+        last = now;
+        for _ in 0..15_000 {
+            core::hint::spin_loop();
         }
-        led_set(false);
-
-        let irqs = boot.irq_count();
-        let mut line2 = heapless::String::<24>::new();
-        let _ = write!(&mut line2, "IRQs:{:<6} n={}", irqs, count % 10000);
-        oled.clear();
-        oled.draw_rect(0, 0, 127, 63, true);
-        oled.draw_text(8, 1, "CH32 IRQ TEST");
-        oled.draw_text(8, 2, "BTN IRQ EXTI");
-        oled.draw_text(8, 3, line2.as_str());
-        oled.draw_text(8, 5, "RELEASED LED OFF");
-        let _ = oled.flush().await;
     }
 }
 

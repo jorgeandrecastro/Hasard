@@ -4,7 +4,7 @@
 
 ### Added
 
-- `exti` module + `gpio-irq` feature: async EXTI GPIO interrupts (`ExtiInput`) with PFIC dispatch/waker (same pattern as i2c/uart IRQ). Build-validated; HW validation pending.
+- `exti` module + `gpio-irq` feature: EXTI GPIO interrupts (`ExtiInput`) with PFIC dispatch/waker helpers and level/edge wait APIs. (GPIO IRQ path is still being hardware-validated on CH32V203C8T6; see CLI `gpio-irq-button` template.)
 
 ## 0.7.3
 

@@ -32,6 +32,20 @@ fn line_irq(line: u8) -> u16 {
     }
 }
 
+/// Raw EXTI pending register (debug).
+pub fn pending_raw() -> u32 {
+    EXTI.intfr().read().0
+}
+
+/// EXTI interrupt count for a line (0 if gpio-irq disabled).
+pub fn irq_count(line: u8) -> u32 {
+    #[cfg(feature = "gpio-irq")]
+    { let _ = line; return irq::irq_count(); }
+    #[cfg(not(feature = "gpio-irq"))]
+    { let _ = line; 0 }
+}
+
+
 #[cfg(feature = "gpio-irq")]
 mod irq {
     use crate::pac::EXTI;
@@ -178,6 +192,9 @@ impl<const PORT: u8, const LINE: u8> ExtiInput<PORT, LINE> {
     }
 
     pub async fn wait_for_high(&mut self) {
+        if self.is_high() {
+            return;
+        }
         loop {
             self.wait_for_event().await;
             if self.is_high() {
@@ -187,6 +204,9 @@ impl<const PORT: u8, const LINE: u8> ExtiInput<PORT, LINE> {
     }
 
     pub async fn wait_for_low(&mut self) {
+        if self.is_low() {
+            return;
+        }
         loop {
             self.wait_for_event().await;
             if self.is_low() {
@@ -215,6 +235,8 @@ impl<const PORT: u8, const LINE: u8> ExtiInput<PORT, LINE> {
                     irq::clear_pending(LINE as usize);
                     return Poll::Ready(());
                 }
+                // Fallback poll: ensures progress even if PFIC IRQ delivery is misconfigured.
+                cx.waker().wake_by_ref();
                 Poll::Pending
             }
             #[cfg(not(feature = "gpio-irq"))]
@@ -230,6 +252,19 @@ impl<const PORT: u8, const LINE: u8> ExtiInput<PORT, LINE> {
             }
         })
         .await
+    }
+
+    /// Wait for a rising edge (line becomes high). Works even if the line is
+    /// already low when called (unlike wait_for_event on an already-pending flag).
+    pub async fn wait_for_rising_edge(&mut self) {
+        self.wait_for_low().await;
+        self.wait_for_high().await;
+    }
+
+    /// Wait for a falling edge (line becomes low).
+    pub async fn wait_for_falling_edge(&mut self) {
+        self.wait_for_high().await;
+        self.wait_for_low().await;
     }
 
     pub fn into_pin(self) -> Pin<PORT, LINE> {

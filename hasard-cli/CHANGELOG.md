@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.43.13
+
+### Changed
+
+- `ch32v203c8t6` `gpio-irq-button`: replace with a working polling-GPIO button template (PA0 switch, SSD1306, optional PC13 LED). The previous EXTI-IRQ version could freeze on this board because BOOT0 is a strap pin / EXTI IRQ dispatch was not reliable; GPIO polling is confirmed working on hardware.
+
 ## 0.43.12
 
 ### Changed
