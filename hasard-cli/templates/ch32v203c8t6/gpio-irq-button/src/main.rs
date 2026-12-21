@@ -23,13 +23,14 @@ const LED_PIN: u8 = 13; // PC13
 const LED_ACTIVE_LOW: bool = true;
 
 // Button for IRQ test.
-// Common: PA0 KEY/BOOT (active-low, pull-up). Do NOT assume PB8 is usable as GPIO
-// when BOOT0 is multiplexed with PB8 on your package/board. BOOT0 itself is a strap
-// pin and may NOT be readable as a GPIO interrupt source during normal run.
-const BTN_PORT: u8 = 0; // 0=A,1=B,2=C
-const BTN_LINE: u8 = 0; // PA0
-const BTN_PULL_UP: bool = true; // true => pull-up (active-low), false => pull-down (active-high)
-const BTN_ACTIVE_LOW: bool = true;
+// Default: BOOT0 (PB8 on boards where BOOT0 is muxed with PB8), active-high, pull-down,
+// like the BL616 BOOT button example. If BOOT0 is a dedicated strap-only pin on your
+// board/package (not readable as GPIO at runtime), this will NOT trigger: set SCAN_PINS=true
+// to find which GPIO actually changes, or wire a momentary button PA0->GND and use PA0.
+const BTN_PORT: u8 = 1; // 0=A,1=B,2=C  (PB8)
+const BTN_LINE: u8 = 8; // PB8 / BOOT0-mux
+const BTN_PULL_UP: bool = false; // pull-down for active-high BOOT
+const BTN_ACTIVE_LOW: bool = false;
 
 // Set true to show live levels of candidate pins on OLED (to find the real button pin).
 const SCAN_PINS: bool = false;

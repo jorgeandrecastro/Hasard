@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.43.12
+
+### Changed
+
+- `ch32v203c8t6` `gpio-irq-button`: default to BOOT0 PB8 (active-high, pull-down, EXTI8) like BL616 BOOT-button demo; keeps SCAN_PINS/board-config for boards where BOOT0 is not a runtime GPIO.
+
 ## 0.43.11
 
 ### Changed
