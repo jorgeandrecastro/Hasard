@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.44.0
+
+### Added
+
+- `ch32v203c8t6` `spi1-loopback`: SPI1 master loopback example (PA5 SCK / PA6 MISO / PA7 MOSI, jumper MOSI<->MISO, result on SSD1306). Templates bumped to `hasard-ch32 0.8.0`.
+
 ## 0.43.16
 
 ### Changed

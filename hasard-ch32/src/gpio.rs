@@ -158,6 +158,9 @@ impl<const PORT: u8, const NUMBER: u8> Pin<PORT, NUMBER> {
 
 pub type PA0 = Pin<0, 0>;
 pub type PA1 = Pin<0, 1>;
+pub type PA5 = Pin<0, 5>;
+pub type PA6 = Pin<0, 6>;
+pub type PA7 = Pin<0, 7>;
 pub type PA9 = Pin<0, 9>;
 pub type PA10 = Pin<0, 10>;
 pub type PA13 = Pin<0, 13>;
@@ -169,6 +172,10 @@ pub type PB8 = Pin<1, 8>;
 pub type PB9 = Pin<1, 9>;
 pub type PB10 = Pin<1, 10>;
 pub type PB11 = Pin<1, 11>;
+
+pub type PB13 = Pin<1, 13>;
+pub type PB14 = Pin<1, 14>;
+pub type PB15 = Pin<1, 15>;
 
 pub type PC13 = Pin<2, 13>;
 

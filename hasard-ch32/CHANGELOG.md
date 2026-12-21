@@ -1,5 +1,17 @@
 # Changelog
 
+## 0.8.0
+
+### Added
+
+- `spi` module: blocking SPI1/SPI2 master driver (`Spi::new_spi1`/`new_spi2`, `SpiBus<u8>`, mode 0-3, 8-bit MSB, software NSS, configurable baud divider). Default pins SPI1: PA5=SCK, PA6=MISO, PA7=MOSI; SPI2: PB13/14/15.
+- `rcc::enable_spi1()` / `rcc::enable_spi2()`.
+- GPIO pin aliases for SPI pins (PA5/PA6/PA7, PB13/PB14/PB15).
+
+### Notes
+
+- SPI1 validated on CH32V203C8T6 with MOSI<->MISO loopback (PA7<->PA6): `tx==rx`, `ok` increments, `bad=0`.
+
 ## 0.7.7
 
 ### Added

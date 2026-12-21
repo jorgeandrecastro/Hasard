@@ -59,3 +59,15 @@ pub fn set_adc_prescaler(div: crate::pac::rcc::vals::Adcpre) {
     let rcc = crate::pac::RCC;
     rcc.cfgr0().modify(|v| v.set_adcpre(div));
 }
+
+/// Enable the SPI1 peripheral clock.
+pub fn enable_spi1() {
+    let rcc = crate::pac::RCC;
+    rcc.apb2pcenr().modify(|v| v.set_spi1en(true));
+}
+
+/// Enable the SPI2 peripheral clock.
+pub fn enable_spi2() {
+    let rcc = crate::pac::RCC;
+    rcc.apb1pcenr().modify(|v| v.set_spi2en(true));
+}

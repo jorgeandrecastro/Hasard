@@ -46,7 +46,7 @@ hasard-cli help new
 
 | Chip | Examples | Rust target | Flashing |
 |---|---|---|---|
-| `ch32v203c8t6` | `ssd1306`, `i2c-irq-ssd1306`, `aht10`, `lm75a`, `apds9960`, `apds9930`, `vl53l0x`, `ld2410c` | `riscv32imac-unknown-none-elf` | `./flash.sh` (`wchisp`) |
+| `ch32v203c8t6` | `ssd1306`, `i2c-irq-ssd1306`, `aht10`, `lm75a`, `apds9960`, `apds9930`, `vl53l0x`, `ld2410c`, `uart-irq-ld2410c`, `gpio-irq-button`, `adc1-pot`, `spi1-loopback` | `riscv32imac-unknown-none-elf` | `./flash.sh` (`wchisp`) |
 | `esp32-c3` | `ld2410c`, `ssd1306`, `gc9a01`, `quirky` | `riscv32imc-unknown-none-elf` | `espflash` |
 | `bl616` | `quirky`, `ld2410c`, `gc9a01`, `boot-button`, `servo`, `flame-ssd1306`, `wdg-dma-ssd1306`, `ssd1306-counter`, `rtos-ssd1306-counter`, `wifi-sdk-rust` | `riscv32imafc-unknown-none-elf` | `./flash.sh` / `./build.sh` (Bouffalo Lab SDK) |
 | `pico2` | `quirky` | `riscv32imac-unknown-none-elf` | `./flash.sh` (`picotool`) |
@@ -112,11 +112,32 @@ Displays a static frame on a 128x64 SSD1306.
 
 ```sh
 hasard-cli new my-ch32-btn --chip ch32v203c8t6 --example gpio-irq-button
-hasard-cli new my-ch32-adc --chip ch32v203c8t6 --example adc1-pot
 cd my-ch32-btn && ./flash.sh
 ```
 
 Button on PA0 (pull-up to GND), EXTI IRQ wakes async task; OLED shows press/IRQ count.
+
+### ADC1 potentiometer (async IRQ)
+
+```sh
+hasard-cli new my-ch32-adc --chip ch32v203c8t6 --example adc1-pot
+cd my-ch32-adc
+./flash.sh
+```
+
+Reads PA1 (ADC1_CH1) with async EOC IRQ and shows `raw/mv/irqs` on SSD1306.
+Potentiometer middle -> PA1, sides -> GND / 3.3V.
+
+### SPI1 loopback
+
+```sh
+hasard-cli new my-ch32-spi --chip ch32v203c8t6 --example spi1-loopback
+cd my-ch32-spi
+./flash.sh
+```
+
+SPI1 master (PA5=SCK, PA6=MISO, PA7=MOSI, mode 0). Put a jumper **PA7<->PA6**:
+OLED shows `tx==rx`, `ok` increments, `bad=0` (hardware-validated on CH32V203C8T6).
 
 ### SSD1306 + I2C IRQ (async)
 
