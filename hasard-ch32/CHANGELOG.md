@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.8.2
+
+### Added
+
+- `spi::ExclusiveDevice<BUS, CS>`: async `SpiDevice<u8>` wrapper over `SpiBus + CS` pin (for drivers like GC9A01 that require `SpiDevice`).
+
 ## 0.8.1
 
 ### Added

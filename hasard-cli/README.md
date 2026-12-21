@@ -139,6 +139,17 @@ cd my-ch32-spi
 SPI1 master async IRQ (PA5=SCK, PA6=MISO, PA7=MOSI, mode 0). Put a jumper **PA7<->PA6**:
 OLED shows `tx==rx`, `ok` increments, `bad=0`, `irqs` increments (hardware-validated on CH32V203C8T6).
 
+### GC9A01 Quirky (SPI1 async)
+
+```sh
+hasard-cli new my-ch32-lcd --chip ch32v203c8t6 --example gc9a01-quirky
+cd my-ch32-lcd
+./flash.sh
+```
+
+GC9A01 240x240 over SPI1 (async IRQ): shows Quirky sprite + counter, blinks PC13 LED.
+Wiring: PA5=SCK, PA7=MOSI, PA4=CS, PA3=DC, PA2=RST, BLK=3V3.
+
 ### SSD1306 + I2C IRQ (async)
 
 ```sh

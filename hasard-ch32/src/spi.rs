@@ -309,6 +309,69 @@ impl<T: Instance, SCK, MISO, MOSI> embedded_hal::spi::ErrorType for Spi<T, SCK, 
     type Error = Error;
 }
 
+/// Async SPI device wrapper (single bus, software CS) for `embedded-hal-async` SpiDevice consumers.
+#[cfg(feature = "spi-irq")]
+pub struct ExclusiveDevice<BUS, CS> {
+    bus: BUS,
+    cs: CS,
+}
+
+#[cfg(feature = "spi-irq")]
+impl<BUS, CS> ExclusiveDevice<BUS, CS> {
+    pub fn new(bus: BUS, cs: CS) -> Self {
+        Self { bus, cs }
+    }
+}
+
+#[cfg(feature = "spi-irq")]
+impl<BUS, CS> embedded_hal::spi::ErrorType for ExclusiveDevice<BUS, CS>
+where
+    BUS: embedded_hal::spi::ErrorType,
+{
+    type Error = BUS::Error;
+}
+
+#[cfg(feature = "spi-irq")]
+impl<BUS, CS> embedded_hal_async::spi::SpiDevice<u8> for ExclusiveDevice<BUS, CS>
+where
+    BUS: embedded_hal_async::spi::SpiBus<u8>,
+    CS: embedded_hal::digital::OutputPin,
+{
+    async fn transaction(
+        &mut self,
+        operations: &mut [embedded_hal::spi::Operation<'_, u8>],
+    ) -> Result<(), Self::Error> {
+        let _ = self.cs.set_low();
+        let op_res = async {
+            for op in operations {
+                match op {
+                    embedded_hal::spi::Operation::Read(buf) => {
+                        embedded_hal_async::spi::SpiBus::read(&mut self.bus, buf).await?
+                    }
+                    embedded_hal::spi::Operation::Write(buf) => {
+                        embedded_hal_async::spi::SpiBus::write(&mut self.bus, buf).await?
+                    }
+                    embedded_hal::spi::Operation::Transfer(read, write) => {
+                        embedded_hal_async::spi::SpiBus::transfer(&mut self.bus, read, write).await?
+                    }
+                    embedded_hal::spi::Operation::TransferInPlace(buf) => {
+                        embedded_hal_async::spi::SpiBus::transfer_in_place(&mut self.bus, buf).await?
+                    }
+                    embedded_hal::spi::Operation::DelayNs(_) => {
+                        // no-op; small delays not required for GC9A01 at these speeds
+                    }
+                }
+            }
+            Ok::<(), BUS::Error>(())
+        }
+        .await;
+        let _ = self.cs.set_high();
+        let res = op_res?;
+        embedded_hal_async::spi::SpiBus::flush(&mut self.bus).await?;
+        Ok(res)
+    }
+}
+
 impl<T: Instance, SCK, MISO, MOSI> embedded_hal::spi::SpiBus<u8> for Spi<T, SCK, MISO, MOSI> {
     fn read(&mut self, words: &mut [u8]) -> Result<(), Self::Error> {
         for w in words.iter_mut() {

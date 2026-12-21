@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.44.2
+
+### Added
+
+- `ch32v203c8t6` `gc9a01-quirky`: GC9A01 240x240 SPI1 async (IRQ) example showing Quirky + counter, blinking PC13 LED. Uses `hasard-gc9a01` + `spi-irq`. Templates bumped to `hasard-ch32 0.8.2`.
+
 ## 0.44.1
 
 ### Changed
