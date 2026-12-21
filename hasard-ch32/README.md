@@ -55,7 +55,7 @@ Supported in this release:
 - I2C1 pins PB6/PB7 and I2C2 pins PB10/PB11
 - Optional interrupt-driven async I2C waits with `i2c-irq` (PFIC +
   riscv-rt external interrupt dispatch)
-- EXTI GPIO async interrupts with `gpio-irq` (`ExtiInput`, PA0/PA1/PA2 EXTI0-2 validated on hardware)
+- EXTI GPIO async interrupts with `gpio-irq` (`ExtiInput`; validated on hardware CH32V203C8T6: PA0-5/PA9/PA10/PA15, covers EXTI0-4/EXTI9_5/EXTI15_10)
 - USART1 blocking TX/RX and cooperative async polling on PA9/PA10
 - USART1 8 data bits, optional parity, one or two stop bits and validated
   baud rates (within 1 %)

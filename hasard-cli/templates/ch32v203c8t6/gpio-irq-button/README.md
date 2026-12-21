@@ -14,7 +14,7 @@ l'OLED, et fait clignoter la LED onboard (si présente).
 - `3.3V` / `GND` vers l'OLED
 
 > Note : sur certaines cartes CH32V203, `BOOT0` est une broche strap (pas un GPIO runtime
-> fiable) et la LED n'est pas confirmée. Utilise PA0 (ou un autre GPIO) et règle `LED_*`.
+> fiable) et la LED onboard varie selon la carte (PC13 active-low confirmée sur la carte testée). Utilise PA0 (ou un autre GPIO) et règle `LED_*`.
 > Si `irqs` reste à 0, la ligne/port EXTI ne correspond pas au bouton.
 
 ## Flash

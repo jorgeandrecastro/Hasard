@@ -4,7 +4,7 @@
 
 ### Fixed
 
-- `exti` / `gpio-irq`: clear EXTI pending flag in the IRQ handler and latch the event in software, preventing an EXTI interrupt storm (CPU freeze) on edge events. Validated on CH32V203C8T6 (PA0/PA1/PA2, EXTI lines 0/1/2: `n` and `irqs` increment, pressed/released OK).
+- `exti` / `gpio-irq`: clear EXTI pending flag in the IRQ handler and latch the event in software, preventing an EXTI interrupt storm (CPU freeze) on edge events. Validated on CH32V203C8T6 (PA0/PA1/PA2/PA3/PA4/PA5/PA9/PA10/PA15, EXTI0-4/9_5/15_10: `n` and `irqs` increment, pressed/released OK).
 
 ## 0.7.4
 

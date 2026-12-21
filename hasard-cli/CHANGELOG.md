@@ -4,7 +4,7 @@
 
 ### Changed
 
-- `ch32v203c8t6` `gpio-irq-button`: real async EXTI IRQ example (PA0 default, `gpio-irq`, shows `n` + `irqs`). EXTI IRQ validated on hardware (CH32V203C8T6, PA0/PA1/PA2 EXTI0-2). Templates bumped to `hasard-ch32 0.7.5`.
+- `ch32v203c8t6` `gpio-irq-button`: real async EXTI IRQ example (PA0 default, `gpio-irq`, shows `n` + `irqs`). EXTI IRQ validated on hardware (CH32V203C8T6, PA0-5/PA9/PA10/PA15; EXTI0-4/9_5/15_10). Templates bumped to `hasard-ch32 0.7.5`.
 
 ## 0.43.13
 
