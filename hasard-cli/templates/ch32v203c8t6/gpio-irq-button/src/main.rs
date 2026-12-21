@@ -9,7 +9,7 @@ use core::task::{Context, Poll, Waker};
 use embedded_hal_async::i2c::{ErrorType, I2c as AsyncI2c, Operation};
 use hasard_ch32::gpio::{self, Level, Mode, Pull, Speed};
 use hasard_ch32::i2c::{Config, Error, I2c, I2c1};
-use hasard_ch32::{self as hal, time_driver};
+use hasard_ch32::{self as hal, exti, time_driver};
 use hasard_ssd1306::Ssd1306;
 use panic_halt as _;
 
@@ -74,41 +74,56 @@ async fn run() -> ! {
     .expect("PB6/PB7 I2C1 pins");
     let mut oled = Ssd1306::new(AsyncDisplayBus(&mut bus), OLED_ADDR);
     let _ = oled.init().await;
+    oled.clear();
+    oled.draw_rect(0, 0, 127, 63, true);
+    oled.draw_text(8, 1, "CH32 EXTI IRQ");
+    oled.draw_text(8, 3, "PA0 wait press");
+    oled.draw_text(8, 5, "n=0 irqs=0");
+    let _ = oled.flush().await;
 
-    let mut btn = gpio::Pin::<BTN_PORT, BTN_LINE>::new();
-    btn.configure(Mode::Input(Pull::Up));
+    // EXTI IRQ sur PA0 (actif bas, pull-up), fronts montant+descendant.
+    let mut btn = exti::ExtiInput::<BTN_PORT, BTN_LINE>::new(
+        gpio::Pin::<BTN_PORT, BTN_LINE>::new(),
+        Pull::Up,
+        exti::Edge::Both,
+    );
 
     let mut count: u32 = 0;
-    let mut last = btn.is_high();
-
     loop {
-        let now = btn.is_high();
-        let pressed = if BTN_ACTIVE_LOW { last && !now } else { !last && now };
-        let released = if BTN_ACTIVE_LOW { !last && now } else { last && !now };
-
-        if pressed {
-            count = count.wrapping_add(1);
-            led_set(true);
+        if BTN_ACTIVE_LOW {
+            btn.wait_for_low().await;
+        } else {
+            btn.wait_for_high().await;
         }
-        if released {
-            led_set(false);
-        }
+        count = count.wrapping_add(1);
+        led_set(true);
 
-        let is_pressed = if BTN_ACTIVE_LOW { !now } else { now };
+        let irqs = btn.irq_count();
         let mut l2 = heapless::String::<24>::new();
-        let _ = write!(&mut l2, "n={}", count % 10000);
-
+        let _ = write!(&mut l2, "n={} irqs={}", count % 10000, irqs);
         oled.clear();
         oled.draw_rect(0, 0, 127, 63, true);
-        oled.draw_text(8, 1, "CH32 BTN TEST");
+        oled.draw_text(8, 1, "CH32 EXTI IRQ");
         oled.draw_text(8, 3, l2.as_str());
-        oled.draw_text(8, 5, if is_pressed { "PRESSED " } else { "RELEASED" });
+        oled.draw_text(8, 5, "PRESSED");
         let _ = oled.flush().await;
 
-        last = now;
-        for _ in 0..15_000 {
-            core::hint::spin_loop();
+        if BTN_ACTIVE_LOW {
+            btn.wait_for_high().await;
+        } else {
+            btn.wait_for_low().await;
         }
+        led_set(false);
+
+        let irqs = btn.irq_count();
+        let mut l2 = heapless::String::<24>::new();
+        let _ = write!(&mut l2, "n={} irqs={}", count % 10000, irqs);
+        oled.clear();
+        oled.draw_rect(0, 0, 127, 63, true);
+        oled.draw_text(8, 1, "CH32 EXTI IRQ");
+        oled.draw_text(8, 3, l2.as_str());
+        oled.draw_text(8, 5, "RELEASED");
+        let _ = oled.flush().await;
     }
 }
 

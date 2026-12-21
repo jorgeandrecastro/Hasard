@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.43.14
+
+### Changed
+
+- `ch32v203c8t6` `gpio-irq-button`: restored as real async EXTI IRQ example (PA0, `gpio-irq`, shows `n` + `irqs`) now that EXTI IRQ is hardware-validated. Templates bumped to `hasard-ch32 0.7.5`.
+
 ## 0.43.13
 
 ### Changed

@@ -32,18 +32,6 @@ fn line_irq(line: u8) -> u16 {
     }
 }
 
-/// Raw EXTI pending register (debug).
-pub fn pending_raw() -> u32 {
-    EXTI.intfr().read().0
-}
-
-/// EXTI interrupt count for a line (0 if gpio-irq disabled).
-pub fn irq_count(line: u8) -> u32 {
-    #[cfg(feature = "gpio-irq")]
-    { let _ = line; return irq::irq_count(); }
-    #[cfg(not(feature = "gpio-irq"))]
-    { let _ = line; 0 }
-}
 
 
 #[cfg(feature = "gpio-irq")]
@@ -56,6 +44,7 @@ mod irq {
 
     static WAKERS: [Mutex<RefCell<Option<Waker>>>; 16] = [const { Mutex::new(RefCell::new(None)) }; 16];
     static IRQ_COUNT: AtomicU32 = AtomicU32::new(0);
+    static FIRED: AtomicU32 = AtomicU32::new(0);
 
     pub(super) fn irq_count() -> u32 {
         IRQ_COUNT.load(Ordering::Relaxed)
@@ -80,12 +69,13 @@ mod irq {
     }
 
     pub(super) fn clear_pending(line: usize) {
-        // W1C
+        // W1C hardware pending + software latch
         EXTI.intfr().write(|v| v.set_if_(line, true));
+        FIRED.fetch_and(!(1u32 << line), Ordering::Relaxed);
     }
 
     pub(super) fn pending(line: usize) -> bool {
-        EXTI.intfr().read().if_(line)
+        (FIRED.load(Ordering::Relaxed) & (1u32 << line)) != 0 || EXTI.intfr().read().if_(line)
     }
 
     fn handle_range(start: usize, end: usize) {
@@ -93,8 +83,10 @@ mod irq {
         let pr = EXTI.intfr().read().0;
         for line in start..=end {
             if (pr & (1 << line)) != 0 {
-                // Mask the line to avoid retrigger storm; task will unmask.
+                // Mask + clear pending (W1C) to avoid retrigger storm, latch in software, then wake.
                 EXTI.intenr().modify(|v| v.set_mr(line, false));
+                EXTI.intfr().write(|v| v.set_if_(line, true));
+                FIRED.fetch_or(1u32 << line, Ordering::Relaxed);
                 wake_line(line);
             }
         }
