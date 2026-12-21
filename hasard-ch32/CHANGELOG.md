@@ -1,5 +1,15 @@
 # Changelog
 
+## 0.8.1
+
+### Added
+
+- `spi-irq` feature: async SPI1/SPI2 master transfers (TXE/RXNE IRQ wake via PFIC, `irq_count()`, `embedded_hal_async::spi::SpiBus`).
+
+### Notes
+
+- SPI1 async IRQ validated on CH32V203C8T6 (PA7<->PA6 loopback: `tx==rx`, `ok` increments, `bad=0`, `irqs` increments).
+
 ## 0.8.0
 
 ### Added

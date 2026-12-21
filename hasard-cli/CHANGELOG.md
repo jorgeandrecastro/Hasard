@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.44.1
+
+### Changed
+
+- `ch32v203c8t6` `spi1-loopback`: async SPI1 IRQ version (shows `irqs`, `spi-irq`). SPI IRQ validated on hardware (CH32V203C8T6 loopback). Templates bumped to `hasard-ch32 0.8.1`.
+
 ## 0.44.0
 
 ### Added

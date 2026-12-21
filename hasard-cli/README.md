@@ -136,8 +136,8 @@ cd my-ch32-spi
 ./flash.sh
 ```
 
-SPI1 master (PA5=SCK, PA6=MISO, PA7=MOSI, mode 0). Put a jumper **PA7<->PA6**:
-OLED shows `tx==rx`, `ok` increments, `bad=0` (hardware-validated on CH32V203C8T6).
+SPI1 master async IRQ (PA5=SCK, PA6=MISO, PA7=MOSI, mode 0). Put a jumper **PA7<->PA6**:
+OLED shows `tx==rx`, `ok` increments, `bad=0`, `irqs` increments (hardware-validated on CH32V203C8T6).
 
 ### SSD1306 + I2C IRQ (async)
 

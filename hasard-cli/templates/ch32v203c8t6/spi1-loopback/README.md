@@ -1,6 +1,6 @@
 # {{project-name}}
 
-Minimal Hasard CH32V203C8T6 project: SPI1 master loopback test (no external
+Minimal Hasard CH32V203C8T6 project: SPI1 master async IRQ loopback test (no external
 chip), result shown on a 128x64 SSD1306 OLED.
 
 ## Wiring
@@ -20,7 +20,7 @@ chip), result shown on a 128x64 SSD1306 OLED.
 
 ## Expected
 
-`tx` and `rx` show the same hex value and `ok` increments (`bad` stays 0).
+`tx` and `rx` show the same hex value and `ok` increments (`bad` stays 0) and `irqs` increments (SPI1 IRQ).
 Remove the jumper and `bad` should increase / `rx` should differ.
 
 ## Build

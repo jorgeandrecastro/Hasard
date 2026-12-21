@@ -14,6 +14,11 @@ use crate::pac;
 use pac::spi::Spi as Regs;
 use pac::spi::vals::BaudRate as PacBaudRate;
 
+#[cfg(feature = "spi-irq")]
+use core::future::poll_fn;
+#[cfg(feature = "spi-irq")]
+use core::task::Poll;
+
 /// SPI error.
 #[derive(Debug, Clone, Copy, Eq, PartialEq)]
 #[cfg_attr(feature = "defmt", derive(defmt::Format))]
@@ -125,15 +130,23 @@ mod sealed {
     pub trait Instance {
         fn regs() -> crate::pac::spi::Spi;
         fn enable_clock();
+        #[cfg(feature = "spi-irq")]
+        const INDEX: usize;
+        #[cfg(feature = "spi-irq")]
+        const IRQ: u16;
     }
 }
-use sealed::Instance;
+pub(crate) use sealed::Instance;
 
 /// SPI1 (PA5=SCK, PA6=MISO, PA7=MOSI).
 pub struct Spi1;
 impl Instance for Spi1 {
     fn regs() -> Regs { pac::SPI1 }
     fn enable_clock() { crate::rcc::enable_spi1(); }
+    #[cfg(feature = "spi-irq")]
+    const INDEX: usize = 0;
+    #[cfg(feature = "spi-irq")]
+    const IRQ: u16 = 51;
 }
 
 /// SPI2 (PB13=SCK, PB14=MISO, PB15=MOSI).
@@ -141,6 +154,10 @@ pub struct Spi2;
 impl Instance for Spi2 {
     fn regs() -> Regs { pac::SPI2 }
     fn enable_clock() { crate::rcc::enable_spi2(); }
+    #[cfg(feature = "spi-irq")]
+    const INDEX: usize = 1;
+    #[cfg(feature = "spi-irq")]
+    const IRQ: u16 = 52;
 }
 
 /// SPI master bus.
@@ -216,7 +233,38 @@ impl<T: Instance, SCK, MISO, MOSI> Spi<T, SCK, MISO, MOSI> {
             if spins > 2_000_000 { return Err(Error::Timeout); }
             spin_loop();
         }
-        // clear any lingering OVR
+        let sr = self.regs.statr().read();
+        if sr.ovr() { let _ = self.regs.datar().read(); let _ = self.regs.statr().read(); }
+        Ok(())
+    }
+
+    /// Number of SPI IRQ handler entries observed (meaningful with `spi-irq`).
+    pub fn irq_count(&self) -> u32 {
+        #[cfg(feature = "spi-irq")]
+        { return irq::irq_count::<T>(); }
+        #[cfg(not(feature = "spi-irq"))]
+        { 0 }
+    }
+
+    #[cfg(feature = "spi-irq")]
+    async fn transfer_byte_async(&mut self, byte: u8) -> Result<u8, Error> {
+        irq::wait_txe::<T>(self.regs).await?;
+        self.regs.datar().write(|v| v.set_datar(byte as u16));
+        irq::wait_rxne::<T>(self.regs).await?;
+        let rx = self.regs.datar().read().datar() as u8;
+        self.check_errors()?;
+        Ok(rx)
+    }
+
+    #[cfg(feature = "spi-irq")]
+    async fn flush_async(&mut self) -> Result<(), Error> {
+        let mut spins: u32 = 0;
+        while self.regs.statr().read().bsy() {
+            self.check_errors()?;
+            spins += 1;
+            if spins > 2_000_000 { return Err(Error::Timeout); }
+            let _ = poll_fn(|cx| { cx.waker().wake_by_ref(); Poll::Ready(()) }).await;
+        }
         let sr = self.regs.statr().read();
         if sr.ovr() { let _ = self.regs.datar().read(); let _ = self.regs.statr().read(); }
         Ok(())
@@ -234,6 +282,8 @@ impl Spi<Spi1, PA5, PA6, PA7> {
         miso.configure(Mode::Input(crate::gpio::Pull::Up));
         let mut this = Self { regs: pac::SPI1, _sck: sck, _miso: miso, _mosi: mosi, _inst: core::marker::PhantomData };
         this.configure(config);
+        #[cfg(feature = "spi-irq")]
+        { crate::interrupt::enable(Spi1::IRQ); }
         this
     }
 }
@@ -249,6 +299,8 @@ impl Spi<Spi2, PB13, PB14, PB15> {
         miso.configure(Mode::Input(crate::gpio::Pull::Up));
         let mut this = Self { regs: pac::SPI2, _sck: sck, _miso: miso, _mosi: mosi, _inst: core::marker::PhantomData };
         this.configure(config);
+        #[cfg(feature = "spi-irq")]
+        { crate::interrupt::enable(Spi2::IRQ); }
         this
     }
 }
@@ -292,4 +344,106 @@ impl<T: Instance, SCK, MISO, MOSI> embedded_hal::spi::SpiBus<u8> for Spi<T, SCK,
     fn flush(&mut self) -> Result<(), Self::Error> {
         Spi::flush(self)
     }
+}
+
+#[cfg(feature = "spi-irq")]
+impl<T: Instance, SCK, MISO, MOSI> embedded_hal_async::spi::SpiBus<u8> for Spi<T, SCK, MISO, MOSI> {
+    async fn read(&mut self, words: &mut [u8]) -> Result<(), Self::Error> {
+        for w in words.iter_mut() { *w = self.transfer_byte_async(0xFF).await?; }
+        self.flush_async().await
+    }
+    async fn write(&mut self, words: &[u8]) -> Result<(), Self::Error> {
+        for &b in words { let _ = self.transfer_byte_async(b).await?; }
+        self.flush_async().await
+    }
+    async fn transfer(&mut self, read: &mut [u8], write: &[u8]) -> Result<(), Self::Error> {
+        let len = read.len().max(write.len());
+        for i in 0..len {
+            let tx = write.get(i).copied().unwrap_or(0xFF);
+            let rx = self.transfer_byte_async(tx).await?;
+            if let Some(r) = read.get_mut(i) { *r = rx; }
+        }
+        self.flush_async().await
+    }
+    async fn transfer_in_place(&mut self, words: &mut [u8]) -> Result<(), Self::Error> {
+        for w in words.iter_mut() { *w = self.transfer_byte_async(*w).await?; }
+        self.flush_async().await
+    }
+    async fn flush(&mut self) -> Result<(), Self::Error> {
+        self.flush_async().await
+    }
+}
+
+#[cfg(feature = "spi-irq")]
+mod irq {
+    use super::*;
+    use core::cell::RefCell;
+    use core::task::{Context, Waker};
+    use critical_section::Mutex;
+    use core::sync::atomic::{AtomicU32, Ordering};
+
+    static WAKERS: [Mutex<RefCell<Option<Waker>>>; 2] = [const { Mutex::new(RefCell::new(None)) }; 2];
+    static COUNT: [AtomicU32; 2] = [AtomicU32::new(0), AtomicU32::new(0)];
+
+    pub(super) fn irq_count<T: Instance>() -> u32 { COUNT[T::INDEX].load(Ordering::Relaxed) }
+
+    fn on_irq(index: usize, regs: Regs) {
+        COUNT[index].fetch_add(1, Ordering::Relaxed);
+        // Mask all interrupt sources; the task will re-arm as needed.
+        regs.ctlr2().modify(|v| { v.set_txeie(false); v.set_rxneie(false); v.set_errie(false); });
+        critical_section::with(|cs| {
+            if let Some(w) = WAKERS[index].borrow_ref_mut(cs).take() { w.wake(); }
+        });
+    }
+
+    fn register(index: usize, cx: &Context<'_>) {
+        critical_section::with(|cs| {
+            let mut slot = WAKERS[index].borrow_ref_mut(cs);
+            match &*slot {
+                Some(w) if w.will_wake(cx.waker()) => {}
+                _ => *slot = Some(cx.waker().clone()),
+            }
+        });
+    }
+
+    pub(super) async fn wait_txe<T: Instance>(regs: Regs) -> Result<(), Error> {
+        poll_fn(|cx| {
+            let sr = regs.statr().read();
+            if sr.ovr() || sr.modf() {
+                regs.ctlr2().modify(|v| { v.set_txeie(false); v.set_errie(false); });
+                return Poll::Ready(Err(if sr.ovr() { Error::Overrun } else { Error::ModeFault }));
+            }
+            if sr.txe() {
+                regs.ctlr2().modify(|v| v.set_txeie(false));
+                return Poll::Ready(Ok(()));
+            }
+            register(T::INDEX, cx);
+            regs.ctlr2().modify(|v| { v.set_txeie(true); v.set_errie(true); });
+            cx.waker().wake_by_ref();
+            Poll::Pending
+        }).await
+    }
+
+    pub(super) async fn wait_rxne<T: Instance>(regs: Regs) -> Result<(), Error> {
+        poll_fn(|cx| {
+            let sr = regs.statr().read();
+            if sr.ovr() || sr.modf() {
+                regs.ctlr2().modify(|v| { v.set_rxneie(false); v.set_errie(false); });
+                return Poll::Ready(Err(if sr.ovr() { Error::Overrun } else { Error::ModeFault }));
+            }
+            if sr.rxne() {
+                regs.ctlr2().modify(|v| v.set_rxneie(false));
+                return Poll::Ready(Ok(()));
+            }
+            register(T::INDEX, cx);
+            regs.ctlr2().modify(|v| { v.set_rxneie(true); v.set_errie(true); });
+            cx.waker().wake_by_ref();
+            Poll::Pending
+        }).await
+    }
+
+    #[unsafe(no_mangle)]
+    extern "C" fn SPI1() { on_irq(0, pac::SPI1); }
+    #[unsafe(no_mangle)]
+    extern "C" fn SPI2() { on_irq(1, pac::SPI2); }
 }

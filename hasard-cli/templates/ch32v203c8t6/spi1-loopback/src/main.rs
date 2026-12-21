@@ -6,8 +6,8 @@ use core::future::Future;
 use core::pin::pin;
 use core::task::{Context, Poll, Waker};
 
-use embedded_hal::spi::SpiBus;
 use embedded_hal_async::i2c::{ErrorType, I2c as AsyncI2c, Operation};
+use embedded_hal_async::spi::SpiBus;
 use hasard_ch32::i2c::{Config, Error, I2c, I2c1};
 use hasard_ch32::spi::{Config as SpiConfig, Spi};
 use hasard_ch32::{self as hal, time_driver};
@@ -36,7 +36,7 @@ async fn run() -> ! {
     let _ = oled.init().await;
     oled.clear();
     oled.draw_rect(0,0,127,63,true);
-    oled.draw_text(8,1,"CH32 SPI1");
+    oled.draw_text(8,1,"CH32 SPI1 IRQ");
     oled.draw_text(8,3,"loopback PA7-PA6");
     let _ = oled.flush().await;
 
@@ -45,29 +45,30 @@ async fn run() -> ! {
     let mut n: u32 = 0;
     let mut ok: u32 = 0;
     let mut bad: u32 = 0;
-    let mut last_tx: u8 = 0;
-    let mut last_rx: u8 = 0;
     loop {
         let tx = (n as u8).wrapping_mul(7).wrapping_add(0x3A);
         let mut buf = [tx];
-        let res = spi.transfer_in_place(&mut buf);
+        let res = spi.transfer_in_place(&mut buf).await;
         let rxv = buf[0];
-        last_tx = tx; last_rx = rxv;
         match res {
             Ok(()) => { n = n.wrapping_add(1); if rxv == tx { ok = ok.wrapping_add(1); } else { bad = bad.wrapping_add(1); } }
             Err(_) => { bad = bad.wrapping_add(1); }
         }
+        let irqs = spi.irq_count();
         let mut l2 = heapless::String::<32>::new();
         let mut l3 = heapless::String::<32>::new();
-        let _ = write!(&mut l2, "tx={:02X} rx={:02X}", last_tx, last_rx);
+        let mut l4 = heapless::String::<32>::new();
+        let _ = write!(&mut l2, "tx={:02X} rx={:02X}", tx, rxv);
         let _ = write!(&mut l3, "ok={} bad={}", ok % 10000, bad % 10000);
+        let _ = write!(&mut l4, "irqs={}", irqs);
         oled.clear();
         oled.draw_rect(0,0,127,63,true);
-        oled.draw_text(4,1,"CH32 SPI1 loop");
-        oled.draw_text(4,3,l2.as_str());
-        oled.draw_text(4,5,l3.as_str());
+        oled.draw_text(4,0,"CH32 SPI1 IRQ");
+        oled.draw_text(4,2,l2.as_str());
+        oled.draw_text(4,4,l3.as_str());
+        oled.draw_text(4,6,l4.as_str());
         let _ = oled.flush().await;
-        for _ in 0..300_000u32 { core::hint::spin_loop(); }
+        for _ in 0..200_000u32 { core::hint::spin_loop(); }
     }
 }
 

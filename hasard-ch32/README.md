@@ -52,7 +52,7 @@ Supported in this release:
 - Optional direct access to `ch32-metapac` through `unstable-pac`
 - I2C1 and I2C2 blocking master support
 - ADC1 one-shot reads (`Adc1`, PA0-PA7/PB0-PB1 channels, raw/mV): blocking polling and async EOC-IRQ (`adc-irq`, `read_raw_async`/`read_mv_async`, validated PA1 on CH32V203C8T6)
-- SPI1/SPI2 blocking master (`SpiBus<u8>`, mode 0-3, soft NSS; SPI1 PA5/PA6/PA7, SPI2 PB13/14/15). SPI1 loopback validated on CH32V203C8T6.
+- SPI1/SPI2 master (`SpiBus<u8>`, mode 0-3, soft NSS; SPI1 PA5/PA6/PA7, SPI2 PB13/14/15): blocking + async IRQ (`spi-irq`, TXE/RXNE). SPI1 loopback validated on CH32V203C8T6 (blocking + IRQ).
 - Async I2C master support with hardware-validated cooperative polling
 - I2C1 pins PB6/PB7 and I2C2 pins PB10/PB11
 - Optional interrupt-driven async I2C waits with `i2c-irq` (PFIC +
