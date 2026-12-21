@@ -16,14 +16,6 @@ use panic_halt as _;
 
 static QUIRKY: (u32, u32, [u16; 4096]) = include_png_as_rgb565_sized!("assets/quirky.png");
 
-// GC9A01 240x240 wiring (SPI1 hardware SPI, mode 0) — adjust to your board.
-// SCK  = PA5
-// MOSI = PA7
-// MISO = PA6 (not used by GC9A01, but configured by SPI1)
-// CS   = PA4
-// DC   = PA3
-// RST  = PA2
-// BLK  = 3V3 (or drive a GPIO high)
 const CS_PORT: u8 = 0;  const CS_PIN: u8 = 4;
 const DC_PORT: u8 = 0;  const DC_PIN: u8 = 3;
 const RST_PORT: u8 = 0; const RST_PIN: u8 = 2;
@@ -36,13 +28,6 @@ fn block_on<F: Future>(future: F) -> F::Output {
     let mut future = pin!(future);
     let mut context = Context::from_waker(Waker::noop());
     loop { if let Poll::Ready(output) = future.as_mut().poll(&mut context) { return output; } core::hint::spin_loop(); }
-}
-
-fn led_set(on: bool) {
-    let high = if LED_ACTIVE_LOW { !on } else { on };
-    let mut led = gpio::Pin::<LED_PORT, LED_PIN>::new();
-    led.configure(Mode::Output(Speed::Mhz2));
-    led.set_level(if high { Level::High } else { Level::Low });
 }
 
 async fn draw_quirky<SPI, DC, RST>(display: &mut Gc9a01<SPI, DC, RST>)
@@ -62,7 +47,9 @@ where
 }
 
 async fn run() -> ! {
-    led_set(false);
+    let mut led = gpio::Pin::<LED_PORT, LED_PIN>::new();
+    led.configure(Mode::Output(Speed::Mhz2));
+    led.set_level(Level::High); // off (active-low)
 
     let spi = Spi::new_spi1(hal::gpio::PA5::new(), hal::gpio::PA6::new(), hal::gpio::PA7::new(), SpiConfig::default());
     let mut cs = gpio::Pin::<CS_PORT, CS_PIN>::new(); cs.configure(Mode::Output(Speed::Mhz50)); cs.set_high();
@@ -73,9 +60,6 @@ async fn run() -> ! {
     let mut display = Gc9a01::new(dev, dc, rst);
 
     while display.init().await.is_err() {
-        led_set(true);
-        Timer::after_millis(100).await;
-        led_set(false);
         Timer::after_millis(100).await;
     }
     let _ = display.fill_screen(Color::BLACK).await;
@@ -85,7 +69,10 @@ async fn run() -> ! {
     let mut counter: u32 = 0;
     let mut line = heapless::String::<24>::new();
     loop {
-        led_set(counter % 2 == 0);
+        let on = counter % 2 == 0;
+        let high = if LED_ACTIVE_LOW { !on } else { on };
+        led.set_level(if high { Level::High } else { Level::Low });
+
         line.clear();
         let _ = write!(&mut line, "n={}", counter);
         let _ = display.fill_rect(80, 210, 100, 20, Color::BLACK).await;

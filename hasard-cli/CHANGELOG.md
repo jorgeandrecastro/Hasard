@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.44.5
+
+### Fixed
+
+- `ch32v203c8t6` `gc9a01-quirky`: keep PC13 LED handle configured once (do not re-create/reconfigure it in the loop), so blink works with display active.
+
 ## 0.44.4
 
 ### Changed
