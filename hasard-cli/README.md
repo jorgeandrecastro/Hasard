@@ -147,7 +147,7 @@ cd my-ch32-lcd
 ./flash.sh
 ```
 
-GC9A01 240x240 over SPI1 (async IRQ): shows Quirky sprite + counter, blinks PC13 LED.
+GC9A01 240x240 over SPI1 (async IRQ): shows Quirky sprite + counter, blinks LED (PA15).
 Wiring: PA5=SCK, PA7=MOSI, PA4=CS, PA3=DC, PA2=RST, BLK=3V3.
 
 ### SSD1306 + I2C IRQ (async)

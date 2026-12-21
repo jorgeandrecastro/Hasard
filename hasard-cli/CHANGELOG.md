@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.44.6
+
+### Changed
+
+- `ch32v203c8t6` `gc9a01-quirky`: use PA15 as LED (active-low, SWJ frees PA15) matching validated hardware; docs updated.
+
 ## 0.44.5
 
 ### Fixed

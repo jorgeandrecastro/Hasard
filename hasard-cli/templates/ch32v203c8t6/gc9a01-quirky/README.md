@@ -16,7 +16,7 @@ counter, with the onboard LED blinking.
 | GND | GND |
 | BLK | 3.3 V (or a GPIO) |
 
-Onboard LED: PC13 (active-low, blinks with the counter).
+LED: PA15 (active-low, blinks with the counter). AFIO SWJ is set to free PA15 (SWD kept). Adjust `LED_PORT/LED_PIN/LED_ACTIVE_LOW` for your board.
 
 ## Build
 

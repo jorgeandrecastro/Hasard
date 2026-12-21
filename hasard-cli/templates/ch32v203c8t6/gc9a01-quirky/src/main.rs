@@ -19,9 +19,9 @@ static QUIRKY: (u32, u32, [u16; 4096]) = include_png_as_rgb565_sized!("assets/qu
 const CS_PORT: u8 = 0;  const CS_PIN: u8 = 4;
 const DC_PORT: u8 = 0;  const DC_PIN: u8 = 3;
 const RST_PORT: u8 = 0; const RST_PIN: u8 = 2;
-// Onboard LED PC13 (active-low)
-const LED_PORT: u8 = 2;
-const LED_PIN: u8 = 13;
+// LED on PA15 (active-low on this board; worked with button test)
+const LED_PORT: u8 = 0;
+const LED_PIN: u8 = 15;
 const LED_ACTIVE_LOW: bool = true;
 
 fn block_on<F: Future>(future: F) -> F::Output {
@@ -47,6 +47,16 @@ where
 }
 
 async fn run() -> ! {
+    // Free PA15 from JTAG (keep SWD). Needed on some CH32V203 boards.
+    hal::rcc::enable_afio();
+    unsafe {
+        let pcfr1 = 0x4001_0004u32 as *mut u32;
+        let mut v = core::ptr::read_volatile(pcfr1);
+        v &= !(0b111 << 24);
+        v |= 0b010 << 24; // JTAG-DP disabled, SW-DP enabled
+        core::ptr::write_volatile(pcfr1, v);
+    }
+
     let mut led = gpio::Pin::<LED_PORT, LED_PIN>::new();
     led.configure(Mode::Output(Speed::Mhz2));
     led.set_level(Level::High); // off (active-low)
