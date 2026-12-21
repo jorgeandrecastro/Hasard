@@ -75,14 +75,7 @@ fn generates_ch32v203c8t6_ssd1306_project() {
         use std::os::unix::fs::PermissionsExt;
         let script = root.join("flash.sh");
         assert_ne!(fs::metadata(&script).unwrap().permissions().mode() & 0o111, 0);
-        assert!(
-            Command::new("bash")
-                .arg("-n")
-                .arg(&script)
-                .status()
-                .unwrap()
-                .success()
-        );
+        assert!(Command::new("bash").arg("-n").arg(&script).status().unwrap().success());
     }
 
     fs::remove_dir_all(dir).unwrap();
@@ -95,14 +88,7 @@ fn generates_ch32v203c8t6_aht10_project() {
     fs::create_dir(&dir).unwrap();
     let output = Command::new(env!("CARGO_BIN_EXE_hasard-cli"))
         .current_dir(&dir)
-        .args([
-            "new",
-            "my-ch32-sensor",
-            "--chip",
-            "ch32v203c8t6",
-            "--example",
-            "aht10",
-        ])
+        .args(["new", "my-ch32-sensor", "--chip", "ch32v203c8t6", "--example", "aht10"])
         .output()
         .unwrap();
     assert!(output.status.success(), "{}", String::from_utf8_lossy(&output.stderr));
@@ -134,14 +120,7 @@ fn generates_ch32v203c8t6_aht10_project() {
         assert_ne!(fs::metadata(&script).unwrap().permissions().mode() & 0o111, 0);
         let contents = fs::read_to_string(&script).unwrap();
         assert!(contents.contains("--bin aht10"));
-        assert!(
-            Command::new("bash")
-                .arg("-n")
-                .arg(&script)
-                .status()
-                .unwrap()
-                .success()
-        );
+        assert!(Command::new("bash").arg("-n").arg(&script).status().unwrap().success());
     }
 
     fs::remove_dir_all(dir).unwrap();
@@ -154,14 +133,7 @@ fn generates_ch32v203c8t6_lm75a_project() {
     fs::create_dir(&dir).unwrap();
     let output = Command::new(env!("CARGO_BIN_EXE_hasard-cli"))
         .current_dir(&dir)
-        .args([
-            "new",
-            "my-ch32-temp",
-            "--chip",
-            "ch32v203c8t6",
-            "--example",
-            "lm75a",
-        ])
+        .args(["new", "my-ch32-temp", "--chip", "ch32v203c8t6", "--example", "lm75a"])
         .output()
         .unwrap();
     assert!(output.status.success(), "{}", String::from_utf8_lossy(&output.stderr));
@@ -193,14 +165,7 @@ fn generates_ch32v203c8t6_lm75a_project() {
         assert_ne!(fs::metadata(&script).unwrap().permissions().mode() & 0o111, 0);
         let contents = fs::read_to_string(&script).unwrap();
         assert!(contents.contains("--bin lm75a"));
-        assert!(
-            Command::new("bash")
-                .arg("-n")
-                .arg(&script)
-                .status()
-                .unwrap()
-                .success()
-        );
+        assert!(Command::new("bash").arg("-n").arg(&script).status().unwrap().success());
     }
 
     fs::remove_dir_all(dir).unwrap();
@@ -213,14 +178,7 @@ fn generates_ch32v203c8t6_apds9960_project() {
     fs::create_dir(&dir).unwrap();
     let output = Command::new(env!("CARGO_BIN_EXE_hasard-cli"))
         .current_dir(&dir)
-        .args([
-            "new",
-            "my-ch32-prox",
-            "--chip",
-            "ch32v203c8t6",
-            "--example",
-            "apds9960",
-        ])
+        .args(["new", "my-ch32-prox", "--chip", "ch32v203c8t6", "--example", "apds9960"])
         .output()
         .unwrap();
     assert!(output.status.success(), "{}", String::from_utf8_lossy(&output.stderr));
@@ -241,7 +199,11 @@ fn generates_ch32v203c8t6_apds9960_project() {
     assert!(main_rs.contains("OnceLock"));
     assert!(main_rs.contains("read_id"));
     assert_eq!(main_rs.matches("oled.init()").count(), 1);
-    assert!(fs::read_to_string(root.join("README.md")).unwrap().contains("APDS-9960"));
+    assert!(
+        fs::read_to_string(root.join("README.md"))
+            .unwrap()
+            .contains("APDS-9960")
+    );
     assert!(root.join(".cargo/config.toml").is_file());
     assert!(root.join("build.rs").is_file());
     assert!(root.join("memory.x").is_file());
@@ -253,14 +215,7 @@ fn generates_ch32v203c8t6_apds9960_project() {
         assert_ne!(fs::metadata(&script).unwrap().permissions().mode() & 0o111, 0);
         let contents = fs::read_to_string(&script).unwrap();
         assert!(contents.contains("--bin apds9960"));
-        assert!(
-            Command::new("bash")
-                .arg("-n")
-                .arg(&script)
-                .status()
-                .unwrap()
-                .success()
-        );
+        assert!(Command::new("bash").arg("-n").arg(&script).status().unwrap().success());
     }
 
     fs::remove_dir_all(dir).unwrap();
@@ -301,7 +256,11 @@ fn generates_ch32v203c8t6_apds9930_project() {
     assert!(main_rs.contains("OnceLock"));
     assert!(main_rs.contains("read_id"));
     assert_eq!(main_rs.matches("oled.init()").count(), 1);
-    assert!(fs::read_to_string(root.join("README.md")).unwrap().contains("APDS-9930"));
+    assert!(
+        fs::read_to_string(root.join("README.md"))
+            .unwrap()
+            .contains("APDS-9930")
+    );
     assert!(root.join(".cargo/config.toml").is_file());
     assert!(root.join("build.rs").is_file());
     assert!(root.join("memory.x").is_file());
@@ -313,14 +272,7 @@ fn generates_ch32v203c8t6_apds9930_project() {
         assert_ne!(fs::metadata(&script).unwrap().permissions().mode() & 0o111, 0);
         let contents = fs::read_to_string(&script).unwrap();
         assert!(contents.contains("--bin apds9930"));
-        assert!(
-            Command::new("bash")
-                .arg("-n")
-                .arg(&script)
-                .status()
-                .unwrap()
-                .success()
-        );
+        assert!(Command::new("bash").arg("-n").arg(&script).status().unwrap().success());
     }
 
     fs::remove_dir_all(dir).unwrap();
@@ -333,14 +285,7 @@ fn generates_ch32v203c8t6_vl53l0x_project() {
     fs::create_dir(&dir).unwrap();
     let output = Command::new(env!("CARGO_BIN_EXE_hasard-cli"))
         .current_dir(&dir)
-        .args([
-            "new",
-            "my-ch32-tof",
-            "--chip",
-            "ch32v203c8t6",
-            "--example",
-            "vl53l0x",
-        ])
+        .args(["new", "my-ch32-tof", "--chip", "ch32v203c8t6", "--example", "vl53l0x"])
         .output()
         .unwrap();
     assert!(output.status.success(), "{}", String::from_utf8_lossy(&output.stderr));
@@ -373,14 +318,7 @@ fn generates_ch32v203c8t6_vl53l0x_project() {
         assert_ne!(fs::metadata(&script).unwrap().permissions().mode() & 0o111, 0);
         let contents = fs::read_to_string(&script).unwrap();
         assert!(contents.contains("--bin vl53l0x"));
-        assert!(
-            Command::new("bash")
-                .arg("-n")
-                .arg(&script)
-                .status()
-                .unwrap()
-                .success()
-        );
+        assert!(Command::new("bash").arg("-n").arg(&script).status().unwrap().success());
     }
 
     fs::remove_dir_all(dir).unwrap();
@@ -393,14 +331,7 @@ fn generates_ch32v203c8t6_ld2410c_project() {
     fs::create_dir(&dir).unwrap();
     let output = Command::new(env!("CARGO_BIN_EXE_hasard-cli"))
         .current_dir(&dir)
-        .args([
-            "new",
-            "my-ch32-radar",
-            "--chip",
-            "ch32v203c8t6",
-            "--example",
-            "ld2410c",
-        ])
+        .args(["new", "my-ch32-radar", "--chip", "ch32v203c8t6", "--example", "ld2410c"])
         .output()
         .unwrap();
     assert!(output.status.success(), "{}", String::from_utf8_lossy(&output.stderr));
@@ -435,14 +366,7 @@ fn generates_ch32v203c8t6_ld2410c_project() {
         assert_ne!(fs::metadata(&script).unwrap().permissions().mode() & 0o111, 0);
         let contents = fs::read_to_string(&script).unwrap();
         assert!(contents.contains("--bin ld2410c"));
-        assert!(
-            Command::new("bash")
-                .arg("-n")
-                .arg(&script)
-                .status()
-                .unwrap()
-                .success()
-        );
+        assert!(Command::new("bash").arg("-n").arg(&script).status().unwrap().success());
     }
 
     fs::remove_dir_all(dir).unwrap();
