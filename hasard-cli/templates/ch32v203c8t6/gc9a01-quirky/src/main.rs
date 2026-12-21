@@ -28,12 +28,21 @@ const CS_PORT: u8 = 0;  const CS_PIN: u8 = 4;
 const DC_PORT: u8 = 0;  const DC_PIN: u8 = 3;
 const RST_PORT: u8 = 0; const RST_PIN: u8 = 2;
 // Onboard LED PC13 (active-low)
-const LED_PORT: u8 = 2; const LED_PIN_N: u8 = 13;
+const LED_PORT: u8 = 2;
+const LED_PIN: u8 = 13;
+const LED_ACTIVE_LOW: bool = true;
 
 fn block_on<F: Future>(future: F) -> F::Output {
     let mut future = pin!(future);
     let mut context = Context::from_waker(Waker::noop());
     loop { if let Poll::Ready(output) = future.as_mut().poll(&mut context) { return output; } core::hint::spin_loop(); }
+}
+
+fn led_set(on: bool) {
+    let high = if LED_ACTIVE_LOW { !on } else { on };
+    let mut led = gpio::Pin::<LED_PORT, LED_PIN>::new();
+    led.configure(Mode::Output(Speed::Mhz2));
+    led.set_level(if high { Level::High } else { Level::Low });
 }
 
 async fn draw_quirky<SPI, DC, RST>(display: &mut Gc9a01<SPI, DC, RST>)
@@ -53,12 +62,8 @@ where
 }
 
 async fn run() -> ! {
-    // LED
-    let mut led = gpio::Pin::<LED_PORT, LED_PIN_N>::new();
-    led.configure(Mode::Output(Speed::Mhz2));
-    led.set_level(Level::High); // off (active-low)
+    led_set(false);
 
-    // SPI1 + control pins
     let spi = Spi::new_spi1(hal::gpio::PA5::new(), hal::gpio::PA6::new(), hal::gpio::PA7::new(), SpiConfig::default());
     let mut cs = gpio::Pin::<CS_PORT, CS_PIN>::new(); cs.configure(Mode::Output(Speed::Mhz50)); cs.set_high();
     let mut dc = gpio::Pin::<DC_PORT, DC_PIN>::new(); dc.configure(Mode::Output(Speed::Mhz50));
@@ -68,6 +73,9 @@ async fn run() -> ! {
     let mut display = Gc9a01::new(dev, dc, rst);
 
     while display.init().await.is_err() {
+        led_set(true);
+        Timer::after_millis(100).await;
+        led_set(false);
         Timer::after_millis(100).await;
     }
     let _ = display.fill_screen(Color::BLACK).await;
@@ -77,15 +85,13 @@ async fn run() -> ! {
     let mut counter: u32 = 0;
     let mut line = heapless::String::<24>::new();
     loop {
-        // blink LED
-        led.set_level(if counter % 2 == 0 { Level::Low } else { Level::High });
-        // update counter text
+        led_set(counter % 2 == 0);
         line.clear();
         let _ = write!(&mut line, "n={}", counter);
         let _ = display.fill_rect(80, 210, 100, 20, Color::BLACK).await;
         let _ = display.draw_str(80, 210, line.as_bytes(), Color::WHITE, Color::BLACK).await;
         counter = counter.wrapping_add(1);
-        Timer::after_millis(200).await;
+        Timer::after_millis(500).await;
     }
 }
 

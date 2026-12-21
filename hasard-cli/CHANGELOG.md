@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.44.4
+
+### Changed
+
+- `ch32v203c8t6` `gc9a01-quirky`: blink onboard PC13 LED (active-low) alongside the counter; tidy main loop.
+
 ## 0.44.3
 
 ### Fixed

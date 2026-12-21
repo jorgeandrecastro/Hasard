@@ -16,7 +16,7 @@ counter, with the onboard LED blinking.
 | GND | GND |
 | BLK | 3.3 V (or a GPIO) |
 
-Onboard LED: PC13 (active-low).
+Onboard LED: PC13 (active-low, blinks with the counter).
 
 ## Build
 
