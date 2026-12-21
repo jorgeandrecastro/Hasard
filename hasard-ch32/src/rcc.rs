@@ -47,3 +47,15 @@ pub fn enable_afio() {
     let rcc = crate::pac::RCC;
     rcc.apb2pcenr().modify(|v| v.set_afioen(true));
 }
+
+/// Enable the ADC1 peripheral clock.
+pub fn enable_adc1() {
+    let rcc = crate::pac::RCC;
+    rcc.apb2pcenr().modify(|v| v.set_adc1en(true));
+}
+
+/// Set the ADC prescaler (PCLK2 divided by 2/4/6/8).
+pub fn set_adc_prescaler(div: crate::pac::rcc::vals::Adcpre) {
+    let rcc = crate::pac::RCC;
+    rcc.cfgr0().modify(|v| v.set_adcpre(div));
+}

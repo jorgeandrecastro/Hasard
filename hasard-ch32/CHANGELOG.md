@@ -1,10 +1,22 @@
 # Changelog
 
+## 0.7.6
+
+### Added
+
+- `adc` module: blocking one-shot ADC1 driver (`Adc1`, `read_raw`/`read_mv`, 12-bit, software trigger, timeout). Channels PA0-PA7/PB0-PB1.
+- `gpio::Mode::Analog` for ADC input pins.
+- `rcc::enable_adc1()` / `rcc::set_adc_prescaler()`.
+
+### Notes
+
+- Validated on CH32V203C8T6 (PA1/ADC1_CH1 potentiometer: raw/mV ~0 at GND, rises to ~4095/~3300 mV at 3.3 V).
+
 ## 0.7.5
 
 ### Fixed
 
-- `exti` / `gpio-irq`: clear EXTI pending flag in the IRQ handler and latch the event in software, preventing an EXTI interrupt storm (CPU freeze) on edge events. Validated on CH32V203C8T6 (PA0/PA1/PA2/PA3/PA4/PA5/PA9/PA10/PA15, EXTI0-4/9_5/15_10: `n` and `irqs` increment, pressed/released OK).
+- `exti` / `gpio-irq`: clear EXTI pending flag in the IRQ handler and latch the event in software, preventing an EXTI interrupt storm (CPU freeze) on edge events. Validated on CH32V203C8T6 (PA0-PA5/PA9/PA10/PA15 and PB1/EXTI1; EXTI0-4/9_5/15_10 covered: `n` and `irqs` increment, pressed/released OK).
 
 ## 0.7.4
 

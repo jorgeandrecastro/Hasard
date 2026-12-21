@@ -50,6 +50,8 @@ pub enum Mode {
     AlternateOpenDrain(Speed),
     /// Alternate function, push-pull (USART TX).
     AlternatePushPull(Speed),
+    /// Analog input (ADC).
+    Analog,
 }
 
 #[derive(Clone, Copy, Debug, Eq, PartialEq)]
@@ -106,6 +108,7 @@ impl<const PORT: u8, const NUMBER: u8> Pin<PORT, NUMBER> {
             Mode::Input(Pull::None) => (PacMode::INPUT, Cnf::FLOATING_IN__OPEN_DRAIN_OUT),
             Mode::Input(Pull::Up) => (PacMode::INPUT, Cnf::PULL_IN__AF_PUSH_PULL_OUT),
             Mode::Input(Pull::Down) => (PacMode::INPUT, Cnf::PULL_IN__AF_PUSH_PULL_OUT),
+            Mode::Analog => (PacMode::INPUT, Cnf::ANALOG_IN__PUSH_PULL_OUT),
         };
 
         if NUMBER < 8 {

@@ -51,11 +51,12 @@ Supported in this release:
 - Optional `hasard-executor` re-export
 - Optional direct access to `ch32-metapac` through `unstable-pac`
 - I2C1 and I2C2 blocking master support
+- ADC1 blocking one-shot reads (`Adc1`, PA0-PA7/PB0-PB1 channels, raw/mV)
 - Async I2C master support with hardware-validated cooperative polling
 - I2C1 pins PB6/PB7 and I2C2 pins PB10/PB11
 - Optional interrupt-driven async I2C waits with `i2c-irq` (PFIC +
   riscv-rt external interrupt dispatch)
-- EXTI GPIO async interrupts with `gpio-irq` (`ExtiInput`; validated on hardware CH32V203C8T6: PA0-5/PA9/PA10/PA15, covers EXTI0-4/EXTI9_5/EXTI15_10)
+- EXTI GPIO async interrupts with `gpio-irq` (`ExtiInput`; validated on hardware CH32V203C8T6: PA0-PA5/PA9/PA10/PA15 and PB1, covers EXTI0-4/EXTI9_5/EXTI15_10)
 - USART1 blocking TX/RX and cooperative async polling on PA9/PA10
 - USART1 8 data bits, optional parity, one or two stop bits and validated
   baud rates (within 1 %)

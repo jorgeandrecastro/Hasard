@@ -112,6 +112,7 @@ Displays a static frame on a 128x64 SSD1306.
 
 ```sh
 hasard-cli new my-ch32-btn --chip ch32v203c8t6 --example gpio-irq-button
+hasard-cli new my-ch32-adc --chip ch32v203c8t6 --example adc1-pot
 cd my-ch32-btn && ./flash.sh
 ```
 

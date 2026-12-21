@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.43.15
+
+### Added
+
+- `ch32v203c8t6` `adc1-pot`: ADC1 blocking one-shot example (PA1 potentiometer, raw/mV on SSD1306). Templates bumped to `hasard-ch32 0.7.6`.
+
 ## 0.43.14
 
 ### Changed
