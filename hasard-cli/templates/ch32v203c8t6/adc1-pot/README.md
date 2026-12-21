@@ -1,7 +1,7 @@
 # {{project-name}}
 
-Minimal Hasard CH32V203C8T6 project: read a potentiometer on ADC1 (PA1) and
-show raw/millivolt values on a 128x64 SSD1306 OLED.
+Minimal Hasard CH32V203C8T6 project: read a potentiometer on ADC1 (PA1) with async EOC IRQ and
+show raw/millivolt values (+ IRQ count) on a 128x64 SSD1306 OLED.
 
 ## Wiring
 

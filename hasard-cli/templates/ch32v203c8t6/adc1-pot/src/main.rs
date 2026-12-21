@@ -39,7 +39,7 @@ async fn run() -> ! {
     let _ = oled.init().await;
     oled.clear();
     oled.draw_rect(0,0,127,63,true);
-    oled.draw_text(8,1,"CH32 ADC1");
+    oled.draw_text(8,1,"CH32 ADC1 IRQ");
     oled.draw_text(8,3,"PA1 reading...");
     let _ = oled.flush().await;
 
@@ -49,28 +49,30 @@ async fn run() -> ! {
     let mut adc = Adc1::new(AdcConfig::default());
 
     loop {
-        let (raw, mv) = match (adc.read_raw(ch), adc.read_mv(ch)) {
-            (Ok(r), Ok(m)) => (r, m),
-            _ => {
+        let raw = match adc.read_raw_async(ch).await {
+            Ok(r) => r,
+            Err(_) => {
                 oled.clear();
                 oled.draw_rect(0,0,127,63,true);
-                oled.draw_text(8,1,"CH32 ADC1");
+                oled.draw_text(8,1,"CH32 ADC1 IRQ");
                 oled.draw_text(8,3,"read timeout");
                 let _ = oled.flush().await;
                 continue;
             }
         };
+        let mv = (raw as u32 * 3300) / 4095;
+        let irqs = adc.irq_count();
         let mut l2 = heapless::String::<24>::new();
         let mut l3 = heapless::String::<24>::new();
-        let _ = write!(&mut l2, "raw={}", raw);
-        let _ = write!(&mut l3, "mv={}mV", mv);
+        let _ = write!(&mut l2, "raw={} mv={}", raw, mv);
+        let _ = write!(&mut l3, "irqs={}", irqs);
         oled.clear();
         oled.draw_rect(0,0,127,63,true);
-        oled.draw_text(8,1,"CH32 ADC1 PA1");
-        oled.draw_text(8,3,l2.as_str());
-        oled.draw_text(8,5,l3.as_str());
+        oled.draw_text(4,1,"CH32 ADC1 IRQ");
+        oled.draw_text(4,3,l2.as_str());
+        oled.draw_text(4,5,l3.as_str());
         let _ = oled.flush().await;
-        for _ in 0..300_000u32 { core::hint::spin_loop(); }
+        for _ in 0..200_000u32 { core::hint::spin_loop(); }
     }
 }
 

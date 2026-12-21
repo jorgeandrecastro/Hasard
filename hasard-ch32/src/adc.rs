@@ -1,7 +1,10 @@
-//! Blocking one-shot ADC driver for CH32V203 (ADC1).
+//! ADC1 one-shot driver for CH32V203.
 //!
 //! 12-bit, single regular conversion, software trigger. Pins must be configured
 //! as [`crate::gpio::Mode::Analog`] before reading.
+//!
+//! Blocking by default; with feature `adc-irq` async reads wait on the ADC EOC
+//! interrupt (PFIC).
 
 use core::hint::spin_loop;
 
@@ -92,7 +95,7 @@ impl Config {
     }
 }
 
-/// Blocking ADC1 driver.
+/// ADC1 driver (blocking; async one-shot with feature `adc-irq`).
 pub struct Adc1 {
     adc: pac::adc::Adc,
     config: Config,
@@ -128,13 +131,16 @@ impl Adc1 {
         });
         adc.rsqr1().modify(|v| v.set_l(0)); // 1 conversion
 
+        #[cfg(feature = "adc-irq")]
+        {
+            crate::interrupt::enable(34); // ADC global
+        }
+
         Self { adc, config }
     }
 
-    /// Read a single raw 12-bit sample (0..4095).
-    pub fn read_raw(&mut self, ch: Channel) -> Result<u16, Error> {
+    fn start_conversion(&mut self, ch: Channel) {
         let n = ch as u8;
-        // Sample time.
         if n < 10 {
             self.adc.samptr2().modify(|v| v.set_smp(n as usize, self.config.sample_time));
         } else {
@@ -142,15 +148,23 @@ impl Adc1 {
                 .samptr1()
                 .modify(|v| v.set_smp((n - 10) as usize, self.config.sample_time));
         }
-        // Select channel as 1st regular conversion.
         self.adc.rsqr3().modify(|v| v.set_sq(0, n));
-        // Clear EOC then start (software trigger: ADON=1 when already on).
         self.adc.statr().modify(|v| v.set_eoc(false));
         self.adc.ctlr2().modify(|v| {
             v.set_swstart(true);
             v.set_adon(true);
         });
-        // Wait for end of conversion.
+    }
+
+    fn finish_conversion(&mut self) -> u16 {
+        let data = self.adc.rdatar().read().data();
+        self.adc.statr().modify(|v| v.set_eoc(false));
+        data
+    }
+
+    /// Read a single raw 12-bit sample (0..4095), blocking.
+    pub fn read_raw(&mut self, ch: Channel) -> Result<u16, Error> {
+        self.start_conversion(ch);
         let mut spins: u32 = 0;
         while !self.adc.statr().read().eoc() {
             spins = spins.wrapping_add(1);
@@ -159,15 +173,101 @@ impl Adc1 {
             }
             spin_loop();
         }
-        let data = self.adc.rdatar().read().data();
-        self.adc.statr().modify(|v| v.set_eoc(false));
-        Ok(data)
+        Ok(self.finish_conversion())
     }
 
-    /// Read a single sample and convert to millivolts (assumes linear VDDA).
+    /// Read a single sample and convert to millivolts (assumes linear VDDA), blocking.
     pub fn read_mv(&mut self, ch: Channel) -> Result<u32, Error> {
         let raw = u32::from(self.read_raw(ch)?);
         Ok((raw * self.config.vref_mv) / 4095)
+    }
+
+    /// Number of ADC IRQ handler entries observed (meaningful with `adc-irq`).
+    pub fn irq_count(&self) -> u32 {
+        #[cfg(feature = "adc-irq")]
+        {
+            return irq::irq_count();
+        }
+        #[cfg(not(feature = "adc-irq"))]
+        {
+            0
+        }
+    }
+
+    /// Read a single raw 12-bit sample, async (waits on EOC IRQ with `adc-irq`).
+    #[cfg(feature = "adc-irq")]
+    pub async fn read_raw_async(&mut self, ch: Channel) -> Result<u16, Error> {
+        self.start_conversion(ch);
+        irq::wait_eoc(&self.adc).await?;
+        Ok(self.finish_conversion())
+    }
+
+    /// Read a single sample in millivolts, async (waits on EOC IRQ with `adc-irq`).
+    #[cfg(feature = "adc-irq")]
+    pub async fn read_mv_async(&mut self, ch: Channel) -> Result<u32, Error> {
+        let raw = u32::from(self.read_raw_async(ch).await?);
+        Ok((raw * self.config.vref_mv) / 4095)
+    }
+}
+
+#[cfg(feature = "adc-irq")]
+mod irq {
+    use super::*;
+    use core::cell::RefCell;
+    use core::future::poll_fn;
+    use core::sync::atomic::{AtomicU32, Ordering};
+    use core::task::{Context, Poll, Waker};
+    use critical_section::Mutex;
+
+    static WAKER: Mutex<RefCell<Option<Waker>>> = Mutex::new(RefCell::new(None));
+    static IRQ_COUNT: AtomicU32 = AtomicU32::new(0);
+
+    pub(super) fn irq_count() -> u32 {
+        IRQ_COUNT.load(Ordering::Relaxed)
+    }
+
+    pub(super) async fn wait_eoc(adc: &pac::adc::Adc) -> Result<u16, Error> {
+        let mut spins: u32 = 0;
+        poll_fn(|cx: &mut Context<'_>| {
+            critical_section::with(|cs| {
+                if adc.statr().read().eoc() {
+                    adc.ctlr1().modify(|v| v.set_eocie(false));
+                    return Poll::Ready(Ok(0u16));
+                }
+                if spins > 2_000_000 {
+                    adc.ctlr1().modify(|v| v.set_eocie(false));
+                    return Poll::Ready(Err(Error::Timeout));
+                }
+                spins = spins.wrapping_add(1);
+                let mut slot = WAKER.borrow_ref_mut(cs);
+                match &*slot {
+                    Some(w) if w.will_wake(cx.waker()) => {}
+                    _ => *slot = Some(cx.waker().clone()),
+                }
+                adc.ctlr1().modify(|v| v.set_eocie(true));
+                // In case IRQ is missed, keep polling cooperatively.
+                cx.waker().wake_by_ref();
+                Poll::Pending
+            })
+        })
+        .await
+    }
+
+    fn on_interrupt() {
+        IRQ_COUNT.fetch_add(1, Ordering::Relaxed);
+        let adc = pac::ADC1;
+        // Mask to avoid storm; task re-reads EOC and clears it.
+        adc.ctlr1().modify(|v| v.set_eocie(false));
+        critical_section::with(|cs| {
+            if let Some(w) = WAKER.borrow_ref_mut(cs).take() {
+                w.wake();
+            }
+        });
+    }
+
+    #[unsafe(no_mangle)]
+    extern "C" fn ADC() {
+        on_interrupt();
     }
 }
 

@@ -1,5 +1,15 @@
 # Changelog
 
+## 0.7.7
+
+### Added
+
+- `adc-irq` feature: async ADC1 one-shot reads (`read_raw_async`/`read_mv_async`) waiting on EOC IRQ via PFIC, with `irq_count()` (same pattern as `i2c-irq`/`uart-irq`/`gpio-irq`).
+
+### Notes
+
+- ADC async IRQ path validated on CH32V203C8T6 (PA1/ADC1_CH1 potentiometer: raw/mV moves and `irqs` increments).
+
 ## 0.7.6
 
 ### Added

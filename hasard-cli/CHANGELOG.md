@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.43.16
+
+### Changed
+
+- `ch32v203c8t6` `adc1-pot`: use async ADC1 IRQ reads (`adc-irq`, shows `irqs`) instead of polling. ADC IRQ validated on hardware (CH32V203C8T6 PA1). Templates bumped to `hasard-ch32 0.7.7`.
+
 ## 0.43.15
 
 ### Added

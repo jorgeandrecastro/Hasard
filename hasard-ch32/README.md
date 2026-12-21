@@ -51,7 +51,7 @@ Supported in this release:
 - Optional `hasard-executor` re-export
 - Optional direct access to `ch32-metapac` through `unstable-pac`
 - I2C1 and I2C2 blocking master support
-- ADC1 blocking one-shot reads (`Adc1`, PA0-PA7/PB0-PB1 channels, raw/mV)
+- ADC1 one-shot reads (`Adc1`, PA0-PA7/PB0-PB1 channels, raw/mV): blocking polling and async EOC-IRQ (`adc-irq`, `read_raw_async`/`read_mv_async`, validated PA1 on CH32V203C8T6)
 - Async I2C master support with hardware-validated cooperative polling
 - I2C1 pins PB6/PB7 and I2C2 pins PB10/PB11
 - Optional interrupt-driven async I2C waits with `i2c-irq` (PFIC +
