@@ -1,5 +1,15 @@
 # Changelog
 
+## 0.46.0
+
+### Added
+
+- `ch32v203c8t6` DMA1 mem2mem driver (`hasard-ch32 0.10.0`: `dma::mem2mem_copy_u8/u16/u32`, `Dma1Channel`). Hardware-validated (CH32V203C8T6, u8/u16/u32 CH1-3).
+
+### Changed
+
+- Templates bumped to `hasard-ch32 0.10.0`.
+
 ## 0.45.0
 
 ### Added

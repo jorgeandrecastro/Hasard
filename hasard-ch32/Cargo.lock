@@ -200,7 +200,7 @@ dependencies = [
 
 [[package]]
 name = "hasard-ch32"
-version = "0.9.0"
+version = "0.10.0"
 dependencies = [
  "ch32-metapac",
  "critical-section",

@@ -16,20 +16,20 @@ cd my-ch32 && ./flash.sh
 
 Examples available: `ssd1306`, `i2c-irq-ssd1306`, `aht10`, `lm75a`, `apds9960`,
 `apds9930`, `vl53l0x`, `ld2410c`, `uart-irq-ld2410c`, `gpio-irq-button`,
-`adc1-pot`, `spi1-loopback`, `pwm-led-fade`, `gc9a01-quirky`.
+`adc1-pot`, `spi1-loopback`, `pwm-led-fade`, `dma-mem2mem`, `gc9a01-quirky`.
 
 ## Add to a project
 
 ```toml
 [dependencies]
-hasard-ch32 = { version = "0.9.0", features = ["ch32v203c8t6", "rt", "critical-section-impl"] }
+hasard-ch32 = { version = "0.10.0", features = ["ch32v203c8t6", "rt", "critical-section-impl"] }
 ```
 
 Common feature sets:
 
 ```toml
 # async I2C/UART/EXTI/ADC/SPI on PFIC IRQs + Hasard time driver
-hasard-ch32 = { version = "0.9.0", features = [
+hasard-ch32 = { version = "0.10.0", features = [
   "ch32v203c8t6", "rt", "critical-section-impl",
   "time", "time-driver",
   "i2c-irq", "uart-irq", "gpio-irq", "adc-irq", "spi-irq",
@@ -99,6 +99,11 @@ cargo build --release --target riscv32imac-unknown-none-elf
   (Remap via AFIO PCFR1 when needed, e.g. TIM2 CH1 on PA15.)
 - Hardware-validated on CH32V203C8T6: TIM1_CH1 PA8 external LED fade while PA15
   onboard LED blinks in CPU loop (PWM runs in hardware).
+
+### DMA (`dma`)
+- DMA1 mem2mem blocking copies (`dma::mem2mem_copy_u8/u16/u32`) on channels CH1..CH7.
+- `rcc::enable_dma1()` enables the DMA1 clock.
+- Hardware-validated on CH32V203C8T6: mem2mem u8/u16/u32 copies (CH1/CH2/CH3) verified correct (GC9A01 display status).
 
 ## Feature flags
 
