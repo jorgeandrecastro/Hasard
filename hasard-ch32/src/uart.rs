@@ -477,6 +477,56 @@ impl<RX> Drop for Uart1Rx<RX> {
     }
 }
 
+impl<TX, RX> Uart1<TX, RX> {
+    /// Blocking DMA loopback/duplex (TX M->P on `tx_ch`, RX P->M on `rx_ch`) over the same USART.
+    ///
+    /// Arms RX DMA, then TX DMA, waits for both. Useful for PA9(TX)->PA10(RX) loopback tests.
+    /// Typical CH32V203 mapping: USART1_TX=DMA1 CH4, USART1_RX=DMA1 CH5.
+    pub fn duplex_dma_blocking(
+        &mut self,
+        tx_buf: &[u8],
+        rx_buf: &mut [u8],
+        tx_ch: crate::dma::Dma1Channel,
+        rx_ch: crate::dma::Dma1Channel,
+    ) -> Result<(), Error> {
+        let n = tx_buf.len().min(rx_buf.len());
+        if n == 0 {
+            return Ok(());
+        }
+        // Drain stale RXNE/error flags before a fresh fixed-length transfer.
+        let st = self.tx.regs.statr().read();
+        if st.rxne() || st.ore() || st.fe() || st.ne() || st.pe() {
+            let _ = self.tx.regs.datar().read();
+        }
+        self.tx.flush()?;
+        let dr = self.tx.regs.datar().as_ptr() as u32;
+        self.tx.regs.ctlr3().modify(|v| {
+            v.set_dmat(true);
+            v.set_dmar(true);
+        });
+        let res = unsafe { crate::dma::duplex_u8(rx_ch, tx_ch, dr, &tx_buf[..n], &mut rx_buf[..n]) };
+        self.tx.regs.ctlr3().modify(|v| {
+            v.set_dmat(false);
+            v.set_dmar(false);
+        });
+        let st = self.tx.regs.statr().read();
+        if st.ore() || st.fe() || st.ne() || st.pe() {
+            let _ = self.tx.regs.datar().read();
+            return Err(if st.ore() {
+                Error::Overrun
+            } else if st.fe() {
+                Error::Framing
+            } else if st.ne() {
+                Error::Noise
+            } else {
+                Error::Parity
+            });
+        }
+        self.tx.flush()?;
+        res.map_err(|_| Error::Overrun)
+    }
+}
+
 impl<TX> Uart1Tx<TX> {
     /// Writes one byte if the data register is free.
     fn try_write_byte(&mut self, byte: u8) -> bool {
@@ -668,6 +718,42 @@ impl<RX> Uart1Rx<RX> {
             }
             Ok((n > 0).then_some(n))
         }
+    }
+
+    /// Blocking DMA read (USART RX via DMA1 peripheral->memory).
+    ///
+    /// Reads exactly `buf.len()` bytes into `buf`. Arms USART DMAR and waits for DMA TC.
+    /// Typical CH32V203 mapping: USART1_RX=DMA1 CH5, USART2_RX=CH6, USART3_RX=CH3.
+    ///
+    /// Note: drains stale RX/error flags before starting; do not use together with
+    /// `uart-irq` RX buffering (IRQ would race the DMA on DR).
+    pub fn read_dma_blocking(&mut self, buf: &mut [u8], dma_channel: crate::dma::Dma1Channel) -> Result<(), Error> {
+        if buf.is_empty() {
+            return Ok(());
+        }
+        // Drain stale RXNE/error flags before a fresh fixed-length transfer.
+        let st = self.regs.statr().read();
+        if st.rxne() || st.ore() || st.fe() || st.ne() || st.pe() {
+            let _ = self.regs.datar().read();
+        }
+        let dr = self.regs.datar().as_ptr() as u32;
+        self.regs.ctlr3().modify(|v| v.set_dmar(true));
+        let res = unsafe { crate::dma::read_u8_from_periph(dma_channel, dr, buf) };
+        self.regs.ctlr3().modify(|v| v.set_dmar(false));
+        let st = self.regs.statr().read();
+        if st.ore() || st.fe() || st.ne() || st.pe() {
+            let _ = self.regs.datar().read();
+            return Err(if st.ore() {
+                Error::Overrun
+            } else if st.fe() {
+                Error::Framing
+            } else if st.ne() {
+                Error::Noise
+            } else {
+                Error::Parity
+            });
+        }
+        res.map_err(|_| Error::Overrun)
     }
 
     /// `true` if a read would complete at once (data or a pending error).

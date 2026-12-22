@@ -1,5 +1,13 @@
 # Changelog
 
+## 0.16.0
+
+### Added
+
+- `Uart1Rx::read_dma_blocking()` and `Uart1::duplex_dma_blocking()` (USART RX/TX over DMA1). HW validated (CH32V203C8T6, USART1 115200, DMA1 RX CH5 / TX CH4, PA9<->PA10 loopback, 10x15B OK).
+- `ch32v203c8t6` `uart-dma-rx` template.
+
+
 ## 0.8.2
 
 ### Added

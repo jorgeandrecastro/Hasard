@@ -1,5 +1,17 @@
 # Changelog
 
+## 0.52.0
+
+### Added
+
+- `Uart1Rx::read_dma_blocking()` / `Uart1::duplex_dma_blocking()` (USART RX+TX DMA). HW validated (CH32V203C8T6, USART1 115200, DMA1 RX CH5 / TX CH4, loopback).
+- `ch32v203c8t6` `uart-dma-rx` template.
+
+### Changed
+
+- Templates bumped to `hasard-ch32 0.16.0`.
+
+
 ## 0.51.0
 
 ### Added

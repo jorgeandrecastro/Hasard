@@ -5,7 +5,7 @@ edition = "2024"
 build = "build.rs"
 
 [dependencies]
-hasard-ch32 = { version = "0.15.0", features = ["ch32v203c8t6", "rt", "time", "time-driver", "critical-section-impl", "spi-irq"] }
+hasard-ch32 = { version = "0.16.0", features = ["ch32v203c8t6", "rt", "time", "time-driver", "critical-section-impl", "spi-irq"] }
 hasard-gc9a01 = "0.4.1"
 hasard-time = "0.5.2"
 embedded-hal = "1.0"
