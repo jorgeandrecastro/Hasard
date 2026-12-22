@@ -50,10 +50,10 @@ difficile à réaliser.
 
 | Platform | Silicon | Rust support | Status |
 |---|---|---|---|
-| **RP235x** (Raspberry Pi Pico 2 / Pico 2 W) | RP2350, Hazard3 core (RV32IMAC + bit-manipulation) | [`hasard-rp`](hasard-rp/), [`hasard-rp-pac`](hasard-rp-pac/) | 0.9.4, tested on hardware |
-| **ESP32-C3** | Espressif ESP32-C3 (RV32IMC) | [`hasard-esp32-c3-hal`](hasard-esp32-c3-hal/) | released 0.4.2 |
-| **Bouffalo Lab BL61x** | BL616 / BL618, T-Head E907 (RV32IMAFC + DSP, CLIC 64 IRQ) | [`hasard-bl61x-pac`](hasard-bl61x-pac/), [`hasard-bl61x-hal`](hasard-bl61x-hal/) | PAC 0.4.0, HAL 0.14.1, I2C0/UART0/SPI/SoftSpi/GPIO/PWM/ADC/WDT/DMA, CLIC IRQ + TIMER0 time driver, validated on BL616DK (SSD1306, LD2410C, GC9A01, servo, flame, watchdog, DMA); WiFi v1 template (`wifi-sdk-rust`, SDK FreeRTOS/lwIP + Rust staticlib) validated for STA `GOT_IP` |
-| **WCH CH32** | CH32V203C8T6, QingKe V4B (RV32IMAC) | [`hasard-ch32`](hasard-ch32/) | released 0.6.3, I2C polling and 256000-baud USART1 bursts validated |
+| **RP235x** (Raspberry Pi Pico 2 / Pico 2 W) | RP2350, Hazard3 core (RV32IMAC + bit-manipulation) | [`hasard-rp`](hasard-rp/), [`hasard-rp-pac`](hasard-rp-pac/) | HAL 0.9.4, PAC 0.4.1; tested on hardware |
+| **ESP32-C3** | Espressif ESP32-C3 (RV32IMC) | [`hasard-esp32-c3-hal`](hasard-esp32-c3-hal/) | HAL 0.4.2 |
+| **Bouffalo Lab BL61x** | BL616 / BL618, T-Head E907 (RV32IMAFC + DSP, CLIC 64 IRQ) | [`hasard-bl61x-pac`](hasard-bl61x-pac/), [`hasard-bl61x-hal`](hasard-bl61x-hal/) | PAC 0.4.0, HAL 0.14.1; I2C0/UART0/SPI/SoftSpi/GPIO/PWM/ADC/WDT/DMA, CLIC IRQ + TIMER0 time driver, validated on BL616DK; WiFi v1 template validated for STA `GOT_IP` |
+| **WCH CH32** | CH32V203C8T6, QingKe V4B (RV32IMAC) | [`hasard-ch32`](hasard-ch32/) | HAL 0.9.0; I2C/UART/EXTI/ADC/SPI with PFIC IRQ paths validated on hardware, plus timer PWM |
 
 ### BL61x WiFi v1 (validated)
 
@@ -95,68 +95,21 @@ difficile à réaliser.
   compare handler re-arms a short TIMER0 backup after each wake, closing
   the wake/`wfi` race.
 
-### CH32 I2C and UART validation
+### CH32V203C8T6 hardware validation
 
-`hasard-ch32` 0.6.1 is the stable base for the CH32V203C8T6:
+`hasard-ch32` 0.9.0 provides blocking and async I2C, USART1, ADC1 and SPI
+drivers, async EXTI GPIO, and hardware PWM on TIM1–TIM4. The following
+interrupt-driven paths have been validated on a CH32V203C8T6: I2C with an
+SSD1306, USART1 with an LD2410C radar, EXTI button input, ADC1 with a
+potentiometer, and SPI1 loopback and GC9A01 display. TIM1 PWM fade on PA8 has
+also been tested on hardware.
 
-- `riscv-rt` only: a deliberate decision to stay off the QingKe runtime
-  (see [CH32 known limits](#ch32-known-limits) below).
-- Blocking I2C is hardware-validated on I2C1 using PB6/SCL and PB7/SDA.
-- Cooperative async I2C polling is hardware-validated for OLED and 1-, 2-, 3-
-  and 4-byte reads.
-- Address-NACK detection and transaction cancellation are also validated.
-- The SSD1306 OLED at address `0x3C` is validated on the real board.
-- `i2c-irq` is retained as an experimental feature; it is not part of the
-  hardware-validation release status.
-- USART1 is available as blocking TX/RX and cooperative async polling on
-  PA9/PA10, with optional parity, one or two stop bits, baud-rate validation
-  within 1 %, and receive error reporting (overrun, framing, noise, parity).
-  The TX/RX polling path is validated at 115200 baud, 8N1. Since 0.6.1,
-  reads collect a whole burst until the line goes idle before returning;
-  this is hardware-validated with an LD2410C radar at 256000 baud, 8N1 on the
-  8 MHz HSI clock.
-
-For published projects, prefer blocking I2C or cooperative async I2C polling.
-`i2c-irq` should not be enabled for production firmware until PFIC routing
-and the Waker/IRQ path have been hardware-validated.
-
-#### CH32 known limits
-
-- **Cooperative polling is the only validated async mode.** In the validated
-  configuration, async I2C (the default, without `i2c-irq`) and USART1 RX
-  polling (`read_async`) poll peripheral status registers and return
-  `Poll::Pending`; no peripheral interrupt wakes the waiting task, so progress
-  depends on the executor polling it again. There is no supported
-  IRQ-driven async path for production firmware yet.
-- **`i2c-irq` exists but is experimental and not hardware-validated.** An
-  interrupt-driven I2C wait path is implemented behind the `i2c-irq` feature
-  (`I2Cx_EV` / `I2Cx_ER` handlers, stored `Waker`, PFIC enable), but it is
-  excluded from the hardware-validation status above. USART1 has no IRQ mode
-  at all, and the SYSTICK `time-driver` is likewise polling-based
-  (`schedule_wake` is a no-op) instead of interrupt-wakeup based.
-- **USART1 has a one-byte receive register and no FIFO.** At 256000 baud on
-  the 8 MHz HSI clock there are only about 312 CPU cycles per byte.
-  `hasard-ch32` 0.6.1 collects a whole burst until the line goes idle before
-  parsing; firmware must not do long blocking work between reads. An I2C OLED
-  refresh can lose bytes arriving meanwhile, and overruns are reported as
-  `Error::Overrun`.
-- **Decision: `riscv-rt` only, not the QingKe runtime of `ch32-rs`.** Unlike
-  the [`ch32-rs`](https://github.com/ch32-rs/qingke) ecosystem, which builds
-  on its QingKe-specific `qingke` / `qingke-rt` runtime (`#[qingke_rt::entry]`
-  / `#[qingke_rt::interrupt]`, vector-table and PFIC handling, `highcode`) —
-  a runtime that explicitly conflicts with `riscv-rt` — `hasard-ch32`
-  deliberately stays on the generic `riscv-rt` runtime: the `rt` feature
-  enables `riscv-rt` + `ch32-metapac/rt`, and the HAL re-exports
-  `riscv_rt::entry`, the entry point the Hasard executor macro defaults to
-  and the `#[entry]` used by the CH32 examples and templates. The two
-  runtimes cannot be mixed in one dependency graph, so this is a
-  staying-the-course decision, not a missing port: QingKe-specific runtime
-  support in the HAL stays limited to CPU / machine-interrupt primitives,
-  the QingKe atomics feature stays unenabled until validated on real
-  hardware, and `critical-section-impl`, when enabled, therefore uses the
-  single-hart implementation (machine interrupts disabled). For
-  `qingke-rt` entry/interrupt/`highcode` semantics, use the `ch32-rs`
-  crates, not `hasard-ch32`.
+The HAL includes cooperative polling where applicable, plus opt-in `*-irq`
+features for PFIC-based async I2C, UART, GPIO, ADC and SPI. See the
+[`hasard-ch32` README](hasard-ch32/README.md) for feature flags, pin mappings
+and wiring for each example. USART1 has no receive FIFO; drain incoming data
+promptly, especially at 256000 baud. The HAL uses `riscv-rt`; its runtime and
+feature requirements are documented in the crate README.
 
 Every platform HAL sits on the same `hasard-*` core: see
 [Ecosystem](#ecosystem). All four platforms are scaffolded by
@@ -169,8 +122,9 @@ Every platform HAL sits on the same `hasard-*` core: see
 ## hasard-cli: from zero to firmware in one command
 
 [`hasard-cli`](hasard-cli/) is the front door of the ecosystem. One command
-scaffolds a complete project wired to the current published `hasard-*`
-releases: no copy-pasting dependency versions or linker flags.
+scaffolds a complete project with compatible `hasard-*` dependencies, target
+and linker configuration, a working example, wiring notes and (where
+supported) a flash script.
 
 ```sh
 cargo install hasard-cli
@@ -190,15 +144,12 @@ Each generated project contains:
 | `--chip` | `--example` | Rust target |
 |---|---|---|
 | `esp32-c3` | `ld2410c`, `ssd1306`, `quirky`, `gc9a01` | `riscv32imc-unknown-none-elf` |
-| `bl616` | `quirky` | `riscv32imafc-unknown-none-elf` |
+| `bl616` | `quirky`, `ld2410c`, `gc9a01`, `boot-button`, `servo`, `flame-ssd1306`, `wdg-dma-ssd1306`, `ssd1306-counter`, `rtos-ssd1306-counter`, `wifi-sdk-rust` | `riscv32imafc-unknown-none-elf` |
 | `pico2` | `quirky` | `riscv32imac-unknown-none-elf` |
 | `pico2-w` | `quirky`, `quirky-pio` | `riscv32imac-unknown-none-elf` |
-| `ch32v203c8t6` | `ssd1306`, `aht10`, `lm75a`, `apds9960`, `apds9930`, `vl53l0x`, `ld2410c` | `riscv32imac-unknown-none-elf` |
+| `ch32v203c8t6` | `ssd1306`, `i2c-irq-ssd1306`, `aht10`, `lm75a`, `apds9960`, `apds9930`, `vl53l0x`, `ld2410c`, `uart-irq-ld2410c`, `gpio-irq-button`, `adc1-pot`, `spi1-loopback`, `gc9a01-quirky`, `pwm-led-fade` | `riscv32imac-unknown-none-elf` |
 
-The CH32 `ld2410c` template shows normal and engineering-mode radar frames,
-reads each USART1 burst until the line goes idle (`hasard-ch32` 0.6.1), and
-reports receive-error counters (`F`/`N`/`P`/`O`) with the next valid frame
-instead of pausing the OLED on every error.
+Run `hasard-cli new --help` to see all available chips and examples.
 
 ```sh
 hasard-cli new my-radar --chip esp32-c3 --example ld2410c  # radar + display
@@ -211,6 +162,7 @@ hasard-cli new my-ch32-prox --chip ch32v203c8t6 --example apds9960  # CH32 APDS-
 hasard-cli new my-ch32-light --chip ch32v203c8t6 --example apds9930  # CH32 APDS-9930 + OLED
 hasard-cli new my-ch32-tof --chip ch32v203c8t6 --example vl53l0x  # CH32 VL53L0X + OLED
 hasard-cli new my-ch32-radar --chip ch32v203c8t6 --example ld2410c  # CH32 LD2410C + OLED
+hasard-cli new my-ch32-pwm --chip ch32v203c8t6 --example pwm-led-fade  # CH32 hardware PWM fade
 hasard-cli quirky                                          # mascot in your terminal
 ```
 
@@ -247,12 +199,12 @@ in exactly what you need: nothing else.
 
 | Package | Library name | Role |
 |---|---|---|
-| [`hasard-rp`](hasard-rp/) | `hasard_rp` | RP2350 HAL |
-| [`hasard-rp-pac`](hasard-rp-pac/) | `hasard_rp_pac` | RP2350 PAC |
-| [`hasard-esp32-c3-hal`](hasard-esp32-c3-hal/) | `hasard_esp32_c3_hal` | ESP32-C3 HAL |
+| [`hasard-rp`](hasard-rp/) | `hasard_rp` | RP2350 HAL (0.9.4) |
+| [`hasard-rp-pac`](hasard-rp-pac/) | `hasard_rp_pac` | RP2350 PAC (0.4.1) |
+| [`hasard-esp32-c3-hal`](hasard-esp32-c3-hal/) | `hasard_esp32_c3_hal` | ESP32-C3 HAL (0.4.2) |
 | [`hasard-bl61x-pac`](hasard-bl61x-pac/) | `hasard_bl61x_pac` | Bouffalo Lab BL616/BL618 PAC (0.4.0) |
 | [`hasard-bl61x-hal`](hasard-bl61x-hal/) | `hasard_bl61x_hal` | Bouffalo Lab BL616/BL618 HAL (I2C0/UART0/SPI/GPIO/PWM/ADC/WDT/DMA, 0.14.1) |
-| [`hasard-ch32`](hasard-ch32/) | `hasard_ch32` | WCH CH32V203C8T6 HAL (0.6.3) |
+| [`hasard-ch32`](hasard-ch32/) | `hasard_ch32` | WCH CH32V203C8T6 HAL (0.9.0) |
 
 ### Core and service crates
 
@@ -313,8 +265,8 @@ Pico 2 W. The Pico 2 W uses the RP2350 Hazard3 core and the CYW43439 radio
 through the RISC-V PIO transport, and communicates with an ESP32-C3 Mini using
 PING/PONG action frames.
 
-This ESP-NOW validation is available in `hasard-cyw43` 0.7.2 and
-`hasard-cyw43-pio` 0.9.1. It was introduced in the former `cyw43-riscv` 0.2.1
+This ESP-NOW validation is available in `hasard-cyw43` 0.7.3 and
+`hasard-cyw43-pio` 0.9.2. It was introduced in the former `cyw43-riscv` 0.2.1
 and `cyw43-pio-riscv` 0.2.1 packages. It was tested on hardware with sequence-number
 validation, PONG matching, timeout detection and round-trip-time measurements.
 In the recorded 1,000-exchange benchmark, all exchanges completed successfully
@@ -339,41 +291,24 @@ RISC-V microcontrollers, starting with the Hazard3 cores of the RP2350.
 Use the `hasard-*` crates **together** to avoid duplicate or incompatible copies of Embassy
 dependencies. Check crates.io for each package's availability.
 
-### Recent releases
+### Current published versions
 
-The following versions are available on crates.io:
+Latest versions checked on crates.io on **2026-12-22**. Crates are versioned
+independently; use the relevant crate README for setup and feature requirements.
 
-- RP2350: `hasard-rp` 0.9.4, `hasard-hal-internal` 0.5.0,
-  `hasard-cyw43` 0.7.2 and `hasard-cyw43-pio` 0.9.1.
-- Core utilities: `hasard-futures` 0.1.3, `hasard-embedded-hal` 0.5.2,
-  `hasard-executor` 0.4.2, `hasard-executor-macros` 0.3.3,
-  `hasard-executor-timer-queue` 0.3.3, `hasard-sync` 0.3.2,
-  `hasard-time` 0.5.2 and `hasard-time-queue-utils` 0.3.3.
-- Networking: `hasard-net-async` 0.9.2.
-- Boot and crypto: `hasard-boot` 0.3.2 and `hasard-crypto`,
-  `hasard-crypto-rand`, `hasard-crypto-rustcrypto` and
-  `hasard-crypto-test` 0.1.2.
-- USB: `hasard-usb`, `hasard-usb-dfu`, `hasard-usb-driver`,
-  `hasard-usb-logger` and `hasard-usb-synopsys-otg` 0.3.2.
-- ESP32-C3: `hasard-esp32-c3-hal` 0.4.2.
-- Displays: `hasard-gc9a01` 0.4.0.
-- CLI: `hasard-cli` 0.42.0 (`bl616` includes `wifi-sdk-rust` HW-validated v1 template).
-- BL61x: `hasard-bl61x-pac` 0.4.0 and `hasard-bl61x-hal` 0.14.1.
-- CH32: `hasard-ch32` 0.6.3.
+| Area | Packages |
+|---|---|
+| Platforms | `hasard-rp` 0.9.4, `hasard-rp-pac` 0.4.1; `hasard-esp32-c3-hal` 0.4.2; `hasard-bl61x-pac` 0.4.0, `hasard-bl61x-hal` 0.14.1; `hasard-ch32` 0.9.0 |
+| CLI and radio | `hasard-cli` 0.45.0, `hasard-cyw43` 0.7.3, `hasard-cyw43-pio` 0.9.2 |
+| Async core | `hasard-executor` 0.5.1, `hasard-executor-macros` 0.3.3, `hasard-executor-timer-queue` 0.3.3, `hasard-futures` 0.1.3, `hasard-time` 0.5.2, `hasard-time-driver` 0.3.1, `hasard-time-queue-utils` 0.3.3, `hasard-sync` 0.3.2, `hasard-embedded-hal` 0.5.3, `hasard-hal-internal` 0.5.0 |
+| Network, boot and crypto | `hasard-net-async` 0.9.3, `hasard-boot` 0.3.3; `hasard-crypto`, `hasard-crypto-rand`, `hasard-crypto-rustcrypto` and `hasard-crypto-test` 0.1.2 |
+| USB | `hasard-usb` 0.3.3, `hasard-usb-dfu` 0.3.2, `hasard-usb-driver` 0.3.2, `hasard-usb-logger` 0.3.3, `hasard-usb-synopsys-otg` 0.3.3 |
 
-`hasard-bl61x-hal` 0.7.1 reworks BL616 I2C0 around `i2c::Config` with
-blocking/async embedded-hal support, bus recovery and a configurable polling
-timeout, requires PAC 0.4.0 (which fixes the BL616 I2C `config` layout —
-10-bit address at 8:17, packet length at 20:27 — that left SSD1306 displays
-black with PAC 0.3.0), and adds the opt-in `i2c-irq` CLIC support plus a
-reusable `time-driver`.
-`hasard-ch32` 0.6.1 fixes USART1 burst reception at high baud rates (no more
-overruns that cut radar frames). `hasard-cli` 0.42.0 includes the BL616 `wifi-sdk-rust` template (HW-validated WiFi v1: SDK FreeRTOS/lwIP + Rust staticlib, STA GOT_IP, OLED status on 1 card) and keeps BL616/CH32 templates updated.
-
-The `riscv` features were removed from `hasard-rp` and
-`hasard-hal-internal`; Hasard interrupt support is unconditional.
-`hasard-sync` exposes its thread-mode mutex types only with `std`, and
-`hasard-executor-macros` no longer exposes the Cortex-M entry macro.
+Recent hardware additions include CH32 async IRQ drivers for I2C, UART, EXTI
+GPIO, ADC and SPI, TIM1–TIM4 PWM, and matching `hasard-cli` examples including
+GC9A01 display and PWM LED fade. The BL616 SDK-backed WiFi template and
+Pico 2 W ESP-NOW PING/PONG validation are also available; see their sections
+above for hardware and setup details.
 
 ## Package migration
 
@@ -436,10 +371,10 @@ Use these compatible dependency versions:
 
 ```toml
 [dependencies]
-hasard-rp = { version = "0.9.1", features = ["rp235xa", "time-driver", "critical-section-impl", "imagedef-none"] }
+hasard-rp = { version = "0.9.4", features = ["rp235xa", "time-driver", "critical-section-impl", "imagedef-none"] }
 hasard-hal-internal = "0.5"
 hasard-time = "0.5"
-hasard-executor = { version = "0.4", features = ["platform-riscv32", "executor-thread"] }
+hasard-executor = { version = "0.5.1", features = ["platform-riscv32", "executor-thread"] }
 hasard-sync = "0.3"
 rp2350-riscv-linker = "1.0.0"
 ```
@@ -495,7 +430,8 @@ exhaustive peripheral or hardware-support matrix.
   present. `CLK_GATE` is enabled so SPI transfers do not time out. Hardware
   tested; generated `gc9a01` project checked against `hasard-esp32-c3-hal`
   0.4.0.
-- **BL61x PAC/HAL:** PAC 0.4.0 and HAL 0.7.1 fix the BL616 I2C
+- **BL61x PAC/HAL:** PAC 0.4.0 and HAL 0.14.1 support BL616/BL618; the PAC
+  corrects the BL616 I2C
   `config` layout (10-bit address at 8:17, packet length at 20:27; PAC 0.3.0
   had the BL602/BL702 layout and left displays black). Release builds for
   `bl616` and `bl618`, with and without `rt`, on
@@ -506,18 +442,15 @@ exhaustive peripheral or hardware-support matrix.
   polling timeout) and the `hasard-cli` `bl616` / `quirky` SSD1306 template
   with a `flash.sh` that uses the Bouffalo Lab SDK (via `BL_SDK_BASE`) to add
   the bootheader and flash the board. The I2C0/SSD1306 path is
-  hardware-validated on a BL616DK board. HAL 0.7.0 adds opt-in `i2c-irq`
-  CLIC support (line 48, enabled by the template) as the foundation for
-  interrupt-driven drivers; broader CLIC use remains future work.
-- **CH32V203C8T6 HAL:** `hasard-ch32` 0.6.1 builds for
-  `riscv32imac-unknown-none-elf`; GPIO, I2C1/I2C2 (blocking/async), USART1
-  (blocking and cooperative async TX/RX on PA9/PA10 with parity, stop bits,
-  validated baud rates, receive error reporting, and burst reads that collect
-  a frame until the line goes idle), SYSTICK time-driver, and SSD1306/LD2410C
-  CLI templates are included. Blocking I2C and cooperative async polling are
-  hardware-validated for reads of 1–4 bytes, address NACK and transaction
-  cancellation; USART1 burst reception at 256000 baud is hardware-validated
-  with an LD2410C radar.
+  hardware-validated on a BL616DK board. CLIC-backed I2C IRQ waits and a
+  TIMER0 time driver are also available.
+- **CH32V203C8T6 HAL:** `hasard-ch32` 0.9.0 builds for
+  `riscv32imac-unknown-none-elf`; the HAL includes I2C1/I2C2, USART1, EXTI,
+  ADC1, SPI1/SPI2 and TIM1–TIM4 PWM. Hardware validation covers I2C IRQ
+  transactions with an SSD1306, USART1 polling/IRQ and 256000-baud LD2410C
+  reception, EXTI button input, ADC1 IRQ reads, SPI1 IRQ loopback and GC9A01,
+  and TIM1 PWM LED fade. See the [CH32 validation details](#ch32v203c8t6-hardware-validation)
+  and the crate README for pin assignments and limitations.
 - **CYW43 and PIO:** bidirectional ESP-NOW PING/PONG communication with an
   ESP32-C3 Mini on Pico 2 W hardware. A 1,000-exchange run completed without
   transmission errors, invalid or unexpected PONGs, or timeouts. CYW43 LED and

@@ -96,3 +96,9 @@ pub fn enable_tim4() {
     rcc.apb1pcenr().modify(|v| v.set_tim4en(true));
 }
 
+/// Enable DMA1 peripheral clock.
+pub fn enable_dma1() {
+    let rcc = crate::pac::RCC;
+    rcc.ahbpcenr().modify(|v| v.set_dma1en(true));
+}
+
