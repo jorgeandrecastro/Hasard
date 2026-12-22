@@ -61,6 +61,8 @@ enum Example {
     UartIrqLd2410c,
     #[value(name = "uart-dma-tx")]
     UartDmaTx,
+    #[value(name = "uart-dma-rx")]
+    UartDmaRx,
     #[value(name = "gpio-irq-button")]
     GpioIrqButton,
     #[value(name = "adc1-pot")]
@@ -1308,6 +1310,16 @@ fn generate_project(args: NewArgs) -> Result<(), Box<dyn Error>> {
             return Err(io::Error::new(
                 io::ErrorKind::InvalidInput,
                 "uart-dma-tx is only available for ch32v203c8t6",
+            )
+            .into());
+        }
+        (Chip::Esp32C3, Example::UartDmaRx)
+        | (Chip::Pico2, Example::UartDmaRx)
+        | (Chip::Pico2W, Example::UartDmaRx)
+        | (Chip::Bl616, Example::UartDmaRx) => {
+            return Err(io::Error::new(
+                io::ErrorKind::InvalidInput,
+                "uart-dma-rx is only available for ch32v203c8t6",
             )
             .into());
         }
