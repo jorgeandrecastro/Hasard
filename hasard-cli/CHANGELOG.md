@@ -1,5 +1,16 @@
 # Changelog
 
+## 0.49.0
+
+### Added
+
+- `dma`: `read_u8_from_periph()`, `duplex_u8()` and `Spi::transfer_dma_blocking()` (full-duplex RX+TX). HW validated (CH32V203C8T6, SPI1 loopback PA7<->PA6, RX CH2/TX CH3, 200 transfers).
+- `ch32v203c8t6` `spi1-dma-loopback` template.
+
+### Changed
+
+- Templates bumped to `hasard-ch32 0.13.0`.
+
 ## 0.48.0
 
 ### Added

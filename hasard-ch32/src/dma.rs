@@ -135,6 +135,65 @@ pub fn mem2mem_copy_u32(channel: Dma1Channel, src: &[u32], dst: &mut [u32]) -> R
     }
 }
 
+/// Blocking peripheral-to-memory transfer (e.g. SPI RX).
+///
+/// DIR=FromPeripheral (PADDR -> MADDR), PINC=false, MINC=true, 8-bit.
+pub unsafe fn read_u8_from_periph(
+    channel: Dma1Channel,
+    periph_addr: u32,
+    buf: &mut [u8],
+) -> Result<(), Error> {
+    rcc::enable_dma1();
+    let idx = channel as u8;
+    let c = ch(idx);
+    c.cr().modify(|v| v.set_en(false));
+    clear_flags(idx);
+    c.par().write_value(periph_addr);
+    c.mar().write_value(buf.as_mut_ptr() as u32);
+    c.ndtr().write(|v| v.set_ndt(buf.len() as u16));
+    c.cr().write(|v| {
+        v.set_mem2mem(false); v.set_pl(Pl::HIGH);
+        v.set_msize(Size::BITS8); v.set_psize(Size::BITS8);
+        v.set_minc(true); v.set_pinc(false); v.set_circ(false);
+        v.set_dir(Dir::FROMPERIPHERAL);
+        v.set_teie(false); v.set_htie(false); v.set_tcie(false); v.set_en(true);
+    });
+    loop {
+        let (tc, te) = check_flags(idx);
+        if te { c.cr().modify(|v| v.set_en(false)); clear_flags(idx); return Err(Error::TransferError); }
+        if tc { c.cr().modify(|v| v.set_en(false)); clear_flags(idx); return Ok(()); }
+    }
+}
+
+/// Blocking full-duplex peripheral transfer (RX P->M + TX M->P), 8-bit.
+pub unsafe fn duplex_u8(
+    rx_channel: Dma1Channel,
+    tx_channel: Dma1Channel,
+    periph_addr: u32,
+    tx_buf: &[u8],
+    rx_buf: &mut [u8],
+) -> Result<(), Error> {
+    let n = tx_buf.len().min(rx_buf.len());
+    assert!(n <= u16::MAX as usize);
+    rcc::enable_dma1();
+    let rx = ch(rx_channel as u8); let tx = ch(tx_channel as u8);
+    let rx_idx = rx_channel as u8; let tx_idx = tx_channel as u8;
+    rx.cr().modify(|v| v.set_en(false)); tx.cr().modify(|v| v.set_en(false));
+    clear_flags(rx_idx); clear_flags(tx_idx);
+    rx.par().write_value(periph_addr); rx.mar().write_value(rx_buf.as_mut_ptr() as u32); rx.ndtr().write(|v| v.set_ndt(n as u16));
+    rx.cr().write(|v| { v.set_mem2mem(false); v.set_pl(Pl::HIGH); v.set_msize(Size::BITS8); v.set_psize(Size::BITS8); v.set_minc(true); v.set_pinc(false); v.set_circ(false); v.set_dir(Dir::FROMPERIPHERAL); v.set_teie(false); v.set_htie(false); v.set_tcie(false); v.set_en(true); });
+    tx.par().write_value(periph_addr); tx.mar().write_value(tx_buf.as_ptr() as u32); tx.ndtr().write(|v| v.set_ndt(n as u16));
+    tx.cr().write(|v| { v.set_mem2mem(false); v.set_pl(Pl::HIGH); v.set_msize(Size::BITS8); v.set_psize(Size::BITS8); v.set_minc(true); v.set_pinc(false); v.set_circ(false); v.set_dir(Dir::FROMMEMORY); v.set_teie(false); v.set_htie(false); v.set_tcie(false); v.set_en(true); });
+    let (mut rx_done, mut tx_done) = (false, false);
+    loop {
+        let (tc_r, te_r) = check_flags(rx_idx); let (tc_t, te_t) = check_flags(tx_idx);
+        if te_r || te_t { rx.cr().modify(|v| v.set_en(false)); tx.cr().modify(|v| v.set_en(false)); clear_flags(rx_idx); clear_flags(tx_idx); return Err(Error::TransferError); }
+        if tc_r && !rx_done { rx_done = true; rx.cr().modify(|v| v.set_en(false)); clear_flags(rx_idx); }
+        if tc_t && !tx_done { tx_done = true; tx.cr().modify(|v| v.set_en(false)); clear_flags(tx_idx); }
+        if rx_done && tx_done { return Ok(()); }
+    }
+}
+
 /// Blocking memory-to-peripheral transfer (e.g. SPI TX).
 ///
 /// DIR=FromMemory (MADDR -> PADDR), PINC=false, MINC=true, 8-bit.

@@ -256,28 +256,34 @@ impl<T: Instance, SCK, MISO, MOSI> Spi<T, SCK, MISO, MOSI> {
     pub fn write_dma_blocking(&mut self, write: &[u8], dma_channel: crate::dma::Dma1Channel) -> Result<(), Error> {
         if write.is_empty() { return Ok(()); }
         let dr_addr = self.regs.datar().as_ptr() as u32;
-        // ensure idle
         let mut spins: u32 = 0;
-        while self.regs.statr().read().bsy() {
-            spins += 1; if spins > 2_000_000 { return Err(Error::Timeout); } spin_loop();
-        }
+        while self.regs.statr().read().bsy() { spins += 1; if spins > 2_000_000 { return Err(Error::Timeout); } spin_loop(); }
         while self.regs.statr().read().rxne() { let _ = self.regs.datar().read().datar(); }
         let _ = self.regs.statr().read();
-
         self.regs.ctlr2().modify(|v| v.set_txdmaen(true));
         let res = unsafe { crate::dma::write_u8_to_periph(dma_channel, dr_addr, write) };
         self.regs.ctlr2().modify(|v| v.set_txdmaen(false));
-
-        // wait last byte shifted out
-        spins = 0;
-        while !self.regs.statr().read().txe() {
-            spins += 1; if spins > 2_000_000 { return Err(Error::Timeout); } spin_loop();
-        }
-        spins = 0;
-        while self.regs.statr().read().bsy() {
-            spins += 1; if spins > 2_000_000 { return Err(Error::Timeout); } spin_loop();
-        }
+        spins = 0; while !self.regs.statr().read().txe() { spins += 1; if spins > 2_000_000 { return Err(Error::Timeout); } spin_loop(); }
+        spins = 0; while self.regs.statr().read().bsy() { spins += 1; if spins > 2_000_000 { return Err(Error::Timeout); } spin_loop(); }
         while self.regs.statr().read().rxne() { let _ = self.regs.datar().read().datar(); }
+        let _ = self.regs.statr().read();
+        res.map_err(|_| Error::Timeout)
+    }
+
+    /// Blocking full-duplex DMA transfer (master): RX DMA (P->M) + TX DMA (M->P).
+    /// Typical CH32V203: SPI1 RX=CH2 TX=CH3, SPI2 RX=CH4 TX=CH5.
+    pub fn transfer_dma_blocking(&mut self, write: &[u8], read: &mut [u8], tx_ch: crate::dma::Dma1Channel, rx_ch: crate::dma::Dma1Channel) -> Result<(), Error> {
+        let n = write.len().min(read.len());
+        if n == 0 { return Ok(()); }
+        let dr_addr = self.regs.datar().as_ptr() as u32;
+        let mut spins: u32 = 0;
+        while self.regs.statr().read().bsy() { spins += 1; if spins > 2_000_000 { return Err(Error::Timeout); } spin_loop(); }
+        while self.regs.statr().read().rxne() { let _ = self.regs.datar().read().datar(); }
+        let _ = self.regs.statr().read();
+        self.regs.ctlr2().modify(|v| { v.set_rxdmaen(true); v.set_txdmaen(true); });
+        let res = unsafe { crate::dma::duplex_u8(rx_ch, tx_ch, dr_addr, &write[..n], &mut read[..n]) };
+        self.regs.ctlr2().modify(|v| { v.set_rxdmaen(false); v.set_txdmaen(false); });
+        spins = 0; while self.regs.statr().read().bsy() { spins += 1; if spins > 2_000_000 { return Err(Error::Timeout); } spin_loop(); }
         let _ = self.regs.statr().read();
         res.map_err(|_| Error::Timeout)
     }

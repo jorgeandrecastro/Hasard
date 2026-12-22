@@ -16,20 +16,20 @@ cd my-ch32 && ./flash.sh
 
 Examples available: `ssd1306`, `i2c-irq-ssd1306`, `aht10`, `lm75a`, `apds9960`,
 `apds9930`, `vl53l0x`, `ld2410c`, `uart-irq-ld2410c`, `gpio-irq-button`,
-`adc1-pot`, `spi1-loopback`, `pwm-led-fade`, `dma-mem2mem`, `spi1-dma-tx`, `spi1-dma-irq`, `gc9a01-quirky`.
+`adc1-pot`, `spi1-loopback`, `pwm-led-fade`, `dma-mem2mem`, `spi1-dma-tx`, `spi1-dma-irq`, `spi1-dma-loopback`, `gc9a01-quirky`.
 
 ## Add to a project
 
 ```toml
 [dependencies]
-hasard-ch32 = { version = "0.12.0", features = ["ch32v203c8t6", "rt", "critical-section-impl"] }
+hasard-ch32 = { version = "0.13.0", features = ["ch32v203c8t6", "rt", "critical-section-impl"] }
 ```
 
 Common feature sets:
 
 ```toml
 # async I2C/UART/EXTI/ADC/SPI on PFIC IRQs + Hasard time driver
-hasard-ch32 = { version = "0.12.0", features = [
+hasard-ch32 = { version = "0.13.0", features = [
   "ch32v203c8t6", "rt", "critical-section-impl",
   "time", "time-driver",
   "i2c-irq", "uart-irq", "gpio-irq", "adc-irq", "spi-irq",
@@ -102,10 +102,10 @@ cargo build --release --target riscv32imac-unknown-none-elf
 
 ### DMA (`dma`)
 - DMA1 mem2mem blocking copies (`dma::mem2mem_copy_u8/u16/u32`) on channels CH1..CH7.
-- Memory-to-peripheral blocking write: `dma::write_u8_to_periph()`; SPI helper `Spi::write_dma_blocking(buf, Dma1Channel)` (SPI TXDMAEN + DMA TC, then TXE/BSY).
+- Memory-to-peripheral/peripheral-to-memory blocking: `dma::write_u8_to_periph()`, `dma::read_u8_from_periph()`, `dma::duplex_u8()`; SPI helpers `Spi::write_dma_blocking()`, `Spi::transfer_dma_blocking()`.
 - `dma-irq` feature: async DMA1 TC/TE IRQ waits (`dma::irq::write_u8_to_periph_async`, `irq_count`); SPI helper `Spi::write_dma_async(buf, Dma1Channel)`.
 - `rcc::enable_dma1()` enables the DMA1 clock. Typical CH32V203 mapping: SPI1_TX=CH3, SPI1_RX=CH2, SPI2_TX=CH5, SPI2_RX=CH4.
-- Hardware-validated on CH32V203C8T6: mem2mem u8/u16/u32 (CH1-3), SPI1 TX DMA1 CH3 driving GC9A01, and SPI1 TX DMA1 CH3 async IRQ (`irq_count>0`).
+- Hardware-validated on CH32V203C8T6: mem2mem u8/u16/u32 (CH1-3), SPI1 TX DMA1 CH3 driving GC9A01, SPI1 TX DMA1 CH3 async IRQ (`irq_count>0`), SPI1 full-duplex DMA loopback (RX CH2/TX CH3, 200 transfers).
 
 ## Feature flags
 
