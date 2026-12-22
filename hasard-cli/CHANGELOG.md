@@ -1,5 +1,15 @@
 # Changelog
 
+## 0.47.0
+
+### Added
+
+- `ch32v203c8t6` `spi1-dma-tx`: SPI1 TX via DMA1 CH3 demo (LED status). DMA SPI TX validated on hardware (CH32V203C8T6, GC9A01 full-screen DMA writes).
+
+### Changed
+
+- Templates bumped to `hasard-ch32 0.11.0` (`dma::write_u8_to_periph`, `Spi::write_dma_blocking`).
+
 ## 0.46.0
 
 ### Added

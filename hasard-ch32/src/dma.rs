@@ -134,3 +134,55 @@ pub fn mem2mem_copy_u32(channel: Dma1Channel, src: &[u32], dst: &mut [u32]) -> R
         )
     }
 }
+
+/// Blocking memory-to-peripheral transfer (e.g. SPI TX).
+///
+/// DIR=FromMemory (MADDR -> PADDR), PINC=false, MINC=true, 8-bit.
+/// Polls TCIF/TEIF. Caller must configure peripheral DMA request (e.g. SPI TXDMAEN).
+///
+/// # Safety
+/// `periph_addr` must be a valid peripheral data register address and `buf` must
+/// remain valid for the whole transfer.
+pub unsafe fn write_u8_to_periph(
+    channel: Dma1Channel,
+    periph_addr: u32,
+    buf: &[u8],
+) -> Result<(), Error> {
+    rcc::enable_dma1();
+    let idx = channel as u8;
+    let c = ch(idx);
+    c.cr().modify(|v| v.set_en(false));
+    clear_flags(idx);
+
+    c.par().write_value(periph_addr);
+    c.mar().write_value(buf.as_ptr() as u32);
+    c.ndtr().write(|v| v.set_ndt(buf.len() as u16));
+    c.cr().write(|v| {
+        v.set_mem2mem(false);
+        v.set_pl(Pl::HIGH);
+        v.set_msize(Size::BITS8);
+        v.set_psize(Size::BITS8);
+        v.set_minc(true);
+        v.set_pinc(false);
+        v.set_circ(false);
+        v.set_dir(Dir::FROMMEMORY); // MADDR -> PADDR
+        v.set_teie(false);
+        v.set_htie(false);
+        v.set_tcie(false);
+        v.set_en(true);
+    });
+
+    loop {
+        let (tc, te) = check_flags(idx);
+        if te {
+            c.cr().modify(|v| v.set_en(false));
+            clear_flags(idx);
+            return Err(Error::TransferError);
+        }
+        if tc {
+            c.cr().modify(|v| v.set_en(false));
+            clear_flags(idx);
+            return Ok(());
+        }
+    }
+}

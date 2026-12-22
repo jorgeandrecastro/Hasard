@@ -246,6 +246,42 @@ impl<T: Instance, SCK, MISO, MOSI> Spi<T, SCK, MISO, MOSI> {
         { 0 }
     }
 
+    /// Blocking TX-only DMA write.
+    ///
+    /// Uses SPI TXDMAEN + DMA1 memory->peripheral. Polls DMA TC, then waits
+    /// TXE+BSY so the last byte is fully shifted out (safe to deassert CS after).
+    /// Drains RX bytes/OVR produced by master clocking.
+    ///
+    /// Typical DMA1 channels (CH32V203): SPI1_TX=CH3, SPI1_RX=CH2, SPI2_TX=CH5, SPI2_RX=CH4.
+    pub fn write_dma_blocking(&mut self, write: &[u8], dma_channel: crate::dma::Dma1Channel) -> Result<(), Error> {
+        if write.is_empty() { return Ok(()); }
+        let dr_addr = self.regs.datar().as_ptr() as u32;
+        // ensure idle
+        let mut spins: u32 = 0;
+        while self.regs.statr().read().bsy() {
+            spins += 1; if spins > 2_000_000 { return Err(Error::Timeout); } spin_loop();
+        }
+        while self.regs.statr().read().rxne() { let _ = self.regs.datar().read().datar(); }
+        let _ = self.regs.statr().read();
+
+        self.regs.ctlr2().modify(|v| v.set_txdmaen(true));
+        let res = unsafe { crate::dma::write_u8_to_periph(dma_channel, dr_addr, write) };
+        self.regs.ctlr2().modify(|v| v.set_txdmaen(false));
+
+        // wait last byte shifted out
+        spins = 0;
+        while !self.regs.statr().read().txe() {
+            spins += 1; if spins > 2_000_000 { return Err(Error::Timeout); } spin_loop();
+        }
+        spins = 0;
+        while self.regs.statr().read().bsy() {
+            spins += 1; if spins > 2_000_000 { return Err(Error::Timeout); } spin_loop();
+        }
+        while self.regs.statr().read().rxne() { let _ = self.regs.datar().read().datar(); }
+        let _ = self.regs.statr().read();
+        res.map_err(|_| Error::Timeout)
+    }
+
     #[cfg(feature = "spi-irq")]
     async fn transfer_byte_async(&mut self, byte: u8) -> Result<u8, Error> {
         irq::wait_txe::<T>(self.regs).await?;

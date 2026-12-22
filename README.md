@@ -147,7 +147,7 @@ Each generated project contains:
 | `bl616` | `quirky`, `ld2410c`, `gc9a01`, `boot-button`, `servo`, `flame-ssd1306`, `wdg-dma-ssd1306`, `ssd1306-counter`, `rtos-ssd1306-counter`, `wifi-sdk-rust` | `riscv32imafc-unknown-none-elf` |
 | `pico2` | `quirky` | `riscv32imac-unknown-none-elf` |
 | `pico2-w` | `quirky`, `quirky-pio` | `riscv32imac-unknown-none-elf` |
-| `ch32v203c8t6` | `ssd1306`, `i2c-irq-ssd1306`, `aht10`, `lm75a`, `apds9960`, `apds9930`, `vl53l0x`, `ld2410c`, `uart-irq-ld2410c`, `gpio-irq-button`, `adc1-pot`, `spi1-loopback`, `gc9a01-quirky`, `pwm-led-fade`, `dma-mem2mem` | `riscv32imac-unknown-none-elf` |
+| `ch32v203c8t6` | `ssd1306`, `i2c-irq-ssd1306`, `aht10`, `lm75a`, `apds9960`, `apds9930`, `vl53l0x`, `ld2410c`, `uart-irq-ld2410c`, `gpio-irq-button`, `adc1-pot`, `spi1-loopback`, `gc9a01-quirky`, `pwm-led-fade`, `dma-mem2mem`, `spi1-dma-tx` | `riscv32imac-unknown-none-elf` |
 
 Run `hasard-cli new --help` to see all available chips and examples.
 
@@ -164,6 +164,7 @@ hasard-cli new my-ch32-tof --chip ch32v203c8t6 --example vl53l0x  # CH32 VL53L0X
 hasard-cli new my-ch32-radar --chip ch32v203c8t6 --example ld2410c  # CH32 LD2410C + OLED
 hasard-cli new my-ch32-pwm --chip ch32v203c8t6 --example pwm-led-fade  # CH32 hardware PWM fade
 hasard-cli new my-ch32-dma --chip ch32v203c8t6 --example dma-mem2mem  # CH32 DMA1 mem2mem
+hasard-cli new my-ch32-spi-dma --chip ch32v203c8t6 --example spi1-dma-tx # CH32 SPI1 TX DMA
 hasard-cli quirky                                          # mascot in your terminal
 ```
 
@@ -445,14 +446,14 @@ exhaustive peripheral or hardware-support matrix.
   the bootheader and flash the board. The I2C0/SSD1306 path is
   hardware-validated on a BL616DK board. CLIC-backed I2C IRQ waits and a
   TIMER0 time driver are also available.
-- **CH32V203C8T6 HAL:** `hasard-ch32` 0.10.0 builds for
+- **CH32V203C8T6 HAL:** `hasard-ch32` 0.11.0 builds for
   `riscv32imac-unknown-none-elf`; the HAL includes I2C1/I2C2, USART1, EXTI,
   ADC1, SPI1/SPI2, TIM1–TIM4 PWM and DMA1. Hardware validation covers I2C IRQ
   transactions with an SSD1306, USART1 polling/IRQ and 256000-baud LD2410C
   reception, EXTI button input, ADC1 IRQ reads, SPI1 IRQ loopback and GC9A01,
-  TIM1 PWM LED fade, and DMA1 mem2mem (u8/u16/u32) copies. See the
-  [CH32 validation details](#ch32v203c8t6-hardware-validation) and the crate
-  README for pin assignments and limitations.
+  TIM1 PWM LED fade, DMA1 mem2mem (u8/u16/u32), and SPI1 TX DMA1 CH3 driving a
+  GC9A01. See the [CH32 validation details](#ch32v203c8t6-hardware-validation)
+  and the crate README for pin assignments and limitations.
 - **CYW43 and PIO:** bidirectional ESP-NOW PING/PONG communication with an
   ESP32-C3 Mini on Pico 2 W hardware. A 1,000-exchange run completed without
   transmission errors, invalid or unexpected PONGs, or timeouts. CYW43 LED and
