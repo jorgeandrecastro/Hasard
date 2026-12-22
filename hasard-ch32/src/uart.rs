@@ -506,6 +506,21 @@ impl<TX> Uart1Tx<TX> {
         Ok(())
     }
 
+    /// Blocking DMA write (USART TX via DMA1 memory->peripheral).
+    ///
+    /// Typical CH32V203 mapping: USART1_TX=DMA1 CH4, USART2_TX=CH7, USART3_TX=CH2.
+    pub fn write_dma_blocking(&mut self, bytes: &[u8], dma_channel: crate::dma::Dma1Channel) -> Result<(), Error> {
+        if bytes.is_empty() { return Ok(()); }
+        self.flush()?;
+        let dr = self.regs.datar().as_ptr() as u32;
+        self.regs.ctlr3().modify(|v| v.set_dmat(true));
+        let res = unsafe { crate::dma::write_u8_to_periph(dma_channel, dr, bytes) };
+        self.regs.ctlr3().modify(|v| v.set_dmat(false));
+        // wait last byte shifted out
+        self.flush()?;
+        res.map_err(|_| Error::Overrun)
+    }
+
     /// `true` if the next byte can be written without waiting.
     pub fn write_ready(&mut self) -> bool {
         self.regs.statr().read().txe()

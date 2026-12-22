@@ -20,7 +20,7 @@ struct Cli {
 enum Command {
     /// Generate a new embedded project.
     #[command(
-        after_help = "Supported combinations:\n  esp32-c3:       ld2410c, ssd1306, quirky, gc9a01\n  bl616:          quirky, ld2410c, gc9a01, boot-button, servo, flame-ssd1306, wdg-dma-ssd1306, ssd1306-counter, rtos-ssd1306-counter, wifi-sdk-rust (WiFi/RTOS require Bouffalo Lab SDK)\n  pico2:          quirky\n  pico2-w:        quirky, quirky-pio\n  ch32v203c8t6:   ssd1306, aht10, lm75a, apds9960, apds9930, vl53l0x, ld2410c, uart-irq-ld2410c, gpio-irq-button, adc1-pot, adc1-dma, spi1-loopback, pwm-led-fade, dma-mem2mem, spi1-dma-tx, spi1-dma-irq, spi1-dma-loopback, gc9a01-quirky"
+        after_help = "Supported combinations:\n  esp32-c3:       ld2410c, ssd1306, quirky, gc9a01\n  bl616:          quirky, ld2410c, gc9a01, boot-button, servo, flame-ssd1306, wdg-dma-ssd1306, ssd1306-counter, rtos-ssd1306-counter, wifi-sdk-rust (WiFi/RTOS require Bouffalo Lab SDK)\n  pico2:          quirky\n  pico2-w:        quirky, quirky-pio\n  ch32v203c8t6:   ssd1306, aht10, lm75a, apds9960, apds9930, vl53l0x, ld2410c, uart-irq-ld2410c, uart-dma-tx, gpio-irq-button, adc1-pot, adc1-dma, spi1-loopback, pwm-led-fade, dma-mem2mem, spi1-dma-tx, spi1-dma-irq, spi1-dma-loopback, gc9a01-quirky"
     )]
     New(NewArgs),
     /// Display Quirky, the Hasard mascot.
@@ -59,6 +59,8 @@ enum Example {
     Ld2410c,
     #[value(name = "uart-irq-ld2410c")]
     UartIrqLd2410c,
+    #[value(name = "uart-dma-tx")]
+    UartDmaTx,
     #[value(name = "gpio-irq-button")]
     GpioIrqButton,
     #[value(name = "adc1-pot")]
@@ -381,6 +383,20 @@ fn generate_project(args: NewArgs) -> Result<(), Box<dyn Error>> {
                 ),
             ],
         ),
+        (Chip::Ch32v203c8t6, Example::UartDmaTx) => (
+            "ch32v203c8t6",
+            "uart-dma-tx",
+            vec![
+                ("Cargo.toml", include_str!("../templates/ch32v203c8t6/uart-dma-tx/Cargo.toml.template")),
+                ("README.md", include_str!("../templates/ch32v203c8t6/uart-dma-tx/README.md")),
+                ("build.rs", include_str!("../templates/ch32v203c8t6/uart-dma-tx/build.rs")),
+                ("memory.x", include_str!("../templates/ch32v203c8t6/uart-dma-tx/memory.x")),
+                ("flash.sh", include_str!("../templates/ch32v203c8t6/uart-dma-tx/flash.sh")),
+                (".cargo/config.toml", include_str!("../templates/ch32v203c8t6/uart-dma-tx/cargo-config.toml")),
+                ("src/main.rs", include_str!("../templates/ch32v203c8t6/uart-dma-tx/src/main.rs")),
+            ],
+        ),
+
         (Chip::Ch32v203c8t6, Example::GpioIrqButton) => (
             "ch32v203c8t6",
             "gpio-irq-button",
@@ -1272,6 +1288,16 @@ fn generate_project(args: NewArgs) -> Result<(), Box<dyn Error>> {
             )
             .into());
         }
+        (Chip::Esp32C3, Example::UartDmaTx)
+        | (Chip::Pico2, Example::UartDmaTx)
+        | (Chip::Pico2W, Example::UartDmaTx)
+        | (Chip::Bl616, Example::UartDmaTx) => {
+            return Err(io::Error::new(
+                io::ErrorKind::InvalidInput,
+                "uart-dma-tx is only available for ch32v203c8t6",
+            )
+            .into());
+        }
         (Chip::Esp32C3, Example::WdgDmaSsd1306) => {
             return Err(io::Error::new(
                 io::ErrorKind::InvalidInput,
@@ -1340,7 +1366,7 @@ fn generate_project(args: NewArgs) -> Result<(), Box<dyn Error>> {
         (Chip::Ch32v203c8t6, _) => {
             return Err(io::Error::new(
                 io::ErrorKind::InvalidInput,
-                "ch32v203c8t6 supports only the ssd1306, i2c-irq-ssd1306, aht10, lm75a, apds9960, apds9930, vl53l0x, ld2410c, uart-irq-ld2410c, gpio-irq-button, adc1-pot, adc1-dma, spi1-loopback, pwm-led-fade, dma-mem2mem, spi1-dma-tx, spi1-dma-irq, spi1-dma-loopback and gc9a01-quirky examples",
+                "ch32v203c8t6 supports only the ssd1306, i2c-irq-ssd1306, aht10, lm75a, apds9960, apds9930, vl53l0x, ld2410c, uart-irq-ld2410c, uart-dma-tx, gpio-irq-button, adc1-pot, adc1-dma, spi1-loopback, pwm-led-fade, dma-mem2mem, spi1-dma-tx, spi1-dma-irq, spi1-dma-loopback and gc9a01-quirky examples",
             )
             .into());
         }

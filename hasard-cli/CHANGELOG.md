@@ -1,5 +1,16 @@
 # Changelog
 
+## 0.51.0
+
+### Added
+
+- `Uart1Tx::write_dma_blocking()` (USART TX + DMA1). HW validated (CH32V203C8T6, USART1 115200, DMA1 CH4).
+- `ch32v203c8t6` `uart-dma-tx` template.
+
+### Changed
+
+- Templates bumped to `hasard-ch32 0.15.0`.
+
 ## 0.50.0
 
 ### Added

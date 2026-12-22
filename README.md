@@ -147,7 +147,7 @@ Each generated project contains:
 | `bl616` | `quirky`, `ld2410c`, `gc9a01`, `boot-button`, `servo`, `flame-ssd1306`, `wdg-dma-ssd1306`, `ssd1306-counter`, `rtos-ssd1306-counter`, `wifi-sdk-rust` | `riscv32imafc-unknown-none-elf` |
 | `pico2` | `quirky` | `riscv32imac-unknown-none-elf` |
 | `pico2-w` | `quirky`, `quirky-pio` | `riscv32imac-unknown-none-elf` |
-| `ch32v203c8t6` | `ssd1306`, `i2c-irq-ssd1306`, `aht10`, `lm75a`, `apds9960`, `apds9930`, `vl53l0x`, `ld2410c`, `uart-irq-ld2410c`, `gpio-irq-button`, `adc1-pot`, `adc1-dma`, `spi1-loopback`, `gc9a01-quirky`, `pwm-led-fade`, `dma-mem2mem`, `spi1-dma-tx`, `spi1-dma-irq`, `spi1-dma-loopback` | `riscv32imac-unknown-none-elf` |
+| `ch32v203c8t6` | `ssd1306`, `i2c-irq-ssd1306`, `aht10`, `lm75a`, `apds9960`, `apds9930`, `vl53l0x`, `ld2410c`, `uart-irq-ld2410c`, `uart-dma-tx`, `gpio-irq-button`, `adc1-pot`, `adc1-dma`, `spi1-loopback`, `gc9a01-quirky`, `pwm-led-fade`, `dma-mem2mem`, `spi1-dma-tx`, `spi1-dma-irq`, `spi1-dma-loopback` | `riscv32imac-unknown-none-elf` |
 
 Run `hasard-cli new --help` to see all available chips and examples.
 
@@ -168,6 +168,7 @@ hasard-cli new my-ch32-spi-dma --chip ch32v203c8t6 --example spi1-dma-tx # CH32 
 hasard-cli new my-ch32-spi-dma-irq --chip ch32v203c8t6 --example spi1-dma-irq # CH32 SPI1 TX DMA IRQ
 hasard-cli new my-ch32-spi-dma-loopback --chip ch32v203c8t6 --example spi1-dma-loopback # CH32 SPI1 DMA loopback
 hasard-cli new my-ch32-adc-dma --chip ch32v203c8t6 --example adc1-dma  # CH32 ADC1 DMA
+hasard-cli new my-ch32-uart-dma --chip ch32v203c8t6 --example uart-dma-tx # CH32 USART1 TX DMA
 hasard-cli quirky                                          # mascot in your terminal
 ```
 
@@ -449,12 +450,12 @@ exhaustive peripheral or hardware-support matrix.
   the bootheader and flash the board. The I2C0/SSD1306 path is
   hardware-validated on a BL616DK board. CLIC-backed I2C IRQ waits and a
   TIMER0 time driver are also available.
-- **CH32V203C8T6 HAL:** `hasard-ch32` 0.14.0 builds for
+- **CH32V203C8T6 HAL:** `hasard-ch32` 0.15.0 builds for
   `riscv32imac-unknown-none-elf`; the HAL includes I2C1/I2C2, USART1, EXTI,
   ADC1, SPI1/SPI2, TIM1–TIM4 PWM and DMA1. Hardware validation covers I2C IRQ
   transactions with an SSD1306, USART1 polling/IRQ and 256000-baud LD2410C
   reception, EXTI button input, ADC1 IRQ reads, SPI1 IRQ loopback and GC9A01,
-  TIM1 PWM LED fade, DMA1 mem2mem (u8/u16/u32), SPI1 TX DMA1 CH3 (polling + IRQ async) and SPI1 full-duplex DMA loopback, and ADC1 DMA burst read driving a
+  TIM1 PWM LED fade, DMA1 mem2mem (u8/u16/u32), SPI1 TX DMA1 CH3 (polling + IRQ async) and SPI1 full-duplex DMA loopback, ADC1 DMA burst read, and USART1 TX DMA driving a
   GC9A01. See the [CH32 validation details](#ch32v203c8t6-hardware-validation)
   and the crate README for pin assignments and limitations.
 - **CYW43 and PIO:** bidirectional ESP-NOW PING/PONG communication with an
