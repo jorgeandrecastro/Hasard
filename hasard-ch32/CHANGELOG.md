@@ -1,5 +1,13 @@
 # Changelog
 
+## 0.18.0
+
+### Added
+
+- `iwdg`: independent watchdog (`Iwdg::new`/`new_ms`, `pet()`), LSI enable, reset-cause read/clear (`rcc::reset_cause`/`clear_reset_cause`, incl. `iwdg`). HW validated (CH32V203C8T6, watchdog reset detected, stable PASS loop).
+- `ch32v203c8t6` `iwdg-reset` template.
+
+
 ## 0.17.0
 
 ### Added

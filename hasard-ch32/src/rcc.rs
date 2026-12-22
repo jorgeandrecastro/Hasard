@@ -102,3 +102,39 @@ pub fn enable_dma1() {
     rcc.ahbpcenr().modify(|v| v.set_dma1en(true));
 }
 
+/// Enable the internal low-speed oscillator (LSI, ~128 kHz) and wait until ready.
+pub fn enable_lsi() {
+    let rcc = crate::pac::RCC;
+    rcc.rstsckr().modify(|v| v.set_lsion(true));
+    while !rcc.rstsckr().read().lsirdy() {}
+}
+
+/// Reset cause flags from RCC_RSTSCKR.
+#[derive(Clone, Copy, Debug, Default, Eq, PartialEq)]
+pub struct ResetCause {
+    pub pin: bool,
+    pub por: bool,
+    pub software: bool,
+    pub iwdg: bool,
+    pub wwdg: bool,
+    pub low_power: bool,
+}
+
+/// Read reset cause flags (does not clear them).
+pub fn reset_cause() -> ResetCause {
+    let v = crate::pac::RCC.rstsckr().read();
+    ResetCause {
+        pin: v.pinrstf(),
+        por: v.porrstf(),
+        software: v.sftrstf(),
+        iwdg: v.iwdgrstf(),
+        wwdg: v.wwdgrstf(),
+        low_power: v.lpwrrstf(),
+    }
+}
+
+/// Clear reset cause flags.
+pub fn clear_reset_cause() {
+    crate::pac::RCC.rstsckr().modify(|v| v.set_rmvf(true));
+}
+

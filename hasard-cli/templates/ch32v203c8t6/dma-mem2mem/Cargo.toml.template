@@ -4,7 +4,7 @@ version = "0.1.0"
 edition = "2021"
 
 [dependencies]
-hasard-ch32 = { version = "0.17.0", features = ["ch32v203c8t6", "rt", "critical-section-impl"] }
+hasard-ch32 = { version = "0.18.0", features = ["ch32v203c8t6", "rt", "critical-section-impl"] }
 panic-halt = "1.0"
 
 [profile.release]

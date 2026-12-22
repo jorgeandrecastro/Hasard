@@ -1,5 +1,17 @@
 # Changelog
 
+## 0.54.0
+
+### Added
+
+- `iwdg` (independent watchdog) + reset-cause helpers. HW validated (CH32V203C8T6).
+- `ch32v203c8t6` `iwdg-reset` template.
+
+### Changed
+
+- Templates bumped to `hasard-ch32 0.18.0`.
+
+
 ## 0.53.0
 
 ### Added
