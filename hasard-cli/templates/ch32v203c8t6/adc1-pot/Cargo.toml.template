@@ -5,7 +5,7 @@ edition = "2024"
 build = "build.rs"
 
 [dependencies]
-hasard-ch32 = { version = "0.16.0", features = ["ch32v203c8t6", "rt", "time", "time-driver", "critical-section-impl", "adc-irq"] }
+hasard-ch32 = { version = "0.17.0", features = ["ch32v203c8t6", "rt", "time", "time-driver", "critical-section-impl", "adc-irq"] }
 hasard-ssd1306 = { version = "0.8", default-features = false, features = ["riscv"] }
 embedded-hal-async = "1.0"
 heapless = "0.9.2"

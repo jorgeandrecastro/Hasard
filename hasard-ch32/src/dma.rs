@@ -347,6 +347,112 @@ pub mod irq {
         }).await
     }
 
+    /// Async peripheral-to-memory transfer (DMA TC/TE IRQ driven).
+    ///
+    /// # Safety
+    /// `periph_addr` must be a valid peripheral register address; `buf` must remain
+    /// valid until this future completes.
+    pub async unsafe fn read_u8_from_periph_async(
+        channel: Dma1Channel,
+        periph_addr: u32,
+        buf: &mut [u8],
+    ) -> Result<(), Error> {
+        if buf.is_empty() { return Ok(()); }
+        rcc::enable_dma1();
+        let idx = channel as u8;
+        let c = ch(idx);
+        c.cr().modify(|v| v.set_en(false));
+        clear_flags(idx);
+
+        c.par().write_value(periph_addr);
+        c.mar().write_value(buf.as_mut_ptr() as u32);
+        c.ndtr().write(|v| v.set_ndt(buf.len() as u16));
+        c.cr().write(|v| {
+            v.set_mem2mem(false);
+            v.set_pl(Pl::HIGH);
+            v.set_msize(Size::BITS8);
+            v.set_psize(Size::BITS8);
+            v.set_minc(true);
+            v.set_pinc(false);
+            v.set_circ(false);
+            v.set_dir(Dir::FROMPERIPHERAL);
+            v.set_teie(true);
+            v.set_htie(false);
+            v.set_tcie(true);
+            v.set_en(true);
+        });
+        crate::interrupt::enable(dma1_irq(channel));
+
+        poll_fn(|cx| {
+            let (tc, te) = check_flags(idx);
+            if te {
+                c.cr().modify(|v| { v.set_en(false); v.set_tcie(false); v.set_teie(false); });
+                clear_flags(idx);
+                return Poll::Ready(Err(Error::TransferError));
+            }
+            if tc {
+                c.cr().modify(|v| { v.set_en(false); v.set_tcie(false); v.set_teie(false); });
+                clear_flags(idx);
+                return Poll::Ready(Ok(()));
+            }
+            register(idx as usize, cx);
+            c.cr().modify(|v| { v.set_tcie(true); v.set_teie(true); });
+            let (tc2, te2) = check_flags(idx);
+            if te2 || tc2 { cx.waker().wake_by_ref(); }
+            Poll::Pending
+        }).await
+    }
+
+    /// Async full-duplex peripheral transfer (RX P->M + TX M->P), 8-bit, DMA IRQ driven.
+    ///
+    /// # Safety
+    /// `periph_addr` must be a valid peripheral register address; buffers must remain
+    /// valid until this future completes.
+    pub async unsafe fn duplex_u8_async(
+        rx_channel: Dma1Channel,
+        tx_channel: Dma1Channel,
+        periph_addr: u32,
+        tx_buf: &[u8],
+        rx_buf: &mut [u8],
+    ) -> Result<(), Error> {
+        let n = tx_buf.len().min(rx_buf.len());
+        if n == 0 { return Ok(()); }
+        assert!(n <= u16::MAX as usize);
+        rcc::enable_dma1();
+        let rx = ch(rx_channel as u8); let tx = ch(tx_channel as u8);
+        let rx_idx = rx_channel as u8; let tx_idx = tx_channel as u8;
+        rx.cr().modify(|v| v.set_en(false)); tx.cr().modify(|v| v.set_en(false));
+        clear_flags(rx_idx); clear_flags(tx_idx);
+        rx.par().write_value(periph_addr); rx.mar().write_value(rx_buf.as_mut_ptr() as u32); rx.ndtr().write(|v| v.set_ndt(n as u16));
+        rx.cr().write(|v| { v.set_mem2mem(false); v.set_pl(Pl::HIGH); v.set_msize(Size::BITS8); v.set_psize(Size::BITS8); v.set_minc(true); v.set_pinc(false); v.set_circ(false); v.set_dir(Dir::FROMPERIPHERAL); v.set_teie(true); v.set_htie(false); v.set_tcie(true); v.set_en(true); });
+        tx.par().write_value(periph_addr); tx.mar().write_value(tx_buf.as_ptr() as u32); tx.ndtr().write(|v| v.set_ndt(n as u16));
+        tx.cr().write(|v| { v.set_mem2mem(false); v.set_pl(Pl::HIGH); v.set_msize(Size::BITS8); v.set_psize(Size::BITS8); v.set_minc(true); v.set_pinc(false); v.set_circ(false); v.set_dir(Dir::FROMMEMORY); v.set_teie(true); v.set_htie(false); v.set_tcie(true); v.set_en(true); });
+        crate::interrupt::enable(dma1_irq(rx_channel));
+        crate::interrupt::enable(dma1_irq(tx_channel));
+
+        let mut rx_done = false;
+        let mut tx_done = false;
+        poll_fn(|cx| {
+            let (tc_r, te_r) = check_flags(rx_idx);
+            let (tc_t, te_t) = check_flags(tx_idx);
+            if te_r || te_t {
+                rx.cr().modify(|v| { v.set_en(false); v.set_tcie(false); v.set_teie(false); });
+                tx.cr().modify(|v| { v.set_en(false); v.set_tcie(false); v.set_teie(false); });
+                clear_flags(rx_idx); clear_flags(tx_idx);
+                return Poll::Ready(Err(Error::TransferError));
+            }
+            if tc_r && !rx_done { rx_done = true; rx.cr().modify(|v| { v.set_en(false); v.set_tcie(false); v.set_teie(false); }); clear_flags(rx_idx); }
+            if tc_t && !tx_done { tx_done = true; tx.cr().modify(|v| { v.set_en(false); v.set_tcie(false); v.set_teie(false); }); clear_flags(tx_idx); }
+            if rx_done && tx_done { return Poll::Ready(Ok(())); }
+            if !rx_done { register(rx_idx as usize, cx); rx.cr().modify(|v| { v.set_tcie(true); v.set_teie(true); }); }
+            if !tx_done { register(tx_idx as usize, cx); tx.cr().modify(|v| { v.set_tcie(true); v.set_teie(true); }); }
+            let (tc_r2, te_r2) = check_flags(rx_idx);
+            let (tc_t2, te_t2) = check_flags(tx_idx);
+            if te_r2 || te_t2 || (!rx_done && tc_r2) || (!tx_done && tc_t2) { cx.waker().wake_by_ref(); }
+            Poll::Pending
+        }).await
+    }
+
     #[unsafe(no_mangle)] extern "C" fn DMA1_CHANNEL1() { on_irq(0); }
     #[unsafe(no_mangle)] extern "C" fn DMA1_CHANNEL2() { on_irq(1); }
     #[unsafe(no_mangle)] extern "C" fn DMA1_CHANNEL3() { on_irq(2); }

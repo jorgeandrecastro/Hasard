@@ -1,5 +1,14 @@
 # Changelog
 
+## 0.17.0
+
+### Added
+
+- `dma-irq`: `read_u8_from_periph_async()`, `duplex_u8_async()`.
+- `Uart1Tx::write_dma_async()`, `Uart1Rx::read_dma_async()`, `Uart1::duplex_dma_async()` (USART DMA1 TC/TE IRQ). HW validated (CH32V203C8T6, USART1 115200, DMA1 RX CH5 / TX CH4, PA9<->PA10 loopback, 10x15B, irq_count>0).
+- `ch32v203c8t6` `uart-dma-irq` template.
+
+
 ## 0.16.0
 
 ### Added

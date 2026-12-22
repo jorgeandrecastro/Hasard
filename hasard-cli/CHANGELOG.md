@@ -1,5 +1,17 @@
 # Changelog
 
+## 0.53.0
+
+### Added
+
+- USART1 DMA async IRQ (`dma-irq`): `write_dma_async`/`read_dma_async`/`duplex_dma_async`. HW validated (CH32V203C8T6, USART1 115200, DMA1 RX CH5 / TX CH4, loopback, irq_count>0).
+- `ch32v203c8t6` `uart-dma-irq` template.
+
+### Changed
+
+- Templates bumped to `hasard-ch32 0.17.0`.
+
+
 ## 0.52.0
 
 ### Added

@@ -525,6 +525,37 @@ impl<TX, RX> Uart1<TX, RX> {
         self.tx.flush()?;
         res.map_err(|_| Error::Overrun)
     }
+
+    /// Async DMA duplex (RX P->M + TX M->P) over the same USART. Requires `dma-irq`.
+    ///
+    /// Typical CH32V203 mapping: USART1_TX=DMA1 CH4, USART1_RX=DMA1 CH5.
+    #[cfg(feature = "dma-irq")]
+    pub async fn duplex_dma_async(
+        &mut self,
+        tx_buf: &[u8],
+        rx_buf: &mut [u8],
+        tx_ch: crate::dma::Dma1Channel,
+        rx_ch: crate::dma::Dma1Channel,
+    ) -> Result<(), Error> {
+        let n = tx_buf.len().min(rx_buf.len());
+        if n == 0 { return Ok(()); }
+        let st = self.tx.regs.statr().read();
+        if st.rxne() || st.ore() || st.fe() || st.ne() || st.pe() {
+            let _ = self.tx.regs.datar().read();
+        }
+        self.tx.flush_async().await?;
+        let dr = self.tx.regs.datar().as_ptr() as u32;
+        self.tx.regs.ctlr3().modify(|v| { v.set_dmat(true); v.set_dmar(true); });
+        let res = unsafe { crate::dma::irq::duplex_u8_async(rx_ch, tx_ch, dr, &tx_buf[..n], &mut rx_buf[..n]).await };
+        self.tx.regs.ctlr3().modify(|v| { v.set_dmat(false); v.set_dmar(false); });
+        let st = self.tx.regs.statr().read();
+        if st.ore() || st.fe() || st.ne() || st.pe() {
+            let _ = self.tx.regs.datar().read();
+            return Err(if st.ore() { Error::Overrun } else if st.fe() { Error::Framing } else if st.ne() { Error::Noise } else { Error::Parity });
+        }
+        self.tx.flush_async().await?;
+        res.map_err(|_| Error::Overrun)
+    }
 }
 
 impl<TX> Uart1Tx<TX> {
@@ -568,6 +599,21 @@ impl<TX> Uart1Tx<TX> {
         self.regs.ctlr3().modify(|v| v.set_dmat(false));
         // wait last byte shifted out
         self.flush()?;
+        res.map_err(|_| Error::Overrun)
+    }
+
+    /// Async DMA write (USART TX via DMA1 TC/TE IRQ). Requires `dma-irq`.
+    ///
+    /// Typical CH32V203 mapping: USART1_TX=DMA1 CH4, USART2_TX=CH7, USART3_TX=CH2.
+    #[cfg(feature = "dma-irq")]
+    pub async fn write_dma_async(&mut self, bytes: &[u8], dma_channel: crate::dma::Dma1Channel) -> Result<(), Error> {
+        if bytes.is_empty() { return Ok(()); }
+        self.flush_async().await?;
+        let dr = self.regs.datar().as_ptr() as u32;
+        self.regs.ctlr3().modify(|v| v.set_dmat(true));
+        let res = unsafe { crate::dma::irq::write_u8_to_periph_async(dma_channel, dr, bytes).await };
+        self.regs.ctlr3().modify(|v| v.set_dmat(false));
+        self.flush_async().await?;
         res.map_err(|_| Error::Overrun)
     }
 
@@ -752,6 +798,29 @@ impl<RX> Uart1Rx<RX> {
             } else {
                 Error::Parity
             });
+        }
+        res.map_err(|_| Error::Overrun)
+    }
+
+    /// Async DMA read (USART RX via DMA1 TC/TE IRQ). Requires `dma-irq`.
+    ///
+    /// Reads exactly `buf.len()` bytes. Typical CH32V203 mapping: USART1_RX=DMA1 CH5.
+    /// Note: drains stale RX/error flags before starting; do not use with `uart-irq` RX buffering.
+    #[cfg(feature = "dma-irq")]
+    pub async fn read_dma_async(&mut self, buf: &mut [u8], dma_channel: crate::dma::Dma1Channel) -> Result<(), Error> {
+        if buf.is_empty() { return Ok(()); }
+        let st = self.regs.statr().read();
+        if st.rxne() || st.ore() || st.fe() || st.ne() || st.pe() {
+            let _ = self.regs.datar().read();
+        }
+        let dr = self.regs.datar().as_ptr() as u32;
+        self.regs.ctlr3().modify(|v| v.set_dmar(true));
+        let res = unsafe { crate::dma::irq::read_u8_from_periph_async(dma_channel, dr, buf).await };
+        self.regs.ctlr3().modify(|v| v.set_dmar(false));
+        let st = self.regs.statr().read();
+        if st.ore() || st.fe() || st.ne() || st.pe() {
+            let _ = self.regs.datar().read();
+            return Err(if st.ore() { Error::Overrun } else if st.fe() { Error::Framing } else if st.ne() { Error::Noise } else { Error::Parity });
         }
         res.map_err(|_| Error::Overrun)
     }
