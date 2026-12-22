@@ -108,6 +108,13 @@ cargo build --release --target riscv32imac-unknown-none-elf
 - `rcc::enable_dma1()` enables the DMA1 clock. Typical CH32V203 mapping: SPI1_TX=CH3, SPI1_RX=CH2, SPI2_TX=CH5, SPI2_RX=CH4, ADC1=CH1, USART1_TX=CH4, USART1_RX=CH5, USART2_TX=CH7, USART2_RX=CH6, USART3_TX=CH2, USART3_RX=CH3.
 - Hardware-validated on CH32V203C8T6: mem2mem u8/u16/u32 (CH1-3), SPI1 TX DMA1 CH3 driving GC9A01, SPI1 TX DMA1 CH3 async IRQ (`irq_count>0`), SPI1 full-duplex DMA loopback (RX CH2/TX CH3, 200 transfers), ADC1 DMA1 CH1 burst read (PA1 pot), USART1 TX DMA1 CH4 (115200), USART1 RX/TX DMA duplex loopback (CH5/CH4, blocking + IRQ async).
 
+Not done yet (possible later):
+- DMA circular mode / half-transfer (HTIF) — needed for continuous streaming (ADC ring, UART RX ring) rather than fixed-length transfers.
+- Async SPI full-duplex DMA (`transfer_dma_async`) and async SPI RX DMA.
+- I2C over DMA.
+- DMA helpers for USART2/USART3 (same pattern as USART1).
+- `read_dma_*` unitary (non-duplex) RX validated on wire (currently covered by duplex loopback).
+
 ## Feature flags
 
 | Feature | Purpose |
