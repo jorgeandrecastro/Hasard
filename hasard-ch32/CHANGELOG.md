@@ -1,5 +1,13 @@
 # Changelog
 
+## 0.19.0
+
+### Added
+
+- `input_capture`: TIM2/3/4 input capture (CH1-4, rising/falling, 16-bit free-running counter). HW validated (CH32V203C8T6, TIM2_CH1 PWM 1 kHz PA0 -> TIM3_CH1 capture PA6 loopback, 20 periods 800..1200 us).
+- `ch32v203c8t6` `tim2-capture` template.
+
+
 ## 0.18.0
 
 ### Added

@@ -1,5 +1,17 @@
 # Changelog
 
+## 0.55.0
+
+### Added
+
+- `input_capture` TIM2/3/4 (CH1-4). HW validated (CH32V203C8T6, TIM2 PWM -> TIM3 capture loopback).
+- `ch32v203c8t6` `tim2-capture` template.
+
+### Changed
+
+- Templates bumped to `hasard-ch32 0.19.0`.
+
+
 ## 0.54.0
 
 ### Added

@@ -15,21 +15,21 @@ cd my-ch32 && ./flash.sh
 ```
 
 Examples available: `ssd1306`, `i2c-irq-ssd1306`, `aht10`, `lm75a`, `apds9960`,
-`apds9930`, `vl53l0x`, `ld2410c`, `uart-irq-ld2410c`, `uart-dma-tx`, `uart-dma-rx`, `uart-dma-irq`, `iwdg-reset`, `gpio-irq-button`,
+`apds9930`, `vl53l0x`, `ld2410c`, `uart-irq-ld2410c`, `uart-dma-tx`, `uart-dma-rx`, `uart-dma-irq`, `iwdg-reset`, `tim2-capture`, `gpio-irq-button`,
 `adc1-pot`, `adc1-dma`, `spi1-loopback`, `pwm-led-fade`, `dma-mem2mem`, `spi1-dma-tx`, `spi1-dma-irq`, `spi1-dma-loopback`, `gc9a01-quirky`.
 
 ## Add to a project
 
 ```toml
 [dependencies]
-hasard-ch32 = { version = "0.18.0", features = ["ch32v203c8t6", "rt", "critical-section-impl"] }
+hasard-ch32 = { version = "0.19.0", features = ["ch32v203c8t6", "rt", "critical-section-impl"] }
 ```
 
 Common feature sets:
 
 ```toml
 # async I2C/UART/EXTI/ADC/SPI on PFIC IRQs + Hasard time driver
-hasard-ch32 = { version = "0.18.0", features = [
+hasard-ch32 = { version = "0.19.0", features = [
   "ch32v203c8t6", "rt", "critical-section-impl",
   "time", "time-driver",
   "i2c-irq", "uart-irq", "gpio-irq", "adc-irq", "spi-irq",
@@ -105,6 +105,11 @@ cargo build --release --target riscv32imac-unknown-none-elf
 - `iwdg::Iwdg::new(prescaler,reload)` / `new_ms(ms)` (LSI ~128 kHz), `pet()` to reload. Once started it cannot be stopped.
 - `rcc::enable_lsi()`, `rcc::reset_cause()` (flags incl. `iwdg`), `rcc::clear_reset_cause()`.
 - Hardware-validated on CH32V203C8T6: watchdog reset detected via reset cause, board recovers into PASS blink loop.
+
+### Timer input capture (`input_capture`)
+- `CaptureTim2/3/4::new(ch, edge, Config { timer_clock_hz, tick_hz })` free-running 16-bit counter + CCR capture on CH1-4 (rising/falling). `wait_capture()`, `is_captured()`, `capture()`, `counter()`.
+- Default pins (no remap): TIM2 PA0-3, TIM3 PA6/PA7/PB0/PB1, TIM4 PB6-9.
+- Hardware-validated on CH32V203C8T6: TIM2_CH1 PWM 1 kHz (PA0) -> TIM3_CH1 capture (PA6) loopback, 20 periods measured within 800..1200 us.
 
 ### DMA (`dma`)
 - DMA1 mem2mem blocking copies (`dma::mem2mem_copy_u8/u16/u32`) on channels CH1..CH7.

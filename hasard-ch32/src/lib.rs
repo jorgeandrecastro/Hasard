@@ -23,6 +23,7 @@ pub mod dma;
 pub mod exti;
 pub mod gpio;
 pub mod i2c;
+pub mod input_capture;
 pub mod interrupt;
 pub mod iwdg;
 pub mod pwm;
