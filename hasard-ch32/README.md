@@ -16,20 +16,20 @@ cd my-ch32 && ./flash.sh
 
 Examples available: `ssd1306`, `i2c-irq-ssd1306`, `aht10`, `lm75a`, `apds9960`,
 `apds9930`, `vl53l0x`, `ld2410c`, `uart-irq-ld2410c`, `gpio-irq-button`,
-`adc1-pot`, `spi1-loopback`, `gc9a01-quirky`.
+`adc1-pot`, `spi1-loopback`, `pwm-led-fade`, `gc9a01-quirky`.
 
 ## Add to a project
 
 ```toml
 [dependencies]
-hasard-ch32 = { version = "0.8.2", features = ["ch32v203c8t6", "rt", "critical-section-impl"] }
+hasard-ch32 = { version = "0.9.0", features = ["ch32v203c8t6", "rt", "critical-section-impl"] }
 ```
 
 Common feature sets:
 
 ```toml
 # async I2C/UART/EXTI/ADC/SPI on PFIC IRQs + Hasard time driver
-hasard-ch32 = { version = "0.8.2", features = [
+hasard-ch32 = { version = "0.9.0", features = [
   "ch32v203c8t6", "rt", "critical-section-impl",
   "time", "time-driver",
   "i2c-irq", "uart-irq", "gpio-irq", "adc-irq", "spi-irq",
@@ -90,6 +90,16 @@ cargo build --release --target riscv32imac-unknown-none-elf
 - Hardware-validated: SPI1 loopback (PA7<->PA6, `tx==rx`, IRQ count increments)
   and GC9A01 240x240 (Quirky + counter) on CH32V203C8T6.
 
+### PWM (`pwm`)
+- TIM1 (advanced) and TIM2/3/4 (general purpose), 4 channels each, edge-aligned
+  PWM mode 1. `pwm::PwmTim1/2/3/4::new(Config { timer_clock_hz, frequency_hz })`.
+- `enable/disable`, `set_duty_percent` (0..=100), `set_duty_raw`, `max_duty()`,
+  `set_pulse_us()` (50 Hz servo helper). `pwm::configure_pin()` sets AF push-pull.
+- Default pins (no remap): TIM1 PA8-11, TIM2 PA0-3, TIM3 PA6/PA7/PB0/PB1, TIM4 PB6-9.
+  (Remap via AFIO PCFR1 when needed, e.g. TIM2 CH1 on PA15.)
+- Hardware-validated on CH32V203C8T6: TIM1_CH1 PA8 external LED fade while PA15
+  onboard LED blinks in CPU loop (PWM runs in hardware).
+
 ## Feature flags
 
 | Feature | Purpose |
@@ -103,6 +113,7 @@ cargo build --release --target riscv32imac-unknown-none-elf
 | `uart-irq` | Async USART1 waits via PFIC IRQ |
 | `gpio-irq` | Async EXTI GPIO waits via PFIC IRQ |
 | `adc-irq` | Async ADC1 EOC waits via PFIC IRQ |
+| `spi-irq` | Async SPI waits via PFIC IRQ |
 | `spi-irq` | Async SPI TXE/RXNE waits via PFIC IRQ |
 | `unstable-pac` | Re-export `ch32-metapac` as `pac` |
 

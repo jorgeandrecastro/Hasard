@@ -1,5 +1,15 @@
 # Changelog
 
+## 0.45.0
+
+### Added
+
+- `ch32v203c8t6` `pwm-led-fade`: TIM1 PWM hardware fade on PA8 with PA15 CPU blink (async proof). Validated on hardware (CH32V203C8T6, 2026-12-22).
+
+### Changed
+
+- Templates bumped to `hasard-ch32 0.9.0` (PWM/TIM1-4 driver: `pwm::PwmTim1/2/3/4`, `pwm::Channel`, `pwm::Config`).
+
 ## 0.44.6
 
 ### Changed

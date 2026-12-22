@@ -23,6 +23,7 @@ pub mod exti;
 pub mod gpio;
 pub mod i2c;
 pub mod interrupt;
+pub mod pwm;
 pub mod rcc;
 pub mod spi;
 pub mod time;

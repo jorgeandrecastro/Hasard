@@ -71,3 +71,28 @@ pub fn enable_spi2() {
     let rcc = crate::pac::RCC;
     rcc.apb1pcenr().modify(|v| v.set_spi2en(true));
 }
+
+/// Enable TIM1 peripheral clock.
+pub fn enable_tim1() {
+    let rcc = crate::pac::RCC;
+    rcc.apb2pcenr().modify(|v| v.set_tim1en(true));
+}
+
+/// Enable TIM2 peripheral clock.
+pub fn enable_tim2() {
+    let rcc = crate::pac::RCC;
+    rcc.apb1pcenr().modify(|v| v.set_tim2en(true));
+}
+
+/// Enable TIM3 peripheral clock.
+pub fn enable_tim3() {
+    let rcc = crate::pac::RCC;
+    rcc.apb1pcenr().modify(|v| v.set_tim3en(true));
+}
+
+/// Enable TIM4 peripheral clock.
+pub fn enable_tim4() {
+    let rcc = crate::pac::RCC;
+    rcc.apb1pcenr().modify(|v| v.set_tim4en(true));
+}
+
