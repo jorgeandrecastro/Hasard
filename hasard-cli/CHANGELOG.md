@@ -1,5 +1,16 @@
 # Changelog
 
+## 0.48.0
+
+### Added
+
+- `dma-irq`: DMA1 TC/TE IRQ async waits (`dma::irq`), `Spi::write_dma_async`. Validated on hardware (CH32V203C8T6, SPI1 TX DMA1 CH3, irq_count>0).
+- `ch32v203c8t6` `spi1-dma-irq` template.
+
+### Changed
+
+- Templates bumped to `hasard-ch32 0.12.0`.
+
 ## 0.47.0
 
 ### Added

@@ -1,6 +1,6 @@
 [package]
 name = "hasard-ch32"
-version = "0.11.0"
+version = "0.12.0"
 edition = "2024"
 license = "MIT OR Apache-2.0"
 repository = "https://github.com/jorgeandrecastro/Hasard"
@@ -43,6 +43,9 @@ adc-irq = []
 # Interrupt-driven async SPI transfers (SPI1/SPI2 IRQ).
 # Without it, SPI is blocking only.
 spi-irq = []
+
+# Interrupt-driven async DMA waits (DMA1 CH1-7 TC/TE IRQ).
+dma-irq = []
 
 ch32v203c8t6 = ["ch32-metapac/ch32v203c8t6"]
 ch32v203 = ["ch32v203c8t6"]

@@ -20,7 +20,7 @@ struct Cli {
 enum Command {
     /// Generate a new embedded project.
     #[command(
-        after_help = "Supported combinations:\n  esp32-c3:       ld2410c, ssd1306, quirky, gc9a01\n  bl616:          quirky, ld2410c, gc9a01, boot-button, servo, flame-ssd1306, wdg-dma-ssd1306, ssd1306-counter, rtos-ssd1306-counter, wifi-sdk-rust (WiFi/RTOS require Bouffalo Lab SDK)\n  pico2:          quirky\n  pico2-w:        quirky, quirky-pio\n  ch32v203c8t6:   ssd1306, aht10, lm75a, apds9960, apds9930, vl53l0x, ld2410c, uart-irq-ld2410c, gpio-irq-button, adc1-pot, spi1-loopback, pwm-led-fade, dma-mem2mem, spi1-dma-tx, gc9a01-quirky"
+        after_help = "Supported combinations:\n  esp32-c3:       ld2410c, ssd1306, quirky, gc9a01\n  bl616:          quirky, ld2410c, gc9a01, boot-button, servo, flame-ssd1306, wdg-dma-ssd1306, ssd1306-counter, rtos-ssd1306-counter, wifi-sdk-rust (WiFi/RTOS require Bouffalo Lab SDK)\n  pico2:          quirky\n  pico2-w:        quirky, quirky-pio\n  ch32v203c8t6:   ssd1306, aht10, lm75a, apds9960, apds9930, vl53l0x, ld2410c, uart-irq-ld2410c, gpio-irq-button, adc1-pot, spi1-loopback, pwm-led-fade, dma-mem2mem, spi1-dma-tx, spi1-dma-irq, gc9a01-quirky"
     )]
     New(NewArgs),
     /// Display Quirky, the Hasard mascot.
@@ -71,6 +71,8 @@ enum Example {
     DmaMem2mem,
     #[value(name = "spi1-dma-tx")]
     Spi1DmaTx,
+    #[value(name = "spi1-dma-irq")]
+    Spi1DmaIrq,
     #[value(name = "ssd1306")]
     Ssd1306,
     #[value(name = "i2c-irq-ssd1306")]
@@ -581,6 +583,41 @@ fn generate_project(args: NewArgs) -> Result<(), Box<dyn Error>> {
                 (
                     "src/main.rs",
                     include_str!("../templates/ch32v203c8t6/spi1-dma-tx/src/main.rs"),
+                ),
+            ],
+        ),
+
+        (Chip::Ch32v203c8t6, Example::Spi1DmaIrq) => (
+            "ch32v203c8t6",
+            "spi1-dma-irq",
+            vec![
+                (
+                    "Cargo.toml",
+                    include_str!("../templates/ch32v203c8t6/spi1-dma-irq/Cargo.toml.template"),
+                ),
+                (
+                    "README.md",
+                    include_str!("../templates/ch32v203c8t6/spi1-dma-irq/README.md"),
+                ),
+                (
+                    "build.rs",
+                    include_str!("../templates/ch32v203c8t6/spi1-dma-irq/build.rs"),
+                ),
+                (
+                    "memory.x",
+                    include_str!("../templates/ch32v203c8t6/spi1-dma-irq/memory.x"),
+                ),
+                (
+                    "flash.sh",
+                    include_str!("../templates/ch32v203c8t6/spi1-dma-irq/flash.sh"),
+                ),
+                (
+                    ".cargo/config.toml",
+                    include_str!("../templates/ch32v203c8t6/spi1-dma-irq/cargo-config.toml"),
+                ),
+                (
+                    "src/main.rs",
+                    include_str!("../templates/ch32v203c8t6/spi1-dma-irq/src/main.rs"),
                 ),
             ],
         ),
@@ -1131,6 +1168,16 @@ fn generate_project(args: NewArgs) -> Result<(), Box<dyn Error>> {
             )
             .into());
         }
+        (Chip::Esp32C3, Example::Spi1DmaIrq)
+        | (Chip::Pico2, Example::Spi1DmaIrq)
+        | (Chip::Pico2W, Example::Spi1DmaIrq)
+        | (Chip::Bl616, Example::Spi1DmaIrq) => {
+            return Err(io::Error::new(
+                io::ErrorKind::InvalidInput,
+                "spi1-dma-irq is only available for ch32v203c8t6",
+            )
+            .into());
+        }
         (Chip::Esp32C3, Example::WdgDmaSsd1306) => {
             return Err(io::Error::new(
                 io::ErrorKind::InvalidInput,
@@ -1199,7 +1246,7 @@ fn generate_project(args: NewArgs) -> Result<(), Box<dyn Error>> {
         (Chip::Ch32v203c8t6, _) => {
             return Err(io::Error::new(
                 io::ErrorKind::InvalidInput,
-                "ch32v203c8t6 supports only the ssd1306, i2c-irq-ssd1306, aht10, lm75a, apds9960, apds9930, vl53l0x, ld2410c, uart-irq-ld2410c, gpio-irq-button, adc1-pot, spi1-loopback, pwm-led-fade, dma-mem2mem, spi1-dma-tx and gc9a01-quirky examples",
+                "ch32v203c8t6 supports only the ssd1306, i2c-irq-ssd1306, aht10, lm75a, apds9960, apds9930, vl53l0x, ld2410c, uart-irq-ld2410c, gpio-irq-button, adc1-pot, spi1-loopback, pwm-led-fade, dma-mem2mem, spi1-dma-tx, spi1-dma-irq and gc9a01-quirky examples",
             )
             .into());
         }

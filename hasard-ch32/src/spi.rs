@@ -282,6 +282,45 @@ impl<T: Instance, SCK, MISO, MOSI> Spi<T, SCK, MISO, MOSI> {
         res.map_err(|_| Error::Timeout)
     }
 
+    /// Async TX-only DMA write (DMA IRQ driven, no polling for DMA completion).
+    ///
+    /// Uses SPI TXDMAEN + DMA1 memory->peripheral. Awaits DMA TC/TE IRQ, then
+    /// waits for TXE+BSY so the last byte is fully shifted out.
+    ///
+    /// Typical DMA1 channels (CH32V203): SPI1_TX=CH3, SPI2_TX=CH5.
+    #[cfg(feature = "dma-irq")]
+    pub async fn write_dma_async(&mut self, write: &[u8], dma_channel: crate::dma::Dma1Channel) -> Result<(), Error> {
+        if write.is_empty() { return Ok(()); }
+        let dr_addr = self.regs.datar().as_ptr() as u32;
+        // ensure idle
+        let mut spins: u32 = 0;
+        while self.regs.statr().read().bsy() {
+            spins += 1; if spins > 2_000_000 { return Err(Error::Timeout); }
+            core::hint::spin_loop();
+        }
+        while self.regs.statr().read().rxne() { let _ = self.regs.datar().read().datar(); }
+        let _ = self.regs.statr().read();
+
+        self.regs.ctlr2().modify(|v| v.set_txdmaen(true));
+        let res = unsafe { crate::dma::irq::write_u8_to_periph_async(dma_channel, dr_addr, write).await };
+        self.regs.ctlr2().modify(|v| v.set_txdmaen(false));
+
+        // wait last byte shifted out (short: <= 1 byte time)
+        spins = 0;
+        while !self.regs.statr().read().txe() {
+            spins += 1; if spins > 2_000_000 { return Err(Error::Timeout); }
+            core::hint::spin_loop();
+        }
+        spins = 0;
+        while self.regs.statr().read().bsy() {
+            spins += 1; if spins > 2_000_000 { return Err(Error::Timeout); }
+            core::hint::spin_loop();
+        }
+        while self.regs.statr().read().rxne() { let _ = self.regs.datar().read().datar(); }
+        let _ = self.regs.statr().read();
+        res.map_err(|_| Error::Timeout)
+    }
+
     #[cfg(feature = "spi-irq")]
     async fn transfer_byte_async(&mut self, byte: u8) -> Result<u8, Error> {
         irq::wait_txe::<T>(self.regs).await?;
