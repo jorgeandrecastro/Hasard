@@ -176,6 +176,71 @@ impl Adc1 {
         Ok(self.finish_conversion())
     }
 
+    /// Blocking DMA read of N regular conversions into `buf`.
+    ///
+    /// Configures ADC1 for continuous scan over a single channel (length = buf.len(),
+    /// max 16), enables ADC DMA, and lets DMA1 CH1 copy RDATAR words into `buf`.
+    /// Restores single-conversion mode after transfer.
+    pub fn read_raw_dma(&mut self, ch: Channel, buf: &mut [u16]) -> Result<(), Error> {
+        if buf.is_empty() { return Ok(()); }
+        assert!(buf.len() <= 16);
+        let adc = self.adc;
+        let n = ch as u8;
+        // sample time
+        if n < 10 { adc.samptr2().modify(|v| v.set_smp(n as usize, self.config.sample_time)); }
+        else { adc.samptr1().modify(|v| v.set_smp((n - 10) as usize, self.config.sample_time)); }
+        // sequence: fill SQ1..SQn with same channel
+        adc.rsqr1().modify(|v| v.set_l((buf.len() - 1) as u8));
+        for i in 0..buf.len() {
+            if i < 6 {
+                adc.rsqr3().modify(|v| v.set_sq(i, n));
+            } else if i < 12 {
+                adc.rsqr2().modify(|v| v.set_sq(i - 6, n));
+            } else {
+                adc.rsqr1().modify(|v| v.set_sq(i - 12, n));
+            }
+        }
+
+        adc.ctlr1().modify(|v| { v.set_scan(true); });
+        adc.ctlr2().modify(|v| { v.set_dma(false); v.set_cont(true); });
+        adc.statr().modify(|v| v.set_eoc(false));
+
+        // DMA1 CH1: P=ADC1.RDATAR, M=buf, PSize=16 MSize=16, PInc no, MInc yes
+        rcc::enable_dma1();
+        let c = pac::DMA1.ch(0);
+        c.cr().modify(|v| v.set_en(false));
+        pac::DMA1.ifcr().write(|v| { v.set_gif(0,true); v.set_tcif(0,true); v.set_htif(0,true); v.set_teif(0,true); });
+        c.par().write_value(pac::ADC1.rdatar().as_ptr() as u32);
+        c.mar().write_value(buf.as_mut_ptr() as u32);
+        c.ndtr().write(|v| v.set_ndt(buf.len() as u16));
+        c.cr().write(|v| {
+            v.set_mem2mem(false); v.set_pl(ch32_metapac::dma::vals::Pl::HIGH);
+            v.set_msize(ch32_metapac::dma::vals::Size::BITS16); v.set_psize(ch32_metapac::dma::vals::Size::BITS16);
+            v.set_minc(true); v.set_pinc(false); v.set_circ(false);
+            v.set_dir(ch32_metapac::dma::vals::Dir::FROMPERIPHERAL);
+            v.set_teie(false); v.set_htie(false); v.set_tcie(false); v.set_en(true);
+        });
+
+        adc.ctlr2().modify(|v| { v.set_dma(true); v.set_adon(true); v.set_swstart(true); });
+
+        // poll DMA TC
+        let mut spins: u32 = 0;
+        loop {
+            let isr = pac::DMA1.isr().read();
+            if isr.teif(0) { c.cr().modify(|v| v.set_en(false)); pac::DMA1.ifcr().write(|v| v.set_teif(0,true)); adc.ctlr2().modify(|v| { v.set_dma(false); v.set_cont(false); }); adc.ctlr1().modify(|v| { v.set_scan(false); }); adc.rsqr1().modify(|v| v.set_l(0)); return Err(Error::Timeout); }
+            if isr.tcif(0) { c.cr().modify(|v| v.set_en(false)); pac::DMA1.ifcr().write(|v| { v.set_gif(0,true); v.set_tcif(0,true); }); break; }
+            spins = spins.wrapping_add(1); if spins > 5_000_000 { c.cr().modify(|v| v.set_en(false)); adc.ctlr2().modify(|v| { v.set_dma(false); v.set_cont(false); }); adc.ctlr1().modify(|v| { v.set_scan(false); }); adc.rsqr1().modify(|v| v.set_l(0)); return Err(Error::Timeout); }
+            spin_loop();
+        }
+
+        // stop continuous, restore
+        adc.ctlr2().modify(|v| { v.set_dma(false); v.set_cont(false); v.set_swstart(false); });
+        adc.ctlr1().modify(|v| { v.set_scan(false); });
+        adc.rsqr1().modify(|v| v.set_l(0));
+        adc.statr().modify(|v| v.set_eoc(false));
+        Ok(())
+    }
+
     /// Read a single sample and convert to millivolts (assumes linear VDDA), blocking.
     pub fn read_mv(&mut self, ch: Channel) -> Result<u32, Error> {
         let raw = u32::from(self.read_raw(ch)?);

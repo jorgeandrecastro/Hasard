@@ -1,5 +1,16 @@
 # Changelog
 
+## 0.50.0
+
+### Added
+
+- `Adc1::read_raw_dma()` (ADC1 + DMA1 CH1 burst). HW validated (CH32V203C8T6, PA1 pot).
+- `ch32v203c8t6` `adc1-dma` template.
+
+### Changed
+
+- Templates bumped to `hasard-ch32 0.14.0`.
+
 ## 0.49.0
 
 ### Added
