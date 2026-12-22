@@ -1,0 +1,41 @@
+name: Contribution reminder
+
+on:
+  pull_request_target:
+    types: [opened]
+
+permissions:
+  pull-requests: write
+
+jobs:
+  remind:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Post contribution guidelines
+        uses: actions/github-script@v8
+        with:
+          script: |
+            const { owner, repo } = context.repo;
+            const issue_number = context.issue.number;
+            const marker = '<!-- hasard-contribution-reminder -->';
+            const comments = await github.paginate(github.rest.issues.listComments, {
+              owner, repo, issue_number,
+            });
+            if (comments.some(comment =>
+              comment.user?.login === 'github-actions[bot]' && comment.body?.includes(marker)
+            )) return;
+
+            const branch = encodeURIComponent(context.payload.repository.default_branch);
+            const guide = `${context.serverUrl}/${owner}/${repo}/blob/${branch}/CONTRIBUTING.md`;
+            const body = [
+              marker,
+              'Thank you for contributing to Hasard! Please read the [contribution guide](' + guide + ') and include in your PR description:',
+              '',
+              '- The problem, the focused change, and any compatibility impact.',
+              '- Confirmation that you have read and understand the complete diff.',
+              '- Tests and results, including the board, procedure and results of relevant hardware tests. If hardware is unavailable, say so and ask the maintainers how to proceed.',
+              '- Any limitations and the parts created or revised with AI assistance.',
+              '',
+              'AI may assist, but a human must review and take responsibility for the contribution. PRs submitted autonomously without human review and validation are not accepted and may be closed without code review.',
+            ].join('\n');
+            await github.rest.issues.createComment({ owner, repo, issue_number, body });

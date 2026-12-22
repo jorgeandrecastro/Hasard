@@ -22,6 +22,20 @@ including code or text produced with assistance from an AI tool.
   generated content included in your contribution. Do not submit code you
   cannot explain or have not reviewed.
 
+## Automatically submitted pull requests
+
+Pull requests opened autonomously by an AI agent, bot or other automation
+without prior human review and validation are not accepted and may be closed
+by the maintainers without a code review. AI tools may assist a contributor,
+but a human author must read and understand the complete diff, perform the
+relevant tests and take responsibility for the result. If hardware is
+unavailable, disclose this and ask the maintainers how to proceed, as described
+below.
+
+A GitHub Action posts a reminder of these rules when a pull request is opened.
+It does not verify human review or hardware tests and does not close pull
+requests automatically.
+
 ## Keep pull requests focused
 
 - Make each pull request address one coherent change. Keep unrelated fixes,
@@ -43,6 +57,8 @@ without having to infer its purpose from the diff. Include:
 - **What:** the behavior or API that changed, and any compatibility impact.
 - **Validation:** the commands and tests run, their results, and any relevant
   hardware checks.
+- **Author review:** confirm that you have read and understand the complete
+  diff, including any AI-generated changes.
 - **Limitations:** what could not be tested, what remains incomplete, or any
   known risk.
 - **AI assistance:** if used to create or revise any part of the contribution,
