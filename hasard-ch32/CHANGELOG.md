@@ -1,5 +1,14 @@
 # Changelog
 
+## 0.20.0
+
+### Added
+
+- `crc`: hardware CRC (Ethernet/MPEG-2, poly `0x04C11DB7`, init `0xFFFF_FFFF`) with `feed_u32`/`feed_u32s`/`feed_bytes` and IDR. HW validated (CH32V203C8T6, `crc-test` template, PA15 blink PASS).
+- `rcc::enable_crc()`.
+- `ch32v203c8t6` `crc-test` template.
+
+
 ## 0.19.0
 
 ### Added

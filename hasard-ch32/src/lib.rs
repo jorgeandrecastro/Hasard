@@ -19,6 +19,7 @@ pub use riscv_rt::entry;
 
 pub mod adc;
 pub mod cpu;
+pub mod crc;
 pub mod dma;
 pub mod exti;
 pub mod gpio;

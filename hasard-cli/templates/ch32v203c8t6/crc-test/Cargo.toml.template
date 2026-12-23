@@ -1,0 +1,19 @@
+[package]
+name = "{{project_name}}"
+version = "0.1.0"
+edition = "2024"
+publish = false
+
+[dependencies]
+hasard-ch32 = { version = "0.20.0", features = ["rt", "ch32v203c8t6"] }
+panic-halt = "1.0"
+riscv-rt = "0.18"
+
+[profile.release]
+codegen-units = 1
+debug = 2
+debug-assertions = false
+incremental = false
+lto = "fat"
+opt-level = "s"
+overflow-checks = false

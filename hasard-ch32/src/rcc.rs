@@ -102,6 +102,12 @@ pub fn enable_dma1() {
     rcc.ahbpcenr().modify(|v| v.set_dma1en(true));
 }
 
+/// Enable CRC peripheral clock.
+pub fn enable_crc() {
+    let rcc = crate::pac::RCC;
+    rcc.ahbpcenr().modify(|v| v.set_crcen(true));
+}
+
 /// Enable the internal low-speed oscillator (LSI, ~128 kHz) and wait until ready.
 pub fn enable_lsi() {
     let rcc = crate::pac::RCC;

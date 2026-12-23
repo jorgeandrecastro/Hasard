@@ -1,5 +1,16 @@
 # Changelog
 
+## 0.56.0
+
+### Added
+
+- `ch32v203c8t6` `crc-test` template (hardware CRC, wchisp flash). HW validated (PA15 blink PASS).
+
+### Changed
+
+- Templates bumped to `hasard-ch32 0.20.0`.
+
+
 ## 0.55.0
 
 ### Added

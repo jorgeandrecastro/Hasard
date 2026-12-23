@@ -15,21 +15,21 @@ cd my-ch32 && ./flash.sh
 ```
 
 Examples available: `ssd1306`, `i2c-irq-ssd1306`, `aht10`, `lm75a`, `apds9960`,
-`apds9930`, `vl53l0x`, `ld2410c`, `uart-irq-ld2410c`, `uart-dma-tx`, `uart-dma-rx`, `uart-dma-irq`, `iwdg-reset`, `tim2-capture`, `gpio-irq-button`,
+`apds9930`, `vl53l0x`, `ld2410c`, `uart-irq-ld2410c`, `uart-dma-tx`, `uart-dma-rx`, `uart-dma-irq`, `iwdg-reset`, `crc-test`, `tim2-capture`, `gpio-irq-button`,
 `adc1-pot`, `adc1-dma`, `spi1-loopback`, `pwm-led-fade`, `dma-mem2mem`, `spi1-dma-tx`, `spi1-dma-irq`, `spi1-dma-loopback`, `gc9a01-quirky`.
 
 ## Add to a project
 
 ```toml
 [dependencies]
-hasard-ch32 = { version = "0.19.0", features = ["ch32v203c8t6", "rt", "critical-section-impl"] }
+hasard-ch32 = { version = "0.20.0", features = ["ch32v203c8t6", "rt", "critical-section-impl"] }
 ```
 
 Common feature sets:
 
 ```toml
 # async I2C/UART/EXTI/ADC/SPI on PFIC IRQs + Hasard time driver
-hasard-ch32 = { version = "0.19.0", features = [
+hasard-ch32 = { version = "0.20.0", features = [
   "ch32v203c8t6", "rt", "critical-section-impl",
   "time", "time-driver",
   "i2c-irq", "uart-irq", "gpio-irq", "adc-irq", "spi-irq",
@@ -124,6 +124,12 @@ Not done yet (possible later):
 - I2C over DMA.
 - DMA helpers for USART2/USART3 (same pattern as USART1).
 - `read_dma_*` unitary (non-duplex) RX validated on wire (currently covered by duplex loopback).
+
+### CRC (`crc`)
+
+- CRC unit (Ethernet/MPEG-2 polynomial `0x04C11DB7`, init `0xFFFF_FFFF`).
+- `Crc::new()`/`reset()`, `feed_u32`/`feed_u32s`/`feed_bytes`, IDR `read_idr`/`write_idr`.
+- Hardware-validated on CH32V203C8T6 (`crc-test` template, PA15 blink = PASS).
 
 ## Feature flags
 

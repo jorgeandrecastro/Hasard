@@ -97,8 +97,8 @@ difficile à réaliser.
 
 ### CH32V203C8T6 hardware validation
 
-`hasard-ch32` 0.9.0 provides blocking and async I2C, USART1, ADC1 and SPI
-drivers, async EXTI GPIO, and hardware PWM on TIM1–TIM4. The following
+`hasard-ch32` 0.20.0 provides blocking and async I2C, USART1, ADC1 and SPI
+drivers, async EXTI GPIO, hardware CRC, and hardware PWM on TIM1–TIM4. The following
 interrupt-driven paths have been validated on a CH32V203C8T6: I2C with an
 SSD1306, USART1 with an LD2410C radar, EXTI button input, ADC1 with a
 potentiometer, and SPI1 loopback and GC9A01 display. TIM1 PWM fade on PA8 has
