@@ -1,0 +1,81 @@
+#!/usr/bin/env bash
+set -euo pipefail
+
+cd -- "$(dirname -- "${BASH_SOURCE[0]}")"
+
+TARGET=riscv32imafc-unknown-none-elf
+ELF="target/$TARGET/release/quirky"
+BIN="target/$TARGET/release/quirky.bin"
+
+echo "Building GD32VW553 firmware..."
+cargo build --release --target "$TARGET" --bin quirky
+
+OBJCOPY=""
+for candidate in rust-objcopy llvm-objcopy riscv64-unknown-elf-objcopy; do
+    if command -v "$candidate" >/dev/null 2>&1; then
+        OBJCOPY="$candidate"
+        break
+    fi
+done
+if [[ -z "$OBJCOPY" ]]; then
+    echo "Need rust-objcopy, llvm-objcopy or riscv64-unknown-elf-objcopy in PATH." >&2
+    echo "Install with: rustup component add llvm-tools" >&2
+    exit 1
+fi
+
+echo "Converting ELF to raw binary..."
+"$OBJCOPY" -O binary "$ELF" "$BIN"
+echo "Firmware binary: $BIN"
+
+# Flashing needs a debug probe or the board's GDLink USB drive; the GD32VW553
+# has no sketched-on UART bootloader in this template, so pick one path:
+#
+# 1) GDLink USB drive (START-style boards): copy the binary onto the
+#    Gigadevice USB mass-storage drive exposed by the probe.
+#      GD_DRIVE=/media/$USER/GD32VW553 ./flash.sh
+#
+# 2) OpenOCD with a GDLink/J-Link/CMSIS-DAP probe: point OPENOCD_CFG at a
+#    config that selects the probe and the Nuclei N307 target, e.g.
+#      openocd -f interface/gdlink.cfg -f target/nuclei_n307.cfg
+#    (config names vary by OpenOCD build; adjust to your installation).
+#      OPENOCD_CFG="-f interface/gdlink.cfg -f target/nuclei_n307.cfg" ./flash.sh
+
+if [[ -n "${GD_DRIVE:-}" ]]; then
+    if [[ ! -d "$GD_DRIVE" ]]; then
+        echo "GD_DRIVE not found or not mounted: $GD_DRIVE" >&2
+        exit 1
+    fi
+    echo "Copying $BIN to $GD_DRIVE/firmware.bin ..."
+    cp "$BIN" "$GD_DRIVE/firmware.bin"
+    echo "Done. The board should reset and run the new firmware."
+    exit 0
+fi
+
+if [[ -n "${OPENOCD_CFG:-}" ]]; then
+    if ! command -v openocd >/dev/null 2>&1; then
+        echo "openocd not found in PATH." >&2
+        exit 1
+    fi
+    echo "Flashing via OpenOCD: $OPENOCD_CFG"
+    # shellcheck disable=SC2086
+    openocd $OPENOCD_CFG -c "program $BIN verify reset exit"
+    echo "Firmware successfully flashed."
+    exit 0
+fi
+
+cat >&2 <<'EOF'
+
+Built the firmware binary, but no flashing path was selected.
+
+Option 1 - GDLink USB drive (START-style boards):
+  GD_DRIVE=/media/$USER/<drive> ./flash.sh
+  (copy target/riscv32imafc-unknown-none-elf/release/quirky.bin
+   onto the Gigadevice USB drive as firmware.bin)
+
+Option 2 - OpenOCD with GDLink/J-Link/CMSIS-DAP probe:
+  OPENOCD_CFG="-f interface/gdlink.cfg -f target/nuclei_n307.cfg" ./flash.sh
+  (adjust interface/target config names to your OpenOCD installation)
+
+See README.md ("Flash") for details.
+EOF
+exit 1

@@ -9,7 +9,7 @@ use clap::{Args, Parser, Subcommand, ValueEnum};
 #[command(
     version,
     about,
-    after_help = "Examples:\n  hasard-cli help new\n  hasard-cli new my-project --chip pico2 --example quirky\n  hasard-cli new my-project --chip pico2-w --example quirky\n      hasard-cli new my-project --chip pico2-w --example quirky-pio\n  hasard-cli new my-project --chip bl616 --example quirky\n  hasard-cli new my-project --chip bl616 --example ld2410c\n  hasard-cli new my-project --chip bl616 --example servo\n  hasard-cli new my-project --chip bl616 --example wifi-sdk-rust\n  hasard-cli new my-project --chip ch32v203c8t6 --example ssd1306\n  hasard-cli new my-project --chip ch32v203c8t6 --example aht10\n  hasard-cli new my-project --chip ch32v203c8t6 --example lm75a\n  hasard-cli new my-project --chip ch32v203c8t6 --example apds9960\n  hasard-cli new my-project --chip ch32v203c8t6 --example apds9930\n  hasard-cli new my-project --chip ch32v203c8t6 --example vl53l0x\n  hasard-cli new my-project --chip ch32v203c8t6 --example ld2410c\n  hasard-cli new my-project --chip ch32v203c8t6 --example uart-irq-ld2410c\n  hasard-cli new my-project --chip ch32v203c8t6 --example uart-dma-tx\n  hasard-cli new my-project --chip ch32v203c8t6 --example uart-dma-rx\n  hasard-cli new my-project --chip ch32v203c8t6 --example uart-dma-irq\n  hasard-cli new my-project --chip ch32v203c8t6 --example iwdg-reset\n  hasard-cli new my-project --chip ch32v203c8t6 --example crc-test\n  hasard-cli new my-project --chip ch32v203c8t6 --example tim2-capture\n  hasard-cli new my-project --chip ch32v203c8t6 --example gpio-irq-button\n  hasard-cli new my-project --chip ch32v203c8t6 --example adc1-pot\n  hasard-cli new my-project --chip ch32v203c8t6 --example spi1-loopback\n  hasard-cli new my-project --chip ch32v203c8t6 --example gc9a01-quirky\n  hasard-cli quirky"
+    after_help = "Examples:\n  hasard-cli help new\n  hasard-cli new my-project --chip pico2 --example quirky\n  hasard-cli new my-project --chip pico2-w --example quirky\n      hasard-cli new my-project --chip pico2-w --example quirky-pio\n  hasard-cli new my-project --chip bl616 --example quirky\n  hasard-cli new my-project --chip bl616 --example ld2410c\n  hasard-cli new my-project --chip bl616 --example servo\n  hasard-cli new my-project --chip bl616 --example wifi-sdk-rust\n  hasard-cli new my-project --chip gd32vw553 --example quirky\n  hasard-cli new my-project --chip ch32v203c8t6 --example ssd1306\n  hasard-cli new my-project --chip ch32v203c8t6 --example aht10\n  hasard-cli new my-project --chip ch32v203c8t6 --example lm75a\n  hasard-cli new my-project --chip ch32v203c8t6 --example apds9960\n  hasard-cli new my-project --chip ch32v203c8t6 --example apds9930\n  hasard-cli new my-project --chip ch32v203c8t6 --example vl53l0x\n  hasard-cli new my-project --chip ch32v203c8t6 --example ld2410c\n  hasard-cli new my-project --chip ch32v203c8t6 --example uart-irq-ld2410c\n  hasard-cli new my-project --chip ch32v203c8t6 --example uart-dma-tx\n  hasard-cli new my-project --chip ch32v203c8t6 --example uart-dma-rx\n  hasard-cli new my-project --chip ch32v203c8t6 --example uart-dma-irq\n  hasard-cli new my-project --chip ch32v203c8t6 --example iwdg-reset\n  hasard-cli new my-project --chip ch32v203c8t6 --example crc-test\n  hasard-cli new my-project --chip ch32v203c8t6 --example tim2-capture\n  hasard-cli new my-project --chip ch32v203c8t6 --example gpio-irq-button\n  hasard-cli new my-project --chip ch32v203c8t6 --example adc1-pot\n  hasard-cli new my-project --chip ch32v203c8t6 --example spi1-loopback\n  hasard-cli new my-project --chip ch32v203c8t6 --example gc9a01-quirky\n  hasard-cli quirky"
 )]
 struct Cli {
     #[command(subcommand)]
@@ -20,7 +20,7 @@ struct Cli {
 enum Command {
     /// Generate a new embedded project.
     #[command(
-        after_help = "Supported combinations:\n  esp32-c3:       ld2410c, ssd1306, quirky, gc9a01\n  bl616:          quirky, ld2410c, gc9a01, boot-button, servo, flame-ssd1306, wdg-dma-ssd1306, ssd1306-counter, rtos-ssd1306-counter, wifi-sdk-rust (WiFi/RTOS require Bouffalo Lab SDK)\n  pico2:          quirky\n  pico2-w:        quirky, quirky-pio\n  ch32v203c8t6:   ssd1306, aht10, lm75a, apds9960, apds9930, vl53l0x, ld2410c, uart-irq-ld2410c, uart-dma-tx, uart-dma-rx, uart-dma-irq, iwdg-reset, crc-test, tim2-capture, gpio-irq-button, adc1-pot, adc1-dma, spi1-loopback, pwm-led-fade, dma-mem2mem, spi1-dma-tx, spi1-dma-irq, spi1-dma-loopback, gc9a01-quirky"
+        after_help = "Supported combinations:\n  esp32-c3:       ld2410c, ssd1306, quirky, gc9a01\n  bl616:          quirky, ld2410c, gc9a01, boot-button, servo, flame-ssd1306, wdg-dma-ssd1306, ssd1306-counter, rtos-ssd1306-counter, wifi-sdk-rust (WiFi/RTOS require Bouffalo Lab SDK)\n  pico2:          quirky\n  pico2-w:        quirky, quirky-pio\n  ch32v203c8t6:   ssd1306, aht10, lm75a, apds9960, apds9930, vl53l0x, ld2410c, uart-irq-ld2410c, uart-dma-tx, uart-dma-rx, uart-dma-irq, iwdg-reset, crc-test, tim2-capture, gpio-irq-button, adc1-pot, adc1-dma, spi1-loopback, pwm-led-fade, dma-mem2mem, spi1-dma-tx, spi1-dma-irq, spi1-dma-loopback, gc9a01-quirky\n  gd32vw553:      quirky"
     )]
     New(NewArgs),
     /// Display Quirky, the Hasard mascot.
@@ -47,6 +47,8 @@ enum Chip {
     Esp32C3,
     #[value(name = "bl616", alias = "bl61x")]
     Bl616,
+    #[value(name = "gd32vw553", alias = "gd32vw55x")]
+    Gd32vw553,
     #[value(name = "pico2")]
     Pico2,
     #[value(name = "pico2-w")]
@@ -961,6 +963,31 @@ fn generate_project(args: NewArgs) -> Result<(), Box<dyn Error>> {
                 ("src/main.rs", include_str!("../templates/bl616/quirky/src/main.rs")),
             ],
         ),
+        (Chip::Gd32vw553, Example::Quirky) => (
+            "gd32vw553",
+            "quirky",
+            vec![
+                (
+                    "Cargo.toml",
+                    include_str!("../templates/gd32vw553/quirky/Cargo.toml.template"),
+                ),
+                ("README.md", include_str!("../templates/gd32vw553/quirky/README.md")),
+                ("build.rs", include_str!("../templates/gd32vw553/quirky/build.rs")),
+                ("memory.x", include_str!("../templates/gd32vw553/quirky/memory.x")),
+                (
+                    "flash.sh",
+                    include_str!("../templates/gd32vw553/quirky/flash.sh"),
+                ),
+                (
+                    ".cargo/config.toml",
+                    include_str!("../templates/gd32vw553/quirky/cargo-config.toml"),
+                ),
+                (
+                    "src/main.rs",
+                    include_str!("../templates/gd32vw553/quirky/src/main.rs"),
+                ),
+            ],
+        ),
         (Chip::Bl616, Example::Ld2410c) => (
             "bl616",
             "ld2410c",
@@ -1488,6 +1515,13 @@ fn generate_project(args: NewArgs) -> Result<(), Box<dyn Error>> {
             )
             .into());
         }
+        (Chip::Gd32vw553, _) => {
+            return Err(io::Error::new(
+                io::ErrorKind::InvalidInput,
+                "gd32vw553 supports only the quirky example",
+            )
+            .into());
+        }
         (Chip::Ch32v203c8t6, _) => {
             return Err(io::Error::new(
                 io::ErrorKind::InvalidInput,
@@ -1653,6 +1687,16 @@ fn generate_project(args: NewArgs) -> Result<(), Box<dyn Error>> {
         #[cfg(unix)]
         {
             use std::os::unix::fs::PermissionsExt;
+            fs::set_permissions(&script, fs::Permissions::from_mode(0o755))?;
+        }
+    }
+
+    if matches!(args.chip, Chip::Gd32vw553) {
+        // flash.sh comes from the template file list; make it executable.
+        #[cfg(unix)]
+        {
+            use std::os::unix::fs::PermissionsExt;
+            let script = root.join("flash.sh");
             fs::set_permissions(&script, fs::Permissions::from_mode(0o755))?;
         }
     }
@@ -1889,6 +1933,24 @@ mod tests {
                 assert!(matches!(args.example, crate::Example::WifiSdkRust));
             }
             crate::Command::Quirky => panic!("expected new"),
+        }
+    }
+
+    #[test]
+    fn accepts_gd32vw553_quirky_example() {
+        for chip in ["gd32vw553", "gd32vw55x"] {
+            assert!(
+                Cli::try_parse_from([
+                    "hasard-cli",
+                    "new",
+                    "my-gd32vw553-quirky",
+                    "--chip",
+                    chip,
+                    "--example",
+                    "quirky",
+                ])
+                .is_ok()
+            );
         }
     }
 

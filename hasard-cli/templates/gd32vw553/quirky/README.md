@@ -1,0 +1,74 @@
+# {{project-name}}
+
+Displays Quirky, the Hasard mascot, on a 128x64 SSD1306 OLED with a GigaDevice
+GD32VW553, cycling through three screens — Quirky, a `Hello Hasard!!` message,
+inverted Quirky — with a running counter in the top-left corner on every
+screen. The counter is the display-path proof-of-life test: every refresh is a
+full I2C0 flush, so if the counter freezes (or the screen stays black) the
+display/I2C path is broken.
+
+## Wiring
+
+| OLED | GD32VW553 |
+|---|---|
+| VCC | 3.3 V |
+| GND | GND |
+| SCL | PA2/I2C0 |
+| SDA | PA3/I2C0 |
+
+The OLED address is `0x3C`. Add external 2.2 kOhm - 4.7 kOhm pull-ups on SCL
+and SDA if the module does not already provide them (the HAL enables the weak
+internal pull-ups; they may not be enough at 100 kHz on long wires).
+
+## Build
+
+```sh
+rustup target add riscv32imafc-unknown-none-elf
+cargo build --release --bin quirky
+rust-objcopy -O binary \
+  target/riscv32imafc-unknown-none-elf/release/quirky \
+  target/riscv32imafc-unknown-none-elf/release/quirky.bin
+```
+
+## Flash
+
+`./flash.sh` builds the release binary and then needs one flashing path
+(the GD32VW553 templates do not assume a specific probe):
+
+1. **GDLink USB drive** (START-style boards with a GDLink probe): the board
+   exposes a USB mass-storage drive; copy the binary onto it:
+
+   ```sh
+   GD_DRIVE=/media/$USER/<Gigadevice-drive> ./flash.sh
+   ```
+
+2. **OpenOCD** with a GDLink, J-Link or CMSIS-DAP probe. Point `OPENOCD_CFG`
+   at the interface/target configs of your OpenOCD installation (names vary
+   by build; Nuclei RISC-V targets are often `nuclei_n307`):
+
+   ```sh
+   OPENOCD_CFG="-f interface/gdlink.cfg -f target/nuclei_n307.cfg" ./flash.sh
+   ```
+
+With neither variable set, `flash.sh` still builds the `.bin` and prints
+these instructions.
+
+## Board bring-up assumptions (first hardware test)
+
+This template is compile-verified but **not yet validated on hardware**.
+The assumptions to check on your card:
+
+- The ELF is linked at the internal flash base `0x08000000` (`memory.x`).
+  GD32VW553K boards have 2 MB of flash: change `LENGTH = 4M` to `2M` there.
+- Input clock = reset-default IRC16M (`INPUT_CLOCK_HZ` in `src/main.rs`),
+  used for the I2C TIMING computation (100 kHz). If your startup code changes
+  the clock tree, update that constant.
+- I2C0 on PA2 (SCL) / PA3 (SDA), AF4 — the pins used by the GD32VW55x SPL
+  I2C EEPROM examples. If your board breaks out other I2C pins, change the
+  two `Pin::<PORT_A, _>` conversions in `main`.
+- The ~200 ms frame delay is an uncalibrated busy-wait.
+- The HAL I2C driver is polling/AUTOEND (255-byte chunks) with NACK
+  detection; its TIMING values are approximated from the input clock, not
+  yet measured on a scope.
+
+Thanks for using the Hasard CLI!
