@@ -1,0 +1,38 @@
+[package]
+name = "hasard-gd32vw553-pac"
+version = "0.1.0"
+edition = "2021"
+description = "Peripheral Access Crate (PAC) for the GigaDevice GD32VW553 (RISC-V Nuclei N307, Wi-Fi 6 + BLE 5.2), part of the Hasard ecosystem"
+authors = ["jorgeandrecastro"]
+license = "MIT OR Apache-2.0"
+repository = "https://github.com/jorgeandrecastro/Hasard"
+documentation = "https://docs.rs/hasard-gd32vw553-pac"
+readme = "README.md"
+keywords = ["gd32vw553", "gd32vw55x", "gigadevice", "nuclei", "riscv"]
+categories = ["embedded", "no-std", "hardware-support"]
+exclude = ["target/", "Cargo.lock", "*.svd.patched", "third_party/"]
+
+[dependencies]
+critical-section = { version = "1.1", optional = true }
+riscv = "0.16.1"
+riscv-rt = { version = "0.18", optional = true }
+vcell = "0.1"
+
+[features]
+default = ["rt", "gd32vw553"]
+## riscv-rt runtime (vectors, device.x)
+rt = ["dep:riscv-rt", "riscv-rt/device"]
+## Single-hart critical section (the GD32VW553 has a single hart)
+critical-section = ["dep:critical-section", "riscv/critical-section-single-hart"]
+## Provides memory.x to the linker (disable if the HAL or the app provides its own)
+memory-x = ["riscv-rt?/memory"]
+## GD32VW553K (QFN32, 2 MB flash) and GD32VW553H (QFN40, 4 MB flash) chips:
+## same memory map and registers; only the flash size differs (see memory_map.rs).
+gd32vw553 = []
+
+[package.metadata.docs.rs]
+targets = ["riscv32imafc-unknown-none-elf"]
+features = ["gd32vw553"]
+
+[lints.cargo]
+unused_dependencies = "allow"

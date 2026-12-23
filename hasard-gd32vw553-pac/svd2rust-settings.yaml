@@ -1,0 +1,4 @@
+# svd2rust configuration for the RISC-V target (riscv-rt 0.18 / riscv 0.16).
+# base_isa feeds the riscv::pac_enum macro and RISCV_RT_BASE_ISA.
+riscv_config:
+  base_isa: rv32i

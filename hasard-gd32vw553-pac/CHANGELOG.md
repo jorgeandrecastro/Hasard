@@ -1,0 +1,19 @@
+# Changelog
+
+## 0.1.0
+
+- Initial PAC for the GigaDevice GD32VW553 (K/H variants share the register map).
+- SVD generated from the GD32VW55x Firmware Library V1.6.0 SPL headers by
+  `tools/sdk2svd.py`: 34 peripheral instances (incl. derivedFrom instances),
+  464 registers, 1788 fields, 77 named ECLIC interrupts
+  (`IRQn_Type` from `gd32vw55x.h`, values asserted during generation).
+  Cross-checked against the Wi-Fi BLE SDK headers and Datasheet Rev1.5.
+- Hand-written `src/memory_map.rs` (flash variants 2M/4M, ROM, SRAM0..3 320K,
+  all peripheral bases incl. ECLIC/SysTimer/WIFI/BLE blocks without SPL registers),
+  verified against the SVD by `tools/check_memory_map.py`.
+- Generation pipeline `./generate.sh` (svd2rust 0.37.1 + form, no svdtools step:
+  the generated SVD is complete), `riscv-rt` 0.18 / `riscv` 0.16.1 runtime,
+  releases builds with/without `rt` validated, minimal `riscv-rt` link test done.
+- Documented limitations: ECLIC dispatch with `riscv-rt` 0.18 (custom runtime
+  needed), field access/reset unknown from SPL headers (read-write, no reset),
+  TIMER1 32-bit vs TIMER0 16-bit blocks, WIFI interrupts-only (see README).

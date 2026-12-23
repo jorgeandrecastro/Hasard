@@ -1,0 +1,49 @@
+#[doc = "Register `alrm1ss` reader"]
+pub type R = crate::R<Alrm1ssSpec>;
+#[doc = "Register `alrm1ss` writer"]
+pub type W = crate::W<Alrm1ssSpec>;
+#[doc = "Field `ssc` reader - < alarm0 sub second value"]
+pub type SscR = crate::FieldReader<u16>;
+#[doc = "Field `ssc` writer - < alarm0 sub second value"]
+pub type SscW<'a, REG> = crate::FieldWriter<'a, REG, 15, u16>;
+#[doc = "Field `mskssc` reader - < mask control bit of SSC"]
+pub type MsksscR = crate::FieldReader;
+#[doc = "Field `mskssc` writer - < mask control bit of SSC"]
+pub type MsksscW<'a, REG> = crate::FieldWriter<'a, REG, 4>;
+impl R {
+    #[doc = "Bits 0:14 - < alarm0 sub second value"]
+    #[inline(always)]
+    pub fn ssc(&self) -> SscR {
+        SscR::new((self.bits & 0x7fff) as u16)
+    }
+    #[doc = "Bits 24:27 - < mask control bit of SSC"]
+    #[inline(always)]
+    pub fn mskssc(&self) -> MsksscR {
+        MsksscR::new(((self.bits >> 24) & 0x0f) as u8)
+    }
+}
+impl W {
+    #[doc = "Bits 0:14 - < alarm0 sub second value"]
+    #[inline(always)]
+    pub fn ssc(&mut self) -> SscW<'_, Alrm1ssSpec> {
+        SscW::new(self, 0)
+    }
+    #[doc = "Bits 24:27 - < mask control bit of SSC"]
+    #[inline(always)]
+    pub fn mskssc(&mut self) -> MsksscW<'_, Alrm1ssSpec> {
+        MsksscW::new(self, 24)
+    }
+}
+#[doc = "< RTC alarm 1 sub second register\n\nYou can [`read`](crate::Reg::read) this register and get [`alrm1ss::R`](R). You can [`reset`](crate::Reg::reset), [`write`](crate::Reg::write), [`write_with_zero`](crate::Reg::write_with_zero) this register using [`alrm1ss::W`](W). You can also [`modify`](crate::Reg::modify) this register. See [API](https://docs.rs/svd2rust/#read--modify--write-api)."]
+pub struct Alrm1ssSpec;
+impl crate::RegisterSpec for Alrm1ssSpec {
+    type Ux = u32;
+}
+#[doc = "`read()` method returns [`alrm1ss::R`](R) reader structure"]
+impl crate::Readable for Alrm1ssSpec {}
+#[doc = "`write(|w| ..)` method takes [`alrm1ss::W`](W) writer structure"]
+impl crate::Writable for Alrm1ssSpec {
+    type Safety = crate::Unsafe;
+}
+#[doc = "`reset()` method sets alrm1ss to value 0"]
+impl crate::Resettable for Alrm1ssSpec {}

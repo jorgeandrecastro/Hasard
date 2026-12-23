@@ -1,0 +1,31 @@
+name: CI
+on: [push, pull_request]
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    strategy:
+      matrix:
+        features: ["gd32vw553"]
+    steps:
+      - uses: actions/checkout@v4
+      - uses: dtolnay/rust-toolchain@stable
+        with:
+          targets: riscv32imafc-unknown-none-elf
+          components: rustfmt
+      - run: python3 tools/check_svd.py svd/gd32vw553-sdk.svd
+      - run: python3 tools/check_memory_map.py
+      - run: python3 tools/check_todos.py svd/gd32vw553-sdk.svd
+      - run: python3 tools/check_interrupts.py
+      - run: cargo build --release --target riscv32imafc-unknown-none-elf --features ${{ matrix.features }}
+      - run: cargo build --release --target riscv32imafc-unknown-none-elf --no-default-features --features ${{ matrix.features }}
+      - run: cargo fmt --check
+  all-features:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: dtolnay/rust-toolchain@stable
+        with:
+          targets: riscv32imafc-unknown-none-elf
+          components: rustfmt
+      - run: cargo check --all-features --target riscv32imafc-unknown-none-elf

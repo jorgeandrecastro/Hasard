@@ -1,0 +1,77 @@
+#[doc = "Register `ch2fctl` reader"]
+pub type R = crate::R<Ch2fctlSpec>;
+#[doc = "Register `ch2fctl` writer"]
+pub type W = crate::W<Ch2fctlSpec>;
+#[doc = "Field `fccv` reader - < FIFO counter critical value"]
+pub type FccvR = crate::FieldReader;
+#[doc = "Field `fccv` writer - < FIFO counter critical value"]
+pub type FccvW<'a, REG> = crate::FieldWriter<'a, REG, 2>;
+#[doc = "Field `mdmen` reader - < multi-data mode enable"]
+pub type MdmenR = crate::BitReader;
+#[doc = "Field `mdmen` writer - < multi-data mode enable"]
+pub type MdmenW<'a, REG> = crate::BitWriter<'a, REG>;
+#[doc = "Field `fcnt` reader - < FIFO counter"]
+pub type FcntR = crate::FieldReader;
+#[doc = "Field `fcnt` writer - < FIFO counter"]
+pub type FcntW<'a, REG> = crate::FieldWriter<'a, REG, 3>;
+#[doc = "Field `feeie` reader - < FIFO exception interrupt enable"]
+pub type FeeieR = crate::BitReader;
+#[doc = "Field `feeie` writer - < FIFO exception interrupt enable"]
+pub type FeeieW<'a, REG> = crate::BitWriter<'a, REG>;
+impl R {
+    #[doc = "Bits 0:1 - < FIFO counter critical value"]
+    #[inline(always)]
+    pub fn fccv(&self) -> FccvR {
+        FccvR::new((self.bits & 3) as u8)
+    }
+    #[doc = "Bit 2 - < multi-data mode enable"]
+    #[inline(always)]
+    pub fn mdmen(&self) -> MdmenR {
+        MdmenR::new(((self.bits >> 2) & 1) != 0)
+    }
+    #[doc = "Bits 3:5 - < FIFO counter"]
+    #[inline(always)]
+    pub fn fcnt(&self) -> FcntR {
+        FcntR::new(((self.bits >> 3) & 7) as u8)
+    }
+    #[doc = "Bit 7 - < FIFO exception interrupt enable"]
+    #[inline(always)]
+    pub fn feeie(&self) -> FeeieR {
+        FeeieR::new(((self.bits >> 7) & 1) != 0)
+    }
+}
+impl W {
+    #[doc = "Bits 0:1 - < FIFO counter critical value"]
+    #[inline(always)]
+    pub fn fccv(&mut self) -> FccvW<'_, Ch2fctlSpec> {
+        FccvW::new(self, 0)
+    }
+    #[doc = "Bit 2 - < multi-data mode enable"]
+    #[inline(always)]
+    pub fn mdmen(&mut self) -> MdmenW<'_, Ch2fctlSpec> {
+        MdmenW::new(self, 2)
+    }
+    #[doc = "Bits 3:5 - < FIFO counter"]
+    #[inline(always)]
+    pub fn fcnt(&mut self) -> FcntW<'_, Ch2fctlSpec> {
+        FcntW::new(self, 3)
+    }
+    #[doc = "Bit 7 - < FIFO exception interrupt enable"]
+    #[inline(always)]
+    pub fn feeie(&mut self) -> FeeieW<'_, Ch2fctlSpec> {
+        FeeieW::new(self, 7)
+    }
+}
+#[doc = "< DMA channel 2 FIFO control register\n\nYou can [`read`](crate::Reg::read) this register and get [`ch2fctl::R`](R). You can [`reset`](crate::Reg::reset), [`write`](crate::Reg::write), [`write_with_zero`](crate::Reg::write_with_zero) this register using [`ch2fctl::W`](W). You can also [`modify`](crate::Reg::modify) this register. See [API](https://docs.rs/svd2rust/#read--modify--write-api)."]
+pub struct Ch2fctlSpec;
+impl crate::RegisterSpec for Ch2fctlSpec {
+    type Ux = u32;
+}
+#[doc = "`read()` method returns [`ch2fctl::R`](R) reader structure"]
+impl crate::Readable for Ch2fctlSpec {}
+#[doc = "`write(|w| ..)` method takes [`ch2fctl::W`](W) writer structure"]
+impl crate::Writable for Ch2fctlSpec {
+    type Safety = crate::Unsafe;
+}
+#[doc = "`reset()` method sets ch2fctl to value 0"]
+impl crate::Resettable for Ch2fctlSpec {}
