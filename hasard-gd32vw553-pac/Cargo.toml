@@ -1,6 +1,6 @@
 [package]
 name = "hasard-gd32vw553-pac"
-version = "0.1.1"
+version = "0.1.2"
 edition = "2021"
 description = "Peripheral Access Crate (PAC) for the GigaDevice GD32VW553 (RISC-V Nuclei N307, Wi-Fi 6 + BLE 5.2), part of the Hasard ecosystem"
 authors = ["jorgeandrecastro"]

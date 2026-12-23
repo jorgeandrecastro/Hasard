@@ -23,7 +23,7 @@ and `hasard-sync`.
 | Release build (with/without `rt`) | done |
 | Link test with `riscv-rt` 0.18 | done, minimal binary + `#[external_interrupt]` + `memory.x` |
 | ECLIC startup / runtime | to do: `riscv-rt` 0.18 has no ECLIC or external-interrupt dispatch; needs a runtime and a hardware test |
-| Test on real hardware | done for the I2C0/GPIO/RCU register path through `hasard-gd32vw553-hal`: the CLI `gd32vw553`/`quirky` template (SSD1306 over I2C0) validated on a GD32VW553-IOT-V2 style board; other peripherals untested on silicon |
+| Test on real hardware | done for the I2C0/GPIO/RCU/ECLIC/SysTimer paths through `hasard-gd32vw553-hal`: both CLI templates (`quirky` blocking and `quirky-async` executor+ECLIC) validated on a GD32VW553-IOT-V2 style board; other peripherals untested on silicon |
 
 See `svd/README.md` for the generation details, the SDK quirks worked around in
 `tools/sdk2svd.py`, and the known limitations.

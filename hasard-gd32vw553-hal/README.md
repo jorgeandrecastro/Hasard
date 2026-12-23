@@ -14,10 +14,10 @@ Hardware Abstraction Layer (HAL) for the **GigaDevice GD32VW553** microcontrolle
 | GPIO (ports A/B/C) | done: typed `Pin` → `Input`/`Output`/`Alternate` conversion (mode, pull, AF, output speed), port clock enabled on conversion, `embedded-hal` digital traits |
 | UART (`USART0`/`UART1`/`UART2`) | done: blocking 8N1 polling, baud divider from the input clock (oversampling 16), inherent `read_byte`/`write_byte`/`write_all` + `core::fmt::Write` (no `embedded-hal` serial traits: removed in embedded-hal 1.0) |
 | I2C (`I2C0`/`I2C1`) | done: blocking master, AUTOEND byte-count transfers (255-byte chunks), NACK detection + poll timeout, TIMING computed from the input clock, `embedded-hal` + `embedded-hal-async` i2c `I2c` traits; with `i2c-irq`, async transfers park on EV/ER interrupts (polling fallback otherwise) |
-| ECLIC runtime (`interrupt`, `_eclic`) | done following the BL61x CLIC pattern adapted to the N307 ECLIC (mtvec CLIC-mode 3, MTVT, `mnxti` dispatch, `bind` API); **not yet validated on hardware** |
-| Time driver (`time_driver`, `time-driver`) | done: SysTimer `MTIMER`/`MTIMERCMP` (ECLIC line 7) `Driver` impl with backup re-arm; **not yet validated on hardware** |
+| ECLIC runtime (`interrupt`, `_eclic`) | done following the BL61x CLIC pattern adapted to the N307 ECLIC (mtvec CLIC-mode 3, MTVT, `mnxti` dispatch, `bind` API); hardware-validated via the CLI `quirky-async` template |
+| Time driver (`time_driver`, `time-driver`) | done: SysTimer `MTIMER`/`MTIMERCMP` (ECLIC line 7) `Driver` impl with backup re-arm; hardware-validated via the CLI `quirky-async` template |
 | Example `blinky_uart` | done, links for `riscv32imafc-unknown-none-elf` (compile-verified only) |
-| Test on real hardware | done for the I2C0/GPIO-AF path: the CLI `gd32vw553`/`quirky` template (SSD1306 counter increments per screen change) validated on a GD32VW553-IOT-V2 style board (CH340, tyutool ISP flash); UART output and GPIO output modes not yet exercised on hardware |
+| Test on real hardware | done for the I2C0/GPIO-AF path (blocking `quirky` template) and the ECLIC/SysTimer/async-I2C path (`quirky-async` template): SSD1306 counter increments per screen change on a GD32VW553-IOT-V2 style board (CH340, tyutool ISP flash). Onboard-LED (PB2) blink added to both templates, pending user retest; UART output not yet exercised on hardware |
 | SPI/timer PWM/delay/watchdog/ADC, UART IRQ | to do (see below) |
 
 ## Usage
@@ -65,9 +65,9 @@ Rust target: `riscv32imafc-unknown-none-elf`. Firmware binaries link with the
   (cooperative polling otherwise, and the async path has no poll timeout —
   the blocking path keeps its timeouts).
 - **ECLIC runtime**: implemented (`interrupt` module, BL61x CLIC pattern
-  adapted to the N307 ECLIC) but **not yet validated on hardware** — the
-  `quirky-async` CLI template is the bring-up test for it. One async
-  transfer parks at a time (single waker slot).
+  adapted to the N307 ECLIC) and validated on hardware via the
+  `quirky-async` CLI template (executor idle in `wfi`, SysTimer wakes,
+  I2C EV/ER wakes). One async transfer parks at a time (single waker slot).
 - GPIO mode/pull/AF encodings and the UART init sequence follow the GD32VW55x
   SPL headers and examples; the `GD32VW55x_RM` (user manual) cross-check of
   access/reset semantics is still pending.

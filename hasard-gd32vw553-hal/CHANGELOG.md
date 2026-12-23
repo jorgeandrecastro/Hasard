@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.4.2
+
+- Docs: ECLIC runtime, SysTimer time driver and async I2C IRQ are now
+  hardware-validated (CLI `quirky-async` template on a GD32VW553-IOT-V2
+  style board, after the 0.4.1 trap-storm fix). No code change.
+
 ## 0.4.1
 
 - Fix async I2C trap storm: the EV/ER handlers now mask the I2C

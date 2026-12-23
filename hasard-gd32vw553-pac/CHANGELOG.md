@@ -1,5 +1,10 @@
 # Changelog
 
+## 0.1.2
+
+- Docs: the async ECLIC/IRQ path (through the HAL) is now also
+  hardware-validated (`quirky-async` template). No code change.
+
 ## 0.1.1
 
 - Docs: mark the I2C0/GPIO/RCU register path as hardware-validated
