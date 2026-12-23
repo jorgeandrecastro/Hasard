@@ -14,7 +14,7 @@ use core::task::{Context, Poll, Waker};
 
 use embedded_hal::digital::OutputPin;
 use embedded_sprites_macro::include_png_as_rgb565_sized;
-use hasard_gd32vw553_hal::gpio::{Pin, PORT_A, PORT_B};
+use hasard_gd32vw553_hal::gpio::{Pin, PORT_A, PORT_C};
 use hasard_time_driver::{time_driver_impl, Driver};
 use hasard_gd32vw553_hal::i2c::{Config as I2cConfig, I2c0};
 use hasard_gd32vw553_hal::{entry, pac};
@@ -67,9 +67,9 @@ fn delay_approx_200ms() {
 }
 
 async fn run(mut oled: Ssd1306<I2c0>) {
-    // Onboard LED (PB2 on GD32VW553-IOT-V2 style boards; change the pin
-    // if your board wires it elsewhere). Toggled once per frame below.
-    let mut led = Pin::<PORT_B, 2>::new().into_output(false);
+    // Onboard LED on PC13 (GD32VW553-IOT-V2 style boards; change the
+    // pin if your board wires it elsewhere). Toggled once per frame below.
+    let mut led = Pin::<PORT_C, 13>::new().into_output(false);
     let mut led_high = false;
     // Retry instead of hanging silently: a transient bus error (loose
     // SDA/SCL, a glitch) must not leave the screen dead forever.

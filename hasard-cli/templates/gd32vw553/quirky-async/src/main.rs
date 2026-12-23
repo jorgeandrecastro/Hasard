@@ -11,7 +11,7 @@
 
 use embedded_hal::digital::OutputPin;
 use embedded_sprites_macro::include_png_as_rgb565_sized;
-use hasard_gd32vw553_hal::gpio::{Output, Pin, PORT_A, PORT_B};
+use hasard_gd32vw553_hal::gpio::{Output, Pin, PORT_A, PORT_C};
 use hasard_gd32vw553_hal::i2c::{Config as I2cConfig, I2c0};
 use hasard_gd32vw553_hal::pac;
 use hasard_gd32vw553_hal::time_driver::SysTimerDriver;
@@ -102,11 +102,11 @@ async fn oled_task(mut oled: Ssd1306<I2c0>) {
     }
 }
 
-/// Blinks the onboard LED (PB2 on GD32VW553-IOT-V2 style boards) at 1 Hz:
+/// Blinks the onboard LED (PC13 on GD32VW553-IOT-V2 style boards) at 1 Hz:
 /// a heartbeat proving the executor + SysTimer time driver are driving
 /// the loop even between OLED flushes.
 #[hasard_executor::task]
-async fn led_task(mut led: Output<PORT_B, 2>) {
+async fn led_task(mut led: Output<PORT_C, 13>) {
     loop {
         let _ = led.set_high();
         Timer::after_millis(500).await;
@@ -130,8 +130,8 @@ async fn main(spawner: Spawner) {
     let i2c = I2c0::new(per.i2c0, I2cConfig::new(INPUT_CLOCK_HZ));
     let oled = Ssd1306::new(i2c, 0x3C);
 
-    // Onboard LED (change the pin if your board wires it elsewhere).
-    let led = Pin::<PORT_B, 2>::new().into_output(false);
+    // Onboard LED on PC13 (change the pin if your board wires it elsewhere).
+    let led = Pin::<PORT_C, 13>::new().into_output(false);
     spawner.spawn(led_task(led).expect("failed to create LED task"));
 
     spawner.spawn(oled_task(oled).expect("failed to create OLED task"));

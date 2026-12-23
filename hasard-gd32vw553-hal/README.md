@@ -17,7 +17,7 @@ Hardware Abstraction Layer (HAL) for the **GigaDevice GD32VW553** microcontrolle
 | ECLIC runtime (`interrupt`, `_eclic`) | done following the BL61x CLIC pattern adapted to the N307 ECLIC (mtvec CLIC-mode 3, MTVT, `mnxti` dispatch, `bind` API); hardware-validated via the CLI `quirky-async` template |
 | Time driver (`time_driver`, `time-driver`) | done: SysTimer `MTIMER`/`MTIMERCMP` (ECLIC line 7) `Driver` impl with backup re-arm; hardware-validated via the CLI `quirky-async` template |
 | Example `blinky_uart` | done, links for `riscv32imafc-unknown-none-elf` (compile-verified only) |
-| Test on real hardware | done for the I2C0/GPIO-AF path (blocking `quirky` template) and the ECLIC/SysTimer/async-I2C path (`quirky-async` template): SSD1306 counter increments per screen change on a GD32VW553-IOT-V2 style board (CH340, tyutool ISP flash). Onboard-LED (PB2) blink added to both templates, pending user retest; UART output not yet exercised on hardware |
+| Test on real hardware | done for the I2C0/GPIO-AF path (blocking `quirky` template) and the ECLIC/SysTimer/async-I2C path (`quirky-async` template): SSD1306 counter increments per screen change on a GD32VW553-IOT-V2 style board (CH340, tyutool ISP flash). Onboard-LED (PC13) blink added to both templates; UART output not yet exercised on hardware |
 | SPI/timer PWM/delay/watchdog/ADC, UART IRQ | to do (see below) |
 
 ## Usage
