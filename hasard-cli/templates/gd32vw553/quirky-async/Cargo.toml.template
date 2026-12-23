@@ -1,0 +1,26 @@
+[package]
+name = "{{project-name}}"
+version = "0.1.0"
+edition = "2024"
+build = "build.rs"
+
+[dependencies]
+hasard-gd32vw553-hal = { version = "0.4.0", features = ["gd32vw553", "rt", "critical-section-impl", "executor-thread", "i2c-irq", "time-driver"] }
+hasard-executor = { version = "0.6.0", features = ["platform-riscv32-n307", "executor-thread"] }
+hasard-ssd1306 = { version = "0.8", default-features = false, features = ["riscv"] }
+hasard-ssd1306-sprites = { version = "0.2", default-features = false, features = ["riscv"] }
+hasard-time = "0.5.2"
+hasard-time-driver = { version = "0.3.1", features = ["tick-hz-1_000_000"] }
+embedded-sprites-macro = "0.2"
+panic-halt = "1.0"
+
+[[bin]]
+name = "quirky-async"
+path = "src/main.rs"
+
+[profile.release]
+opt-level = "z"
+lto = true
+codegen-units = 1
+panic = "abort"
+strip = true
