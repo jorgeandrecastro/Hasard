@@ -296,6 +296,28 @@ where
         Ok(())
     }
 
+    /// Blocking transaction dispatch shared by the `embedded-hal` and
+    /// `embedded-hal-async` trait implementations.
+    pub(crate) fn transaction_blocking(&self, address: u8, operations: &mut [Operation<'_>]) -> Result<(), Error> {
+        match operations {
+            [] => Ok(()),
+            [Operation::Write(w)] => self.write_all(address, w),
+            [Operation::Read(r)] => self.read_all(address, r),
+            [Operation::Write(w), Operation::Read(r)] => self.write_read_all(address, w, r),
+            // Longer op lists: sequential transactions with STOP between
+            // operations (no repeated START chaining beyond write+read).
+            _ => {
+                for op in operations.iter_mut() {
+                    match op {
+                        Operation::Write(w) => self.write_all(address, w)?,
+                        Operation::Read(r) => self.read_all(address, r)?,
+                    }
+                }
+                Ok(())
+            }
+        }
+    }
+
     fn write_read_all(&self, address: u8, write: &[u8], read: &mut [u8]) -> Result<(), Error> {
         if write.is_empty() {
             return self.read_all(address, read);
@@ -321,22 +343,17 @@ where
     R: Deref<Target = pac::i2c0::RegisterBlock>,
 {
     fn transaction(&mut self, address: u8, operations: &mut [Operation<'_>]) -> Result<(), Error> {
-        match operations {
-            [] => Ok(()),
-            [Operation::Write(w)] => self.write_all(address, w),
-            [Operation::Read(r)] => self.read_all(address, r),
-            [Operation::Write(w), Operation::Read(r)] => self.write_read_all(address, w, r),
-            // Longer op lists: sequential transactions with STOP between
-            // operations (no repeated START chaining beyond write+read).
-            _ => {
-                for op in operations.iter_mut() {
-                    match op {
-                        Operation::Write(w) => self.write_all(address, w)?,
-                        Operation::Read(r) => self.read_all(address, r)?,
-                    }
-                }
-                Ok(())
-            }
-        }
+        self.transaction_blocking(address, operations)
+    }
+}
+
+/// `embedded-hal-async` I2C: the transfers are polling-based, so the
+/// future is ready on first poll (the wait happens inside the call).
+impl<R> embedded_hal_async::i2c::I2c for I2c<R>
+where
+    R: Deref<Target = pac::i2c0::RegisterBlock>,
+{
+    async fn transaction(&mut self, address: u8, operations: &mut [Operation<'_>]) -> Result<(), Error> {
+        self.transaction_blocking(address, operations)
     }
 }

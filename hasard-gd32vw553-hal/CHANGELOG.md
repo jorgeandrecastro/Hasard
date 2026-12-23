@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.3.0
+
+- I2C: `embedded-hal-async` `i2c::I2c` implementation on top of the
+  blocking polling transfers (e.g. for `hasard-ssd1306`, which only
+  ships the async API). New dependency: `embedded-hal-async`.
+
 ## 0.2.0
 
 - I2C: blocking master driver for `I2C0`/`I2C1` (`i2c` module): AUTOEND
