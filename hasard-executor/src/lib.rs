@@ -42,6 +42,7 @@ macro_rules! check_at_most_one {
 check_at_most_one!(
     "platform-riscv32",
     "platform-riscv32-e907",
+    "platform-riscv32-n307",
     "platform-riscv64",
     "platform-std",
     "platform-spin",
@@ -50,6 +51,7 @@ check_at_most_one!(
 #[cfg(feature = "_platform")]
 #[cfg_attr(feature = "platform-riscv32", path = "platform/riscv.rs")]
 #[cfg_attr(feature = "platform-riscv32-e907", path = "platform/riscv_e907.rs")]
+#[cfg_attr(feature = "platform-riscv32-n307", path = "platform/riscv_n307.rs")]
 #[cfg_attr(feature = "platform-riscv64", path = "platform/riscv.rs")]
 #[cfg_attr(feature = "platform-std", path = "platform/std.rs")]
 #[cfg_attr(feature = "platform-spin", path = "platform/spin.rs")]

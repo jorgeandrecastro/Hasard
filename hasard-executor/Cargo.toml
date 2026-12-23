@@ -1,6 +1,6 @@
 [package]
 name = "hasard-executor"
-version = "0.5.1"
+version = "0.6.0"
 edition = "2024"
 license = "MIT OR Apache-2.0"
 description = "Async/await executor for RISC-V embedded systems."
@@ -118,6 +118,15 @@ platform-riscv32 = ["_platform"]
 ## - Only usable on **bare-metal**.
 ## - Only usable on **privileged mode**.
 platform-riscv32-e907 = ["_platform"]
+## RISC-V 32-bit platform for Nuclei N307 cores (e.g. GigaDevice GD32VW553,
+## ECLIC interrupt controller). Same idle strategy as the E907 platform:
+## `wfi` with interrupts enabled so ECLIC wakes are taken during sleep
+## (the generic section-guarded idle can lose CLIC-family wakes).
+##
+## - Only usable on **single-core chips** for now.
+## - Only usable on **bare-metal**.
+## - Only usable on **privileged mode**.
+platform-riscv32-n307 = ["_platform"]
 ## RISC-V 64-bit platform. Uses WFI for the thread executor.
 ##
 ## - Only usable on **single-core chips**.
