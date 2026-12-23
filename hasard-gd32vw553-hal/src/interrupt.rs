@@ -321,6 +321,7 @@ pub fn unbind(interrupt: ExternalInterrupt) {
 /// priority (`CLICINT[line].IE`). Used by drivers that want one-shot
 /// interrupt arming per operation.
 #[cfg(feature = "time-driver")]
+#[allow(dead_code)]
 pub(crate) fn set_line_enabled(line: usize, enabled: bool) {
     unsafe {
         write8(clicint(line, CLICINT_IE), u8::from(enabled));

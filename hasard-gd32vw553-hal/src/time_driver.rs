@@ -5,13 +5,13 @@
 //! `0xD1000000`, clocked from the system clock with
 //! `MTIMECTL.CLKSRC=1`) and converts cycles to driver ticks.
 //! `schedule_wake` arms `MTIMERCMP`; its compare interrupt (ECLIC
-//! line 7) wakes the parked task. The handler re-arms a short backup
-//! compare and disables the line, mirroring the BL61x TIMER0 driver,
-//! so a wake landing between the executor's signal check and `wfi`
-//! is still delivered by the next `schedule_wake` poll.
+//! line 7) wakes every parked task (up to 4 concurrent timers,
+//! deduplicated by `Waker::will_wake`). The handler re-arms a short
+//! backup compare, or parks the compare at `u64::MAX` when nobody is
+//! waiting, mirroring the BL61x TIMER0 driver's backup strategy.
 //!
-//! The driver is a singleton: the parked waker is a module-level
-//! static, so use exactly one instance (the usual
+//! The driver is a singleton: the parked wakers are module-level
+//! statics, so use exactly one instance (the usual
 //! `time_driver_impl!` static):
 //!
 //! ```rust,ignore
@@ -51,7 +51,14 @@ const TIMER_LINE: usize = 7;
 /// Backup re-arm distance in driver ticks (1 MHz tick => 10 ms).
 const BACKUP_TICKS: u64 = 10_000;
 
-static WAKE_WAKER: critical_section::Mutex<RefCell<Option<Waker>>> = critical_section::Mutex::new(RefCell::new(None));
+/// Parked wakers, one slot per waiting task (deduplicated by
+/// `Waker::will_wake`). A single slot loses wakes as soon as two
+/// tasks park on `Timer` concurrently (e.g. an LED task and an OLED
+/// task in the `quirky-async` template): the second registration
+/// overwrites the first task's waker and it never wakes again.
+const WAKE_SLOTS: usize = 4;
+static WAKE_WAKERS: critical_section::Mutex<RefCell<[Option<Waker>; WAKE_SLOTS]>> =
+    critical_section::Mutex::new(RefCell::new([None, None, None, None]));
 
 unsafe fn read_u32(addr: usize) -> u32 {
     unsafe { core::ptr::read_volatile(addr as *const u32) }
@@ -90,19 +97,29 @@ fn cycles_now() -> u64 {
 }
 
 /// SysTimer compare handler, bound to ECLIC line 7 in
-/// [`SysTimerDriver::init`]: re-arm a short backup compare (the line
-/// is masked until the next `schedule_wake`, mirroring the BL61x
-/// TIMER0 driver) and wake the parked task.
+/// [`SysTimerDriver::init`]: take every parked waker and wake it
+/// (spurious wakes are harmless: tasks re-poll and re-register if
+/// their deadline has not passed), then re-arm a short backup
+/// compare — or park the compare at `u64::MAX` when nobody is
+/// waiting, so an idle system does not wake every backup interval.
 extern "C" fn systimer_wake<const SYSTIMER_HZ: u32, const TICK_HZ: u32>() {
     // Raw cycle read (never `Driver::now`): conversion is pure, but keep
     // the handler free of any locking the interrupted code might hold.
     let now_cycles = cycles_now();
+    let wakers = critical_section::with(|cs| core::mem::take(&mut *WAKE_WAKERS.borrow(cs).borrow_mut()));
+    let any = wakers.iter().any(Option::is_some);
     let backup_cycles = BACKUP_TICKS * u64::from(SYSTIMER_HZ) / u64::from(TICK_HZ);
-    unsafe { write_compare(now_cycles.wrapping_add(backup_cycles)) };
-    crate::interrupt::set_line_enabled(TIMER_LINE, false);
-    let waker = critical_section::with(|cs| WAKE_WAKER.borrow(cs).borrow_mut().take());
-    if let Some(waker) = waker {
-        waker.wake();
+    unsafe {
+        if any {
+            write_compare(now_cycles.wrapping_add(backup_cycles));
+        } else {
+            write_compare(u64::MAX);
+        }
+    }
+    for waker in wakers {
+        if let Some(waker) = waker {
+            waker.wake();
+        }
     }
 }
 
@@ -136,8 +153,8 @@ impl<const SYSTIMER_HZ: u32, const TICK_HZ: u32> SysTimerDriver<SYSTIMER_HZ, TIC
             systimer_wake::<SYSTIMER_HZ, TICK_HZ>,
             crate::interrupt::Priority::DEFAULT,
         );
-        // Compare stays masked (line disabled) until schedule_wake.
-        crate::interrupt::set_line_enabled(TIMER_LINE, false);
+        // Line stays enabled; with the compare parked at u64::MAX it
+        // simply never fires until the first schedule_wake arms it.
     }
 
     fn cycles_to_ticks(&self, cycles: u64) -> u64 {
@@ -166,11 +183,30 @@ impl<const SYSTIMER_HZ: u32, const TICK_HZ: u32> Driver for SysTimerDriver<SYSTI
             waker.wake_by_ref();
             return;
         }
-        critical_section::with(|cs| {
-            *WAKE_WAKER.borrow(cs).borrow_mut() = Some(waker.clone());
+        let parked = critical_section::with(|cs| {
+            let mut slots = WAKE_WAKERS.borrow(cs).borrow_mut();
+            // Same task re-registering: replace its slot in place.
+            for slot in slots.iter_mut() {
+                if slot.as_ref().is_some_and(|w| w.will_wake(waker)) {
+                    *slot = Some(waker.clone());
+                    return true;
+                }
+            }
+            for slot in slots.iter_mut() {
+                if slot.is_none() {
+                    *slot = Some(waker.clone());
+                    return true;
+                }
+            }
+            false
         });
+        if !parked {
+            // All slots busy with other tasks: wake immediately so the
+            // caller re-polls instead of sleeping forever (degraded
+            // busy-wait until a slot frees up).
+            waker.wake_by_ref();
+            return;
+        }
         unsafe { write_compare(self.ticks_to_cycles(at)) };
-        // Re-enable the one-shot ECLIC line disabled by the last wake.
-        crate::interrupt::set_line_enabled(TIMER_LINE, true);
     }
 }

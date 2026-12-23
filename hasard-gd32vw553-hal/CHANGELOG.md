@@ -1,5 +1,15 @@
 # Changelog
 
+## 0.4.3
+
+- Fix SysTimer time driver losing wakes with concurrent timers: the
+  single parked-waker slot is replaced by 4 slots deduplicated by
+  `Waker::will_wake`; the compare handler wakes every parked task
+  and re-arms a backup, or parks the compare at `u64::MAX` when
+  idle. With a single slot, a second task parking on `Timer`
+  overwrote the first task's waker (e.g. LED + OLED tasks in the
+  `quirky-async` template: LED blinking, OLED task never waking).
+
 ## 0.4.2
 
 - Docs: ECLIC runtime, SysTimer time driver and async I2C IRQ are now
