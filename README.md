@@ -454,13 +454,13 @@ exhaustive peripheral or hardware-support matrix.
   the bootheader and flash the board. The I2C0/SSD1306 path is
   hardware-validated on a BL616DK board. CLIC-backed I2C IRQ waits and a
   TIMER0 time driver are also available.
-- **CH32V203C8T6 HAL:** `hasard-ch32` 0.19.0 builds for
+- **CH32V203C8T6 HAL:** `hasard-ch32` 0.20.0 builds for
   `riscv32imac-unknown-none-elf`; the HAL includes I2C1/I2C2, USART1, EXTI,
-  ADC1, SPI1/SPI2, TIM1–TIM4 PWM and DMA1. Hardware validation covers I2C IRQ
+  ADC1, SPI1/SPI2, TIM1–TIM4 PWM, DMA1 and CRC. Hardware validation covers I2C IRQ
   transactions with an SSD1306, USART1 polling/IRQ and 256000-baud LD2410C
   reception, EXTI button input, ADC1 IRQ reads, SPI1 IRQ loopback and GC9A01,
-  TIM1 PWM LED fade, DMA1 mem2mem (u8/u16/u32), SPI1 TX DMA1 CH3 (polling + IRQ async) and SPI1 full-duplex DMA loopback, ADC1 DMA burst read, USART1 TX DMA, USART1 DMA RX/TX loopback (blocking + IRQ async), IWDG watchdog reset, and TIM input capture loopback driving a
-  GC9A01. See the [CH32 validation details](#ch32v203c8t6-hardware-validation)
+  TIM1 PWM LED fade, DMA1 mem2mem (u8/u16/u32), SPI1 TX DMA1 CH3 (polling + IRQ async) and SPI1 full-duplex DMA loopback, ADC1 DMA burst read, USART1 TX DMA, USART1 DMA RX/TX loopback (blocking + IRQ async), IWDG watchdog reset, TIM input capture loopback, and CRC.
+  See the [CH32 validation details](#ch32v203c8t6-hardware-validation)
   and the crate README for pin assignments and limitations.
 - **CYW43 and PIO:** bidirectional ESP-NOW PING/PONG communication with an
   ESP32-C3 Mini on Pico 2 W hardware. A 1,000-exchange run completed without

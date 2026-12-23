@@ -1,5 +1,12 @@
 # Changelog
 
+## 0.56.1
+
+### Changed
+
+- Docs aligned on `hasard-ch32 0.20.0` (root/CLI README CH32 version notes).
+
+
 ## 0.56.0
 
 ### Added
