@@ -137,6 +137,13 @@ fn set_afsel<const PORT: u8>(n: u8, af: u8) {
     }
 }
 
+fn set_open_drain<const PORT: u8>(n: u8) {
+    let reg = regs::<PORT>().omode();
+    let mut v = reg.read().bits();
+    v |= 1u32 << n;
+    reg.write(|w| unsafe { w.bits(v) });
+}
+
 fn write_bop<const PORT: u8>(n: u8, high: bool) {
     // BOP bits 0..15 set the output, bits 16..31 clear it (SPL layout).
     let bits = if high { 1u32 << n } else { 1u32 << (n + 16) };
@@ -172,6 +179,19 @@ impl<const PORT: u8, const N: u8> Pin<PORT, N> {
         set_mode::<PORT>(N, MODE_ALTERNATE);
         set_afsel::<PORT>(N, af);
         set_output_speed::<PORT>(N, 0b11);
+        Alternate
+    }
+
+    /// Routes the pin to alternate function `af` in open-drain mode with
+    /// the internal pull-up enabled (I2C SCL/SDA usage, e.g. I2C0 on
+    /// PA2/PA3 AF4). External pull-ups are still recommended.
+    pub fn into_alternate_function_open_drain(self, af: u8) -> Alternate<PORT, N> {
+        enable_clock::<PORT>();
+        set_mode::<PORT>(N, MODE_ALTERNATE);
+        set_afsel::<PORT>(N, af);
+        set_output_speed::<PORT>(N, 0b11);
+        set_open_drain::<PORT>(N);
+        set_pull::<PORT>(N, Pull::Up);
         Alternate
     }
 }

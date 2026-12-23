@@ -1,5 +1,15 @@
 # Changelog
 
+## 0.2.0
+
+- I2C: blocking master driver for `I2C0`/`I2C1` (`i2c` module): AUTOEND
+  byte-count transfers in 255-byte chunks, repeated-START write+read,
+  NACK detection with best-effort STOP, poll timeouts, TIMING computed
+  from the caller-supplied input clock (equal SCL low/high periods).
+  Implements the `embedded-hal` 1.0 `i2c::I2c` trait (7-bit).
+- GPIO: `Pin::into_alternate_function_open_drain` (open-drain + pull-up)
+  for I2C SCL/SDA pins.
+
 ## 0.1.0
 
 - Initial HAL skeleton for the GD32VW553, following the `hasard-bl61x-hal`

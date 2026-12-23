@@ -6,13 +6,14 @@ Hardware Abstraction Layer (HAL) for the **GigaDevice GD32VW553** microcontrolle
 [Hasard](https://github.com/jorgeandrecastro/Hasard) ecosystem, like
 `hasard-bl61x-hal` for the BL61x.
 
-## Status: 0.1.0, skeleton (blocking GPIO + UART)
+## Status: 0.2.0, skeleton (blocking GPIO + UART + I2C)
 
 | Item | State |
 |---|---|
 | PAC re-export (`hasard_gd32vw553_hal::pac`), `riscv_rt::entry` re-export | done |
 | GPIO (ports A/B/C) | done: typed `Pin` → `Input`/`Output`/`Alternate` conversion (mode, pull, AF, output speed), port clock enabled on conversion, `embedded-hal` digital traits |
 | UART (`USART0`/`UART1`/`UART2`) | done: blocking 8N1 polling, baud divider from the input clock (oversampling 16), inherent `read_byte`/`write_byte`/`write_all` + `core::fmt::Write` (no `embedded-hal` serial traits: removed in embedded-hal 1.0) |
+| I2C (`I2C0`/`I2C1`) | done: blocking master, AUTOEND byte-count transfers (255-byte chunks), NACK detection + poll timeout, TIMING computed from the input clock, `embedded-hal` i2c `I2c` trait |
 | Example `blinky_uart` | done, links for `riscv32imafc-unknown-none-elf` (compile-verified only) |
 | Test on real hardware | **to do**: not yet validated on a board |
 | I2C/SPI/timer/delay/watchdog/ADC, async, ECLIC runtime | to do (see below) |
@@ -61,7 +62,7 @@ Rust target: `riscv32imafc-unknown-none-elf`. Firmware binaries link with the
 - GPIO mode/pull/AF encodings and the UART init sequence follow the GD32VW55x
   SPL headers and examples; the `GD32VW55x_RM` (user manual) cross-check of
   access/reset semantics is still pending.
-- Roadmap: I2C, SPI, TIMER (PWM/delay/time driver), watchdogs, ADC, then
+- Roadmap: SPI, TIMER (PWM/delay/time driver), watchdogs, ADC, then
   async variants on the Hasard executor once the ECLIC runtime exists.
 
 ## License

@@ -13,4 +13,5 @@ pub use hasard_gd32vw553_pac as pac;
 pub use riscv_rt::entry;
 
 pub mod gpio;
+pub mod i2c;
 pub mod uart;
