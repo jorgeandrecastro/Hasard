@@ -18,6 +18,7 @@ display/I2C path is broken.
 | GND | GND |
 | SCL | PA2/I2C0 |
 | SDA | PA3/I2C0 |
+| LED (onboard) | PB2 (GD32VW553-IOT-V2 style boards) |
 
 The OLED address is `0x3C`. Add external 2.2 kOhm - 4.7 kOhm pull-ups on SCL
 and SDA if the module does not already provide them (the HAL enables the weak
@@ -77,13 +78,11 @@ these instructions.
 
 ## Board bring-up assumptions
 
-The blocking `quirky` template is hardware-validated on a GD32VW553-IOT-V2
-style board (CH340, tyutool ISP flash): Quirky cycles on the OLED and the
-counter increments at every screen change. This async variant is the ECLIC
-runtime bring-up test and is **not yet validated on hardware** — if it stays
-black while `quirky` works on the same wiring, the ECLIC setup
-(mtvec/mtvt/dispatch) or the SysTimer compare wake is the suspect.
-Assumptions to re-check on your board:
+Hardware-validated on a GD32VW553-IOT-V2 style board (CH340, tyutool ISP
+flash): Quirky cycles on the OLED, the counter increments at every screen
+change and the onboard LED blinks at 1 Hz — the ECLIC runtime, SysTimer
+time driver and async I2C IRQ path all confirmed working on hardware.
+Assumptions that held on that board, to re-check on yours:
 
 - The ELF is linked at the internal flash base `0x08000000` (`memory.x`).
   GD32VW553K boards have 2 MB of flash: change `LENGTH = 4M` to `2M` there.

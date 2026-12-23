@@ -15,6 +15,7 @@ display/I2C path is broken.
 | GND | GND |
 | SCL | PA2/I2C0 |
 | SDA | PA3/I2C0 |
+| LED (onboard) | PB2 (GD32VW553-IOT-V2 style boards) |
 
 The OLED address is `0x3C`. Add external 2.2 kOhm - 4.7 kOhm pull-ups on SCL
 and SDA if the module does not already provide them (the HAL enables the weak
