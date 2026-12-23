@@ -6,17 +6,19 @@ Hardware Abstraction Layer (HAL) for the **GigaDevice GD32VW553** microcontrolle
 [Hasard](https://github.com/jorgeandrecastro/Hasard) ecosystem, like
 `hasard-bl61x-hal` for the BL61x.
 
-## Status: 0.3.0, skeleton (blocking GPIO + UART + I2C)
+## Status: 0.4.0, skeleton + ECLIC async runtime (blocking GPIO + UART + I2C, async I2C/time)
 
 | Item | State |
 |---|---|
 | PAC re-export (`hasard_gd32vw553_hal::pac`), `riscv_rt::entry` re-export | done |
 | GPIO (ports A/B/C) | done: typed `Pin` → `Input`/`Output`/`Alternate` conversion (mode, pull, AF, output speed), port clock enabled on conversion, `embedded-hal` digital traits |
 | UART (`USART0`/`UART1`/`UART2`) | done: blocking 8N1 polling, baud divider from the input clock (oversampling 16), inherent `read_byte`/`write_byte`/`write_all` + `core::fmt::Write` (no `embedded-hal` serial traits: removed in embedded-hal 1.0) |
-| I2C (`I2C0`/`I2C1`) | done: blocking master, AUTOEND byte-count transfers (255-byte chunks), NACK detection + poll timeout, TIMING computed from the input clock, `embedded-hal` + `embedded-hal-async` i2c `I2c` traits |
+| I2C (`I2C0`/`I2C1`) | done: blocking master, AUTOEND byte-count transfers (255-byte chunks), NACK detection + poll timeout, TIMING computed from the input clock, `embedded-hal` + `embedded-hal-async` i2c `I2c` traits; with `i2c-irq`, async transfers park on EV/ER interrupts (polling fallback otherwise) |
+| ECLIC runtime (`interrupt`, `_eclic`) | done following the BL61x CLIC pattern adapted to the N307 ECLIC (mtvec CLIC-mode 3, MTVT, `mnxti` dispatch, `bind` API); **not yet validated on hardware** |
+| Time driver (`time_driver`, `time-driver`) | done: SysTimer `MTIMER`/`MTIMERCMP` (ECLIC line 7) `Driver` impl with backup re-arm; **not yet validated on hardware** |
 | Example `blinky_uart` | done, links for `riscv32imafc-unknown-none-elf` (compile-verified only) |
 | Test on real hardware | done for the I2C0/GPIO-AF path: the CLI `gd32vw553`/`quirky` template (SSD1306 counter increments per screen change) validated on a GD32VW553-IOT-V2 style board (CH340, tyutool ISP flash); UART output and GPIO output modes not yet exercised on hardware |
-| I2C/SPI/timer/delay/watchdog/ADC, async, ECLIC runtime | to do (see below) |
+| SPI/timer PWM/delay/watchdog/ADC, UART IRQ | to do (see below) |
 
 ## Usage
 
@@ -48,22 +50,29 @@ Rust target: `riscv32imafc-unknown-none-elf`. Firmware binaries link with the
 | `rt` (default) | `riscv-rt` runtime, `entry` re-export, PAC `device.x` |
 | `critical-section-impl` | forwards the PAC single-hart critical-section implementation |
 | `memory-x` | provides the PAC `memory.x` (FLASH 0x0800_0000, RAM 0x2000_0000/320K) to the linker |
+| `i2c-irq` | interrupt-driven async I2C through the ECLIC runtime (implies `_eclic`) |
+| `time-driver` | SysTimer Hasard time driver (implies `_eclic`; select the tick rate via `hasard-time-driver` features) |
+| `time` | `hasard-time` re-export path (dependency only) |
+| `executor-thread` | `hasard-executor` with the `platform-riscv32-n307` idle (wfi with interrupts enabled, like the BL61x e907 platform) |
 
 ## Design notes and limitations
 
 - **No clock-tree configuration**: drivers enable their own peripheral clocks
   (GPIO ports on pin conversion), but system clocks are the caller's job:
   `uart::Config::input_clock_hz` must be the actual USART input clock.
-- **Blocking only**: UART transfers poll the status flags; there is no
-  timeout and no interrupt path yet.
-- **ECLIC dispatch** is the PAC-level limitation inherited from `riscv-rt` 0.18
-  (no ECLIC/`mtvt` support): interrupt-driven drivers need a custom runtime,
-  same as for the BL61x CLIC. See the PAC README.
+- **Blocking by default**: UART transfers poll the status flags (no
+  interrupt path yet); async I2C parks on interrupts only under `i2c-irq`
+  (cooperative polling otherwise, and the async path has no poll timeout —
+  the blocking path keeps its timeouts).
+- **ECLIC runtime**: implemented (`interrupt` module, BL61x CLIC pattern
+  adapted to the N307 ECLIC) but **not yet validated on hardware** — the
+  `quirky-async` CLI template is the bring-up test for it. One async
+  transfer parks at a time (single waker slot).
 - GPIO mode/pull/AF encodings and the UART init sequence follow the GD32VW55x
   SPL headers and examples; the `GD32VW55x_RM` (user manual) cross-check of
   access/reset semantics is still pending.
 - Roadmap: SPI, TIMER (PWM/delay/time driver), watchdogs, ADC, then
-  async variants on the Hasard executor once the ECLIC runtime exists.
+  UART IRQ waits on the ECLIC runtime (same waker pattern as I2C).
 
 ## License
 

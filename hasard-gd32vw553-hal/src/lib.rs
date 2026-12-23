@@ -12,6 +12,17 @@ pub use hasard_gd32vw553_pac as pac;
 #[cfg(feature = "rt")]
 pub use riscv_rt::entry;
 
+#[cfg(feature = "_eclic")]
+pub mod interrupt;
+
+#[cfg(feature = "time-driver")]
+pub mod time_driver;
+
 pub mod gpio;
 pub mod i2c;
 pub mod uart;
+
+#[cfg(feature = "executor-thread")]
+pub mod executor {
+    pub use hasard_executor::*;
+}

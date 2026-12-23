@@ -1,5 +1,25 @@
 # Changelog
 
+## 0.4.0
+
+- ECLIC runtime (`interrupt` module, internal `_eclic` feature) adapted
+  from the BL61x CLIC runtime to the Nuclei N307 ECLIC: `mtvec` CLIC
+  mode 3 + `MTVT` vector table, trap-entry asm saving caller-saved
+  registers, `mnxti` claim/complete dispatch, `bind`/`pend`/`unbind`
+  API, `_dispatch_core_interrupt`/`_dispatch_exception` overrides.
+  Enables `riscv-rt/custom-interrupts` + `custom-exceptions`.
+- Time driver (`time_driver` module, `time-driver` feature): SysTimer
+  `MTIMER`/`MTIMERCMP` driver (ECLIC line 7) with backup re-arm,
+  generic over MTIMER/tick frequencies.
+- Async I2C IRQ (`i2c-irq` feature): EV/ER handlers park the transfer
+  waker; segmented async waits with NACK detection. Without the
+  feature, async transfers keep the cooperative-polling fallback
+  (CH32 pattern). One transfer parked at a time.
+- `executor-thread` feature on `hasard-executor/platform-riscv32-n307`
+  (new in hasard-executor 0.6.0): `wfi` with interrupts enabled.
+- Not yet validated on hardware (ECLIC runtime and SysTimer driver are
+  compile-verified only; bring-up via the CLI `quirky-async` template).
+
 ## 0.3.1
 
 - Docs: I2C0/GPIO-AF path hardware-validated via the CLI

@@ -1,4 +1,7 @@
-//! Blocking I2C master driver for the GD32VW553 `I2C0`/`I2C1`.
+//! Blocking I2C master driver for the GD32VW553 `I2C0`/`I2C1`, with
+//! interrupt-driven async transfers behind the `i2c-irq` feature
+//! (without it, async transfers fall back to the blocking polling
+//! transfers, like the CH32 HAL).
 //!
 //! The peripheral is an STM32F7-style I2C (TIMING register, reload/AUTOEND
 //! byte-count modes). Transfers use AUTOEND with `BYTENUM` (chunks of at
@@ -15,6 +18,11 @@
 
 use core::fmt;
 use core::ops::Deref;
+
+#[cfg(feature = "i2c-irq")]
+use core::future::poll_fn;
+#[cfg(feature = "i2c-irq")]
+use core::task::{Poll, Waker};
 
 use embedded_hal::i2c::{ErrorKind, ErrorType, NoAcknowledgeSource, Operation};
 
@@ -111,6 +119,24 @@ pub type I2c0 = I2c<pac::I2c0>;
 /// `I2C1`, APB1.
 pub type I2c1 = I2c<pac::I2c1>;
 
+/// An I2C instance register block with known event/error vectors.
+pub trait Instance: Deref<Target = pac::i2c0::RegisterBlock> {
+    /// Event interrupt vector (TI/RBNE/NACK/STPDET/TC sources).
+    const EV: crate::pac::interrupt::ExternalInterrupt;
+    /// Error interrupt vector.
+    const ER: crate::pac::interrupt::ExternalInterrupt;
+}
+
+impl Instance for pac::I2c0 {
+    const EV: crate::pac::interrupt::ExternalInterrupt = crate::pac::interrupt::ExternalInterrupt::I2C0_EV;
+    const ER: crate::pac::interrupt::ExternalInterrupt = crate::pac::interrupt::ExternalInterrupt::I2C0_ER;
+}
+
+impl Instance for pac::I2c1 {
+    const EV: crate::pac::interrupt::ExternalInterrupt = crate::pac::interrupt::ExternalInterrupt::I2C1_EV;
+    const ER: crate::pac::interrupt::ExternalInterrupt = crate::pac::interrupt::ExternalInterrupt::I2C1_ER;
+}
+
 fn timing(input_clock_hz: u32, frequency_hz: u32) -> (u8, u8, u8, u8, u8) {
     // Half period in input-clock cycles, split equally between SCLL/SCLH.
     let half = (input_clock_hz / (2 * frequency_hz.max(1))).max(2);
@@ -125,7 +151,7 @@ fn timing(input_clock_hz: u32, frequency_hz: u32) -> (u8, u8, u8, u8, u8) {
 
 impl<R> I2c<R>
 where
-    R: Deref<Target = pac::i2c0::RegisterBlock>,
+    R: Instance,
 {
     /// Creates and enables the I2C master at the configured frequency.
     pub fn new(regs: R, config: Config) -> Self {
@@ -145,6 +171,21 @@ where
             w.dnf().bits(0);
             w.i2cen().set_bit()
         });
+
+        #[cfg(feature = "i2c-irq")]
+        {
+            // One parked transfer at a time (single static waker slot);
+            // both vectors wake it, the state machine re-reads STAT.
+            crate::interrupt::bind(R::EV, i2c_ev_wake, crate::interrupt::Priority::DEFAULT);
+            crate::interrupt::bind(R::ER, i2c_ev_wake, crate::interrupt::Priority::DEFAULT);
+            i2c.regs.ctl0().modify(|_r, w| {
+                w.tie().set_bit();
+                w.rbneie().set_bit();
+                w.nackie().set_bit();
+                w.stpdetie().set_bit();
+                w.errie().set_bit()
+            });
+        }
         i2c
     }
 
@@ -331,29 +372,231 @@ where
     }
 }
 
+/// Waker parked by the in-flight async transfer (single slot: one
+/// transfer at a time, like the BL61x I2C IRQ driver).
+#[cfg(feature = "i2c-irq")]
+static EV_WAKER: critical_section::Mutex<core::cell::RefCell<Option<Waker>>> =
+    critical_section::Mutex::new(core::cell::RefCell::new(None));
+
+/// I2C event/error handler: wake the parked transfer; the state
+/// machine re-reads STAT and clears flags (level line stays pending
+/// until the task runs, by design).
+#[cfg(feature = "i2c-irq")]
+extern "C" fn i2c_ev_wake() {
+    let waker = critical_section::with(|cs| EV_WAKER.borrow(cs).borrow_mut().take());
+    if let Some(waker) = waker {
+        waker.wake();
+    }
+}
+
+#[cfg(feature = "i2c-irq")]
+impl<R> I2c<R>
+where
+    R: Instance,
+{
+    fn park(&self, waker: &Waker) {
+        critical_section::with(|cs| {
+            *EV_WAKER.borrow(cs).borrow_mut() = Some(waker.clone());
+        });
+    }
+
+    async fn wait_bits_async(&self, mask: u32) -> Result<(), Error> {
+        poll_fn(|cx| {
+            self.park(cx.waker());
+            let st = self.stat();
+            if st & STAT_NACK != 0 {
+                Poll::Ready(Err(Error::Nack))
+            } else if st & STAT_LOSTARB != 0 {
+                Poll::Ready(Err(Error::ArbitrationLost))
+            } else if st & STAT_BERR != 0 {
+                Poll::Ready(Err(Error::BusError))
+            } else if st & mask != 0 {
+                Poll::Ready(Ok(()))
+            } else {
+                Poll::Pending
+            }
+        })
+        .await
+    }
+
+    async fn wait_bus_free_async(&self) -> Result<(), Error> {
+        poll_fn(|cx| {
+            self.park(cx.waker());
+            if self.stat() & STAT_I2CBSY == 0 {
+                Poll::Ready(Ok(()))
+            } else {
+                Poll::Pending
+            }
+        })
+        .await
+    }
+
+    async fn wait_address_done_async(&self) -> Result<(), Error> {
+        poll_fn(|cx| {
+            self.park(cx.waker());
+            let st = self.stat();
+            if st & STAT_NACK != 0 {
+                self.clear_flags(STAT_NACK);
+                Poll::Ready(Err(Error::Nack))
+            } else if st & STAT_ADDSEND != 0 {
+                self.clear_flags(STAT_ADDSEND);
+                Poll::Ready(Ok(()))
+            } else if st & STAT_TI != 0 {
+                Poll::Ready(Ok(()))
+            } else {
+                Poll::Pending
+            }
+        })
+        .await
+    }
+
+    async fn fail_stop_async(&self, err: Error) -> Error {
+        self.regs.ctl1().modify(|_r, w| w.stop().set_bit());
+        let _ = self.wait_bits_async(STAT_STPDET).await;
+        self.clear_flags(STATC_ALL_ERRORS | (1 << 3));
+        err
+    }
+
+    async fn write_chunk_async(&self, address: u8, data: &[u8], autoend: bool, wait_bus: bool) -> Result<(), Error> {
+        if wait_bus {
+            self.wait_bus_free_async().await?;
+        }
+        self.start(address, false, data.len() as u8, autoend);
+        if let Err(e) = self.wait_address_done_async().await {
+            return Err(self.fail_stop_async(e).await);
+        }
+        for &byte in data {
+            if let Err(e) = self.wait_bits_async(STAT_TI).await {
+                return Err(self.fail_stop_async(e).await);
+            }
+            self.regs.tdata().write(|w| unsafe { w.tdata().bits(byte) });
+        }
+        if autoend {
+            if let Err(e) = self.wait_bits_async(STAT_STPDET).await {
+                return Err(self.fail_stop_async(e).await);
+            }
+            self.clear_flags(STAT_STPDET | STAT_NACK);
+        } else {
+            if let Err(e) = self.wait_bits_async(STAT_TC).await {
+                return Err(self.fail_stop_async(e).await);
+            }
+        }
+        Ok(())
+    }
+
+    async fn read_chunk_async(
+        &self,
+        address: u8,
+        buffer: &mut [u8],
+        autoend: bool,
+        wait_bus: bool,
+    ) -> Result<(), Error> {
+        if wait_bus {
+            self.wait_bus_free_async().await?;
+        }
+        self.start(address, true, buffer.len() as u8, autoend);
+        if let Err(e) = self.wait_address_done_async().await {
+            return Err(self.fail_stop_async(e).await);
+        }
+        for slot in buffer.iter_mut() {
+            if let Err(e) = self.wait_bits_async(STAT_RBNE).await {
+                return Err(self.fail_stop_async(e).await);
+            }
+            *slot = self.regs.rdata().read().rdata().bits();
+        }
+        if autoend {
+            if let Err(e) = self.wait_bits_async(STAT_STPDET).await {
+                return Err(self.fail_stop_async(e).await);
+            }
+            self.clear_flags(STAT_STPDET | STAT_NACK);
+        } else {
+            if let Err(e) = self.wait_bits_async(STAT_TC).await {
+                return Err(self.fail_stop_async(e).await);
+            }
+        }
+        Ok(())
+    }
+
+    async fn write_all_async(&self, address: u8, data: &[u8]) -> Result<(), Error> {
+        if data.is_empty() {
+            return self.write_chunk_async(address, data, true, true).await;
+        }
+        for chunk in data.chunks(255) {
+            self.write_chunk_async(address, chunk, true, true).await?;
+        }
+        Ok(())
+    }
+
+    async fn read_all_async(&self, address: u8, buffer: &mut [u8]) -> Result<(), Error> {
+        for chunk in buffer.chunks_mut(255) {
+            self.read_chunk_async(address, chunk, true, true).await?;
+        }
+        Ok(())
+    }
+
+    async fn write_read_all_async(&self, address: u8, write: &[u8], read: &mut [u8]) -> Result<(), Error> {
+        if write.is_empty() {
+            return self.read_all_async(address, read).await;
+        }
+        if read.is_empty() {
+            return self.write_all_async(address, write).await;
+        }
+        self.write_chunk_async(address, write, false, true).await?;
+        self.read_chunk_async(address, read, true, false).await
+    }
+}
+
 impl<R> ErrorType for I2c<R>
 where
-    R: Deref<Target = pac::i2c0::RegisterBlock>,
+    R: Instance,
 {
     type Error = Error;
 }
 
 impl<R> embedded_hal::i2c::I2c for I2c<R>
 where
-    R: Deref<Target = pac::i2c0::RegisterBlock>,
+    R: Instance,
 {
     fn transaction(&mut self, address: u8, operations: &mut [Operation<'_>]) -> Result<(), Error> {
         self.transaction_blocking(address, operations)
     }
 }
 
-/// `embedded-hal-async` I2C: the transfers are polling-based, so the
-/// future is ready on first poll (the wait happens inside the call).
+/// `embedded-hal-async` I2C without `i2c-irq`: cooperative polling —
+/// the blocking transfer runs to completion inside the call, so the
+/// future is ready on first poll (CH32 HAL fallback pattern).
+#[cfg(not(feature = "i2c-irq"))]
 impl<R> embedded_hal_async::i2c::I2c for I2c<R>
 where
-    R: Deref<Target = pac::i2c0::RegisterBlock>,
+    R: Instance,
 {
     async fn transaction(&mut self, address: u8, operations: &mut [Operation<'_>]) -> Result<(), Error> {
         self.transaction_blocking(address, operations)
+    }
+}
+
+/// `embedded-hal-async` I2C with `i2c-irq`: segmented waits park on
+/// the EV/ER interrupt waker instead of polling.
+#[cfg(feature = "i2c-irq")]
+impl<R> embedded_hal_async::i2c::I2c for I2c<R>
+where
+    R: Instance,
+{
+    async fn transaction(&mut self, address: u8, operations: &mut [Operation<'_>]) -> Result<(), Error> {
+        match operations {
+            [] => Ok(()),
+            [Operation::Write(w)] => self.write_all_async(address, w).await,
+            [Operation::Read(r)] => self.read_all_async(address, r).await,
+            [Operation::Write(w), Operation::Read(r)] => self.write_read_all_async(address, w, r).await,
+            _ => {
+                for op in operations.iter_mut() {
+                    match op {
+                        Operation::Write(w) => self.write_all_async(address, w).await?,
+                        Operation::Read(r) => self.read_all_async(address, r).await?,
+                    }
+                }
+                Ok(())
+            }
+        }
     }
 }
