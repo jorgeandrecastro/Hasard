@@ -330,7 +330,7 @@ Reads LD2410C 24 GHz presence radar frames over USART1 and displays the target
 state, moving/stationary distance and energy on a 128x64 SSD1306 over I2C1.
 The radar default UART is 256000 baud, 8N1, which USART1 produces from the
 8 MHz HSI clock within the 1 % tolerance. USART1 reads collect each burst
-until the line goes idle (`hasard-ch32` 0.6.1), so frames are not cut by
+until the line goes idle (`hasard-ch32` 0.20.0), so frames are not cut by
 overruns. The firmware reassembles normal and engineering-mode frames from a
 ring buffer, keeps the display on a shared
 asynchronous I2C bus and updates

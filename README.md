@@ -308,8 +308,8 @@ independently; use the relevant crate README for setup and feature requirements.
 
 | Area | Packages |
 |---|---|
-| Platforms | `hasard-rp` 0.9.4, `hasard-rp-pac` 0.4.1; `hasard-esp32-c3-hal` 0.4.2; `hasard-bl61x-pac` 0.4.0, `hasard-bl61x-hal` 0.14.1; `hasard-ch32` 0.9.0 |
-| CLI and radio | `hasard-cli` 0.45.0, `hasard-cyw43` 0.7.3, `hasard-cyw43-pio` 0.9.2 |
+| Platforms | `hasard-rp` 0.9.4, `hasard-rp-pac` 0.4.1; `hasard-esp32-c3-hal` 0.4.2; `hasard-bl61x-pac` 0.4.0, `hasard-bl61x-hal` 0.14.1; `hasard-ch32` 0.20.0 |
+| CLI and radio | `hasard-cli` 0.56.1, `hasard-cyw43` 0.7.3, `hasard-cyw43-pio` 0.9.2 |
 | Async core | `hasard-executor` 0.5.1, `hasard-executor-macros` 0.3.3, `hasard-executor-timer-queue` 0.3.3, `hasard-futures` 0.1.3, `hasard-time` 0.5.2, `hasard-time-driver` 0.3.1, `hasard-time-queue-utils` 0.3.3, `hasard-sync` 0.3.2, `hasard-embedded-hal` 0.5.3, `hasard-hal-internal` 0.5.0 |
 | Network, boot and crypto | `hasard-net-async` 0.9.3, `hasard-boot` 0.3.3; `hasard-crypto`, `hasard-crypto-rand`, `hasard-crypto-rustcrypto` and `hasard-crypto-test` 0.1.2 |
 | USB | `hasard-usb` 0.3.3, `hasard-usb-dfu` 0.3.2, `hasard-usb-driver` 0.3.2, `hasard-usb-logger` 0.3.3, `hasard-usb-synopsys-otg` 0.3.3 |
