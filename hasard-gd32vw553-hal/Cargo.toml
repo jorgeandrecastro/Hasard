@@ -1,0 +1,42 @@
+[package]
+name = "hasard-gd32vw553-hal"
+version = "0.1.0"
+edition = "2024"
+description = "HAL for the GigaDevice GD32VW553 (RISC-V Nuclei N307, Wi-Fi 6 + BLE): GPIO and blocking UART, part of the Hasard ecosystem"
+authors = ["jorgeandrecastro"]
+license = "MIT OR Apache-2.0"
+repository = "https://github.com/jorgeandrecastro/Hasard"
+documentation = "https://docs.rs/hasard-gd32vw553-hal"
+readme = "README.md"
+keywords = ["gd32vw553", "gd32vw55x", "gigadevice", "embedded", "riscv"]
+categories = ["embedded", "no-std", "hardware-support"]
+exclude = ["target/", "Cargo.lock"]
+
+[features]
+default = ["rt", "gd32vw553"]
+
+# Chip selection (GD32VW553K and GD32VW553H share the register map).
+gd32vw553 = ["hasard-gd32vw553-pac/gd32vw553"]
+
+# riscv-rt runtime support.
+rt = ["dep:riscv-rt", "hasard-gd32vw553-pac/rt"]
+
+# Single-hart critical-section implementation (forwarded to the PAC).
+critical-section-impl = ["hasard-gd32vw553-pac/critical-section"]
+
+# Provides the PAC memory.x to the linker (firmware examples).
+memory-x = ["hasard-gd32vw553-pac/memory-x"]
+
+[dependencies]
+hasard-gd32vw553-pac = { version = "0.1.0", path = "../hasard-gd32vw553-pac", default-features = false }
+riscv-rt = { version = "0.18", optional = true }
+embedded-hal = "1.0"
+
+[package.metadata.docs.rs]
+default-target = "riscv32imafc-unknown-none-elf"
+targets = ["riscv32imafc-unknown-none-elf"]
+no-default-features = true
+features = ["rt", "gd32vw553"]
+
+[lints.cargo]
+unused_dependencies = "allow"

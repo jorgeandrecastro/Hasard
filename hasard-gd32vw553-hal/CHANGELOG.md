@@ -1,0 +1,18 @@
+# Changelog
+
+## 0.1.0
+
+- Initial HAL skeleton for the GD32VW553, following the `hasard-bl61x-hal`
+  conventions: PAC re-exported as `pac`, `riscv_rt::entry` re-exported under
+  the `rt` feature, `gd32vw553` chip feature forwarded to the PAC.
+- GPIO: typed `Pin<PORT, N>` handles converted to `Input`/`Output`/`Alternate`
+  (mode, pull-up/pull-down, alternate function, output speed), port clock
+  enabled on conversion, `embedded-hal` digital `InputPin`/`OutputPin`.
+- UART: blocking 8N1 polling driver for `USART0`/`UART1`/`UART2`
+  (`Uart<R>` over the shared PAC register block), baud divider from the
+  caller-supplied input clock, inherent byte API and `fmt::Write`
+  (embedded-hal 1.0 no longer ships serial traits).
+- `blinky_uart` example (PB2 LED + UART1 TX banner), compile/link verified
+  for `riscv32imafc-unknown-none-elf`. Not yet validated on hardware.
+- Known gaps: no clock-tree configuration, no timeouts, no interrupt/ECLIC
+  runtime (inherited `riscv-rt` 0.18 limitation), no I2C/SPI/timer/delay yet.

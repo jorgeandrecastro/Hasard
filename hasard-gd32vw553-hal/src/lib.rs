@@ -1,0 +1,16 @@
+#![no_std]
+#![doc = include_str!("../README.md")]
+
+#[cfg(all(not(target_arch = "riscv32"), not(test)))]
+compile_error!("hasard-gd32vw553-hal supports only RISC-V targets");
+
+#[cfg(not(feature = "gd32vw553"))]
+compile_error!("enable the `gd32vw553` feature");
+
+pub use hasard_gd32vw553_pac as pac;
+
+#[cfg(feature = "rt")]
+pub use riscv_rt::entry;
+
+pub mod gpio;
+pub mod uart;
