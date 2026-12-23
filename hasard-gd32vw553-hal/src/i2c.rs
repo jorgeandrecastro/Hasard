@@ -125,16 +125,23 @@ pub trait Instance: Deref<Target = pac::i2c0::RegisterBlock> {
     const EV: crate::pac::interrupt::ExternalInterrupt;
     /// Error interrupt vector.
     const ER: crate::pac::interrupt::ExternalInterrupt;
+    /// EV/ER handler for this instance (masks sources, then wakes).
+    #[cfg(feature = "i2c-irq")]
+    const HANDLER: crate::interrupt::Handler;
 }
 
 impl Instance for pac::I2c0 {
     const EV: crate::pac::interrupt::ExternalInterrupt = crate::pac::interrupt::ExternalInterrupt::I2C0_EV;
     const ER: crate::pac::interrupt::ExternalInterrupt = crate::pac::interrupt::ExternalInterrupt::I2C0_ER;
+    #[cfg(feature = "i2c-irq")]
+    const HANDLER: crate::interrupt::Handler = i2c0_ev_wake;
 }
 
 impl Instance for pac::I2c1 {
     const EV: crate::pac::interrupt::ExternalInterrupt = crate::pac::interrupt::ExternalInterrupt::I2C1_EV;
     const ER: crate::pac::interrupt::ExternalInterrupt = crate::pac::interrupt::ExternalInterrupt::I2C1_ER;
+    #[cfg(feature = "i2c-irq")]
+    const HANDLER: crate::interrupt::Handler = i2c1_ev_wake;
 }
 
 fn timing(input_clock_hz: u32, frequency_hz: u32) -> (u8, u8, u8, u8, u8) {
@@ -176,15 +183,11 @@ where
         {
             // One parked transfer at a time (single static waker slot);
             // both vectors wake it, the state machine re-reads STAT.
-            crate::interrupt::bind(R::EV, i2c_ev_wake, crate::interrupt::Priority::DEFAULT);
-            crate::interrupt::bind(R::ER, i2c_ev_wake, crate::interrupt::Priority::DEFAULT);
-            i2c.regs.ctl0().modify(|_r, w| {
-                w.tie().set_bit();
-                w.rbneie().set_bit();
-                w.nackie().set_bit();
-                w.stpdetie().set_bit();
-                w.errie().set_bit()
-            });
+            // Peripheral sources start masked and are armed by `park`
+            // at each wait (the handler masks them again before waking,
+            // so a level source cannot re-trap in a storm).
+            crate::interrupt::bind(R::EV, R::HANDLER, crate::interrupt::Priority::DEFAULT);
+            crate::interrupt::bind(R::ER, R::HANDLER, crate::interrupt::Priority::DEFAULT);
         }
         i2c
     }
@@ -378,15 +381,45 @@ where
 static EV_WAKER: critical_section::Mutex<core::cell::RefCell<Option<Waker>>> =
     critical_section::Mutex::new(core::cell::RefCell::new(None));
 
-/// I2C event/error handler: wake the parked transfer; the state
-/// machine re-reads STAT and clears flags (level line stays pending
-/// until the task runs, by design).
+/// Masks all I2C interrupt sources (handler side, before waking, so a
+/// level source cannot re-trap in a storm while the task is parked out;
+/// `park` re-arms them at the next wait).
 #[cfg(feature = "i2c-irq")]
-extern "C" fn i2c_ev_wake() {
+fn mask_i2c_ints(regs: &pac::i2c0::RegisterBlock) {
+    regs.ctl0().modify(|_r, w| {
+        w.tie().clear_bit();
+        w.rbneie().clear_bit();
+        w.nackie().clear_bit();
+        w.stpdetie().clear_bit();
+        w.errie().clear_bit()
+    });
+}
+
+#[cfg(feature = "i2c-irq")]
+fn wake_parked() {
     let waker = critical_section::with(|cs| EV_WAKER.borrow(cs).borrow_mut().take());
     if let Some(waker) = waker {
         waker.wake();
     }
+}
+
+/// I2C0 event/error handler: mask sources, then wake the parked
+/// transfer; the state machine re-reads STAT and clears flags.
+#[cfg(feature = "i2c-irq")]
+extern "C" fn i2c0_ev_wake() {
+    // SAFETY: fixed-address MMIO peripheral; steal() only builds the handle.
+    let regs = unsafe { pac::I2c0::steal() };
+    mask_i2c_ints(&regs);
+    wake_parked();
+}
+
+/// I2C1 event/error handler (see `i2c0_ev_wake`).
+#[cfg(feature = "i2c-irq")]
+extern "C" fn i2c1_ev_wake() {
+    // SAFETY: fixed-address MMIO peripheral; steal() only builds the handle.
+    let regs = unsafe { pac::I2c1::steal() };
+    mask_i2c_ints(&regs);
+    wake_parked();
 }
 
 #[cfg(feature = "i2c-irq")]
@@ -395,6 +428,16 @@ where
     R: Instance,
 {
     fn park(&self, waker: &Waker) {
+        // (Re-)arm the peripheral sources the handler masked, then park.
+        // The caller checks STAT right after parking, so a flag that
+        // arrived while masked is seen without needing a new interrupt.
+        self.regs.ctl0().modify(|_r, w| {
+            w.tie().set_bit();
+            w.rbneie().set_bit();
+            w.nackie().set_bit();
+            w.stpdetie().set_bit();
+            w.errie().set_bit()
+        });
         critical_section::with(|cs| {
             *EV_WAKER.borrow(cs).borrow_mut() = Some(waker.clone());
         });

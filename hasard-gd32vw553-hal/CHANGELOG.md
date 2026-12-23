@@ -1,5 +1,14 @@
 # Changelog
 
+## 0.4.1
+
+- Fix async I2C trap storm: the EV/ER handlers now mask the I2C
+  interrupt sources (CTL0 TIE/RBNEIE/NACKIE/STPDETIE/ERRIE) before
+  waking the parked transfer (per-instance handlers), and `park`
+  re-arms them at each wait. Previously a level source re-trapped
+  forever after `mret`, starving the task (black screen on the
+  `quirky-async` template while the blocking `quirky` worked).
+
 ## 0.4.0
 
 - ECLIC runtime (`interrupt` module, internal `_eclic` feature) adapted
