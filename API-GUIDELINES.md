@@ -1,4 +1,23 @@
-# Embassy HAL developer's guide and API guidelines
+# Hasard HAL developer guide and API guidelines
+
+These guidelines describe how to design and evolve public APIs in the Hasard
+ecosystem. Hasard is a separately maintained RISC-V-focused ecosystem and fork
+of selected Embassy crates; it is not the Embassy project and is not affiliated
+with or endorsed by Embassy.
+
+Most examples below reflect the API patterns used by `hasard-rp`, where
+`Peri`, typed peripheral instances, and the shared async/blocking driver model
+are established. The other platform HALs (`hasard-esp32-c3-hal`,
+`hasard-bl61x-hal`, and `hasard-ch32`) have different hardware and existing
+public APIs. Follow the local HAL's established patterns and the chip vendor's
+documentation; do not force identical APIs across platforms when that would
+misrepresent the hardware or break compatibility. Treat the examples as
+guidance for new APIs, not a mandate to rewrite stable APIs.
+
+Some packages retain Embassy-named metadata or dependencies for compatibility
+with inherited tooling or upstream trait contracts. Those names do not define
+the project identity. Preserve such compatibility where required, but use
+Hasard packages and conventions for new code.
 
 ## Naming
 
@@ -8,11 +27,11 @@ Sometimes the same thing has different names depending on vendor, chip family, e
 2. Be consistent with the vendor documentation
 3. Be consistent with the industry-wide accepted names.
 
-Examples:
-
-- Nordic calls I2C "TWI", probably for trademark reasons. Even though the industry-wide name is "I2C" we call it "TWI" in `embassy-nrf`, because `2` takes priority over `3`.
-- We use "new" terms for SPI/I2C roles like "controller/peripheral/target" or "legacy" terms like "master/slave" matching what the vendor uses in their documentation, because `2` takes priority over `3`.
-- ST itself is inconsistent in DMA naming. STM32F4, F7, H7 uses "DMA stream" and "DMA channel" to refer to what other STM32 families call "DMA channel" and "DMA request number" respectively. `1` takes priority over `2`, so `embassy-stm32` uses "DMA channel" and "DMA request number" since it's both the most common in STM32 documentation and industry-wide. 
+For example, use the terms already established by the relevant Hasard HAL and
+chip documentation for peripheral roles and signals. Prefer clear, current
+terms such as "controller" and "target" in new APIs when they accurately
+describe the hardware, but do not rename a stable API just to standardize
+terminology across different chips.
 
 ## The `Cargo.toml` file
 
@@ -21,16 +40,19 @@ manifest.
 
 ### `package.metadata`
 
-As an embassy crate, we have a couple of embassy-specific metadata sections.
+Some Hasard crates retain Embassy-named metadata sections for compatibility
+with inherited build and documentation tooling:
 
 * `package.metadata.embassy`
-    * This section is used for determining how to build the crate for embassy's
-      CI process.
+    * Used by tooling that reads the crate's supported build configurations.
 * `package.metadata.embassy_docs`
-    * This section is used for determining how to generate embassy's API docs.
-    * See <https://docs.embassy.dev/embassy-mcxa/git/mcx-a256/index.html>.
-    * These docs are rebuilt after each PR is merged, with a short debouncing
-      period.
+    * Used by tooling that builds API documentation from source.
+
+These keys are tooling metadata, not a requirement for every Hasard crate.
+Preserve or update them when the relevant tooling depends on them. Published
+crate documentation is linked through each package's `documentation` field,
+typically to docs.rs; do not add Embassy-hosted documentation links for Hasard
+APIs.
 
 ### Features
 
@@ -50,23 +72,18 @@ generally reasonable, because when pins are dedicated to a use (or not), this
 requires board-level electrical wiring, which is not typically reconfigured at
 runtime.
 
-For pins covered by `...-as-gpio` features, they are typically in their
-dedicated feature mode at boot. When an `...-as-gpio` feature is active, the
-relevant pins will be moved back to the "disabled" state at boot, rather than
-remaining in their default dedicated feature state.
-
-For example, the `swd-swo-as-gpio` feature is on by default. When this feature
-is NOT enabled, the pin is used as SWO by default. On the FRDM development
-board, this causes issues, as this pin is NOT wired up to SWO, and is instead
-wired up to the I2C/I3C circuit, preventing normal operation.
+Use such a feature only when the hardware and board wiring make the pins
+available for GPIO. For example, `hasard-rp`'s `qspi-as-gpio` feature exposes
+the RP235x QSPI pins; applications must still account for their board's flash
+and boot requirements before using them.
 
 ## The top level of the crate - `lib.rs`
 
 The `lib.rs` is the top level API of the HAL crate.
 
-### `embassy_hal_internal::peripherals!`
+### `hasard_hal_internal::peripherals!`
 
-The `embassy_hal_internal::peripherals!` macro is used to create the list of
+The `hasard_hal_internal::peripherals!` macro is used to create the list of
 peripherals available to users of the HAL after calling `hal::init()`. Each item
 generates a `Peri<'static, T>`, which is a zero-sized type "token", which is
 used to prove exclusive access to a peripheral. These are often referred to as
@@ -86,9 +103,9 @@ config, we MIGHT not give you back some pins/peripherals". For this reason, we
 make any of these conditionally-returned tokens a crate feature. See the
 `Cargo.toml` section above for more details.
 
-### `embassy_hal_internal::interrupt_mod!`
+### `hasard_hal_internal::interrupt_mod!`
 
-The `embassy_hal_internal::interrupt_mod!` macro is used to generate a number of
+The `hasard_hal_internal::interrupt_mod!` macro is used to generate a number of
 helper functions, types, and marker traits for each hardware interrupt signal on
 the chip.
 
@@ -114,7 +131,7 @@ This function then performs important "boot up" work, including:
   handled" peripherals
 
 Finally, when setup is complete, The `init` function returns the `Peripherals`
-struct, created by the `embassy_hal_internal::peripherals!` macro, containing
+struct, created by the `hasard_hal_internal::peripherals!` macro, containing
 one `Peri<'static, T>` token for each peripheral.
 
 ## Peripheral Drivers
@@ -260,7 +277,7 @@ The driver lifetime is named **`'d`** for "Driver".
 ##### Peripheral ownership: `Peri<'d, T>`
 
 Drivers never take peripheral singletons by value. They take `Peri<'d, T>`, which is a
-lifetime-erased borrow of a peripheral singleton, defined in `embassy-hal-internal` and
+lifetime-erased borrow of a peripheral singleton, defined in `hasard-hal-internal` and
 re-exported from every HAL as `crate::Peri`:
 
 ```rust
@@ -313,8 +330,11 @@ Rules:
 - Pin traits are generic over the instance: `TxPin<T>`, so the compiler rejects wrong pin/instance
   combinations.
 - Implementations are generated by macros from chip metadata, never hand-written per chip.
-- On chips with a full crossbar (e.g. nRF), where any pin works with any peripheral, pin traits are
-  unnecessary and constructors take `Peri<'d, impl GpioPin>` directly.
+- Where a chip routes peripheral signals through a GPIO matrix, follow that
+  HAL's existing pin representation rather than generating restrictive
+  instance/pin traits unnecessarily. For example, `hasard-esp32-c3-hal` uses
+  GPIO numbers for its matrix-routed serial peripherals, while `hasard-rp`
+  uses typed pin traits.
 
 #### Driver Operating Modes (`Blocking`, `Async`)
 
@@ -592,13 +612,13 @@ Rules:
   fields, and implements `Default`.
 - Adding a field to a `Config` must not be a breaking change — that's what `#[non_exhaustive]` and
   `Default` are for.
-- Drivers whose config can be changed at runtime implement `embassy_embedded_hal::SetConfig` and
+- Drivers whose config can be changed at runtime implement `hasard_embedded_hal::SetConfig` and
   also expose an inherent `set_config(&mut self, config: &Config) -> Result<(), ConfigError>`.
 - Frequently-changed single settings may get a dedicated setter in addition
   (`set_baudrate(&mut self, baudrate: u32) -> Result<(), ConfigError>`).
-- Frequency fields are `Hertz`, unless the hardware only supports a fixed set of frequencies. In
-  that case use an enum of the supported values, so the setting can't fail and the user can see
-  what the hardware actually does (e.g. `spim::Config::frequency` on nRF).
+- Frequency fields are `Hertz`, unless the hardware only supports a fixed set
+  of frequencies. In that case use an enum of the supported values, so the
+  setting can't fail and the user can see what the hardware actually does.
 
 #### Checking Errors
 
@@ -812,29 +832,27 @@ Rules:
 - The binding argument goes after the peripheral/pin/DMA arguments and before the plain ones —
   see [Argument order](#argument-order).
 
-#### Prefer PAC Accessors; Never Vendor a Forked PAC
+#### Prefer PAC Accessors; Keep Register Definitions Maintainable
 
-* **Use generated field accessors, not hand-written bit constants.** `nxp-pac`
-  generates typed `read()`/`write()`/`modify()` accessors and field setters
-  (`w.set_men(true)`, `r.txcount()`). Prefer these over a wall of
-  `const FOO: u32 = 1 << n;` plus raw `w.0 = bits`. Hand-rolled constants drift
-  from the datasheet, can't be checked by the type system, and frequently
-  duplicate something the PAC already exposes. A long block of bit constants
-  behind `#![allow(dead_code)]` is a strong signal the PAC should be patched
-  instead.
-* **If the PAC is missing a register or field, fix the PAC.** Add the register
-  block/field upstream in `nxp-pac` and depend on the released revision. A
-  driver should describe *behavior*, not re-encode the memory map.
-* **Never merge a `Cargo.toml` that points a dependency at a personal fork**
-  (e.g. `git = "https://github.com/<user>/nxp-pac"`). Pin only upstream
-  revisions. A fork pin is acceptable as a *local, temporary* aid while an
-  upstream PAC PR is in review, but it must be resolved to the upstream revision
-  before the embassy PR merges.
+* **Use the PAC's typed accessors when they exist.** Prefer generated
+  `read()`/`write()`/`modify()` accessors and field setters over duplicated
+  bit-position constants and raw register writes. This keeps register access
+  aligned with the PAC and makes mistakes easier to catch.
+* **If a PAC is missing a register or field, fix the right layer.** Update a
+  PAC maintained in this repository, or submit the appropriate upstream
+  change for an external PAC. Keep hardware behavior in the driver and the
+  register map in the PAC. Some Hasard platform crates use PACs with different
+  levels of generated accessors; follow the local PAC's supported interface
+  rather than introducing a second register-definition scheme.
+* **Do not commit dependencies on personal forks.** Use a released upstream
+  version or a reviewed, stable revision. A temporary local fork may help
+  validate a change, but resolve it before merging the Hasard change.
 
 #### `Drop`
 
-Every driver implements `Drop`, and `Drop` must return the hardware to a state where the
-peripheral and its pins can be reused:
+Implement `Drop` when a driver owns hardware resources that require teardown.
+Its `Drop` implementation must leave those resources in a state consistent
+with the HAL's ownership and reuse guarantees:
 
 ```rust
 impl<'d, M: Mode> Drop for Uart<'d, M> {
@@ -842,8 +860,10 @@ impl<'d, M: Mode> Drop for Uart<'d, M> {
 }
 ```
 
-At minimum: stop ongoing transfers, disable the peripheral, disable its clock, and deconfigure the
-pins it took (back to disconnected/analog/reset AF).
+Stop ongoing transfers and release or reset resources the driver exclusively
+owns. Do not disable shared clocks or deconfigure resources still owned by
+another handle. The exact cleanup is chip- and HAL-specific; document any
+resource that intentionally remains configured after drop.
 
 #### `split()`
 
@@ -874,7 +894,7 @@ If possible, the halves should be independently constructible too (`UartTx::new`
 #### Implementing Upstream Trait Contracts
 
 Many drivers implement a trait defined elsewhere (`embedded-hal`,
-`embedded-hal-async`, `embassy-usb-driver`, `embedded-io`, etc.). When you do,
+`embedded-hal-async`, `hasard-usb-driver`, `embedded-io`, etc.). When you do,
 treat the trait's documentation as a checklist of obligations and verify each
 one.
 
@@ -896,15 +916,16 @@ The trait crates we commonly implement:
 | `embedded-storage`, `embedded-storage-async` | Internal flash, QSPI/OSPI flash, EEPROM (`nor_flash::{ReadNorFlash, NorFlash, MultiwriteNorFlash}`) |
 | `embedded-can` | CAN frames and IDs (`Frame`, `Id`, `StandardId`, `ExtendedId`), and `blocking::Can` on the driver |
 | `rand_core` 0.10 (as `rand-core-10`) | RNG/TRNG (`TryRng`, `TryCryptoRng`) |
-| `embassy-embedded-hal` | `SetConfig`, so drivers work with `SpiDeviceWithConfig`/`I2cDeviceWithConfig` and friends |
-| `embassy-usb-driver` | USB device (`Driver`, `Bus`, `EndpointIn`, `EndpointOut`) and host controllers |
-| `embassy-time-driver` | The time driver backing `embassy-time` |
-| `xarxa-driver` | Driver for network interfaces, backing `embassy-net` and `xarxa` |
+| `hasard-embedded-hal` | `SetConfig` and shared SPI/I2C bus adapters |
+| `hasard-usb-driver` | USB device and host-controller driver traits |
+| `hasard-time-driver` | The time-driver interface used by Hasard time support |
+| `hasard-net-driver` | Network-interface driver traits used by `hasard-net` |
 
 ##### `embedded-hal` 1.0
 
-Every driver implements the matching `embedded-hal` 1.0 traits, and the async ones when it has an
-`Async` mode:
+Implement matching `embedded-hal` 1.0 traits when a trait fits the driver's
+semantics and the platform HAL supports that integration. Add the async traits
+for operations that are genuinely asynchronous:
 
 | Driver | Blocking traits | Async traits |
 | --- | --- | --- |
@@ -916,22 +937,25 @@ Every driver implements the matching `embedded-hal` 1.0 traits, and the async on
 
 ##### `embedded-hal` 0.2
 
-`embedded-hal` 0.2 is superseded, but a large part of the driver ecosystem still targets it, so
-**the blocking 0.2 traits are also required**:
+`embedded-hal` 0.2 is superseded. Preserve its blocking trait implementations
+where an existing Hasard HAL exposes them or downstream compatibility requires
+them; do not add this legacy dependency to every platform automatically:
 
-| Driver | Required `embedded_hal_02` traits |
+| Driver | Common compatibility traits |
 | --- | --- |
 | GPIO | `digital::v2::{InputPin, OutputPin, StatefulOutputPin, ToggleableOutputPin}` |
 | UART | `blocking::serial::Write<u8>` |
 | SPI | `blocking::spi::{Transfer<u8>, Write<u8>}` |
 | I2C | `blocking::i2c::{Read, Write, WriteRead, Transactional}` |
 
-Do **not** implement the `nb`-based 0.2 traits — `serial::Read`, `serial::Write`,
-`spi::FullDuplex`, `adc::OneShot`. Now that async exists, `nb` is a dead end.
+Do not add new `nb`-based `embedded-hal` 0.2 traits such as `serial::Read`,
+`serial::Write`, `spi::FullDuplex`, or `adc::OneShot`. When non-blocking
+poll-based serial compatibility is needed, use the maintained
+`embedded-hal-nb` traits instead; `hasard-esp32-c3-hal` uses these for UART.
 
-Make `embedded-hal-02` a plain (non-optional) dependency named
-`embedded-hal-02 = { package = "embedded-hal", version = "0.2.6", features = ["unproven"] }`;
-the `unproven` feature is what gates `digital::v2`.
+On HALs that support the legacy 0.2 digital traits, use the existing dependency
+alias `embedded-hal-02 = { package = "embedded-hal", version = "0.2.6",
+features = ["unproven"] }`; `unproven` gates `digital::v2`.
 
 #### Documentation and derives
 
@@ -965,7 +989,7 @@ is dropped — are subtle and do not show up in casual testing.
 Per-instance async state lives in the `State` struct as a waker, separate from
 the read-only `Info` that holds the registers (see
 [Per-instance state](#per-instance-state-belongs-in-a-static-info-and-a-static-state)).
-We use `embassy_sync::waitqueue::AtomicWaker`:
+Use `hasard_sync::waitqueue::AtomicWaker` for per-instance async state:
 
 ```rust
 pub(crate) struct Info {
@@ -981,10 +1005,10 @@ pub(crate) struct State {
 that has one waiter per peripheral instance wants. When the waker has to live
 inside state you already guard with a critical section or a `Mutex<RefCell<…>>`
 (a queue's head/tail pointers, a shared buffer), use
-`embassy_sync::waitqueue::WakerRegistration` instead — it is the same thing
+`hasard_sync::waitqueue::WakerRegistration` instead — it is the same thing
 without the atomics, since the surrounding lock already provides the
-synchronization. Do not reach for third-party wait primitives; `embassy-sync` is
-the dependency every HAL already has.
+synchronization. Prefer the synchronization primitives already provided by
+`hasard-sync` over adding a duplicate dependency.
 
 The interrupt handler does the minimum: it **disables (masks) the
 interrupt-enable bits it is responsible for**, then wakes the waiter. It must
@@ -1051,20 +1075,11 @@ Any future that arms hardware (starts a transfer, primes a DMA descriptor, kicks
 a state machine) **can be dropped before it completes** — via `select`,
 `with_timeout`, or simply the caller dropping it. If it leaves the hardware
 mid-transaction, the next operation (or the controller's DMA) collides with the
-abandoned one. Guard the armed region with `embassy_hal_internal::drop::OnDrop`,
-and `defuse` it on the success path:
-
-```rust
-self.async_start(address, false).await?;
-
-// If the future is dropped (or we early-return) before this is defused,
-// `remediation()` runs and returns the peripheral to a clean state.
-let on_drop = OnDrop::new(|| self.remediation());
-
-// ... do the transfer ...
-
-on_drop.defuse(); // reached only on the success path
-```
+abandoned one. Protect the armed region with an RAII cancellation guard: its
+`Drop` implementation must stop or reset the in-flight operation, and it should
+be disarmed only after successful completion. Use a shared guard if the HAL
+already provides one; otherwise keep a narrowly scoped guard with the driver.
+Do not assume a particular guard helper is available in every Hasard crate.
 
 #### Keep blocking waits out of async paths
 
@@ -1143,7 +1158,8 @@ impl State {
 ```
 
 If you are unsure which section a static ended up in, check with
-`arm-none-eabi-nm`: a `b`/`B` symbol type is `.bss`, `d`/`D` is `.data`.
+the target toolchain's `nm`: a `b`/`B` symbol type is `.bss`, `d`/`D` is
+`.data`.
 
 #### Module-global mutable state must be reset at construction
 
@@ -1195,9 +1211,8 @@ impl From<Level> for bool { fn from(level: Level) -> bool; }
 #[cfg_attr(feature = "defmt", derive(defmt::Format))]
 pub enum Pull { None, Up, Down }
 
-/// Drive strength / slew / speed. Name and variants are chip-specific:
-/// `Speed` (STM32), `OutputDrive` (nRF), `Drive` + `SlewRate` (RP, Microchip),
-/// `DriveStrength` + `SlewRate` (MCXA).
+/// Drive strength / slew / speed. Names and variants are chip-specific; for
+/// example, `hasard-rp` exposes `DriveStrength` and `SlewRate`.
 ```
 
 #### `Input`
@@ -1375,7 +1390,9 @@ The trait is named **`Pin`**, the erased type **`AnyPin`**, and erasure happens 
 
 ### UART
 
-Module: `crate::uart` (or `usart` on STM32, `lpuart` on MCXA). Three driver families:
+Module: `crate::uart` in the Hasard platform HALs. A chip may call the hardware
+block USART or use another datasheet name, but keep the module name consistent
+with the HAL's public API. Three driver families:
 
 - **`Uart` / `UartTx` / `UartRx`** — DMA (`Async`) or polling (`Blocking`).
 - **`BufferedUart` / `BufferedUartTx` / `BufferedUartRx`** — interrupt-driven with user-supplied
@@ -1439,9 +1456,10 @@ impl<'d, M: Mode> Uart<'d, M> {
 }
 ```
 
-Methods that change hardware state take `&mut self`, even when the implementation only needs
-`&self` to poke a register. `embassy-stm32` and `embassy-mspm0` currently declare
-`set_baudrate(&self, …)` and `send_break(&self)`; that should be `&mut self`.
+Methods that change hardware state should take `&mut self` when that reflects
+the driver's ownership model, even if the implementation only needs `&self`
+to write a register. Keep existing public signatures compatible unless a
+deliberate API change is planned.
 
 `UartTx` and `UartRx` mirror this: `UartTx::new` / `new_blocking` / `new_with_cts` /
 `new_blocking_with_cts`, `UartRx::new` / `new_blocking` / `new_with_rts` /
@@ -1510,7 +1528,7 @@ impl<'d> RingBufferedUartRx<'d> {
 
 ### SPI
 
-Module: `crate::spi` (`spim`/`spis` on nRF).
+Module: `crate::spi` in the Hasard platform HALs.
 
 ```rust
 /// SPI error.
@@ -1588,7 +1606,7 @@ Rules:
 
 - **The driver is a bus, not a device.** No CS pin, no CS handling. Chip-select is the user's
   `Output` pin, combined via
-  `embassy_embedded_hal::shared_bus::asynch::spi::SpiDevice` or
+  `hasard_embedded_hal::shared_bus::asynch::spi::SpiDevice` or
   `embedded_hal_bus::spi::ExclusiveDevice`.
 - Pin order is `sck, mosi, miso`: clock first, then the data pins TX-before-RX
   (`mosi` is the controller's TX). DMA channels follow as `tx_dma, rx_dma`. See
@@ -1598,10 +1616,10 @@ Rules:
   `embedded-hal` traits.
 - Word-size-generic HALs parameterise the *methods*, not the struct:
   `pub async fn write<W: Word>(&mut self, data: &[W]) -> Result<(), Error>`.
-- SPI peripheral/slave mode is a separate driver, NOT a mode. This is because the API needs to be different (for
-  example, it must return how many bytes were transferred by the controller/master, which is not a thing in controller/master
-  mode because we're the ones choosing the byte count). This document doesn't yet specify the API for peripheral/slave mode,
-  but you can look at nRF's `spis` module for inspiration.
+-   SPI target mode may require a separate driver rather than a `Mode` parameter
+  when its operations and completion semantics differ from controller mode.
+  Choose the API based on the chip and existing Hasard HAL rather than assuming
+  the two roles share one driver shape.
 
 ---
 
@@ -1680,4 +1698,4 @@ Rules:
   conflates the two.
 - `Operation` is `embedded_hal_1::i2c::Operation`, re-exported; don't define a HAL-local copy.
 - The driver is a **bus**; sharing between multiple devices is
-  `embassy_embedded_hal::shared_bus::asynch::i2c::I2cDevice`'s job.
+  `hasard_embedded_hal::shared_bus::asynch::i2c::I2cDevice`'s job.
