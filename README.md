@@ -2,6 +2,7 @@
 
 [![Crates.io: hasard-rp](https://img.shields.io/crates/v/hasard-rp.svg)](https://crates.io/crates/hasard-rp)
 [![Crates.io: hasard-esp32-c3-hal](https://img.shields.io/crates/v/hasard-esp32-c3-hal.svg)](https://crates.io/crates/hasard-esp32-c3-hal)
+[![Crates.io: hasard-gd32vw553-hal](https://img.shields.io/crates/v/hasard-gd32vw553-hal.svg)](https://crates.io/crates/hasard-gd32vw553-hal)
 [![Crates.io: hasard-bl61x-pac](https://img.shields.io/crates/v/hasard-bl61x-pac.svg)](https://crates.io/crates/hasard-bl61x-pac)
 [![Crates.io: hasard-ch32](https://img.shields.io/crates/v/hasard-ch32.svg)](https://crates.io/crates/hasard-ch32)
 [![Crates.io: hasard-cli](https://img.shields.io/crates/v/hasard-cli.svg)](https://crates.io/crates/hasard-cli)
@@ -13,7 +14,7 @@
 
 <p align="center"><b>Quirky</b>, the Hasard ecosystem mascot</p>
 
-Hasard is an **async embedded Rust ecosystem for RISC-V**: four supported
+Hasard is an **async embedded Rust ecosystem for RISC-V**: five supported
 platforms, a shared crate stack, and `hasard-cli` to go from `cargo install`
 to a flashing, working firmware in one command.
 
@@ -32,14 +33,15 @@ le nom ancien ne se répande davantage : après cette période, une migration
 accumulerait une dette technique importante et deviendrait beaucoup plus
 difficile à réaliser.
 
-<p align="center"><b>4 platforms · 1 CLI · async Rust on RISC-V</b></p>
+<p align="center"><b>5 platforms · 1 CLI · async Rust on RISC-V</b></p>
 
 > **Unofficial, RISC-V-first fork.** Hasard is an independent fork of selected
 > [Embassy](https://github.com/embassy-rs/embassy) crates,
 > maintained by [Jorge Andre Castro](https://github.com/jorgeandrecastro) at
 > <https://github.com/jorgeandrecastro/Hasard>. Its focus is async embedded Rust
-> for four RISC-V platforms: RP235x, ESP32-C3, Bouffalo Lab BL61x and WCH CH32, including
-> the RP2350 Hazard3 cores. Hasard is not affiliated with or endorsed by Embassy.
+> for five RISC-V platforms: RP235x, ESP32-C3, Bouffalo Lab BL61x,
+> GigaDevice GD32VW553 and WCH CH32, including the RP2350 Hazard3 cores.
+> Hasard is not affiliated with or endorsed by Embassy.
 >
 > Published Hasard crates use `hasard-*` package names and `hasard_*` Rust
 > library names. Check crates.io for each package's availability and current version.
@@ -53,7 +55,22 @@ difficile à réaliser.
 | **RP235x** (Raspberry Pi Pico 2 / Pico 2 W) | RP2350, Hazard3 core (RV32IMAC + bit-manipulation) | [`hasard-rp`](hasard-rp/), [`hasard-rp-pac`](hasard-rp-pac/) | HAL 0.9.4, PAC 0.4.1; tested on hardware |
 | **ESP32-C3** | Espressif ESP32-C3 (RV32IMC) | [`hasard-esp32-c3-hal`](hasard-esp32-c3-hal/) | HAL 0.4.2 |
 | **Bouffalo Lab BL61x** | BL616 / BL618, T-Head E907 (RV32IMAFC + DSP, CLIC 64 IRQ) | [`hasard-bl61x-pac`](hasard-bl61x-pac/), [`hasard-bl61x-hal`](hasard-bl61x-hal/) | PAC 0.4.0, HAL 0.14.1; I2C0/UART0/SPI/SoftSpi/GPIO/PWM/ADC/WDT/DMA, CLIC IRQ + TIMER0 time driver, validated on BL616DK; WiFi v1 template validated for STA `GOT_IP` |
+| **GigaDevice GD32VW553** | GD32VW553K/H, Nuclei N307 (RV32IMAFC) | [`hasard-gd32vw553-pac`](hasard-gd32vw553-pac/), [`hasard-gd32vw553-hal`](hasard-gd32vw553-hal/) | PAC 0.1.1, HAL 0.4.0; I2C0/GPIO alternate-function path validated on hardware |
 | **WCH CH32** | CH32V203C8T6, QingKe V4B (RV32IMAC) | [`hasard-ch32`](hasard-ch32/) | HAL 0.20.0; I2C/UART/EXTI/ADC/SPI/DMA/CRC/IWDG/timer capture with PFIC IRQ paths validated on hardware, plus PWM |
+
+### GD32VW553 status
+
+The HAL provides GPIO, blocking UART and blocking/async I2C. Without
+`i2c-irq`, async I2C runs the blocking transfer to completion when polled.
+The CLI `gd32vw553` / `quirky` template has been tested
+on a GD32VW553-IOT-V2 style board with an SSD1306 on I2C0
+(PA2 SCL, PA3 SDA, address `0x3C`); the display counter advances on each
+screen change. UART and GPIO output modes have not yet been hardware-tested.
+
+HAL 0.4.0 adds ECLIC-backed I2C IRQ waits, a SysTimer time driver and N307
+executor integration. These paths have **not** been hardware-validated.
+SPI, PWM, watchdog and ADC drivers remain future work; the chip's Wi-Fi/BLE
+radio is not yet supported by the HAL.
 
 ### BL61x WiFi v1 (validated)
 
@@ -112,7 +129,7 @@ promptly, especially at 256000 baud. The HAL uses `riscv-rt`; its runtime and
 feature requirements are documented in the crate README.
 
 Every platform HAL sits on the same `hasard-*` core: see
-[Ecosystem](#ecosystem). All four platforms are scaffolded by
+[Ecosystem](#ecosystem). All five platforms are scaffolded by
 [`hasard-cli`](#hasard-cli-from-zero-to-firmware-in-one-command).
 
 <p align="center">
@@ -136,7 +153,7 @@ cd my-pico2
 
 Each generated project contains:
 
-- a `Cargo.toml` pinned to the current `hasard-*` releases from crates.io;
+- a `Cargo.toml` with minimum compatible `hasard-*` versions from crates.io;
 - `.cargo/config.toml` with the right target, linker and runner;
 - a working example firmware (Quirky sprite, SSD1306, LD2410C radar, GC9A01 display, …);
 - a `flash.sh` where the board supports scripted flashing, and a README with wiring.
@@ -145,9 +162,10 @@ Each generated project contains:
 |---|---|---|
 | `esp32-c3` | `ld2410c`, `ssd1306`, `quirky`, `gc9a01` | `riscv32imc-unknown-none-elf` |
 | `bl616` | `quirky`, `ld2410c`, `gc9a01`, `boot-button`, `servo`, `flame-ssd1306`, `wdg-dma-ssd1306`, `ssd1306-counter`, `rtos-ssd1306-counter`, `wifi-sdk-rust` | `riscv32imafc-unknown-none-elf` |
+| `gd32vw553` | `quirky` | `riscv32imafc-unknown-none-elf` |
 | `pico2` | `quirky` | `riscv32imac-unknown-none-elf` |
 | `pico2-w` | `quirky`, `quirky-pio` | `riscv32imac-unknown-none-elf` |
-| `ch32v203c8t6` | `ssd1306`, `i2c-irq-ssd1306`, `aht10`, `lm75a`, `apds9960`, `apds9930`, `vl53l0x`, `ld2410c`, `uart-irq-ld2410c`, `uart-dma-tx`, `uart-dma-rx`, `uart-dma-irq`, `iwdg-reset`, `tim2-capture`, `gpio-irq-button`, `adc1-pot`, `adc1-dma`, `spi1-loopback`, `gc9a01-quirky`, `pwm-led-fade`, `dma-mem2mem`, `spi1-dma-tx`, `spi1-dma-irq`, `spi1-dma-loopback` | `riscv32imac-unknown-none-elf` |
+| `ch32v203c8t6` | `ssd1306`, `i2c-irq-ssd1306`, `aht10`, `lm75a`, `apds9960`, `apds9930`, `vl53l0x`, `ld2410c`, `uart-irq-ld2410c`, `uart-dma-tx`, `uart-dma-rx`, `uart-dma-irq`, `iwdg-reset`, `crc-test`, `tim2-capture`, `gpio-irq-button`, `adc1-pot`, `adc1-dma`, `spi1-loopback`, `gc9a01-quirky`, `pwm-led-fade`, `dma-mem2mem`, `spi1-dma-tx`, `spi1-dma-irq`, `spi1-dma-loopback` | `riscv32imac-unknown-none-elf` |
 
 Run `hasard-cli new --help` to see all available chips and examples.
 
@@ -155,6 +173,7 @@ Run `hasard-cli new --help` to see all available chips and examples.
 hasard-cli new my-radar --chip esp32-c3 --example ld2410c  # radar + display
 hasard-cli new my-display --chip esp32-c3 --example gc9a01  # GC9A01 round SPI display
 hasard-cli new my-bl616-quirky --chip bl616 --example quirky  # BL616 + SSD1306
+hasard-cli new my-gd32 --chip gd32vw553 --example quirky  # GD32VW553 + SSD1306
 hasard-cli new my-ch32 --chip ch32v203c8t6 --example ssd1306  # CH32 SSD1306
 hasard-cli new my-ch32-sensor --chip ch32v203c8t6 --example aht10  # CH32 AHT10 + OLED
 hasard-cli new my-ch32-temp --chip ch32v203c8t6 --example lm75a  # CH32 LM75A + OLED
@@ -183,6 +202,8 @@ to add the bootheader and flash the board: set `BL_SDK_BASE` to your actual SDK
 clone path (the `/path/to/bouffalo_sdk` shown in examples is a placeholder),
 for example `BL_SDK_BASE=$HOME/bouffalo_sdk ./flash.sh`. See the
 [`hasard-bl61x-hal` README](hasard-bl61x-hal/README.md) for the HAL limits.
+For GD32VW553, the generated README covers GDLink, OpenOCD and UART ISP
+flashing; the latter uses `TYUTOOL=1 ./flash.sh` with the board in ROM boot mode.
 
 ## Ecosystem
 
@@ -195,7 +216,7 @@ in exactly what you need: nothing else.
 │                                ▼ scaffolds                                 │
 ┌────────────────────────────────────────────────────────────────────────────┐
 │  PLATFORM  hasard-rp · hasard-esp32-c3-hal · hasard-bl61x-pac / -hal    │
-│            hasard-ch32                                                   │
+│            hasard-gd32vw553-pac / -hal · hasard-ch32                     │
 │                                   ▼ uses                                   │
 ┌────────────────────────────────────────────────────────────────────────────┐
 │  SERVICES  usb · net-async · cyw43 · crypto · boot · mqtt-lite             │
@@ -214,7 +235,9 @@ in exactly what you need: nothing else.
 | [`hasard-esp32-c3-hal`](hasard-esp32-c3-hal/) | `hasard_esp32_c3_hal` | ESP32-C3 HAL (0.4.2) |
 | [`hasard-bl61x-pac`](hasard-bl61x-pac/) | `hasard_bl61x_pac` | Bouffalo Lab BL616/BL618 PAC (0.4.0) |
 | [`hasard-bl61x-hal`](hasard-bl61x-hal/) | `hasard_bl61x_hal` | Bouffalo Lab BL616/BL618 HAL (I2C0/UART0/SPI/GPIO/PWM/ADC/WDT/DMA, 0.14.1) |
-| [`hasard-ch32`](hasard-ch32/) | `hasard_ch32` | WCH CH32V203C8T6 HAL (0.9.0) |
+| [`hasard-gd32vw553-pac`](hasard-gd32vw553-pac/) | `hasard_gd32vw553_pac` | GigaDevice GD32VW553 PAC (0.1.1) |
+| [`hasard-gd32vw553-hal`](hasard-gd32vw553-hal/) | `hasard_gd32vw553_hal` | GigaDevice GD32VW553 HAL (0.4.0) |
+| [`hasard-ch32`](hasard-ch32/) | `hasard_ch32` | WCH CH32V203C8T6 HAL (0.20.0) |
 
 ### Core and service crates
 
@@ -249,12 +272,11 @@ For linking and flashing on the Pico 2 in RISC-V mode, use
 ### The wider `hasard-*` namespace
 
 Beyond this repository, the same author publishes the display, sensor and
-application crates that the CLI templates use. There are 66 `hasard-*`
-packages in total on crates.io:
+application crates that the CLI templates use:
 
 - **Displays:** `hasard-ssd1306` (`-graphics`, `-sprites`, `-3d`, `-physics`),
   `hasard-st7789v` (`-graphics`, `-plot`, `-sprite`),
-  [`hasard-gc9a01`](https://crates.io/crates/hasard-gc9a01) 0.4.0
+  [`hasard-gc9a01`](https://crates.io/crates/hasard-gc9a01) 0.4.1
   (GC9A01 round SPI TFT, RGB565, async `no_std`)
 - **Sensors:** `hasard-aht10`, `hasard-lm75a`, `hasard-apds9930`,
   `hasard-apds9960`, `hasard-vl53l0x`, `hasard-am2302`, `hasard-gy-bmi160`,
@@ -284,8 +306,9 @@ with zero transmission errors, invalid PONGs, unexpected PONGs and timeouts.
 
 ## Vision
 
-Hasard is a **RISC-V-only** fork covering four platforms: the **RP235x**
-(Pico 2 / Pico 2 W), the **ESP32-C3**, **Bouffalo Lab BL616 / BL618**, and **WCH CH32**.
+Hasard is a **RISC-V-only** fork covering five platforms: the **RP235x**
+(Pico 2 / Pico 2 W), **ESP32-C3**, **Bouffalo Lab BL616 / BL618**,
+**GigaDevice GD32VW553**, and **WCH CH32**.
 The goal is to make async embedded Rust with Embassy a first-class experience on
 RISC-V microcontrollers, starting with the Hazard3 cores of the RP2350.
 
@@ -303,14 +326,14 @@ dependencies. Check crates.io for each package's availability.
 
 ### Current published versions
 
-Latest versions checked on crates.io on **2026-12-22**. Crates are versioned
+Latest versions checked on crates.io on **2026-12-23**. Crates are versioned
 independently; use the relevant crate README for setup and feature requirements.
 
 | Area | Packages |
 |---|---|
-| Platforms | `hasard-rp` 0.9.4, `hasard-rp-pac` 0.4.1; `hasard-esp32-c3-hal` 0.4.2; `hasard-bl61x-pac` 0.4.0, `hasard-bl61x-hal` 0.14.1; `hasard-ch32` 0.20.0 |
-| CLI and radio | `hasard-cli` 0.56.1, `hasard-cyw43` 0.7.3, `hasard-cyw43-pio` 0.9.2 |
-| Async core | `hasard-executor` 0.5.1, `hasard-executor-macros` 0.3.3, `hasard-executor-timer-queue` 0.3.3, `hasard-futures` 0.1.3, `hasard-time` 0.5.2, `hasard-time-driver` 0.3.1, `hasard-time-queue-utils` 0.3.3, `hasard-sync` 0.3.2, `hasard-embedded-hal` 0.5.3, `hasard-hal-internal` 0.5.0 |
+| Platforms | `hasard-rp` 0.9.4, `hasard-rp-pac` 0.4.1; `hasard-esp32-c3-hal` 0.4.2; `hasard-bl61x-pac` 0.4.0, `hasard-bl61x-hal` 0.14.1; `hasard-gd32vw553-pac` 0.1.1, `hasard-gd32vw553-hal` 0.4.0; `hasard-ch32` 0.20.0 |
+| CLI and radio | `hasard-cli` 0.57.2, `hasard-cyw43` 0.7.3, `hasard-cyw43-pio` 0.9.2 |
+| Async core | `hasard-executor` 0.6.0, `hasard-executor-macros` 0.3.3, `hasard-executor-timer-queue` 0.3.3, `hasard-futures` 0.1.3, `hasard-time` 0.5.2, `hasard-time-driver` 0.3.1, `hasard-time-queue-utils` 0.3.3, `hasard-sync` 0.3.2, `hasard-embedded-hal` 0.5.3, `hasard-hal-internal` 0.5.0 |
 | Network, boot and crypto | `hasard-net-async` 0.9.3, `hasard-boot` 0.3.3; `hasard-crypto`, `hasard-crypto-rand`, `hasard-crypto-rustcrypto` and `hasard-crypto-test` 0.1.2 |
 | USB | `hasard-usb` 0.3.3, `hasard-usb-dfu` 0.3.2, `hasard-usb-driver` 0.3.2, `hasard-usb-logger` 0.3.3, `hasard-usb-synopsys-otg` 0.3.3 |
 
@@ -384,7 +407,7 @@ Use these compatible dependency versions:
 hasard-rp = { version = "0.9.4", features = ["rp235xa", "time-driver", "critical-section-impl", "imagedef-none"] }
 hasard-hal-internal = "0.5"
 hasard-time = "0.5"
-hasard-executor = { version = "0.5.1", features = ["platform-riscv32", "executor-thread"] }
+hasard-executor = { version = "0.6.0", features = ["platform-riscv32", "executor-thread"] }
 hasard-sync = "0.3"
 rp2350-riscv-linker = "1.0.0"
 ```
@@ -402,6 +425,9 @@ For the other platforms, start from the platform README:
   (target `riscv32imc-unknown-none-elf`).
 - Bouffalo Lab BL61x: [`hasard-bl61x-hal` README](hasard-bl61x-hal/README.md) and
   [`hasard-bl61x-pac` README](hasard-bl61x-pac/README.md)
+  (target `riscv32imafc-unknown-none-elf`).
+- GigaDevice GD32VW553: [`hasard-gd32vw553-hal` README](hasard-gd32vw553-hal/README.md)
+  and [`hasard-gd32vw553-pac` README](hasard-gd32vw553-pac/README.md)
   (target `riscv32imafc-unknown-none-elf`).
 - WCH CH32V203C8T6: [`hasard-ch32` README](hasard-ch32/README.md)
   (target `riscv32imac-unknown-none-elf`).
@@ -434,6 +460,10 @@ exhaustive peripheral or hardware-support matrix.
 - **ESP32-C3 HAL:** release builds on `riscv32imc-unknown-none-elf` (see the
   [`hasard-esp32-c3-hal` README](hasard-esp32-c3-hal/README.md) for the
   tested examples).
+- **GD32VW553 PAC/HAL:** I2C0 and GPIO alternate-function register paths were
+  hardware-validated with the polling `quirky` SSD1306 template. The ECLIC,
+  interrupt-driven I2C and SysTimer paths in HAL 0.4.0 are not yet
+  hardware-validated; see [GD32VW553 status](#gd32vw553-status).
 - **GC9A01 display:** `hasard-gc9a01` 0.4.0, `Spi2`, `gc9a01` HAL example,
   and `hasard-cli` `esp32-c3` / `gc9a01` template. SPI mode 0, MSB first;
   `CS`, `DC`, `RST`, `SCL`, `SDA`, GND/VCC; no `MISO`, `BL`, or `BLK` if not
