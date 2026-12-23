@@ -59,8 +59,11 @@ rust-objcopy -O binary \
    over the ROM, then programs and verifies the image):
 
    ```sh
-   TYUTOOL=1 ./flash.sh        # serial port: ${PORT:-/dev/ttyUSB0}
+   cd my-quirky
+   tyutool write -d gd32vw553 -f target/riscv32imafc-unknown-none-elf/release/quirky.bin -p /dev/ttyUSB0
    ```
+
+   (`TYUTOOL=1 ./flash.sh` runs exactly this after building.)
 
    Afterwards set BOOT0 back OFF (PC8 low) and press RESET: the board then
    boots the firmware from internal flash. The official alternative is
@@ -69,10 +72,11 @@ rust-objcopy -O binary \
 With no flashing variable set, `flash.sh` still builds the `.bin` and prints
 these instructions.
 
-## Board bring-up assumptions (first hardware test)
+## Board bring-up assumptions
 
-This template is compile-verified but **not yet validated on hardware**.
-The assumptions to check on your card:
+Hardware-validated on a GD32VW553-IOT-V2 style board (CH340, tyutool ISP
+flash above): Quirky cycles on the OLED and the counter increments at every
+screen change. Assumptions that held on that board, to re-check on yours:
 
 - The ELF is linked at the internal flash base `0x08000000` (`memory.x`).
   GD32VW553K boards have 2 MB of flash: change `LENGTH = 4M` to `2M` there.
