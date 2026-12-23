@@ -15,7 +15,7 @@ Hardware Abstraction Layer (HAL) for the **GigaDevice GD32VW553** microcontrolle
 | UART (`USART0`/`UART1`/`UART2`) | done: blocking 8N1 polling, baud divider from the input clock (oversampling 16), inherent `read_byte`/`write_byte`/`write_all` + `core::fmt::Write` (no `embedded-hal` serial traits: removed in embedded-hal 1.0) |
 | I2C (`I2C0`/`I2C1`) | done: blocking master, AUTOEND byte-count transfers (255-byte chunks), NACK detection + poll timeout, TIMING computed from the input clock, `embedded-hal` + `embedded-hal-async` i2c `I2c` traits |
 | Example `blinky_uart` | done, links for `riscv32imafc-unknown-none-elf` (compile-verified only) |
-| Test on real hardware | **to do**: not yet validated on a board |
+| Test on real hardware | done for the I2C0/GPIO-AF path: the CLI `gd32vw553`/`quirky` template (SSD1306 counter increments per screen change) validated on a GD32VW553-IOT-V2 style board (CH340, tyutool ISP flash); UART output and GPIO output modes not yet exercised on hardware |
 | I2C/SPI/timer/delay/watchdog/ADC, async, ECLIC runtime | to do (see below) |
 
 ## Usage

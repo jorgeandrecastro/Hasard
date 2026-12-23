@@ -1,5 +1,12 @@
 # Changelog
 
+## 0.3.1
+
+- Docs: I2C0/GPIO-AF path hardware-validated via the CLI
+  `gd32vw553`/`quirky` template (SSD1306 counter increments per screen
+  change on a GD32VW553-IOT-V2 style board, tyutool ISP flash).
+  No code change.
+
 ## 0.3.0
 
 - I2C: `embedded-hal-async` `i2c::I2c` implementation on top of the

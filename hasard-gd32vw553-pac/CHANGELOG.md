@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.1.1
+
+- Docs: mark the I2C0/GPIO/RCU register path as hardware-validated
+  through the HAL (`gd32vw553`/`quirky` template on a GD32VW553-IOT-V2
+  style board). No code change.
+
 ## 0.1.0
 
 - Initial PAC for the GigaDevice GD32VW553 (K/H variants share the register map).
