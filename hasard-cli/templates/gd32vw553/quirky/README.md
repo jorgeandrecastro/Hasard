@@ -50,7 +50,23 @@ rust-objcopy -O binary \
    OPENOCD_CFG="-f interface/gdlink.cfg -f target/nuclei_n307.cfg" ./flash.sh
    ```
 
-With neither variable set, `flash.sh` still builds the `.bin` and prints
+3. **UART ISP via CH340** (boards with a CH340 USB-UART, e.g. GD32VW553-IOT
+   style boards): the chip's mask ROM contains a UART bootloader
+   (`BOOT0=1`, `BOOT1=0` → boot from ROM at `0x0BF40000`, USART0 on
+   PB15/PA8 which is where the CH340 is wired). Set the board's BOOT0 DIP
+   switch ON (PC8 high) and BOOT1 OFF (PB1 low), press RESET, then flash
+   with [tyutool](https://github.com/tuya/tyutool) (it uploads a RAM loader
+   over the ROM, then programs and verifies the image):
+
+   ```sh
+   TYUTOOL=1 ./flash.sh        # serial port: ${PORT:-/dev/ttyUSB0}
+   ```
+
+   Afterwards set BOOT0 back OFF (PC8 low) and press RESET: the board then
+   boots the firmware from internal flash. The official alternative is
+   GigaDevice's All-In-One Programmer (Windows).
+
+With no flashing variable set, `flash.sh` still builds the `.bin` and prints
 these instructions.
 
 ## Board bring-up assumptions (first hardware test)

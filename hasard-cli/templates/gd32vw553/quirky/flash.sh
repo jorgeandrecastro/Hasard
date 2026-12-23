@@ -51,6 +51,25 @@ if [[ -n "${GD_DRIVE:-}" ]]; then
     exit 0
 fi
 
+# 3) UART ISP via the ROM bootloader (CH340 boards, e.g. GD32VW553-IOT):
+#    set BOOT0=1 (PC8 high), BOOT1=0 (PB1 low) on the board DIP switches,
+#    press RESET, then:
+#      TYUTOOL=1 ./flash.sh            # uses ${PORT:-/dev/ttyUSB0}
+#    tyutool uploads a RAM loader over the mask ROM, then programs and
+#    SHA-256-verifies the image. Afterwards set BOOT0=0 and press RESET.
+#    https://github.com/tuya/tyutool
+if [[ "${TYUTOOL:-}" == "1" ]]; then
+    if ! command -v tyutool >/dev/null 2>&1; then
+        echo "tyutool not found in PATH (see https://github.com/tuya/tyutool)." >&2
+        exit 1
+    fi
+    echo "Flashing via UART ISP (tyutool, GD32VW553 ROM bootloader)..."
+    echo "Board must be in ISP mode: BOOT0=1 (PC8 high), BOOT1=0 (PB1 low), then RESET."
+    tyutool write -d gd32vw553 -f "$BIN" -p "${PORT:-/dev/ttyUSB0}"
+    echo "Done. Set BOOT0=0 and press RESET to run the firmware."
+    exit 0
+fi
+
 if [[ -n "${OPENOCD_CFG:-}" ]]; then
     if ! command -v openocd >/dev/null 2>&1; then
         echo "openocd not found in PATH." >&2
@@ -75,6 +94,11 @@ Option 1 - GDLink USB drive (START-style boards):
 Option 2 - OpenOCD with GDLink/J-Link/CMSIS-DAP probe:
   OPENOCD_CFG="-f interface/gdlink.cfg -f target/nuclei_n307.cfg" ./flash.sh
   (adjust interface/target config names to your OpenOCD installation)
+
+Option 3 - UART ISP via CH340 (ROM bootloader, tyutool):
+  set BOOT0 switch ON (PC8 high), BOOT1 switch OFF (PB1 low), press RESET
+  TYUTOOL=1 ./flash.sh        # serial port: ${PORT:-/dev/ttyUSB0}
+  then set BOOT0=OFF and press RESET to run the firmware
 
 See README.md ("Flash") for details.
 EOF
