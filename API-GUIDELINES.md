@@ -5,14 +5,31 @@ ecosystem. Hasard is a separately maintained RISC-V-focused ecosystem and fork
 of selected Embassy crates; it is not the Embassy project and is not affiliated
 with or endorsed by Embassy.
 
-Most examples below reflect the API patterns used by `hasard-rp`, where
-`Peri`, typed peripheral instances, and the shared async/blocking driver model
-are established. The other platform HALs (`hasard-esp32-c3-hal`,
-`hasard-bl61x-hal`, and `hasard-ch32`) have different hardware and existing
-public APIs. Follow the local HAL's established patterns and the chip vendor's
-documentation; do not force identical APIs across platforms when that would
-misrepresent the hardware or break compatibility. Treat the examples as
-guidance for new APIs, not a mandate to rewrite stable APIs.
+## API status and migration policy
+
+The repository contains platform HALs at several stages of API maturity:
+
+* **`hasard-rp`** is the most complete example of the modern Hasard API:
+  `Peri`, typed `Instance` and pin traits, sealed traits, a shared
+  `Mode`/`Blocking`/`Async` model, interrupt bindings, and runtime
+  `SetConfig` support.
+* **`hasard-esp32-c3-hal`** exposes ESP32-C3 GPIO numbers and concrete
+  peripheral handles such as `I2c0`, `Spi2`, and `Uart1`. Async APIs use local
+  names such as `read_async`/`write_async`; compatibility APIs are also
+  platform-specific.
+* **`hasard-bl61x-hal`** wraps vendor PAC and SDK types in concrete drivers
+  such as `I2c0`, `Uart0`, and `Spi0`, and may combine HAL setup with SDK/CLIC
+  runtime behavior.
+* **`hasard-ch32`** exposes typed pins and concrete or generic peripheral
+  drivers. Some operations are separate blocking and `*_async` methods, and
+  interrupt support is feature-gated.
+
+When changing an existing HAL, preserve its public API where possible and fix
+the implementation, not the whole API. Use the modern patterns below for a new
+driver or a deliberate major API revision, but do not infer that every existing
+crate already implements them. Consistency means shared terminology and
+contracts where they are meaningful, not identical signatures across unrelated
+hardware.
 
 Some packages retain Embassy-named metadata or dependencies for compatibility
 with inherited tooling or upstream trait contracts. Those names do not define
@@ -83,13 +100,11 @@ The `lib.rs` is the top level API of the HAL crate.
 
 ### `hasard_hal_internal::peripherals!`
 
-The `hasard_hal_internal::peripherals!` macro is used to create the list of
-peripherals available to users of the HAL after calling `hal::init()`. Each item
-generates a `Peri<'static, T>`, which is a zero-sized type "token", which is
-used to prove exclusive access to a peripheral. These are often referred to as
-"singletons", as these tokens can only (safely) be created once. For more
-information on how these tokens are used, see the "Peripheral Drivers" section
-below.
+For `hasard-rp`-style HAL APIs, `hasard_hal_internal::peripherals!` creates
+the peripheral types available after `hal::init()`. Each item becomes a
+`Peri<'static, T>`, a lifetime-tagged ownership token for one peripheral
+singleton. The same mechanism is not required for every platform: concrete
+PAC handles or numeric GPIO APIs may fit another existing HAL better.
 
 In this list, we include:
 
@@ -97,17 +112,19 @@ In this list, we include:
 * Any "synthetic" peripherals that we also want to exist as a singleton, even if
   they are not a "real" hardware peripheral.
 
-The generated `Peripherals` struct always creates all items, which means it's
-not generally possible for functions like `hal::init()` to say "depending on
-config, we MIGHT not give you back some pins/peripherals". For this reason, we
-make any of these conditionally-returned tokens a crate feature. See the
-`Cargo.toml` section above for more details.
+In a modern typed `Peripherals` struct, all items are normally created together,
+so `hal::init()` cannot easily return a subset based on runtime configuration.
+For hardware features that are board- or build-dependent, expose them through
+crate features. Concrete HALs may instead select peripherals through init
+arguments or vendor handles.
 
 ### `hasard_hal_internal::interrupt_mod!`
 
-The `hasard_hal_internal::interrupt_mod!` macro is used to generate a number of
-helper functions, types, and marker traits for each hardware interrupt signal on
-the chip.
+For modern typed-interrupt HAL APIs, `hasard_hal_internal::interrupt_mod!`
+generates helper functions, types, and marker traits for each hardware interrupt
+signal on the chip. Platform HALs that use vendor runtime or direct C-level
+dispatch should keep their local interrupt API and may add bindings only when
+they provide a real compile-time safety benefit.
 
 All interrupts available for a chip should be listed in this macro.
 
@@ -122,7 +139,7 @@ including:
 * The priority level for any "automagically handled" peripheral interrupts.
 * Clock and power configuration.
 
-This function then performs important "boot up" work, including:
+This function then performs important boot work, including:
 
 * Enabling system level clocks and power based on the user configuration
 * Enabling and configuring "automagically handled" peripherals (those listed
@@ -147,8 +164,9 @@ The per-peripheral sections further below assume them and don't repeat them.
 
 #### Sealed traits
 
-Most traits a HAL exposes (`Instance`, `Pin`, `Mode`, pin traits, channel traits, …) are
-**sealed**: user code may name them in bounds, but may not implement them. Sealing is what lets the
+For modern typed HAL APIs, public implementation traits such as `Instance`,
+`Pin`, `Mode`, pin traits, and channel traits should be **sealed**: user code
+may name them in bounds, but may not implement them. Sealing lets the
 HAL add methods, add supertraits, or change the internals of a trait without it being a breaking
 change, and it is what makes `unsafe` code inside the driver sound — the driver relies on
 `T::info()` really pointing at that peripheral's registers, which only the HAL can guarantee.
@@ -276,9 +294,11 @@ The driver lifetime is named **`'d`** for "Driver".
 
 ##### Peripheral ownership: `Peri<'d, T>`
 
-Drivers never take peripheral singletons by value. They take `Peri<'d, T>`, which is a
-lifetime-erased borrow of a peripheral singleton, defined in `hasard-hal-internal` and
-re-exported from every HAL as `crate::Peri`:
+Modern typed drivers take ownership of peripheral singletons through
+`Peri<'d, T>`, which is a lifetime-erased borrow of a peripheral singleton
+defined in `hasard-hal-internal`. Existing platform HALs may use concrete PAC
+handles, pin values, or numeric GPIO arguments instead; migrate them only when
+they adopt the typed ownership model:
 
 ```rust
 pub struct Peri<'a, T: PeripheralType> { /* … */ }
@@ -303,8 +323,9 @@ Rules:
 
 ##### `Instance` and pin traits
 
-Every peripheral has a sealed `Instance` trait implemented for the peripheral singletons, plus
-one marker trait per pin function:
+In the modern typed API, each peripheral has a sealed `Instance` trait
+implemented for the peripheral singletons, plus one marker trait per pin
+function:
 
 ```rust
 /// UART instance trait.
@@ -322,14 +343,16 @@ pub trait RxPin<T: Instance>: crate::gpio::Pin {}
 
 Rules:
 
-- **Seal everything.** `Instance` has a private `SealedInstance` supertrait, so downstream crates
+- **Seal implementation traits.** In the modern API, `Instance` has a private `SealedInstance` supertrait, so downstream crates
   can't implement it. Same for pin traits when they carry associated data (e.g. an AF number).
   See [Sealed traits](#sealed-traits).
 - Pin traits are named after the *signal*, not the register field: `TxPin`, `RxPin`, `CtsPin`,
   `RtsPin`, `SckPin`, `MosiPin`, `MisoPin`, `CsPin`, `SclPin`, `SdaPin`.
 - Pin traits are generic over the instance: `TxPin<T>`, so the compiler rejects wrong pin/instance
   combinations.
-- Implementations are generated by macros from chip metadata, never hand-written per chip.
+- **Where supported, generate implementations from chip metadata.** Do not
+  duplicate a large pin matrix by hand. HALs with concrete numeric GPIO APIs
+  are allowed to use another local mapping mechanism.
 - Where a chip routes peripheral signals through a GPIO matrix, follow that
   HAL's existing pin representation rather than generating restrictive
   instance/pin traits unnecessarily. For example, `hasard-esp32-c3-hal` uses
@@ -338,8 +361,10 @@ Rules:
 
 #### Driver Operating Modes (`Blocking`, `Async`)
 
-As described above, a driver should carry a single `Mode` generic rather than
-separate `Blocking`/`Async` types. We model the mode as a sealed marker trait:
+The modern `hasard-rp` model carries one `Mode` generic rather than separate
+blocking and async driver types. Use this model for a new typed RP-style driver
+when both modes share enough implementation and callers benefit from storing
+drivers uniformly:
 
 ```rust
 trait SealedMode {}
@@ -361,7 +386,8 @@ impl Mode for Async {}
 
 Guidelines for the mode split:
 
-* **One constructor per mode, funnelling into a shared `new_inner`.**
+* **For the modern typed mode API, use one constructor per mode, funnelling
+  into a shared `new_inner`.**
   `new_blocking` takes no interrupt argument; `new` additionally takes the
   interrupt `Binding` and DMA channels if needed. Each builds the appropriate `Mode` value and calls a
   single private `new_inner` that does all the mode-independent setup (clocks,
@@ -421,6 +447,10 @@ Rules:
 - Async-only methods go in `impl<'d> Uart<'d, Async>`.
 
 #### Constructor naming
+
+The following naming convention applies to the modern typed `Mode` API.
+Existing concrete HAL APIs should preserve their established names, including
+platform-specific `_async` methods, unless a migration is planned explicitly.
 
 ```rust
 impl<'d> Uart<'d, Async> {
@@ -540,6 +570,8 @@ upstream order. Do not "fix" those to match this rule — see
 
 #### Method naming
 
+For modern typed drivers, use the following blocking/async split:
+
 | Operation | Async | Blocking |
 | --- | --- | --- |
 | read | `read` | `blocking_read` |
@@ -551,8 +583,11 @@ upstream order. Do not "fix" those to match this rule — see
 
 Rules:
 
-- **Async methods get the plain name; blocking methods get the `blocking_` prefix.** Never
-  `read_async` or `async_read`.
+- **In the modern API, async methods get the plain name; blocking methods get the `blocking_` prefix.**
+  Do not add `_async` or `async_read` names to a new typed driver.
+- Existing Hasard HALs may use names such as `read_async`, `write_async`, or
+  `*_dma_async`. Preserve those names for compatibility; when extending such a
+  HAL, follow its local convention unless the API is being migrated.
 - An async method and its blocking counterpart take the same arguments in the same order.
 - Getters have no `get_` prefix: `is_high()`, `busy()`, `counter()`, `level()`, `output_level()`,
   `resolution()`. Where a getter and setter pair up, the setter is `set_x()` and the getter is
@@ -959,7 +994,9 @@ features = ["unproven"] }`; `unproven` gates `digital::v2`.
 
 #### Documentation and derives
 
-- `#![warn(missing_docs)]` at the crate root; every public item has a doc comment.
+- At crate roots that already use strict documentation policy, keep
+  `#![warn(missing_docs)]`; public types and functions should have useful doc
+  comments rather than restating only the signature.
 - Public data types (`Config`, `Error`, enums, `Level`, `Pull`, …) derive
   `Debug, Clone, Copy, PartialEq, Eq` plus `#[cfg_attr(feature = "defmt", derive(defmt::Format))]`.
 - Driver structs do **not** derive `Clone`/`Copy`.
@@ -979,10 +1016,10 @@ This can cause [surprising semver breakage], and make the code harder to read.
 
 ### Asynchronous (Interrupt-Driven) Drivers
 
-Async drivers turn a hardware interrupt into a woken future. The pattern is
-small and worth following exactly, because the failure modes here — lost
-wakeups, futures that hang forever, transfers that keep running after a future
-is dropped — are subtle and do not show up in casual testing.
+Interrupt-driven Hasard drivers turn hardware events into woken futures.
+The following pattern is the `hasard-rp`/`hasard-sync` model. It is also useful
+for other HALs, but those should use their existing interrupt runtime and
+synchronization state unless the APIs are being migrated together.
 
 #### The interrupt handler masks and wakes; the future rechecks and rearms
 
@@ -1188,8 +1225,13 @@ owns, and tie shared-resource teardown to the last/owning handle.
 
 ## Per-peripheral API reference
 
-This section gives the expected API shape, driver by driver. Everything in
-[General Guidelines](#general-guidelines) applies here and is not repeated.
+This section defines the **target API shape** for modern typed drivers,
+especially `hasard-rp`-style HALs. It is not a claim that every existing
+platform currently exposes the same surface. Existing `hasard-esp32-c3-hal`,
+`hasard-bl61x-hal`, and `hasard-ch32` APIs remain valid and should preserve
+their platform conventions while adopting the common principles in this guide.
+Everything in [General Guidelines](#general-guidelines) applies here and is not
+repeated.
 
 ### GPIO
 
@@ -1383,8 +1425,9 @@ impl From<peripherals::PIN_X> for AnyPin { /* generated by macro */ }
 ```
 
 The trait is named **`Pin`**, the erased type **`AnyPin`**, and erasure happens through
-`Into<AnyPin>` (so `pin.into()` and `Peri::into()` both work). Every concrete pin peripheral gets
-`impl From<peripherals::X> for AnyPin` from the impl macro.
+`Into<AnyPin>` (so `pin.into()` and `Peri::into()` both work). In a modern
+typed pin API, generated implementations for concrete pins should provide
+`impl From<peripherals::X> for AnyPin`.
 
 ---
 
