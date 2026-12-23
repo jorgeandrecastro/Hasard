@@ -53,7 +53,7 @@ difficile à réaliser.
 | **RP235x** (Raspberry Pi Pico 2 / Pico 2 W) | RP2350, Hazard3 core (RV32IMAC + bit-manipulation) | [`hasard-rp`](hasard-rp/), [`hasard-rp-pac`](hasard-rp-pac/) | HAL 0.9.4, PAC 0.4.1; tested on hardware |
 | **ESP32-C3** | Espressif ESP32-C3 (RV32IMC) | [`hasard-esp32-c3-hal`](hasard-esp32-c3-hal/) | HAL 0.4.2 |
 | **Bouffalo Lab BL61x** | BL616 / BL618, T-Head E907 (RV32IMAFC + DSP, CLIC 64 IRQ) | [`hasard-bl61x-pac`](hasard-bl61x-pac/), [`hasard-bl61x-hal`](hasard-bl61x-hal/) | PAC 0.4.0, HAL 0.14.1; I2C0/UART0/SPI/SoftSpi/GPIO/PWM/ADC/WDT/DMA, CLIC IRQ + TIMER0 time driver, validated on BL616DK; WiFi v1 template validated for STA `GOT_IP` |
-| **WCH CH32** | CH32V203C8T6, QingKe V4B (RV32IMAC) | [`hasard-ch32`](hasard-ch32/) | HAL 0.9.0; I2C/UART/EXTI/ADC/SPI with PFIC IRQ paths validated on hardware, plus timer PWM |
+| **WCH CH32** | CH32V203C8T6, QingKe V4B (RV32IMAC) | [`hasard-ch32`](hasard-ch32/) | HAL 0.20.0; I2C/UART/EXTI/ADC/SPI/DMA/CRC/IWDG/timer capture with PFIC IRQ paths validated on hardware, plus PWM |
 
 ### BL61x WiFi v1 (validated)
 
