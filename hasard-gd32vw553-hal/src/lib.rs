@@ -20,6 +20,7 @@ pub mod time_driver;
 
 pub mod gpio;
 pub mod i2c;
+pub mod spi;
 pub mod uart;
 
 #[cfg(feature = "executor-thread")]

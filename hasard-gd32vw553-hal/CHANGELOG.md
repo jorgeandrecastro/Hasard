@@ -1,5 +1,16 @@
 # Changelog
 
+## 0.6.0
+
+- SPI: blocking SPI0 master driver (`spi` module): modes 0-3,
+  prescaler computed from the input clock, software NSS.
+  Implements `embedded-hal` + `embedded-hal-async` `SpiBus<u8>`
+  (async transfers are cooperative) and an `ExclusiveDevice<BUS, CS>`
+  wrapper (mirroring the CH32 HAL) implementing both `SpiDevice`
+  traits, including `TransferInPlace`/`DelayNs` operations.
+  Hardware-validated via the CLI `st7789v` template (ST7789V TFT:
+  Quirky + counter + LED blink).
+
 ## 0.5.0
 
 - UART async IRQ (`uart-irq` feature): `write_async`/`read_async`/

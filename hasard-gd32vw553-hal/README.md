@@ -6,7 +6,7 @@ Hardware Abstraction Layer (HAL) for the **GigaDevice GD32VW553** microcontrolle
 [Hasard](https://github.com/jorgeandrecastro/Hasard) ecosystem, like
 `hasard-bl61x-hal` for the BL61x.
 
-## Status: 0.5.0, skeleton + ECLIC async runtime (blocking GPIO + UART + I2C, async I2C/UART/time)
+## Status: 0.6.0, skeleton + ECLIC async runtime (blocking GPIO + UART + I2C + SPI, async I2C/UART/time)
 
 | Item | State |
 |---|---|
@@ -16,9 +16,10 @@ Hardware Abstraction Layer (HAL) for the **GigaDevice GD32VW553** microcontrolle
 | I2C (`I2C0`/`I2C1`) | done: blocking master, AUTOEND byte-count transfers (255-byte chunks), NACK detection + poll timeout, TIMING computed from the input clock, `embedded-hal` + `embedded-hal-async` i2c `I2c` traits; with `i2c-irq`, async transfers park on EV/ER interrupts (polling fallback otherwise) |
 | ECLIC runtime (`interrupt`, `_eclic`) | done following the BL61x CLIC pattern adapted to the N307 ECLIC (mtvec CLIC-mode 3, MTVT, `mnxti` dispatch, `bind` API); hardware-validated via the CLI `quirky-async` template |
 | Time driver (`time_driver`, `time-driver`) | done: SysTimer `MTIMER`/`MTIMERCMP` (ECLIC line 7) `Driver` impl with backup re-arm; hardware-validated via the CLI `quirky-async` template |
+| SPI0 | done: blocking master (modes 0-3, prescaler from the input clock), `embedded-hal` + `embedded-hal-async` `SpiBus` (cooperative async), `ExclusiveDevice` CS wrapper; hardware-validated via the CLI `st7789v` template |
+| timer PWM/delay/watchdog/ADC | to do (see below) |
 | Example `blinky_uart` | done, links for `riscv32imafc-unknown-none-elf` (compile-verified only) |
-| Test on real hardware | done for the I2C0/GPIO-AF path (blocking `quirky` template) and the ECLIC/SysTimer/async-I2C/UART path (`quirky-async` template): SSD1306 counter increments per screen change, onboard LED (PC13) blinks, and the async UART echo task responds in the terminal, on a GD32VW553-IOT-V2 style board (CH340, tyutool ISP flash) |
-| SPI/timer PWM/delay/watchdog/ADC | to do (see below) |
+| Test on real hardware | done for the I2C0/GPIO-AF path (blocking `quirky` template) and the ECLIC/SysTimer/async-I2C/UART path (`quirky-async` template): SSD1306 counter increments per screen change, onboard LED (PC13) blinks, and the async UART echo task responds in the terminal, on a GD32VW553-IOT-V2 style board (CH340, tyutool ISP flash). The SPI0 path is likewise validated via the CLI `st7789v` template (ST7789V TFT showing Quirky + counter, LED blinking) |
 
 ## Usage
 
@@ -72,7 +73,7 @@ Rust target: `riscv32imafc-unknown-none-elf`. Firmware binaries link with the
 - GPIO mode/pull/AF encodings and the UART init sequence follow the GD32VW55x
   SPL headers and examples; the `GD32VW55x_RM` (user manual) cross-check of
   access/reset semantics is still pending.
-- Roadmap: SPI, TIMER (PWM/delay), watchdogs, ADC.
+- Roadmap: TIMER (PWM/delay), watchdogs, ADC.
 
 ## License
 

@@ -1,6 +1,6 @@
 [package]
 name = "hasard-gd32vw553-hal"
-version = "0.5.0"
+version = "0.6.0"
 edition = "2024"
 description = "HAL for the GigaDevice GD32VW553 (RISC-V Nuclei N307, Wi-Fi 6 + BLE): GPIO, blocking UART and I2C, part of the Hasard ecosystem"
 authors = ["jorgeandrecastro"]
