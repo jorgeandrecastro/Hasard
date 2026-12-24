@@ -18,10 +18,13 @@ pub mod interrupt;
 #[cfg(feature = "time-driver")]
 pub mod time_driver;
 
+pub mod delay;
 pub mod gpio;
 pub mod i2c;
 pub mod spi;
+pub mod timer;
 pub mod uart;
+pub mod wdg;
 
 #[cfg(feature = "executor-thread")]
 pub mod executor {

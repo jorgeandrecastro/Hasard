@@ -1,5 +1,18 @@
 # Changelog
 
+## 0.7.0
+
+- Delay: blocking busy-wait on the SysTimer `MTIMER` (`delay`
+  module, `DelayNs` trait; selects `MTIMECTL.CLKSRC=1` on creation).
+- Timer PWM (`timer` module): TIMER0/1/2 channels 0-3 via raw
+  register offsets (prescaler/period computed from the input
+  clock, duty by ticks or percent). Hardware-validated via the CLI
+  `pwm-led-fade` template (external LED on PA2/TIMER1_CH2).
+- Watchdog (`wdg` module): FWDGT on IRC32K (enables+latches the
+  RCU IRC32K oscillator, prescaler DIV4-DIV256, reload, `feed()`).
+  Hardware-validated via the CLI `iwdg-reset` template (reset-cause
+  flags over UART, deliberate starvation reset loop).
+
 ## 0.6.0
 
 - SPI: blocking SPI0 master driver (`spi` module): modes 0-3,
