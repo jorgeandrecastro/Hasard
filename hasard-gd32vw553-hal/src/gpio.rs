@@ -237,4 +237,195 @@ impl<const PORT: u8, const N: u8> Input<PORT, N> {
         let v = regs::<PORT>().istat().read().bits();
         (v >> N) & 1 == 1
     }
+
+    /// Waits for a rising edge on this pin.
+    ///
+    /// With the `gpio-irq` feature the wait parks on the EXTI
+    /// interrupt (ECLIC lines 25-29, 42, 59) and wakes on the edge;
+    /// without it, the pin level is polled cooperatively (returns
+    /// when the pin reads high — level semantics, see module docs).
+    pub async fn wait_for_rising_edge(&mut self) {
+        self.wait_for_edge(true, false).await
+    }
+
+    /// Waits for a falling edge on this pin. See
+    /// [`Input::wait_for_rising_edge`] for the feature behaviour.
+    pub async fn wait_for_falling_edge(&mut self) {
+        self.wait_for_edge(false, true).await
+    }
+
+    async fn wait_for_edge(&mut self, rising: bool, falling: bool) {
+        #[cfg(feature = "gpio-irq")]
+        {
+            bind_exti_lines_once();
+            configure_exti::<PORT>(N, rising, falling);
+            let line_bit = 1u32 << N;
+            // Arm edges/route, then park. `EXTI_FIRED` latches bits the
+            // IRQ handler already cleared in PD (handler acks PD to
+            // deassert the line), so poll cannot miss an edge that fired
+            // between arm and park.
+            use core::sync::atomic::Ordering;
+            EXTI_FIRED.fetch_and(!line_bit, Ordering::SeqCst);
+            core::future::poll_fn(|cx| {
+                park_exti(cx.waker());
+                let pd = exti_regs().pd().read().bits();
+                let fired = EXTI_FIRED.load(Ordering::SeqCst);
+                if (pd | fired) & line_bit != 0 {
+                    exti_regs().pd().write(|w| unsafe { w.bits(line_bit) });
+                    EXTI_FIRED.fetch_and(!line_bit, Ordering::SeqCst);
+                    core::task::Poll::Ready(())
+                } else {
+                    core::task::Poll::Pending
+                }
+            })
+            .await
+        }
+        #[cfg(not(feature = "gpio-irq"))]
+        {
+            // Cooperative level polling: wake ourselves every poll and
+            // complete once the pin reaches the target level.
+            let want_high = rising;
+            core::future::poll_fn(|cx| {
+                cx.waker().wake_by_ref();
+                match self.is_high_raw() == want_high {
+                    true => core::task::Poll::Ready(()),
+                    false => core::task::Poll::Pending,
+                }
+            })
+            .await
+        }
+    }
+}
+
+/// EXTI register block (fixed-layout MMIO at EXTI_BASE).
+#[cfg(feature = "gpio-irq")]
+fn exti_regs() -> &'static pac::exti::RegisterBlock {
+    // SAFETY: fixed-layout EXTI register block at EXTI_BASE.
+    unsafe { &*(pac::memory_map::EXTI_BASE as *const pac::exti::RegisterBlock) }
+}
+
+/// SYSCFG register block (fixed-layout MMIO at SYSCFG_BASE).
+#[cfg(feature = "gpio-irq")]
+fn syscfg_regs() -> &'static pac::syscfg::RegisterBlock {
+    // SAFETY: fixed-layout SYSCFG register block at SYSCFG_BASE.
+    unsafe { &*(pac::memory_map::SYSCFG_BASE as *const pac::syscfg::RegisterBlock) }
+}
+
+/// Waker parked by the in-flight edge wait (single slot: one waiter
+/// at a time, like the I2C/UART IRQ drivers).
+#[cfg(feature = "gpio-irq")]
+static EXTI_WAKER: critical_section::Mutex<core::cell::RefCell<Option<core::task::Waker>>> =
+    critical_section::Mutex::new(core::cell::RefCell::new(None));
+
+/// Lines whose EXTI pending bit was latched by the IRQ handler. A
+/// software flag is needed because the handler must clear PD to
+/// deassert the ECLIC line, but the poll may not have observed PD yet.
+#[cfg(feature = "gpio-irq")]
+static EXTI_FIRED: core::sync::atomic::AtomicU32 = core::sync::atomic::AtomicU32::new(0);
+
+#[cfg(feature = "gpio-irq")]
+fn park_exti(waker: &core::task::Waker) {
+    critical_section::with(|cs| {
+        *EXTI_WAKER.borrow(cs).borrow_mut() = Some(waker.clone());
+    });
+}
+
+/// Shared EXTI handler (all lines): ack pending bits, latch them in
+/// `EXTI_FIRED`, then wake the parked waiter.
+#[cfg(feature = "gpio-irq")]
+extern "C" fn exti_wake() {
+    let regs = exti_regs();
+    let pd = regs.pd().read().bits();
+    if pd != 0 {
+        regs.pd().write(|w| unsafe { w.bits(pd) });
+        EXTI_FIRED.fetch_or(pd, core::sync::atomic::Ordering::SeqCst);
+    }
+    let waker = critical_section::with(|cs| EXTI_WAKER.borrow(cs).borrow_mut().take());
+    if let Some(waker) = waker {
+        waker.wake();
+    }
+}
+
+#[cfg(feature = "gpio-irq")]
+fn bind_exti_lines_once() {
+    use crate::interrupt::{ExternalInterrupt, Priority, bind};
+    use core::sync::atomic::{AtomicBool, Ordering};
+    static BOUND: AtomicBool = AtomicBool::new(false);
+    if BOUND.swap(true, Ordering::SeqCst) {
+        return;
+    }
+    for irq in [
+        ExternalInterrupt::EXTI0,
+        ExternalInterrupt::EXTI1,
+        ExternalInterrupt::EXTI2,
+        ExternalInterrupt::EXTI3,
+        ExternalInterrupt::EXTI4,
+        ExternalInterrupt::EXTI5_9,
+        ExternalInterrupt::EXTI10_15,
+    ] {
+        bind(irq, exti_wake, Priority::DEFAULT);
+    }
+}
+
+/// Routes EXTI line `line` to port `PORT` in SYSCFG and arms the
+/// requested edge(s) as interrupts (SPL `exti_init` sequence).
+#[cfg(feature = "gpio-irq")]
+fn configure_exti<const PORT: u8>(line: u8, rising: bool, falling: bool) {
+    // SYSCFG (and EXTI, same APB2 clock gate) must be clocked before
+    // any EXTISS/INTEN write sticks — the SPL examples enable
+    // RCU_SYSCFG before syscfg_exti_line_config().
+    // SAFETY: fixed-layout RCU register block at RCU_BASE.
+    let rcu = unsafe { &*(pac::memory_map::RCU_BASE as *const pac::rcu::RegisterBlock) };
+    rcu.apb2en().modify(|_r, w| w.syscfgen().set_bit());
+
+    let syscfg = syscfg_regs();
+    let shift = 4 * (line % 4) as u32;
+    let mask: u32 = 0xF << shift;
+    let value = u32::from(PORT) << shift;
+    let rmw = |reg_bits: u32| (reg_bits & !mask) | value;
+    match line / 4 {
+        0 => {
+            let r = syscfg.extiss0();
+            r.write(|w| unsafe { w.bits(rmw(r.read().bits())) });
+        }
+        1 => {
+            let r = syscfg.extiss1();
+            r.write(|w| unsafe { w.bits(rmw(r.read().bits())) });
+        }
+        2 => {
+            let r = syscfg.extiss2();
+            r.write(|w| unsafe { w.bits(rmw(r.read().bits())) });
+        }
+        _ => {
+            let r = syscfg.extiss3();
+            r.write(|w| unsafe { w.bits(rmw(r.read().bits())) });
+        }
+    }
+
+    let exti = exti_regs();
+    let bit = 1u32 << line;
+    // Clear any stale pending flag, reset mode/edge enables, then arm.
+    exti.pd().write(|w| unsafe { w.bits(bit) });
+    let clear = |bits: u32| bits & !bit;
+    let mut v = exti.inten().read().bits();
+    v = clear(v);
+    exti.inten().write(|w| unsafe { w.bits(v) });
+    let mut v = exti.even().read().bits();
+    v = clear(v);
+    exti.even().write(|w| unsafe { w.bits(v) });
+    let mut v = exti.rten().read().bits();
+    v = clear(v);
+    if rising {
+        v |= bit;
+    }
+    exti.rten().write(|w| unsafe { w.bits(v) });
+    let mut v = exti.ften().read().bits();
+    v = clear(v);
+    if falling {
+        v |= bit;
+    }
+    exti.ften().write(|w| unsafe { w.bits(v) });
+    let mut v = exti.inten().read().bits();
+    v |= bit;
+    exti.inten().write(|w| unsafe { w.bits(v) });
 }

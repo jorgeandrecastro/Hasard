@@ -126,3 +126,13 @@
   for `riscv32imafc-unknown-none-elf`. Not yet validated on hardware.
 - Known gaps: no clock-tree configuration, no timeouts, no interrupt/ECLIC
   runtime (inherited `riscv-rt` 0.18 limitation), no I2C/SPI/timer/delay yet.
+
+## 0.9.0 - 2026-12-24
+
+- GPIO: async edge waits behind `gpio-irq` (`wait_for_rising_edge` /
+  `wait_for_falling_edge`) on EXTI lines routed through SYSCFG, serviced by
+  ECLIC lines 25-29/42/59 (shared handler clears PD and latches in
+  `EXTI_FIRED` before waking; SYSCFG clock enabled on configure). Without
+  `gpio-irq`, edge waits poll the pin level cooperatively.
+- CLI: `gpio-irq-button` template (PA2 3-pin switch -> LED PC13 toggle +
+  UART log), hardware-validated on a GD32VW553 board.

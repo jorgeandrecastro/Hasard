@@ -20,7 +20,7 @@ struct Cli {
 enum Command {
     /// Generate a new embedded project.
     #[command(
-        after_help = "Supported combinations:\n  esp32-c3:       ld2410c, ssd1306, quirky, gc9a01\n  bl616:          quirky, ld2410c, gc9a01, boot-button, servo, flame-ssd1306, wdg-dma-ssd1306, ssd1306-counter, rtos-ssd1306-counter, wifi-sdk-rust (WiFi/RTOS require Bouffalo Lab SDK)\n  pico2:          quirky\n  pico2-w:        quirky, quirky-pio\n  ch32v203c8t6:   ssd1306, aht10, lm75a, apds9960, apds9930, vl53l0x, ld2410c, uart-irq-ld2410c, uart-dma-tx, uart-dma-rx, uart-dma-irq, iwdg-reset, crc-test, tim2-capture, gpio-irq-button, adc1-pot, adc1-dma, spi1-loopback, pwm-led-fade, dma-mem2mem, spi1-dma-tx, spi1-dma-irq, spi1-dma-loopback, gc9a01-quirky\n  gd32vw553:      quirky, quirky-async, st7789v, iwdg-reset, pwm-led-fade, adc-temp"
+        after_help = "Supported combinations:\n  esp32-c3:       ld2410c, ssd1306, quirky, gc9a01\n  bl616:          quirky, ld2410c, gc9a01, boot-button, servo, flame-ssd1306, wdg-dma-ssd1306, ssd1306-counter, rtos-ssd1306-counter, wifi-sdk-rust (WiFi/RTOS require Bouffalo Lab SDK)\n  pico2:          quirky\n  pico2-w:        quirky, quirky-pio\n  ch32v203c8t6:   ssd1306, aht10, lm75a, apds9960, apds9930, vl53l0x, ld2410c, uart-irq-ld2410c, uart-dma-tx, uart-dma-rx, uart-dma-irq, iwdg-reset, crc-test, tim2-capture, gpio-irq-button, adc1-pot, adc1-dma, spi1-loopback, pwm-led-fade, dma-mem2mem, spi1-dma-tx, spi1-dma-irq, spi1-dma-loopback, gc9a01-quirky\n  gd32vw553:      quirky, quirky-async, st7789v, iwdg-reset, pwm-led-fade, adc-temp, gpio-irq-button"
     )]
     New(NewArgs),
     /// Display Quirky, the Hasard mascot.
@@ -405,78 +405,195 @@ fn generate_project(args: NewArgs) -> Result<(), Box<dyn Error>> {
             "ch32v203c8t6",
             "uart-dma-tx",
             vec![
-                ("Cargo.toml", include_str!("../templates/ch32v203c8t6/uart-dma-tx/Cargo.toml.template")),
-                ("README.md", include_str!("../templates/ch32v203c8t6/uart-dma-tx/README.md")),
-                ("build.rs", include_str!("../templates/ch32v203c8t6/uart-dma-tx/build.rs")),
-                ("memory.x", include_str!("../templates/ch32v203c8t6/uart-dma-tx/memory.x")),
-                ("flash.sh", include_str!("../templates/ch32v203c8t6/uart-dma-tx/flash.sh")),
-                (".cargo/config.toml", include_str!("../templates/ch32v203c8t6/uart-dma-tx/cargo-config.toml")),
-                ("src/main.rs", include_str!("../templates/ch32v203c8t6/uart-dma-tx/src/main.rs")),
+                (
+                    "Cargo.toml",
+                    include_str!("../templates/ch32v203c8t6/uart-dma-tx/Cargo.toml.template"),
+                ),
+                (
+                    "README.md",
+                    include_str!("../templates/ch32v203c8t6/uart-dma-tx/README.md"),
+                ),
+                (
+                    "build.rs",
+                    include_str!("../templates/ch32v203c8t6/uart-dma-tx/build.rs"),
+                ),
+                (
+                    "memory.x",
+                    include_str!("../templates/ch32v203c8t6/uart-dma-tx/memory.x"),
+                ),
+                (
+                    "flash.sh",
+                    include_str!("../templates/ch32v203c8t6/uart-dma-tx/flash.sh"),
+                ),
+                (
+                    ".cargo/config.toml",
+                    include_str!("../templates/ch32v203c8t6/uart-dma-tx/cargo-config.toml"),
+                ),
+                (
+                    "src/main.rs",
+                    include_str!("../templates/ch32v203c8t6/uart-dma-tx/src/main.rs"),
+                ),
             ],
         ),
         (Chip::Ch32v203c8t6, Example::UartDmaRx) => (
             "ch32v203c8t6",
             "uart-dma-rx",
             vec![
-                ("Cargo.toml", include_str!("../templates/ch32v203c8t6/uart-dma-rx/Cargo.toml.template")),
-                ("README.md", include_str!("../templates/ch32v203c8t6/uart-dma-rx/README.md")),
-                ("build.rs", include_str!("../templates/ch32v203c8t6/uart-dma-rx/build.rs")),
-                ("memory.x", include_str!("../templates/ch32v203c8t6/uart-dma-rx/memory.x")),
-                ("flash.sh", include_str!("../templates/ch32v203c8t6/uart-dma-rx/flash.sh")),
-                (".cargo/config.toml", include_str!("../templates/ch32v203c8t6/uart-dma-rx/cargo-config.toml")),
-                ("src/main.rs", include_str!("../templates/ch32v203c8t6/uart-dma-rx/src/main.rs")),
+                (
+                    "Cargo.toml",
+                    include_str!("../templates/ch32v203c8t6/uart-dma-rx/Cargo.toml.template"),
+                ),
+                (
+                    "README.md",
+                    include_str!("../templates/ch32v203c8t6/uart-dma-rx/README.md"),
+                ),
+                (
+                    "build.rs",
+                    include_str!("../templates/ch32v203c8t6/uart-dma-rx/build.rs"),
+                ),
+                (
+                    "memory.x",
+                    include_str!("../templates/ch32v203c8t6/uart-dma-rx/memory.x"),
+                ),
+                (
+                    "flash.sh",
+                    include_str!("../templates/ch32v203c8t6/uart-dma-rx/flash.sh"),
+                ),
+                (
+                    ".cargo/config.toml",
+                    include_str!("../templates/ch32v203c8t6/uart-dma-rx/cargo-config.toml"),
+                ),
+                (
+                    "src/main.rs",
+                    include_str!("../templates/ch32v203c8t6/uart-dma-rx/src/main.rs"),
+                ),
             ],
         ),
         (Chip::Ch32v203c8t6, Example::UartDmaIrq) => (
             "ch32v203c8t6",
             "uart-dma-irq",
             vec![
-                ("Cargo.toml", include_str!("../templates/ch32v203c8t6/uart-dma-irq/Cargo.toml.template")),
-                ("README.md", include_str!("../templates/ch32v203c8t6/uart-dma-irq/README.md")),
-                ("build.rs", include_str!("../templates/ch32v203c8t6/uart-dma-irq/build.rs")),
-                ("memory.x", include_str!("../templates/ch32v203c8t6/uart-dma-irq/memory.x")),
-                ("flash.sh", include_str!("../templates/ch32v203c8t6/uart-dma-irq/flash.sh")),
-                (".cargo/config.toml", include_str!("../templates/ch32v203c8t6/uart-dma-irq/cargo-config.toml")),
-                ("src/main.rs", include_str!("../templates/ch32v203c8t6/uart-dma-irq/src/main.rs")),
+                (
+                    "Cargo.toml",
+                    include_str!("../templates/ch32v203c8t6/uart-dma-irq/Cargo.toml.template"),
+                ),
+                (
+                    "README.md",
+                    include_str!("../templates/ch32v203c8t6/uart-dma-irq/README.md"),
+                ),
+                (
+                    "build.rs",
+                    include_str!("../templates/ch32v203c8t6/uart-dma-irq/build.rs"),
+                ),
+                (
+                    "memory.x",
+                    include_str!("../templates/ch32v203c8t6/uart-dma-irq/memory.x"),
+                ),
+                (
+                    "flash.sh",
+                    include_str!("../templates/ch32v203c8t6/uart-dma-irq/flash.sh"),
+                ),
+                (
+                    ".cargo/config.toml",
+                    include_str!("../templates/ch32v203c8t6/uart-dma-irq/cargo-config.toml"),
+                ),
+                (
+                    "src/main.rs",
+                    include_str!("../templates/ch32v203c8t6/uart-dma-irq/src/main.rs"),
+                ),
             ],
         ),
         (Chip::Ch32v203c8t6, Example::IwdgReset) => (
             "ch32v203c8t6",
             "iwdg-reset",
             vec![
-                ("Cargo.toml", include_str!("../templates/ch32v203c8t6/iwdg-reset/Cargo.toml.template")),
-                ("README.md", include_str!("../templates/ch32v203c8t6/iwdg-reset/README.md")),
-                ("build.rs", include_str!("../templates/ch32v203c8t6/iwdg-reset/build.rs")),
-                ("memory.x", include_str!("../templates/ch32v203c8t6/iwdg-reset/memory.x")),
-                ("flash.sh", include_str!("../templates/ch32v203c8t6/iwdg-reset/flash.sh")),
-                (".cargo/config.toml", include_str!("../templates/ch32v203c8t6/iwdg-reset/cargo-config.toml")),
-                ("src/main.rs", include_str!("../templates/ch32v203c8t6/iwdg-reset/src/main.rs")),
+                (
+                    "Cargo.toml",
+                    include_str!("../templates/ch32v203c8t6/iwdg-reset/Cargo.toml.template"),
+                ),
+                (
+                    "README.md",
+                    include_str!("../templates/ch32v203c8t6/iwdg-reset/README.md"),
+                ),
+                (
+                    "build.rs",
+                    include_str!("../templates/ch32v203c8t6/iwdg-reset/build.rs"),
+                ),
+                (
+                    "memory.x",
+                    include_str!("../templates/ch32v203c8t6/iwdg-reset/memory.x"),
+                ),
+                (
+                    "flash.sh",
+                    include_str!("../templates/ch32v203c8t6/iwdg-reset/flash.sh"),
+                ),
+                (
+                    ".cargo/config.toml",
+                    include_str!("../templates/ch32v203c8t6/iwdg-reset/cargo-config.toml"),
+                ),
+                (
+                    "src/main.rs",
+                    include_str!("../templates/ch32v203c8t6/iwdg-reset/src/main.rs"),
+                ),
             ],
         ),
         (Chip::Ch32v203c8t6, Example::CrcTest) => (
             "ch32v203c8t6",
             "crc-test",
             vec![
-                ("Cargo.toml", include_str!("../templates/ch32v203c8t6/crc-test/Cargo.toml.template")),
-                ("README.md", include_str!("../templates/ch32v203c8t6/crc-test/README.md")),
+                (
+                    "Cargo.toml",
+                    include_str!("../templates/ch32v203c8t6/crc-test/Cargo.toml.template"),
+                ),
+                (
+                    "README.md",
+                    include_str!("../templates/ch32v203c8t6/crc-test/README.md"),
+                ),
                 ("build.rs", include_str!("../templates/ch32v203c8t6/crc-test/build.rs")),
                 ("memory.x", include_str!("../templates/ch32v203c8t6/crc-test/memory.x")),
                 ("flash.sh", include_str!("../templates/ch32v203c8t6/crc-test/flash.sh")),
-                (".cargo/config.toml", include_str!("../templates/ch32v203c8t6/crc-test/cargo-config.toml")),
-                ("src/main.rs", include_str!("../templates/ch32v203c8t6/crc-test/src/main.rs")),
+                (
+                    ".cargo/config.toml",
+                    include_str!("../templates/ch32v203c8t6/crc-test/cargo-config.toml"),
+                ),
+                (
+                    "src/main.rs",
+                    include_str!("../templates/ch32v203c8t6/crc-test/src/main.rs"),
+                ),
             ],
         ),
         (Chip::Ch32v203c8t6, Example::Tim2Capture) => (
             "ch32v203c8t6",
             "tim2-capture",
             vec![
-                ("Cargo.toml", include_str!("../templates/ch32v203c8t6/tim2-capture/Cargo.toml.template")),
-                ("README.md", include_str!("../templates/ch32v203c8t6/tim2-capture/README.md")),
-                ("build.rs", include_str!("../templates/ch32v203c8t6/tim2-capture/build.rs")),
-                ("memory.x", include_str!("../templates/ch32v203c8t6/tim2-capture/memory.x")),
-                ("flash.sh", include_str!("../templates/ch32v203c8t6/tim2-capture/flash.sh")),
-                (".cargo/config.toml", include_str!("../templates/ch32v203c8t6/tim2-capture/cargo-config.toml")),
-                ("src/main.rs", include_str!("../templates/ch32v203c8t6/tim2-capture/src/main.rs")),
+                (
+                    "Cargo.toml",
+                    include_str!("../templates/ch32v203c8t6/tim2-capture/Cargo.toml.template"),
+                ),
+                (
+                    "README.md",
+                    include_str!("../templates/ch32v203c8t6/tim2-capture/README.md"),
+                ),
+                (
+                    "build.rs",
+                    include_str!("../templates/ch32v203c8t6/tim2-capture/build.rs"),
+                ),
+                (
+                    "memory.x",
+                    include_str!("../templates/ch32v203c8t6/tim2-capture/memory.x"),
+                ),
+                (
+                    "flash.sh",
+                    include_str!("../templates/ch32v203c8t6/tim2-capture/flash.sh"),
+                ),
+                (
+                    ".cargo/config.toml",
+                    include_str!("../templates/ch32v203c8t6/tim2-capture/cargo-config.toml"),
+                ),
+                (
+                    "src/main.rs",
+                    include_str!("../templates/ch32v203c8t6/tim2-capture/src/main.rs"),
+                ),
             ],
         ),
 
@@ -562,18 +679,9 @@ fn generate_project(args: NewArgs) -> Result<(), Box<dyn Error>> {
                     "README.md",
                     include_str!("../templates/ch32v203c8t6/adc1-pot/README.md"),
                 ),
-                (
-                    "build.rs",
-                    include_str!("../templates/ch32v203c8t6/adc1-pot/build.rs"),
-                ),
-                (
-                    "memory.x",
-                    include_str!("../templates/ch32v203c8t6/adc1-pot/memory.x"),
-                ),
-                (
-                    "flash.sh",
-                    include_str!("../templates/ch32v203c8t6/adc1-pot/flash.sh"),
-                ),
+                ("build.rs", include_str!("../templates/ch32v203c8t6/adc1-pot/build.rs")),
+                ("memory.x", include_str!("../templates/ch32v203c8t6/adc1-pot/memory.x")),
+                ("flash.sh", include_str!("../templates/ch32v203c8t6/adc1-pot/flash.sh")),
                 (
                     ".cargo/config.toml",
                     include_str!("../templates/ch32v203c8t6/adc1-pot/cargo-config.toml"),
@@ -597,18 +705,9 @@ fn generate_project(args: NewArgs) -> Result<(), Box<dyn Error>> {
                     "README.md",
                     include_str!("../templates/ch32v203c8t6/adc1-dma/README.md"),
                 ),
-                (
-                    "build.rs",
-                    include_str!("../templates/ch32v203c8t6/adc1-dma/build.rs"),
-                ),
-                (
-                    "memory.x",
-                    include_str!("../templates/ch32v203c8t6/adc1-dma/memory.x"),
-                ),
-                (
-                    "flash.sh",
-                    include_str!("../templates/ch32v203c8t6/adc1-dma/flash.sh"),
-                ),
+                ("build.rs", include_str!("../templates/ch32v203c8t6/adc1-dma/build.rs")),
+                ("memory.x", include_str!("../templates/ch32v203c8t6/adc1-dma/memory.x")),
+                ("flash.sh", include_str!("../templates/ch32v203c8t6/adc1-dma/flash.sh")),
                 (
                     ".cargo/config.toml",
                     include_str!("../templates/ch32v203c8t6/adc1-dma/cargo-config.toml"),
@@ -980,18 +1079,12 @@ fn generate_project(args: NewArgs) -> Result<(), Box<dyn Error>> {
                 ("README.md", include_str!("../templates/gd32vw553/quirky/README.md")),
                 ("build.rs", include_str!("../templates/gd32vw553/quirky/build.rs")),
                 ("memory.x", include_str!("../templates/gd32vw553/quirky/memory.x")),
-                (
-                    "flash.sh",
-                    include_str!("../templates/gd32vw553/quirky/flash.sh"),
-                ),
+                ("flash.sh", include_str!("../templates/gd32vw553/quirky/flash.sh")),
                 (
                     ".cargo/config.toml",
                     include_str!("../templates/gd32vw553/quirky/cargo-config.toml"),
                 ),
-                (
-                    "src/main.rs",
-                    include_str!("../templates/gd32vw553/quirky/src/main.rs"),
-                ),
+                ("src/main.rs", include_str!("../templates/gd32vw553/quirky/src/main.rs")),
             ],
         ),
         (Chip::Gd32vw553, Example::QuirkyAsync) => (
@@ -1006,18 +1099,9 @@ fn generate_project(args: NewArgs) -> Result<(), Box<dyn Error>> {
                     "README.md",
                     include_str!("../templates/gd32vw553/quirky-async/README.md"),
                 ),
-                (
-                    "build.rs",
-                    include_str!("../templates/gd32vw553/quirky-async/build.rs"),
-                ),
-                (
-                    "memory.x",
-                    include_str!("../templates/gd32vw553/quirky-async/memory.x"),
-                ),
-                (
-                    "flash.sh",
-                    include_str!("../templates/gd32vw553/quirky-async/flash.sh"),
-                ),
+                ("build.rs", include_str!("../templates/gd32vw553/quirky-async/build.rs")),
+                ("memory.x", include_str!("../templates/gd32vw553/quirky-async/memory.x")),
+                ("flash.sh", include_str!("../templates/gd32vw553/quirky-async/flash.sh")),
                 (
                     ".cargo/config.toml",
                     include_str!("../templates/gd32vw553/quirky-async/cargo-config.toml"),
@@ -1039,10 +1123,7 @@ fn generate_project(args: NewArgs) -> Result<(), Box<dyn Error>> {
                 ("README.md", include_str!("../templates/gd32vw553/st7789v/README.md")),
                 ("build.rs", include_str!("../templates/gd32vw553/st7789v/build.rs")),
                 ("memory.x", include_str!("../templates/gd32vw553/st7789v/memory.x")),
-                (
-                    "flash.sh",
-                    include_str!("../templates/gd32vw553/st7789v/flash.sh"),
-                ),
+                ("flash.sh", include_str!("../templates/gd32vw553/st7789v/flash.sh")),
                 (
                     ".cargo/config.toml",
                     include_str!("../templates/gd32vw553/st7789v/cargo-config.toml"),
@@ -1064,10 +1145,7 @@ fn generate_project(args: NewArgs) -> Result<(), Box<dyn Error>> {
                 ("README.md", include_str!("../templates/gd32vw553/iwdg-reset/README.md")),
                 ("build.rs", include_str!("../templates/gd32vw553/iwdg-reset/build.rs")),
                 ("memory.x", include_str!("../templates/gd32vw553/iwdg-reset/memory.x")),
-                (
-                    "flash.sh",
-                    include_str!("../templates/gd32vw553/iwdg-reset/flash.sh"),
-                ),
+                ("flash.sh", include_str!("../templates/gd32vw553/iwdg-reset/flash.sh")),
                 (
                     ".cargo/config.toml",
                     include_str!("../templates/gd32vw553/iwdg-reset/cargo-config.toml"),
@@ -1086,13 +1164,13 @@ fn generate_project(args: NewArgs) -> Result<(), Box<dyn Error>> {
                     "Cargo.toml",
                     include_str!("../templates/gd32vw553/pwm-led-fade/Cargo.toml.template"),
                 ),
-                ("README.md", include_str!("../templates/gd32vw553/pwm-led-fade/README.md")),
+                (
+                    "README.md",
+                    include_str!("../templates/gd32vw553/pwm-led-fade/README.md"),
+                ),
                 ("build.rs", include_str!("../templates/gd32vw553/pwm-led-fade/build.rs")),
                 ("memory.x", include_str!("../templates/gd32vw553/pwm-led-fade/memory.x")),
-                (
-                    "flash.sh",
-                    include_str!("../templates/gd32vw553/pwm-led-fade/flash.sh"),
-                ),
+                ("flash.sh", include_str!("../templates/gd32vw553/pwm-led-fade/flash.sh")),
                 (
                     ".cargo/config.toml",
                     include_str!("../templates/gd32vw553/pwm-led-fade/cargo-config.toml"),
@@ -1114,10 +1192,7 @@ fn generate_project(args: NewArgs) -> Result<(), Box<dyn Error>> {
                 ("README.md", include_str!("../templates/gd32vw553/adc-temp/README.md")),
                 ("build.rs", include_str!("../templates/gd32vw553/adc-temp/build.rs")),
                 ("memory.x", include_str!("../templates/gd32vw553/adc-temp/memory.x")),
-                (
-                    "flash.sh",
-                    include_str!("../templates/gd32vw553/adc-temp/flash.sh"),
-                ),
+                ("flash.sh", include_str!("../templates/gd32vw553/adc-temp/flash.sh")),
                 (
                     ".cargo/config.toml",
                     include_str!("../templates/gd32vw553/adc-temp/cargo-config.toml"),
@@ -1125,6 +1200,40 @@ fn generate_project(args: NewArgs) -> Result<(), Box<dyn Error>> {
                 (
                     "src/main.rs",
                     include_str!("../templates/gd32vw553/adc-temp/src/main.rs"),
+                ),
+            ],
+        ),
+        (Chip::Gd32vw553, Example::GpioIrqButton) => (
+            "gd32vw553",
+            "gpio-irq-button",
+            vec![
+                (
+                    "Cargo.toml",
+                    include_str!("../templates/gd32vw553/gpio-irq-button/Cargo.toml.template"),
+                ),
+                (
+                    "README.md",
+                    include_str!("../templates/gd32vw553/gpio-irq-button/README.md"),
+                ),
+                (
+                    "build.rs",
+                    include_str!("../templates/gd32vw553/gpio-irq-button/build.rs"),
+                ),
+                (
+                    "memory.x",
+                    include_str!("../templates/gd32vw553/gpio-irq-button/memory.x"),
+                ),
+                (
+                    "flash.sh",
+                    include_str!("../templates/gd32vw553/gpio-irq-button/flash.sh"),
+                ),
+                (
+                    ".cargo/config.toml",
+                    include_str!("../templates/gd32vw553/gpio-irq-button/cargo-config.toml"),
+                ),
+                (
+                    "src/main.rs",
+                    include_str!("../templates/gd32vw553/gpio-irq-button/src/main.rs"),
                 ),
             ],
         ),
@@ -1649,18 +1758,10 @@ fn generate_project(args: NewArgs) -> Result<(), Box<dyn Error>> {
             .into());
         }
         (Chip::Esp32C3, Example::AdcTemp) => {
-            return Err(io::Error::new(
-                io::ErrorKind::InvalidInput,
-                "adc-temp is only available for gd32vw553",
-            )
-            .into());
+            return Err(io::Error::new(io::ErrorKind::InvalidInput, "adc-temp is only available for gd32vw553").into());
         }
         (Chip::Esp32C3, Example::St7789v) => {
-            return Err(io::Error::new(
-                io::ErrorKind::InvalidInput,
-                "st7789v is only available for gd32vw553",
-            )
-            .into());
+            return Err(io::Error::new(io::ErrorKind::InvalidInput, "st7789v is only available for gd32vw553").into());
         }
         (Chip::Esp32C3, Example::QuirkyAsync) => {
             return Err(io::Error::new(
@@ -1679,7 +1780,7 @@ fn generate_project(args: NewArgs) -> Result<(), Box<dyn Error>> {
         (Chip::Gd32vw553, _) => {
             return Err(io::Error::new(
                 io::ErrorKind::InvalidInput,
-                "gd32vw553 supports only the quirky, quirky-async, st7789v, iwdg-reset, pwm-led-fade and adc-temp examples",
+                "gd32vw553 supports only the quirky, quirky-async, st7789v, iwdg-reset, pwm-led-fade, adc-temp and gpio-irq-button examples",
             )
             .into());
         }
@@ -1862,8 +1963,10 @@ fn generate_project(args: NewArgs) -> Result<(), Box<dyn Error>> {
         }
     }
 
-    let needs_quirky_asset = matches!(args.example, Example::Quirky | Example::QuirkyAsync | Example::QuirkyPio | Example::Gc9a01Quirky)
-        || (matches!(args.chip, Chip::Bl616) && matches!(args.example, Example::Gc9a01))
+    let needs_quirky_asset = matches!(
+        args.example,
+        Example::Quirky | Example::QuirkyAsync | Example::QuirkyPio | Example::Gc9a01Quirky
+    ) || (matches!(args.chip, Chip::Bl616) && matches!(args.example, Example::Gc9a01))
         || (matches!(args.chip, Chip::Gd32vw553) && matches!(args.example, Example::St7789v))
         || (matches!(args.chip, Chip::Bl616) && matches!(args.example, Example::BootButton));
     if needs_quirky_asset {

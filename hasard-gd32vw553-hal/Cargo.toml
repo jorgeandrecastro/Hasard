@@ -1,6 +1,6 @@
 [package]
 name = "hasard-gd32vw553-hal"
-version = "0.8.0"
+version = "0.9.0"
 edition = "2024"
 description = "HAL for the GigaDevice GD32VW553 (RISC-V Nuclei N307, Wi-Fi 6 + BLE): GPIO, blocking UART and I2C, part of the Hasard ecosystem"
 authors = ["jorgeandrecastro"]
@@ -47,6 +47,10 @@ i2c-irq = ["_eclic"]
 # Interrupt-driven async UART waits (TX/RX IRQ). Without it, async
 # UART methods poll cooperatively.
 uart-irq = ["_eclic"]
+
+# Interrupt-driven async GPIO edge waits (EXTI lines through the
+# ECLIC). Without it, edge waits poll the pin level cooperatively.
+gpio-irq = ["_eclic"]
 
 # SysTimer Hasard time driver with ECLIC-backed `schedule_wake` (see
 # `time_driver` module; the application selects the tick rate through

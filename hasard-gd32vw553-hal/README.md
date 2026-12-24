@@ -6,12 +6,12 @@ Hardware Abstraction Layer (HAL) for the **GigaDevice GD32VW553** microcontrolle
 [Hasard](https://github.com/jorgeandrecastro/Hasard) ecosystem, like
 `hasard-bl61x-hal` for the BL61x.
 
-## Status: 0.8.0, skeleton + ECLIC async runtime (blocking GPIO + UART + I2C + SPI + PWM + watchdog + ADC, async I2C/UART/time)
+## Status: 0.9.0, skeleton + ECLIC async runtime (blocking GPIO + UART + I2C + SPI + PWM + watchdog + ADC, async I2C/UART/GPIO/time)
 
 | Item | State |
 |---|---|
 | PAC re-export (`hasard_gd32vw553_hal::pac`), `riscv_rt::entry` re-export | done |
-| GPIO (ports A/B/C) | done: typed `Pin` → `Input`/`Output`/`Alternate` conversion (mode, pull, AF, output speed), port clock enabled on conversion, `embedded-hal` digital traits |
+| GPIO (ports A/B/C) | done: typed `Pin` → `Input`/`Output`/`Alternate` conversion (mode, pull, AF, output speed), port clock enabled on conversion, `embedded-hal` digital traits; with `gpio-irq`, `wait_for_rising_edge`/`wait_for_falling_edge` park on EXTI interrupts (SYSCFG-routed, ECLIC lines 25-29/42/59), cooperative level polling otherwise |
 | UART (`USART0`/`UART1`/`UART2`) | done: blocking 8N1 polling, baud divider from the input clock (oversampling 16), inherent `read_byte`/`write_byte`/`write_all` + `core::fmt::Write` (no `embedded-hal` serial traits: removed in embedded-hal 1.0); with `uart-irq`, `write_async`/`read_async`/`flush_async` park on TX/RX interrupts (handler masks sources, overrun reported) |
 | I2C (`I2C0`/`I2C1`) | done: blocking master, AUTOEND byte-count transfers (255-byte chunks), NACK detection + poll timeout, TIMING computed from the input clock, `embedded-hal` + `embedded-hal-async` i2c `I2c` traits; with `i2c-irq`, async transfers park on EV/ER interrupts (polling fallback otherwise) |
 | ECLIC runtime (`interrupt`, `_eclic`) | done following the BL61x CLIC pattern adapted to the N307 ECLIC (mtvec CLIC-mode 3, MTVT, `mnxti` dispatch, `bind` API); hardware-validated via the CLI `quirky-async` template |
@@ -22,7 +22,7 @@ Hardware Abstraction Layer (HAL) for the **GigaDevice GD32VW553** microcontrolle
 | Watchdog (`wdg`) | done: FWDGT on IRC32K (prescaler DIV4-256, reload, `feed`); hardware-validated via the CLI `iwdg-reset` template (reset-cause flags over UART, deliberate starvation reset loop) |
 | ADC (`adc`) | done: blocking single-shot conversions (software trigger, EOC polling), clock prescaler + sample time config, channels 0-8 + internal temperature (9) and Vrefint (10); hardware-validated via the CLI `adc-temp` template (die temperature + Vref over UART, no external hardware) |
 | Example `blinky_uart` | done, links for `riscv32imafc-unknown-none-elf` (compile-verified only) |
-| Test on real hardware | done for the I2C0/GPIO-AF path (blocking `quirky` template) and the ECLIC/SysTimer/async-I2C/UART path (`quirky-async` template): SSD1306 counter increments per screen change, onboard LED (PC13) blinks, and the async UART echo task responds in the terminal, on a GD32VW553-IOT-V2 style board (CH340, tyutool ISP flash). The SPI0 path is likewise validated via the CLI `st7789v` template (ST7789V TFT showing Quirky + counter, LED blinking). Timer PWM, FWDGT watchdog, SysTimer delay and the ADC internal channels are validated via the `pwm-led-fade`, `iwdg-reset` and `adc-temp` templates |
+| Test on real hardware | done for the I2C0/GPIO-AF path (blocking `quirky` template) and the ECLIC/SysTimer/async-I2C/UART path (`quirky-async` template): SSD1306 counter increments per screen change, onboard LED (PC13) blinks, and the async UART echo task responds in the terminal, on a GD32VW553-IOT-V2 style board (CH340, tyutool ISP flash). The SPI0 path is likewise validated via the CLI `st7789v` template (ST7789V TFT showing Quirky + counter, LED blinking). Timer PWM, FWDGT watchdog, SysTimer delay and the ADC internal channels are validated via the `pwm-led-fade`, `iwdg-reset` and `adc-temp` templates. EXTI async GPIO edge waits are validated via the `gpio-irq-button` template (PA2 3-pin switch, LED toggle + UART log) |
 
 ## Usage
 
@@ -56,6 +56,7 @@ Rust target: `riscv32imafc-unknown-none-elf`. Firmware binaries link with the
 | `memory-x` | provides the PAC `memory.x` (FLASH 0x0800_0000, RAM 0x2000_0000/320K) to the linker |
 | `i2c-irq` | interrupt-driven async I2C through the ECLIC runtime (implies `_eclic`) |
 | `uart-irq` | interrupt-driven async UART waits through the ECLIC runtime (implies `_eclic`) |
+| `gpio-irq` | interrupt-driven async GPIO edge waits through EXTI/ECLIC (implies `_eclic`) |
 | `time-driver` | SysTimer Hasard time driver (implies `_eclic`; select the tick rate via `hasard-time-driver` features) |
 | `time` | `hasard-time` re-export path (dependency only) |
 | `executor-thread` | `hasard-executor` with the `platform-riscv32-n307` idle (wfi with interrupts enabled, like the BL61x e907 platform) |
