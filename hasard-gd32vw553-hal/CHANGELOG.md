@@ -1,5 +1,14 @@
 # Changelog
 
+## 0.8.0
+
+- ADC (`adc` module): blocking single-shot driver (software
+  trigger + EOC polling), clock prescaler and sample-time config,
+  external channels 0-8 plus internal temperature (9) and Vrefint
+  (10). No calibration (none exists in the SPL for this ADC).
+  Hardware-validated via the CLI `adc-temp` template (stable die
+  temperature ~24 C and Vrefint ~1155 mV over UART).
+
 ## 0.7.0
 
 - Delay: blocking busy-wait on the SysTimer `MTIMER` (`delay`

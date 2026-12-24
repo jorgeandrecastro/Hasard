@@ -18,6 +18,7 @@ pub mod interrupt;
 #[cfg(feature = "time-driver")]
 pub mod time_driver;
 
+pub mod adc;
 pub mod delay;
 pub mod gpio;
 pub mod i2c;
