@@ -20,7 +20,7 @@ struct Cli {
 enum Command {
     /// Generate a new embedded project.
     #[command(
-        after_help = "Supported combinations:\n  esp32-c3:       ld2410c, ssd1306, quirky, gc9a01\n  bl616:          quirky, ld2410c, gc9a01, boot-button, servo, flame-ssd1306, wdg-dma-ssd1306, ssd1306-counter, rtos-ssd1306-counter, wifi-sdk-rust (WiFi/RTOS require Bouffalo Lab SDK)\n  pico2:          quirky\n  pico2-w:        quirky, quirky-pio\n  ch32v203c8t6:   ssd1306, aht10, lm75a, apds9960, apds9930, vl53l0x, ld2410c, uart-irq-ld2410c, uart-dma-tx, uart-dma-rx, uart-dma-irq, iwdg-reset, crc-test, tim2-capture, gpio-irq-button, adc1-pot, adc1-dma, spi1-loopback, pwm-led-fade, dma-mem2mem, spi1-dma-tx, spi1-dma-irq, spi1-dma-loopback, gc9a01-quirky\n  gd32vw553:      quirky, quirky-async"
+        after_help = "Supported combinations:\n  esp32-c3:       ld2410c, ssd1306, quirky, gc9a01\n  bl616:          quirky, ld2410c, gc9a01, boot-button, servo, flame-ssd1306, wdg-dma-ssd1306, ssd1306-counter, rtos-ssd1306-counter, wifi-sdk-rust (WiFi/RTOS require Bouffalo Lab SDK)\n  pico2:          quirky\n  pico2-w:        quirky, quirky-pio\n  ch32v203c8t6:   ssd1306, aht10, lm75a, apds9960, apds9930, vl53l0x, ld2410c, uart-irq-ld2410c, uart-dma-tx, uart-dma-rx, uart-dma-irq, iwdg-reset, crc-test, tim2-capture, gpio-irq-button, adc1-pot, adc1-dma, spi1-loopback, pwm-led-fade, dma-mem2mem, spi1-dma-tx, spi1-dma-irq, spi1-dma-loopback, gc9a01-quirky\n  gd32vw553:      quirky, quirky-async, st7789v"
     )]
     New(NewArgs),
     /// Display Quirky, the Hasard mascot.
@@ -127,6 +127,8 @@ enum Example {
     Quirky,
     #[value(name = "quirky-async")]
     QuirkyAsync,
+    #[value(name = "st7789v")]
+    St7789v,
     #[value(name = "quirky-pio")]
     QuirkyPio,
 }
@@ -1024,6 +1026,31 @@ fn generate_project(args: NewArgs) -> Result<(), Box<dyn Error>> {
                 ),
             ],
         ),
+        (Chip::Gd32vw553, Example::St7789v) => (
+            "gd32vw553",
+            "st7789v",
+            vec![
+                (
+                    "Cargo.toml",
+                    include_str!("../templates/gd32vw553/st7789v/Cargo.toml.template"),
+                ),
+                ("README.md", include_str!("../templates/gd32vw553/st7789v/README.md")),
+                ("build.rs", include_str!("../templates/gd32vw553/st7789v/build.rs")),
+                ("memory.x", include_str!("../templates/gd32vw553/st7789v/memory.x")),
+                (
+                    "flash.sh",
+                    include_str!("../templates/gd32vw553/st7789v/flash.sh"),
+                ),
+                (
+                    ".cargo/config.toml",
+                    include_str!("../templates/gd32vw553/st7789v/cargo-config.toml"),
+                ),
+                (
+                    "src/main.rs",
+                    include_str!("../templates/gd32vw553/st7789v/src/main.rs"),
+                ),
+            ],
+        ),
         (Chip::Bl616, Example::Ld2410c) => (
             "bl616",
             "ld2410c",
@@ -1544,6 +1571,13 @@ fn generate_project(args: NewArgs) -> Result<(), Box<dyn Error>> {
             )
             .into());
         }
+        (Chip::Esp32C3, Example::St7789v) => {
+            return Err(io::Error::new(
+                io::ErrorKind::InvalidInput,
+                "st7789v is only available for gd32vw553",
+            )
+            .into());
+        }
         (Chip::Esp32C3, Example::QuirkyAsync) => {
             return Err(io::Error::new(
                 io::ErrorKind::InvalidInput,
@@ -1561,7 +1595,7 @@ fn generate_project(args: NewArgs) -> Result<(), Box<dyn Error>> {
         (Chip::Gd32vw553, _) => {
             return Err(io::Error::new(
                 io::ErrorKind::InvalidInput,
-                "gd32vw553 supports only the quirky and quirky-async examples",
+                "gd32vw553 supports only the quirky, quirky-async and st7789v examples",
             )
             .into());
         }
@@ -1745,7 +1779,9 @@ fn generate_project(args: NewArgs) -> Result<(), Box<dyn Error>> {
     }
 
     let needs_quirky_asset = matches!(args.example, Example::Quirky | Example::QuirkyAsync | Example::QuirkyPio | Example::Gc9a01Quirky)
-        || (matches!(args.chip, Chip::Bl616) && matches!(args.example, Example::Gc9a01 | Example::BootButton));
+        || (matches!(args.chip, Chip::Bl616) && matches!(args.example, Example::Gc9a01))
+        || (matches!(args.chip, Chip::Gd32vw553) && matches!(args.example, Example::St7789v))
+        || (matches!(args.chip, Chip::Bl616) && matches!(args.example, Example::BootButton));
     if needs_quirky_asset {
         let assets = root.join("assets");
         fs::create_dir_all(&assets)?;
