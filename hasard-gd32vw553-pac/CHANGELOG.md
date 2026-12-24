@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.1.3
+
+- Docs: SPI0 path also hardware-validated (CLI `st7789v` template).
+  No code change.
+
+
 ## 0.1.2
 
 - Docs: the async ECLIC/IRQ path (through the HAL) is now also
