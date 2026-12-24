@@ -145,11 +145,14 @@
 
 ## 0.11.0 - 2026-12-24
 
-- DMA: blocking single-data driver (`dma` module, CH0-7, memory-to-peripheral
-  byte transfers, FTF/error handling).
-- UART: `write_all_dma_blocking(ch, subperi, data)` (USART0 TX = CH7/SUBPERI4)
-  copies through an SRAM bounce buffer (DMA cannot read flash-resident data on
-  this MCU).
-- SPI: `write_dma_blocking(tx_ch, subperi, data)` TX-only (SPI0 = CH3/SUBPERI3),
-  SRAM bounce buffer, waits for SPI not-busy then clears DMATEN.
+- DMA: blocking single-data driver (`dma` module, CH0-7), memory↔peripheral,
+  FTF/error handling. **GD32VW553 DMA reads SRAM only** (flash-resident data is
+  not DMA-readable) — copy to an SRAM buffer or let the helpers fall back.
+- UART: `write_all_dma_blocking(ch, subperi, data)` (USART0 TX = CH7/SUBPERI4),
+  SRAM bounce buffer. Hardware-validated via `uart-dma-tx`.
+- SPI: `write_dma_blocking` / `Spi::with_tx_dma(tx_ch, rx_ch, subperi)` (SPI0
+  TX=CH3 RX=CH2 SUBPERI3) routes `SpiBus` writes through a continuous DMA TX+RX
+  transfer (RX drained to avoid full-duplex overrun/banding). Flash-resident
+  buffers fall back to CPU; SRAM buffers use DMA. Hardware-validated on ST7789V
+  (Quirky sprite + text clean).
 - CLI: `uart-dma-tx` template (GD32VW553), hardware-validated (DMA ticks + LED).

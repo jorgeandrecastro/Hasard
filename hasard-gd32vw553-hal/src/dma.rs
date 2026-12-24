@@ -5,6 +5,11 @@
 //!
 //! Sub-peripheral request mapping (GD32VW55x examples): USART0 TX =
 //! CH7/SUBPERI4; SPI0 TX = CH3/SUBPERI3; SPI0 RX = CH2/SUBPERI3.
+//!
+//! **Important:** on GD32VW553 the DMA reads from memory-mapped SRAM
+//! addresses; flash-resident (`.rodata`/`static const`) buffers are not
+//! DMA-readable. Copy flash data into an SRAM buffer before DMA (the
+//! UART/SPI helpers do this / fall back to CPU where needed).
 
 use crate::pac;
 
@@ -100,14 +105,14 @@ fn flag_reg(ch: u8) -> FlagReg {
     FlagReg { intf, intc, shift }
 }
 
-fn clear_flags(ch: u8) {
+pub(crate) fn clear_flags(ch: u8) {
     let f = flag_reg(ch);
     unsafe {
         wr(f.intc, 0x3Du32 << f.shift);
     } // FEEIFC|SDEIFC|TAEIFC|HTFIFC|FTFIFC
 }
 
-fn read_flags(ch: u8) -> u32 {
+pub(crate) fn read_flags(ch: u8) -> u32 {
     let f = flag_reg(ch);
     ((unsafe { rd(f.intf) }) >> f.shift) & 0x3F
 }

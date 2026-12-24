@@ -54,6 +54,7 @@ impl Default for Config {
 /// Blocking SPI0 master (8-bit words, MSB first, software NSS).
 pub struct Spi {
     regs: pac::Spi,
+    dma: Option<(u8, u8, u8)>, // (tx_ch, rx_ch, subperi)
 }
 
 /// `SPI0` alias (single instance on this chip).
@@ -75,7 +76,7 @@ fn prescaler(input_clock_hz: u32, frequency_hz: u32) -> u8 {
 impl Spi {
     /// Creates and enables the SPI master (software NSS inactive-high).
     pub fn new(regs: pac::Spi, config: Config) -> Self {
-        let spi = Self { regs };
+        let spi = Self { regs, dma: None };
         let psc = prescaler(config.input_clock_hz, config.frequency_hz);
         let (ckpl, ckph) = match (config.mode.polarity, config.mode.phase) {
             (Polarity::IdleLow, Phase::CaptureOnFirstTransition) => (false, false),
@@ -125,6 +126,22 @@ impl Spi {
         while self.regs.stat().read().trans().bit_is_set() {}
     }
 
+    /// Enables DMA-backed TX for subsequent `write`/`SpiBus` calls.
+    /// `tx_ch`/`rx_ch`/`subperi`: SPI0 TX=CH3 RX=CH2 SUBPERI3 (examples).
+    ///
+    /// RX DMA drains the bytes clocked during TX to prevent SPI RX
+    /// overrun (full-duplex), so writes stay continuous (no chunk gaps).
+    ///
+    /// **Important:** GD32VW553 DMA reads memory addresses (SRAM), not
+    /// flash-mapped const data. Buffers whose address is not in SRAM are
+    /// sent by CPU automatically (and a failed DMA on an SRAM buffer
+    /// falls back to CPU). This avoids corrupted pixels when blitting a
+    /// `static` sprite stored in flash.
+    pub fn with_tx_dma(mut self, tx_ch: u8, rx_ch: u8, subperi: u8) -> Self {
+        self.dma = Some((tx_ch, rx_ch, subperi));
+        self
+    }
+
     /// Writes `data` using DMA channel `tx_ch` (blocking, TX only).
     ///
     /// `subperi` is the DMA sub-peripheral request (GD32VW55x examples:
@@ -132,28 +149,89 @@ impl Spi {
     /// by reading DR is not needed in master TX-only; for full-duplex use
     /// `transfer_dma_blocking`).
     pub fn write_dma_blocking(&mut self, tx_ch: u8, subperi: u8, data: &[u8]) -> Result<(), crate::dma::DmaError> {
+        self.write_dma_blocking_rx(tx_ch, tx_ch, subperi, false, data)
+    }
+
+    fn write_dma_blocking_rx(
+        &mut self,
+        tx_ch: u8,
+        rx_ch: u8,
+        subperi: u8,
+        rx_drain: bool,
+        data: &[u8],
+    ) -> Result<(), crate::dma::DmaError> {
         if data.is_empty() {
             return Ok(());
         }
         // DATA is at offset 0x0C in the SPI register block.
         let periph_addr = (&*self.regs as *const pac::spi::RegisterBlock as u32) + 0x0C;
-        self.regs.ctl1().modify(|_, w| w.dmaten().set_bit());
         let mut off = 0usize;
-        let mut res = Ok(());
+        // Single contiguous DMA transfer (no per-chunk gaps that would show up
+        // as banding on a display). Buffer must be DMA-readable (SRAM).
         while off < data.len() {
-            let mut bounce = [0u8; 64];
-            let n = core::cmp::min(bounce.len(), data.len() - off);
-            bounce[..n].copy_from_slice(&data[off..off + n]);
-            // SAFETY: bounce is SRAM-valid for the blocking transfer; periph is SPI DATA.
-            res = unsafe { crate::dma::write_bytes_blocking(tx_ch, periph_addr, &bounce[..n], subperi) };
-            if res.is_err() {
-                break;
+            let n = core::cmp::min(data.len() - off, u16::MAX as usize);
+            let ptr = unsafe { data.as_ptr().add(off) };
+            let mut sink: u8 = 0;
+            if rx_drain {
+                // SAFETY: sink is SRAM-valid for the transfer; periph is SPI DATA.
+                unsafe {
+                    crate::dma::start(
+                        rx_ch,
+                        crate::dma::DmaConfig {
+                            direction: crate::dma::Direction::PeripheralToMemory,
+                            periph_addr,
+                            memory_addr: (&mut sink as *mut u8) as u32,
+                            len: n as u16,
+                            periph_width: crate::dma::Width::Byte,
+                            memory_width: crate::dma::Width::Byte,
+                            periph_inc: false,
+                            memory_inc: false,
+                            subperi,
+                        },
+                    )?;
+                }
             }
+            // SAFETY: buffer valid for the transfer; periph is SPI DATA.
+            unsafe {
+                crate::dma::start(
+                    tx_ch,
+                    crate::dma::DmaConfig {
+                        direction: crate::dma::Direction::MemoryToPeripheral,
+                        periph_addr,
+                        memory_addr: ptr as u32,
+                        len: n as u16,
+                        periph_width: crate::dma::Width::Byte,
+                        memory_width: crate::dma::Width::Byte,
+                        periph_inc: false,
+                        memory_inc: true,
+                        subperi,
+                    },
+                )?;
+            }
+            if rx_drain {
+                self.regs.ctl1().modify(|_, w| w.dmaren().set_bit().dmaten().set_bit());
+            } else {
+                self.regs.ctl1().modify(|_, w| w.dmaten().set_bit());
+            }
+            let res = crate::dma::wait(tx_ch);
+            if rx_drain {
+                let _ = crate::dma::wait(rx_ch);
+            }
+            // Wait for the last byte to fully shift out.
+            while self.regs.stat().read().trans().bit_is_set() {}
+            self.regs
+                .ctl1()
+                .modify(|_, w| w.dmaren().clear_bit().dmaten().clear_bit());
+            // Drain any residual RX.
+            while self.regs.stat().read().rbne().bit_is_set() {
+                let _ = self.regs.data().read().data().bits();
+            }
+            let _ = self.regs.stat().read().bits();
+            let _ = self.regs.data().read().bits();
+            res?;
             off += n;
         }
-        self.wait_not_busy();
-        self.regs.ctl1().modify(|_, w| w.dmaten().clear_bit());
-        res
+        Ok(())
     }
 
     fn transfer_blocking(&mut self, read: &mut [u8], write: &[u8]) {
@@ -170,6 +248,21 @@ impl Spi {
     }
 
     fn write_blocking(&mut self, buf: &[u8]) {
+        if let Some((tx_ch, rx_ch, subperi)) = self.dma {
+            let ptr = buf.as_ptr() as u32;
+            let in_sram = ptr >= 0x2000_0000 && ptr < 0x2005_0000;
+            if in_sram && self.write_dma_blocking_rx(tx_ch, rx_ch, subperi, true, buf).is_ok() {
+                return;
+            }
+            // Flash-resident buffers are not DMA-readable on this MCU; fall back to CPU.
+            if !in_sram {
+                for &tx in buf {
+                    let _ = self.transfer_byte_blocking(tx);
+                }
+                return;
+            }
+            // DMA failed for SRAM buffer: fall back.
+        }
         for &tx in buf {
             let _ = self.transfer_byte_blocking(tx);
         }
