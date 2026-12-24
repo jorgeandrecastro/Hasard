@@ -20,7 +20,7 @@ struct Cli {
 enum Command {
     /// Generate a new embedded project.
     #[command(
-        after_help = "Supported combinations:\n  esp32-c3:       ld2410c, ssd1306, quirky, gc9a01\n  bl616:          quirky, ld2410c, gc9a01, boot-button, servo, flame-ssd1306, wdg-dma-ssd1306, ssd1306-counter, rtos-ssd1306-counter, wifi-sdk-rust (WiFi/RTOS require Bouffalo Lab SDK)\n  pico2:          quirky\n  pico2-w:        quirky, quirky-pio\n  ch32v203c8t6:   ssd1306, aht10, lm75a, apds9960, apds9930, vl53l0x, ld2410c, uart-irq-ld2410c, uart-dma-tx, uart-dma-rx, uart-dma-irq, iwdg-reset, crc-test, tim2-capture, gpio-irq-button, adc1-pot, adc1-dma, spi1-loopback, pwm-led-fade, dma-mem2mem, spi1-dma-tx, spi1-dma-irq, spi1-dma-loopback, gc9a01-quirky\n  gd32vw553:      quirky, quirky-async, st7789v, iwdg-reset, pwm-led-fade"
+        after_help = "Supported combinations:\n  esp32-c3:       ld2410c, ssd1306, quirky, gc9a01\n  bl616:          quirky, ld2410c, gc9a01, boot-button, servo, flame-ssd1306, wdg-dma-ssd1306, ssd1306-counter, rtos-ssd1306-counter, wifi-sdk-rust (WiFi/RTOS require Bouffalo Lab SDK)\n  pico2:          quirky\n  pico2-w:        quirky, quirky-pio\n  ch32v203c8t6:   ssd1306, aht10, lm75a, apds9960, apds9930, vl53l0x, ld2410c, uart-irq-ld2410c, uart-dma-tx, uart-dma-rx, uart-dma-irq, iwdg-reset, crc-test, tim2-capture, gpio-irq-button, adc1-pot, adc1-dma, spi1-loopback, pwm-led-fade, dma-mem2mem, spi1-dma-tx, spi1-dma-irq, spi1-dma-loopback, gc9a01-quirky\n  gd32vw553:      quirky, quirky-async, st7789v, iwdg-reset, pwm-led-fade, adc-temp"
     )]
     New(NewArgs),
     /// Display Quirky, the Hasard mascot.
@@ -127,6 +127,8 @@ enum Example {
     Quirky,
     #[value(name = "quirky-async")]
     QuirkyAsync,
+    #[value(name = "adc-temp")]
+    AdcTemp,
     #[value(name = "st7789v")]
     St7789v,
     #[value(name = "quirky-pio")]
@@ -1101,6 +1103,31 @@ fn generate_project(args: NewArgs) -> Result<(), Box<dyn Error>> {
                 ),
             ],
         ),
+        (Chip::Gd32vw553, Example::AdcTemp) => (
+            "gd32vw553",
+            "adc-temp",
+            vec![
+                (
+                    "Cargo.toml",
+                    include_str!("../templates/gd32vw553/adc-temp/Cargo.toml.template"),
+                ),
+                ("README.md", include_str!("../templates/gd32vw553/adc-temp/README.md")),
+                ("build.rs", include_str!("../templates/gd32vw553/adc-temp/build.rs")),
+                ("memory.x", include_str!("../templates/gd32vw553/adc-temp/memory.x")),
+                (
+                    "flash.sh",
+                    include_str!("../templates/gd32vw553/adc-temp/flash.sh"),
+                ),
+                (
+                    ".cargo/config.toml",
+                    include_str!("../templates/gd32vw553/adc-temp/cargo-config.toml"),
+                ),
+                (
+                    "src/main.rs",
+                    include_str!("../templates/gd32vw553/adc-temp/src/main.rs"),
+                ),
+            ],
+        ),
         (Chip::Bl616, Example::Ld2410c) => (
             "bl616",
             "ld2410c",
@@ -1621,6 +1648,13 @@ fn generate_project(args: NewArgs) -> Result<(), Box<dyn Error>> {
             )
             .into());
         }
+        (Chip::Esp32C3, Example::AdcTemp) => {
+            return Err(io::Error::new(
+                io::ErrorKind::InvalidInput,
+                "adc-temp is only available for gd32vw553",
+            )
+            .into());
+        }
         (Chip::Esp32C3, Example::St7789v) => {
             return Err(io::Error::new(
                 io::ErrorKind::InvalidInput,
@@ -1645,7 +1679,7 @@ fn generate_project(args: NewArgs) -> Result<(), Box<dyn Error>> {
         (Chip::Gd32vw553, _) => {
             return Err(io::Error::new(
                 io::ErrorKind::InvalidInput,
-                "gd32vw553 supports only the quirky, quirky-async, st7789v, iwdg-reset and pwm-led-fade examples",
+                "gd32vw553 supports only the quirky, quirky-async, st7789v, iwdg-reset, pwm-led-fade and adc-temp examples",
             )
             .into());
         }
