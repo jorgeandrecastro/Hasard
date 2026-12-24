@@ -6,7 +6,7 @@ Hardware Abstraction Layer (HAL) for the **GigaDevice GD32VW553** microcontrolle
 [Hasard](https://github.com/jorgeandrecastro/Hasard) ecosystem, like
 `hasard-bl61x-hal` for the BL61x.
 
-## Status: 0.11.0, skeleton + ECLIC async runtime (blocking GPIO + UART + I2C + SPI + PWM + watchdog + ADC, async I2C/UART/GPIO (rising/falling/any edge)/time)
+## Status: 0.12.0, skeleton + ECLIC async runtime (blocking GPIO + UART + I2C + SPI + PWM + watchdog + ADC, async I2C/UART/GPIO (rising/falling/any edge)/time)
 
 | Item | State |
 |---|---|

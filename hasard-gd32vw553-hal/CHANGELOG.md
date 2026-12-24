@@ -143,6 +143,12 @@
   awaited concurrently; one waiter per line). Polling fallback handles any-edge.
   Edge-wait docs note the EXTI line/port sharing constraint.
 
+## 0.12.0 - 2026-12-24
+
+- SPI DMA fix: `with_tx_dma(tx_ch, rx_ch, subperi)` (TX+RX drain, continuous),
+  flash-resident buffers fall back to CPU (DMA cannot read flash on GD32VW553).
+  ST7789V sprite+text hardware-validated. (Replaces the buggy 0.11.0 SPI DMA API.)
+
 ## 0.11.0 - 2026-12-24
 
 - DMA: blocking single-data driver (`dma` module, CH0-7), memory↔peripheral,
