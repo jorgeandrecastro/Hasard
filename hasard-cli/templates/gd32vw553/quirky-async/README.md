@@ -86,9 +86,12 @@ USB-UART bridge at 115200 8N1 (PB15 = TXD, PA8 = RXD):
 screen /dev/ttyUSB0 115200   # Ctrl-A then K to exit
 ```
 
-You should see a boot banner and one `frame <n>` line per OLED refresh.
-Close the terminal before flashing with tyutool (same serial port),
-and reopen it after BOOT0=OFF + RESET.
+You should see the boot banner `Hasard GD32VW553 quirky-async`.
+The UART task then echoes every byte you type back (interrupt-driven
+RX/TX): type characters in the terminal to test the async UART path
+(the blocking `quirky` template instead prints one `frame <n>` line
+per OLED refresh). Close the terminal before flashing with tyutool
+(same serial port), and reopen it after BOOT0=OFF + RESET.
 
 ## Board bring-up assumptions
 

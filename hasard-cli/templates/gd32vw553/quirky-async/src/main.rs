@@ -9,8 +9,6 @@
 //! Hardware-validated on a GD32VW553-IOT-V2 style board (ECLIC runtime,
 //! SysTimer time driver and async I2C IRQ all confirmed working).
 
-use core::fmt::Write as _;
-
 use embedded_hal::digital::OutputPin;
 use embedded_sprites_macro::include_png_as_rgb565_sized;
 use hasard_gd32vw553_hal::gpio::{Output, Pin, PORT_A, PORT_B, PORT_C};
@@ -36,11 +34,28 @@ const INPUT_CLOCK_HZ: u32 = 16_000_000;
 
 time_driver_impl!(static TIME_DRIVER: SysTimerDriver = SysTimerDriver::new());
 
+/// Serial console over USART0 (CH340): prints a banner, then echoes
+/// every received byte back (type in the terminal to test the
+/// interrupt-driven RX/TX paths).
 #[hasard_executor::task]
-async fn oled_task(mut oled: Ssd1306<I2c0>, mut uart: Usart0) {
-    // Serial logs go out over the blocking UART writer (short lines,
-    // ~1-2 ms at 115200 baud): acceptable here, async UART is future work.
-    let _ = writeln!(uart, "Hasard GD32VW553 quirky-async");
+async fn uart_task(mut uart: Usart0) {
+    let _ = uart.write_async(b"Hasard GD32VW553 quirky-async\r\n").await;
+    let mut buf = [0u8; 1];
+    loop {
+        match uart.read_async(&mut buf).await {
+            Ok(n) if n > 0 => {
+                let _ = uart.write_async(&buf[..n]).await;
+            }
+            Ok(_) => {}
+            Err(_) => {
+                let _ = uart.write_async(b"\r\n<overrun>\r\n").await;
+            }
+        }
+    }
+}
+
+#[hasard_executor::task]
+async fn oled_task(mut oled: Ssd1306<I2c0>) {
     // Retry instead of hanging silently: a transient bus error (loose
     // SDA/SCL, a glitch) must not leave the screen dead forever.
     while oled.init().await.is_err() {
@@ -103,7 +118,6 @@ async fn oled_task(mut oled: Ssd1306<I2c0>, mut uart: Usart0) {
             }
             continue;
         }
-        let _ = writeln!(uart, "frame {}", counter);
         counter = counter.wrapping_add(1);
         Timer::after_millis(200).await;
     }
@@ -148,5 +162,6 @@ async fn main(spawner: Spawner) {
     let led = Pin::<PORT_C, 13>::new().into_output(false);
     spawner.spawn(led_task(led).expect("failed to create LED task"));
 
-    spawner.spawn(oled_task(oled, uart).expect("failed to create OLED task"));
+    spawner.spawn(uart_task(uart).expect("failed to create UART task"));
+    spawner.spawn(oled_task(oled).expect("failed to create OLED task"));
 }
