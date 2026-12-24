@@ -73,6 +73,20 @@ rust-objcopy -O binary \
 With no flashing variable set, `flash.sh` still builds the `.bin` and prints
 these instructions.
 
+## Serial logs
+
+The GD32VW553 has no USB device peripheral (unlike the ESP32-C3's USB
+Serial/JTAG): logs go out over USART0 through the board's CH340
+USB-UART bridge at 115200 8N1 (PB15 = TXD, PA8 = RXD):
+
+```sh
+screen /dev/ttyUSB0 115200   # Ctrl-A then K to exit
+```
+
+You should see a boot banner and one `frame <n>` line per OLED refresh.
+Close the terminal before flashing with tyutool (same serial port),
+and reopen it after BOOT0=OFF + RESET.
+
 ## Board bring-up assumptions
 
 Hardware-validated on a GD32VW553-IOT-V2 style board (CH340, tyutool ISP

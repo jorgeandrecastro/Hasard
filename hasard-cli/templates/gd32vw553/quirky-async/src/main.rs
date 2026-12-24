@@ -9,10 +9,13 @@
 //! Hardware-validated on a GD32VW553-IOT-V2 style board (ECLIC runtime,
 //! SysTimer time driver and async I2C IRQ all confirmed working).
 
+use core::fmt::Write as _;
+
 use embedded_hal::digital::OutputPin;
 use embedded_sprites_macro::include_png_as_rgb565_sized;
-use hasard_gd32vw553_hal::gpio::{Output, Pin, PORT_A, PORT_C};
+use hasard_gd32vw553_hal::gpio::{Output, Pin, PORT_A, PORT_B, PORT_C};
 use hasard_gd32vw553_hal::i2c::{Config as I2cConfig, I2c0};
+use hasard_gd32vw553_hal::uart::{Config as UartConfig, Usart0};
 use hasard_gd32vw553_hal::pac;
 use hasard_gd32vw553_hal::time_driver::SysTimerDriver;
 use hasard_executor::Spawner;
@@ -34,7 +37,10 @@ const INPUT_CLOCK_HZ: u32 = 16_000_000;
 time_driver_impl!(static TIME_DRIVER: SysTimerDriver = SysTimerDriver::new());
 
 #[hasard_executor::task]
-async fn oled_task(mut oled: Ssd1306<I2c0>) {
+async fn oled_task(mut oled: Ssd1306<I2c0>, mut uart: Usart0) {
+    // Serial logs go out over the blocking UART writer (short lines,
+    // ~1-2 ms at 115200 baud): acceptable here, async UART is future work.
+    let _ = writeln!(uart, "Hasard GD32VW553 quirky-async");
     // Retry instead of hanging silently: a transient bus error (loose
     // SDA/SCL, a glitch) must not leave the screen dead forever.
     while oled.init().await.is_err() {
@@ -97,6 +103,7 @@ async fn oled_task(mut oled: Ssd1306<I2c0>) {
             }
             continue;
         }
+        let _ = writeln!(uart, "frame {}", counter);
         counter = counter.wrapping_add(1);
         Timer::after_millis(200).await;
     }
@@ -130,9 +137,16 @@ async fn main(spawner: Spawner) {
     let i2c = I2c0::new(per.i2c0, I2cConfig::new(INPUT_CLOCK_HZ));
     let oled = Ssd1306::new(i2c, 0x3C);
 
+    // Serial logs over USART0 -> CH340 (PB15 = TXD/AF8, PA8 = RXD/AF2),
+    // 115200 8N1.
+    per.rcu.apb1en().modify(|_r, w| w.usart0en().set_bit());
+    let _tx = Pin::<PORT_B, 15>::new().into_alternate_function(8);
+    let _rx = Pin::<PORT_A, 8>::new().into_alternate_function(2);
+    let uart = Usart0::new(per.usart0, UartConfig::new(115_200, INPUT_CLOCK_HZ));
+
     // Onboard LED on PC13 (change the pin if your board wires it elsewhere).
     let led = Pin::<PORT_C, 13>::new().into_output(false);
     spawner.spawn(led_task(led).expect("failed to create LED task"));
 
-    spawner.spawn(oled_task(oled).expect("failed to create OLED task"));
+    spawner.spawn(oled_task(oled, uart).expect("failed to create OLED task"));
 }

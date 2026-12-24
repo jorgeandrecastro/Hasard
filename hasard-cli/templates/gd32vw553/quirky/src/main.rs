@@ -12,12 +12,15 @@ use core::future::Future;
 use core::pin::pin;
 use core::task::{Context, Poll, Waker};
 
+use core::fmt::Write as _;
+
 use embedded_hal::digital::OutputPin;
 use embedded_sprites_macro::include_png_as_rgb565_sized;
-use hasard_gd32vw553_hal::gpio::{Pin, PORT_A, PORT_C};
-use hasard_time_driver::{time_driver_impl, Driver};
+use hasard_gd32vw553_hal::gpio::{Pin, PORT_A, PORT_B, PORT_C};
 use hasard_gd32vw553_hal::i2c::{Config as I2cConfig, I2c0};
+use hasard_gd32vw553_hal::uart::{Config as UartConfig, Usart0};
 use hasard_gd32vw553_hal::{entry, pac};
+use hasard_time_driver::{time_driver_impl, Driver};
 use hasard_ssd1306::Ssd1306;
 use hasard_ssd1306_sprites::{convert_rgb565, SpriteConfig, SpriteDrawExt};
 use panic_halt as _;
@@ -66,7 +69,8 @@ fn delay_approx_200ms() {
     }
 }
 
-async fn run(mut oled: Ssd1306<I2c0>) {
+async fn run(mut oled: Ssd1306<I2c0>, mut uart: Usart0) {
+    let _ = writeln!(uart, "Hasard GD32VW553 quirky (blocking)");
     // Onboard LED on PC13 (GD32VW553-IOT-V2 style boards; change the
     // pin if your board wires it elsewhere). Toggled once per frame below.
     let mut led = Pin::<PORT_C, 13>::new().into_output(false);
@@ -134,6 +138,7 @@ async fn run(mut oled: Ssd1306<I2c0>) {
             }
             continue;
         }
+        let _ = writeln!(uart, "frame {}", counter);
         counter = counter.wrapping_add(1);
         delay_approx_200ms();
     }
@@ -152,7 +157,15 @@ fn main() -> ! {
 
     let i2c = I2c0::new(per.i2c0, I2cConfig::new(INPUT_CLOCK_HZ));
     let oled = Ssd1306::new(i2c, 0x3C);
-    block_on(run(oled));
+
+    // Serial logs over USART0 -> CH340 (PB15 = TXD/AF8, PA8 = RXD/AF2,
+    // SPL USART Printf example routing), 115200 8N1.
+    per.rcu.apb1en().modify(|_r, w| w.usart0en().set_bit());
+    let _tx = Pin::<PORT_B, 15>::new().into_alternate_function(8);
+    let _rx = Pin::<PORT_A, 8>::new().into_alternate_function(2);
+    let uart = Usart0::new(per.usart0, UartConfig::new(115_200, INPUT_CLOCK_HZ));
+
+    block_on(run(oled, uart));
 
     loop {
         core::hint::spin_loop();
