@@ -1237,6 +1237,31 @@ fn generate_project(args: NewArgs) -> Result<(), Box<dyn Error>> {
                 ),
             ],
         ),
+        (Chip::Gd32vw553, Example::UartDmaTx) => (
+            "gd32vw553",
+            "uart-dma-tx",
+            vec![
+                (
+                    "Cargo.toml",
+                    include_str!("../templates/gd32vw553/uart-dma-tx/Cargo.toml.template"),
+                ),
+                (
+                    "README.md",
+                    include_str!("../templates/gd32vw553/uart-dma-tx/README.md"),
+                ),
+                ("build.rs", include_str!("../templates/gd32vw553/uart-dma-tx/build.rs")),
+                ("memory.x", include_str!("../templates/gd32vw553/uart-dma-tx/memory.x")),
+                ("flash.sh", include_str!("../templates/gd32vw553/uart-dma-tx/flash.sh")),
+                (
+                    ".cargo/config.toml",
+                    include_str!("../templates/gd32vw553/uart-dma-tx/cargo-config.toml"),
+                ),
+                (
+                    "src/main.rs",
+                    include_str!("../templates/gd32vw553/uart-dma-tx/src/main.rs"),
+                ),
+            ],
+        ),
         (Chip::Bl616, Example::Ld2410c) => (
             "bl616",
             "ld2410c",
@@ -1780,7 +1805,7 @@ fn generate_project(args: NewArgs) -> Result<(), Box<dyn Error>> {
         (Chip::Gd32vw553, _) => {
             return Err(io::Error::new(
                 io::ErrorKind::InvalidInput,
-                "gd32vw553 supports only the quirky, quirky-async, st7789v, iwdg-reset, pwm-led-fade, adc-temp and gpio-irq-button examples",
+                "gd32vw553 supports only the quirky, quirky-async, st7789v, iwdg-reset, pwm-led-fade, adc-temp, gpio-irq-button and uart-dma-tx examples",
             )
             .into());
         }

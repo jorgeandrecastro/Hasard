@@ -142,3 +142,14 @@
 - GPIO: `wait_for_any_edge()` and per-line EXTI wakers (distinct lines can be
   awaited concurrently; one waiter per line). Polling fallback handles any-edge.
   Edge-wait docs note the EXTI line/port sharing constraint.
+
+## 0.11.0 - 2026-12-24
+
+- DMA: blocking single-data driver (`dma` module, CH0-7, memory-to-peripheral
+  byte transfers, FTF/error handling).
+- UART: `write_all_dma_blocking(ch, subperi, data)` (USART0 TX = CH7/SUBPERI4)
+  copies through an SRAM bounce buffer (DMA cannot read flash-resident data on
+  this MCU).
+- SPI: `write_dma_blocking(tx_ch, subperi, data)` TX-only (SPI0 = CH3/SUBPERI3),
+  SRAM bounce buffer, waits for SPI not-busy then clears DMATEN.
+- CLI: `uart-dma-tx` template (GD32VW553), hardware-validated (DMA ticks + LED).

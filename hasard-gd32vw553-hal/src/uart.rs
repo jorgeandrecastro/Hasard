@@ -182,6 +182,51 @@ where
         }
     }
 
+    /// Writes all of `data` using DMA channel `ch` (blocking).
+    ///
+    /// `subperi` selects the DMA sub-peripheral request (GD32VW55x
+    /// examples: USART0 TX = CH7 / SUBPERI4). Waits for DMA full
+    /// transfer then UART TC (last byte shifted out). Copies through a
+    /// small SRAM bounce buffer because DMA reads memory addresses
+    /// (flash-resident slices are not DMA-readable on this MCU).
+    pub fn write_all_dma_blocking(&mut self, ch: u8, subperi: u8, data: &[u8]) -> Result<(), crate::dma::DmaError> {
+        if data.is_empty() {
+            return Ok(());
+        }
+        // TDATA is at offset 0x28 in the USART register block (USART0/1/2 share layout).
+        let periph_addr = (&*self.regs as *const pac::usart0::RegisterBlock as u32) + 0x28;
+        let mut off = 0usize;
+        while off < data.len() {
+            let mut bounce = [0u8; 64];
+            let n = core::cmp::min(bounce.len(), data.len() - off);
+            bounce[..n].copy_from_slice(&data[off..off + n]);
+            // Configure+enable DMA channel, then arm USART DMA request (matches SPL order).
+            // SAFETY: bounce is SRAM and valid for the blocking transfer; periph is USART TDATA.
+            unsafe {
+                crate::dma::start(
+                    ch,
+                    crate::dma::DmaConfig {
+                        direction: crate::dma::Direction::MemoryToPeripheral,
+                        periph_addr,
+                        memory_addr: bounce.as_ptr() as u32,
+                        len: n as u16,
+                        periph_width: crate::dma::Width::Byte,
+                        memory_width: crate::dma::Width::Byte,
+                        periph_inc: false,
+                        memory_inc: true,
+                        subperi,
+                    },
+                )?;
+            }
+            self.regs.ctl2().modify(|_, w| w.dent().set_bit());
+            let r = crate::dma::wait(ch);
+            self.regs.ctl2().modify(|_, w| w.dent().clear_bit());
+            r?;
+            off += n;
+        }
+        Ok(())
+    }
+
     fn stat_bits(&self) -> u32 {
         self.regs.stat().read().bits()
     }

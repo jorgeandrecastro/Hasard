@@ -31,3 +31,4 @@ pub mod wdg;
 pub mod executor {
     pub use hasard_executor::*;
 }
+pub mod dma;

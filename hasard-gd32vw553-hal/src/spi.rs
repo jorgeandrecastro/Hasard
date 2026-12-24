@@ -121,6 +121,41 @@ impl Spi {
         self.regs.data().read().data().bits() as u8
     }
 
+    fn wait_not_busy(&self) {
+        while self.regs.stat().read().trans().bit_is_set() {}
+    }
+
+    /// Writes `data` using DMA channel `tx_ch` (blocking, TX only).
+    ///
+    /// `subperi` is the DMA sub-peripheral request (GD32VW55x examples:
+    /// SPI0 = CH3 / SUBPERI3). Received bytes are discarded (O VR handled
+    /// by reading DR is not needed in master TX-only; for full-duplex use
+    /// `transfer_dma_blocking`).
+    pub fn write_dma_blocking(&mut self, tx_ch: u8, subperi: u8, data: &[u8]) -> Result<(), crate::dma::DmaError> {
+        if data.is_empty() {
+            return Ok(());
+        }
+        // DATA is at offset 0x0C in the SPI register block.
+        let periph_addr = (&*self.regs as *const pac::spi::RegisterBlock as u32) + 0x0C;
+        self.regs.ctl1().modify(|_, w| w.dmaten().set_bit());
+        let mut off = 0usize;
+        let mut res = Ok(());
+        while off < data.len() {
+            let mut bounce = [0u8; 64];
+            let n = core::cmp::min(bounce.len(), data.len() - off);
+            bounce[..n].copy_from_slice(&data[off..off + n]);
+            // SAFETY: bounce is SRAM-valid for the blocking transfer; periph is SPI DATA.
+            res = unsafe { crate::dma::write_bytes_blocking(tx_ch, periph_addr, &bounce[..n], subperi) };
+            if res.is_err() {
+                break;
+            }
+            off += n;
+        }
+        self.wait_not_busy();
+        self.regs.ctl1().modify(|_, w| w.dmaten().clear_bit());
+        res
+    }
+
     fn transfer_blocking(&mut self, read: &mut [u8], write: &[u8]) {
         debug_assert_eq!(read.len(), write.len());
         for (rx, &tx) in read.iter_mut().zip(write.iter()) {
