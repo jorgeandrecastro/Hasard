@@ -1,5 +1,14 @@
 # Changelog
 
+## 0.5.0
+
+- UART async IRQ (`uart-irq` feature): `write_async`/`read_async`/
+  `flush_async` park on TX/RX interrupts with per-instance handlers
+  that mask CTL0 sources before waking (same pattern as I2C IRQ);
+  overrun reported as `uart::Error::Overrun`. Without the feature,
+  async methods poll cooperatively. Hardware-validated via the CLI
+  `quirky-async` template UART echo task.
+
 ## 0.4.3
 
 - Fix SysTimer time driver losing wakes with concurrent timers: the
