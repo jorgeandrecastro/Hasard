@@ -136,3 +136,9 @@
   `gpio-irq`, edge waits poll the pin level cooperatively.
 - CLI: `gpio-irq-button` template (PA2 3-pin switch -> LED PC13 toggle +
   UART log), hardware-validated on a GD32VW553 board.
+
+## 0.10.0 - 2026-12-24
+
+- GPIO: `wait_for_any_edge()` and per-line EXTI wakers (distinct lines can be
+  awaited concurrently; one waiter per line). Polling fallback handles any-edge.
+  Edge-wait docs note the EXTI line/port sharing constraint.

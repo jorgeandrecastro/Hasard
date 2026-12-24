@@ -243,7 +243,13 @@ impl<const PORT: u8, const N: u8> Input<PORT, N> {
     /// With the `gpio-irq` feature the wait parks on the EXTI
     /// interrupt (ECLIC lines 25-29, 42, 59) and wakes on the edge;
     /// without it, the pin level is polled cooperatively (returns
-    /// when the pin reads high — level semantics, see module docs).
+    /// when the pin reads high — level semantics, no edge memory).
+    ///
+    /// Only one waiter per EXTI line is supported (a new wait on the
+    /// same line replaces the previous waker). Distinct lines can be
+    /// awaited concurrently. EXTI routes by line number, so a line
+    /// cannot be used by two ports at once (e.g. PA2 and PB2 share
+    /// line 2).
     pub async fn wait_for_rising_edge(&mut self) {
         self.wait_for_edge(true, false).await
     }
@@ -254,20 +260,27 @@ impl<const PORT: u8, const N: u8> Input<PORT, N> {
         self.wait_for_edge(false, true).await
     }
 
+    /// Waits for any edge (rising or falling) on this pin. See
+    /// [`Input::wait_for_rising_edge`] for the feature behaviour.
+    pub async fn wait_for_any_edge(&mut self) {
+        self.wait_for_edge(true, true).await
+    }
+
     async fn wait_for_edge(&mut self, rising: bool, falling: bool) {
         #[cfg(feature = "gpio-irq")]
         {
             bind_exti_lines_once();
-            configure_exti::<PORT>(N, rising, falling);
+            let line = N as usize;
             let line_bit = 1u32 << N;
-            // Arm edges/route, then park. `EXTI_FIRED` latches bits the
-            // IRQ handler already cleared in PD (handler acks PD to
-            // deassert the line), so poll cannot miss an edge that fired
-            // between arm and park.
+            // Clear stale latch, then arm edges/route. `EXTI_FIRED`
+            // latches bits the IRQ handler already cleared in PD (handler
+            // acks PD to deassert the line), so poll cannot miss an edge
+            // that fired after arming.
             use core::sync::atomic::Ordering;
             EXTI_FIRED.fetch_and(!line_bit, Ordering::SeqCst);
+            configure_exti::<PORT>(N, rising, falling);
             core::future::poll_fn(|cx| {
-                park_exti(cx.waker());
+                park_exti(line, cx.waker());
                 let pd = exti_regs().pd().read().bits();
                 let fired = EXTI_FIRED.load(Ordering::SeqCst);
                 if (pd | fired) & line_bit != 0 {
@@ -283,13 +296,23 @@ impl<const PORT: u8, const N: u8> Input<PORT, N> {
         #[cfg(not(feature = "gpio-irq"))]
         {
             // Cooperative level polling: wake ourselves every poll and
-            // complete once the pin reaches the target level.
-            let want_high = rising;
+            // complete once the pin reaches the target level. For
+            // any-edge, complete on the opposite of the level observed
+            // at entry.
+            let initial = self.is_high_raw();
+            let want_high = if rising && falling { !initial } else { rising };
             core::future::poll_fn(|cx| {
                 cx.waker().wake_by_ref();
-                match self.is_high_raw() == want_high {
-                    true => core::task::Poll::Ready(()),
-                    false => core::task::Poll::Pending,
+                let high = self.is_high_raw();
+                let ready = if rising && falling {
+                    high != initial
+                } else {
+                    high == want_high
+                };
+                if ready {
+                    core::task::Poll::Ready(())
+                } else {
+                    core::task::Poll::Pending
                 }
             })
             .await
@@ -311,11 +334,12 @@ fn syscfg_regs() -> &'static pac::syscfg::RegisterBlock {
     unsafe { &*(pac::memory_map::SYSCFG_BASE as *const pac::syscfg::RegisterBlock) }
 }
 
-/// Waker parked by the in-flight edge wait (single slot: one waiter
-/// at a time, like the I2C/UART IRQ drivers).
+/// Waker parked per EXTI line (one waiter per line). Distinct lines
+/// can be awaited concurrently; a second waiter on the same line
+/// replaces the first (same contract as CH32).
 #[cfg(feature = "gpio-irq")]
-static EXTI_WAKER: critical_section::Mutex<core::cell::RefCell<Option<core::task::Waker>>> =
-    critical_section::Mutex::new(core::cell::RefCell::new(None));
+static EXTI_WAKERS: [critical_section::Mutex<core::cell::RefCell<Option<core::task::Waker>>>; 16] =
+    [const { critical_section::Mutex::new(core::cell::RefCell::new(None)) }; 16];
 
 /// Lines whose EXTI pending bit was latched by the IRQ handler. A
 /// software flag is needed because the handler must clear PD to
@@ -324,25 +348,34 @@ static EXTI_WAKER: critical_section::Mutex<core::cell::RefCell<Option<core::task
 static EXTI_FIRED: core::sync::atomic::AtomicU32 = core::sync::atomic::AtomicU32::new(0);
 
 #[cfg(feature = "gpio-irq")]
-fn park_exti(waker: &core::task::Waker) {
+fn park_exti(line: usize, waker: &core::task::Waker) {
     critical_section::with(|cs| {
-        *EXTI_WAKER.borrow(cs).borrow_mut() = Some(waker.clone());
+        let mut slot = EXTI_WAKERS[line].borrow(cs).borrow_mut();
+        match &*slot {
+            Some(w) if w.will_wake(waker) => {}
+            _ => *slot = Some(waker.clone()),
+        }
     });
 }
 
 /// Shared EXTI handler (all lines): ack pending bits, latch them in
-/// `EXTI_FIRED`, then wake the parked waiter.
+/// `EXTI_FIRED`, then wake parked waiters for each pending line.
 #[cfg(feature = "gpio-irq")]
 extern "C" fn exti_wake() {
     let regs = exti_regs();
     let pd = regs.pd().read().bits();
-    if pd != 0 {
-        regs.pd().write(|w| unsafe { w.bits(pd) });
-        EXTI_FIRED.fetch_or(pd, core::sync::atomic::Ordering::SeqCst);
+    if pd == 0 {
+        return;
     }
-    let waker = critical_section::with(|cs| EXTI_WAKER.borrow(cs).borrow_mut().take());
-    if let Some(waker) = waker {
-        waker.wake();
+    regs.pd().write(|w| unsafe { w.bits(pd) });
+    EXTI_FIRED.fetch_or(pd, core::sync::atomic::Ordering::SeqCst);
+    for line in 0..16usize {
+        if pd & (1u32 << line) != 0 {
+            let waker = critical_section::with(|cs| EXTI_WAKERS[line].borrow(cs).borrow_mut().take());
+            if let Some(waker) = waker {
+                waker.wake();
+            }
+        }
     }
 }
 
