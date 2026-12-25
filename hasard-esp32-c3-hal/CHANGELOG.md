@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.11.0] - 2026-12-25
+
+### Added
+
+- SHA-256 hardware accelerator (`sha` module, one-block, input <= 55 bytes).
+  `sha256` example. Hardware-validated on ESP32-C3 (NIST "abc" vector).
+
 ## [0.10.0] - 2026-12-25
 
 ### Added

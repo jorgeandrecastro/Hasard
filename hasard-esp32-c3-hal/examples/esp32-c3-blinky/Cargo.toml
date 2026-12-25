@@ -90,3 +90,7 @@ path = "src/rng.rs"
 [[bin]]
 name = "timer"
 path = "src/timer.rs"
+
+[[bin]]
+name = "sha256"
+path = "src/sha256.rs"
