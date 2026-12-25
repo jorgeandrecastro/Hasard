@@ -143,6 +143,13 @@
   awaited concurrently; one waiter per line). Polling fallback handles any-edge.
   Edge-wait docs note the EXTI line/port sharing constraint.
 
+## 0.14.0 - 2026-12-25
+
+- DMA async (`dma-irq`): `dma::wait_async` / `transfer_async` (ECLIC IRQ/waker,
+  CH0-7, FTF/error), non-blocking.
+- UART async DMA: `Usart::{write_all_dma, read_exact_dma}` (TX CH7 / RX CH2,
+  SUBPERI4, SRAM bounce/buffer). Hardware-validated (echo).
+
 ## 0.13.0 - 2026-12-25
 
 - UART: `read_exact_dma_blocking` (USART0 RX DMA CH2/SUBPERI4, SRAM), hw-validated.

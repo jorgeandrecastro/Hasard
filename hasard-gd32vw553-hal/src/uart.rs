@@ -277,6 +277,87 @@ where
         Ok(())
     }
 
+    /// Async (DMA IRQ) write of `data` using DMA channel `ch` (USART0 TX = CH7/SUBPERI4).
+    /// Copies through SRAM bounce buffer (DMA cannot read flash). Requires `dma-irq`.
+    #[cfg(feature = "dma-irq")]
+    pub async fn write_all_dma(&mut self, ch: u8, subperi: u8, data: &[u8]) -> Result<(), crate::dma::DmaError> {
+        if data.is_empty() {
+            return Ok(());
+        }
+        let periph_addr = (&*self.regs as *const pac::usart0::RegisterBlock as u32) + 0x28;
+        let mut off = 0usize;
+        while off < data.len() {
+            let mut bounce = [0u8; 64];
+            let n = core::cmp::min(bounce.len(), data.len() - off);
+            bounce[..n].copy_from_slice(&data[off..off + n]);
+            unsafe {
+                crate::dma::start(
+                    ch,
+                    crate::dma::DmaConfig {
+                        direction: crate::dma::Direction::MemoryToPeripheral,
+                        periph_addr,
+                        memory_addr: bounce.as_ptr() as u32,
+                        len: n as u16,
+                        periph_width: crate::dma::Width::Byte,
+                        memory_width: crate::dma::Width::Byte,
+                        periph_inc: false,
+                        memory_inc: true,
+                        subperi,
+                    },
+                )?;
+            }
+            self.regs.ctl2().modify(|_, w| w.dent().set_bit());
+            let r = crate::dma::wait_async(ch).await;
+            self.regs.ctl2().modify(|_, w| w.dent().clear_bit());
+            r?;
+            off += n;
+        }
+        Ok(())
+    }
+
+    /// Async (DMA IRQ) read of exactly `buf.len()` bytes (USART0 RX = CH2/SUBPERI4).
+    /// `buf` must be in SRAM. Requires `dma-irq`.
+    #[cfg(feature = "dma-irq")]
+    pub async fn read_exact_dma(&mut self, ch: u8, subperi: u8, buf: &mut [u8]) -> Result<(), crate::dma::DmaError> {
+        if buf.is_empty() {
+            return Ok(());
+        }
+        let ptr = buf.as_ptr() as u32;
+        let in_sram = ptr >= 0x2000_0000 && ptr < 0x2005_0000;
+        if !in_sram {
+            for b in buf.iter_mut() {
+                *b = self.read_byte();
+            }
+            return Ok(());
+        }
+        let periph_addr = (&*self.regs as *const pac::usart0::RegisterBlock as u32) + 0x24;
+        let mut off = 0usize;
+        while off < buf.len() {
+            let n = core::cmp::min(buf.len() - off, u16::MAX as usize);
+            unsafe {
+                crate::dma::start(
+                    ch,
+                    crate::dma::DmaConfig {
+                        direction: crate::dma::Direction::PeripheralToMemory,
+                        periph_addr,
+                        memory_addr: buf.as_mut_ptr().add(off) as u32,
+                        len: n as u16,
+                        periph_width: crate::dma::Width::Byte,
+                        memory_width: crate::dma::Width::Byte,
+                        periph_inc: false,
+                        memory_inc: true,
+                        subperi,
+                    },
+                )?;
+            }
+            self.regs.ctl2().modify(|_, w| w.denr().set_bit());
+            let r = crate::dma::wait_async(ch).await;
+            self.regs.ctl2().modify(|_, w| w.denr().clear_bit());
+            r?;
+            off += n;
+        }
+        Ok(())
+    }
     fn stat_bits(&self) -> u32 {
         self.regs.stat().read().bits()
     }
