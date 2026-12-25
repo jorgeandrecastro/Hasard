@@ -1,5 +1,15 @@
 # Changelog
 
+## 0.80.0
+
+### Added
+
+- `esp32-c3` `timer` template (TIMG0 counter). Hardware-validated on ESP32-C3.
+
+### Changed
+
+- ESP32-C3 templates bumped to `hasard-esp32-c3-hal 0.10.0`.
+
 ## 0.79.0
 
 ### Added

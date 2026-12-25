@@ -24,6 +24,7 @@ pub mod rng;
 pub mod spi;
 mod spi_clock;
 pub mod time;
+pub mod timer;
 pub mod tsens;
 pub mod uart;
 

@@ -18,7 +18,7 @@ replacement PAC.
 
 ```toml
 [dependencies]
-hasard-esp32-c3-hal = { version = "0.9.0", features = ["esp32c3", "rt"] }
+hasard-esp32-c3-hal = { version = "0.10.0", features = ["esp32c3", "rt"] }
 ```
 
 See [CHANGELOG.md](CHANGELOG.md) for the changes in each release.
@@ -37,6 +37,7 @@ See [CHANGELOG.md](CHANGELOG.md) for the changes in each release.
 | GPIO input + IRQ (`gpio-irq`) | Available: `Input` with async edge/level waits (`wait_for_*`) on `GPIO` interrupt. Validated on hardware (BOOT button GPIO9) |
 | Internal temperature sensor (`tsens`) | Available: raw + Celsius estimate (uncalibrated). Validated on hardware |
 | RNG | Available: 32-bit hardware random values / byte fill. Validated on hardware |
+| TIMG (general-purpose timer) | Available: TIMG0/TIMG1 54-bit counter (APB 80 MHz). Validated on hardware |
 
 ## Blinky
 

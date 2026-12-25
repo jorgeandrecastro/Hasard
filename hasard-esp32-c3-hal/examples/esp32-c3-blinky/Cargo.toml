@@ -86,3 +86,7 @@ path = "src/temp_sensor.rs"
 [[bin]]
 name = "rng"
 path = "src/rng.rs"
+
+[[bin]]
+name = "timer"
+path = "src/timer.rs"

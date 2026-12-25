@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.10.0] - 2026-12-25
+
+### Added
+
+- General-purpose timer driver in the `timer` module (TIMG0/TIMG1, 54-bit
+  counter, APB 80 MHz). `timer` example. Hardware-validated on ESP32-C3.
+
 ## [0.9.0] - 2026-12-25
 
 ### Added
