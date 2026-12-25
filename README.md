@@ -53,24 +53,34 @@ difficile à réaliser.
 | Platform | Silicon | Rust support | Status |
 |---|---|---|---|
 | **RP235x** (Raspberry Pi Pico 2 / Pico 2 W) | RP2350, Hazard3 core (RV32IMAC + bit-manipulation) | [`hasard-rp`](hasard-rp/), [`hasard-rp-pac`](hasard-rp-pac/) | HAL 0.9.4, PAC 0.4.1; tested on hardware |
-| **ESP32-C3** | Espressif ESP32-C3 (RV32IMC) | [`hasard-esp32-c3-hal`](hasard-esp32-c3-hal/) | HAL 0.4.2 |
+| **ESP32-C3** | Espressif ESP32-C3 (RV32IMC) | [`hasard-esp32-c3-hal`](hasard-esp32-c3-hal/) | HAL 0.7.0; GPIO/I2C/UART/SPI/ADC/LEDC PWM, IRQ async paths and hardware validation |
 | **Bouffalo Lab BL61x** | BL616 / BL618, T-Head E907 (RV32IMAFC + DSP, CLIC 64 IRQ) | [`hasard-bl61x-pac`](hasard-bl61x-pac/), [`hasard-bl61x-hal`](hasard-bl61x-hal/) | PAC 0.4.0, HAL 0.14.1; I2C0/UART0/SPI/SoftSpi/GPIO/PWM/ADC/WDT/DMA, CLIC IRQ + TIMER0 time driver, validated on BL616DK; WiFi v1 template validated for STA `GOT_IP` |
-| **GigaDevice GD32VW553** | GD32VW553K/H, Nuclei N307 (RV32IMAFC) | [`hasard-gd32vw553-pac`](hasard-gd32vw553-pac/), [`hasard-gd32vw553-hal`](hasard-gd32vw553-hal/) | PAC 0.1.1, HAL 0.4.0; I2C0/GPIO alternate-function path validated on hardware |
+| **GigaDevice GD32VW553** | GD32VW553K/H, Nuclei N307 (RV32IMAFC) | [`hasard-gd32vw553-pac`](hasard-gd32vw553-pac/), [`hasard-gd32vw553-hal`](hasard-gd32vw553-hal/) | PAC 0.1.1, HAL 0.17.0; I2C/GPIO/UART/SPI/DMA/PWM/watchdog/ADC/timer capture/TRNG |
 | **WCH CH32** | CH32V203C8T6, QingKe V4B (RV32IMAC) | [`hasard-ch32`](hasard-ch32/) | HAL 0.20.0; I2C/UART/EXTI/ADC/SPI/DMA/CRC/IWDG/timer capture with PFIC IRQ paths validated on hardware, plus PWM |
 
 ### GD32VW553 status
 
-The HAL provides GPIO, blocking UART and blocking/async I2C. Without
-`i2c-irq`, async I2C runs the blocking transfer to completion when polled.
-The CLI `gd32vw553` / `quirky` template has been tested
-on a GD32VW553-IOT-V2 style board with an SSD1306 on I2C0
-(PA2 SCL, PA3 SDA, address `0x3C`); the display counter advances on each
-screen change. UART and GPIO output modes have not yet been hardware-tested.
+HAL 0.17.0 provides blocking/async I2C, blocking/async UART, GPIO output/input,
+SPI0, DMA, timer PWM/delay, FWDGT watchdog, ADC and timer input capture. It also
+adds the hardware TRNG driver. ECLIC interrupt support, the SysTimer time
+driver and the N307 executor integration are available.
 
-HAL 0.4.0 adds ECLIC-backed I2C IRQ waits, a SysTimer time driver and N307
-executor integration. These paths have **not** been hardware-validated.
-SPI, PWM, watchdog and ADC drivers remain future work; the chip's Wi-Fi/BLE
-radio is not yet supported by the HAL.
+The CLI `gd32vw553` / `quirky` template was tested on a
+GD32VW553-IOT-V2 style board with an SSD1306 on I2C0 (PA2 SCL, PA3 SDA,
+address `0x3C`); the async I2C/UART/GPIO, ST7789V SPI/DMA, PWM, watchdog,
+ADC, timer capture and TRNG paths are covered by matching hardware-tested CLI
+templates. The chip's Wi-Fi/BLE radio is not yet supported by the HAL.
+
+### ESP32-C3 hardware additions
+
+- HAL 0.5.0 adds ADC1 blocking and IRQ-driven one-shot reads on GPIO0-GPIO5,
+  plus interrupt-driven `SPI2` async transfers. ADC1 and SPI loopback paths
+  have been hardware-validated.
+- HAL 0.6.0 adds LEDC low-speed PWM: six channels, four timers and 1-14 bit
+  duty, with the `pwm-led-fade` template fading GPIO8 on hardware.
+- HAL 0.7.0 adds `gpio::Input` with rising, falling, any-edge and level waits
+  through the `GPIO` interrupt. The `gpio-irq-button` template validates the
+  BOOT button on GPIO9.
 
 ### BL61x WiFi v1 (validated)
 
@@ -160,9 +170,9 @@ Each generated project contains:
 
 | `--chip` | `--example` | Rust target |
 |---|---|---|
-| `esp32-c3` | `ld2410c`, `ssd1306`, `quirky`, `gc9a01` | `riscv32imc-unknown-none-elf` |
+| `esp32-c3` | `ld2410c`, `ssd1306`, `quirky`, `gc9a01`, `adc1`, `pwm-led-fade`, `gpio-irq-button` | `riscv32imc-unknown-none-elf` |
 | `bl616` | `quirky`, `ld2410c`, `gc9a01`, `boot-button`, `servo`, `flame-ssd1306`, `wdg-dma-ssd1306`, `ssd1306-counter`, `rtos-ssd1306-counter`, `wifi-sdk-rust` | `riscv32imafc-unknown-none-elf` |
-| `gd32vw553` | `quirky` | `riscv32imafc-unknown-none-elf` |
+| `gd32vw553` | `quirky`, `quirky-async`, `st7789v`, `iwdg-reset`, `pwm-led-fade`, `adc-temp`, `gpio-irq-button`, `uart-dma-tx`, `uart-dma-rx`, `uart-dma-async`, `tim-capture`, `trng` | `riscv32imafc-unknown-none-elf` |
 | `pico2` | `quirky` | `riscv32imac-unknown-none-elf` |
 | `pico2-w` | `quirky`, `quirky-pio` | `riscv32imac-unknown-none-elf` |
 | `ch32v203c8t6` | `ssd1306`, `i2c-irq-ssd1306`, `aht10`, `lm75a`, `apds9960`, `apds9930`, `vl53l0x`, `ld2410c`, `uart-irq-ld2410c`, `uart-dma-tx`, `uart-dma-rx`, `uart-dma-irq`, `iwdg-reset`, `crc-test`, `tim2-capture`, `gpio-irq-button`, `adc1-pot`, `adc1-dma`, `spi1-loopback`, `gc9a01-quirky`, `pwm-led-fade`, `dma-mem2mem`, `spi1-dma-tx`, `spi1-dma-irq`, `spi1-dma-loopback` | `riscv32imac-unknown-none-elf` |
@@ -174,6 +184,14 @@ hasard-cli new my-radar --chip esp32-c3 --example ld2410c  # radar + display
 hasard-cli new my-display --chip esp32-c3 --example gc9a01  # GC9A01 round SPI display
 hasard-cli new my-bl616-quirky --chip bl616 --example quirky  # BL616 + SSD1306
 hasard-cli new my-gd32 --chip gd32vw553 --example quirky  # GD32VW553 + SSD1306
+hasard-cli new my-gd32-dma --chip gd32vw553 --example uart-dma-async  # GD32 async UART DMA echo
+hasard-cli new my-gd32-adc --chip gd32vw553 --example adc-temp  # GD32 temperature/Vref ADC
+hasard-cli new my-gd32-pwm --chip gd32vw553 --example pwm-led-fade  # GD32 timer PWM
+hasard-cli new my-gd32-cap --chip gd32vw553 --example tim-capture  # GD32 timer input capture
+hasard-cli new my-gd32-trng --chip gd32vw553 --example trng  # GD32 hardware TRNG
+hasard-cli new my-esp32-adc --chip esp32-c3 --example adc1  # ESP32-C3 ADC1
+hasard-cli new my-esp32-pwm --chip esp32-c3 --example pwm-led-fade  # ESP32-C3 LEDC PWM
+hasard-cli new my-esp32-button --chip esp32-c3 --example gpio-irq-button  # ESP32-C3 GPIO IRQ
 hasard-cli new my-ch32 --chip ch32v203c8t6 --example ssd1306  # CH32 SSD1306
 hasard-cli new my-ch32-sensor --chip ch32v203c8t6 --example aht10  # CH32 AHT10 + OLED
 hasard-cli new my-ch32-temp --chip ch32v203c8t6 --example lm75a  # CH32 LM75A + OLED
@@ -232,11 +250,11 @@ in exactly what you need: nothing else.
 |---|---|---|
 | [`hasard-rp`](hasard-rp/) | `hasard_rp` | RP2350 HAL (0.9.4) |
 | [`hasard-rp-pac`](hasard-rp-pac/) | `hasard_rp_pac` | RP2350 PAC (0.4.1) |
-| [`hasard-esp32-c3-hal`](hasard-esp32-c3-hal/) | `hasard_esp32_c3_hal` | ESP32-C3 HAL (0.4.2) |
+| [`hasard-esp32-c3-hal`](hasard-esp32-c3-hal/) | `hasard_esp32_c3_hal` | ESP32-C3 HAL (0.7.0) |
 | [`hasard-bl61x-pac`](hasard-bl61x-pac/) | `hasard_bl61x_pac` | Bouffalo Lab BL616/BL618 PAC (0.4.0) |
 | [`hasard-bl61x-hal`](hasard-bl61x-hal/) | `hasard_bl61x_hal` | Bouffalo Lab BL616/BL618 HAL (I2C0/UART0/SPI/GPIO/PWM/ADC/WDT/DMA, 0.14.1) |
 | [`hasard-gd32vw553-pac`](hasard-gd32vw553-pac/) | `hasard_gd32vw553_pac` | GigaDevice GD32VW553 PAC (0.1.1) |
-| [`hasard-gd32vw553-hal`](hasard-gd32vw553-hal/) | `hasard_gd32vw553_hal` | GigaDevice GD32VW553 HAL (0.4.0) |
+| [`hasard-gd32vw553-hal`](hasard-gd32vw553-hal/) | `hasard_gd32vw553_hal` | GigaDevice GD32VW553 HAL (0.17.0) |
 | [`hasard-ch32`](hasard-ch32/) | `hasard_ch32` | WCH CH32V203C8T6 HAL (0.20.0) |
 
 ### Core and service crates
@@ -326,22 +344,22 @@ dependencies. Check crates.io for each package's availability.
 
 ### Current published versions
 
-Latest versions checked on crates.io on **2026-12-23**. Crates are versioned
+Latest local ecosystem versions updated on **2026-12-25**. Crates are versioned
 independently; use the relevant crate README for setup and feature requirements.
 
 | Area | Packages |
 |---|---|
-| Platforms | `hasard-rp` 0.9.4, `hasard-rp-pac` 0.4.1; `hasard-esp32-c3-hal` 0.4.2; `hasard-bl61x-pac` 0.4.0, `hasard-bl61x-hal` 0.14.1; `hasard-gd32vw553-pac` 0.1.1, `hasard-gd32vw553-hal` 0.4.0; `hasard-ch32` 0.20.0 |
-| CLI and radio | `hasard-cli` 0.57.2, `hasard-cyw43` 0.7.3, `hasard-cyw43-pio` 0.9.2 |
+| Platforms | `hasard-rp` 0.9.4, `hasard-rp-pac` 0.4.1; `hasard-esp32-c3-hal` 0.7.0; `hasard-bl61x-pac` 0.4.0, `hasard-bl61x-hal` 0.14.1; `hasard-gd32vw553-pac` 0.1.1, `hasard-gd32vw553-hal` 0.17.0; `hasard-ch32` 0.20.0 |
+| CLI and radio | `hasard-cli` 0.77.0, `hasard-cyw43` 0.7.3, `hasard-cyw43-pio` 0.9.2 |
 | Async core | `hasard-executor` 0.6.0, `hasard-executor-macros` 0.3.3, `hasard-executor-timer-queue` 0.3.3, `hasard-futures` 0.1.3, `hasard-time` 0.5.2, `hasard-time-driver` 0.3.1, `hasard-time-queue-utils` 0.3.3, `hasard-sync` 0.3.2, `hasard-embedded-hal` 0.5.3, `hasard-hal-internal` 0.5.0 |
 | Network, boot and crypto | `hasard-net-async` 0.9.3, `hasard-boot` 0.3.3; `hasard-crypto`, `hasard-crypto-rand`, `hasard-crypto-rustcrypto` and `hasard-crypto-test` 0.1.2 |
 | USB | `hasard-usb` 0.3.3, `hasard-usb-dfu` 0.3.2, `hasard-usb-driver` 0.3.2, `hasard-usb-logger` 0.3.3, `hasard-usb-synopsys-otg` 0.3.3 |
 
-Recent hardware additions include CH32 async IRQ drivers for I2C, UART, EXTI
-GPIO, ADC and SPI, TIM1–TIM4 PWM, and matching `hasard-cli` examples including
-GC9A01 display and PWM LED fade. The BL616 SDK-backed WiFi template and
-Pico 2 W ESP-NOW PING/PONG validation are also available; see their sections
-above for hardware and setup details.
+Recent hardware additions include ESP32-C3 ADC1, LEDC PWM and GPIO IRQ; GD32
+DMA, SPI, PWM, watchdog, ADC, timer capture and TRNG; and CH32 async IRQ drivers
+for I2C, UART, EXTI GPIO, ADC and SPI, TIM1–TIM4 PWM, CRC/IWDG and DMA. Matching
+`hasard-cli` templates are listed above. The BL616 SDK-backed WiFi template and
+Pico 2 W ESP-NOW PING/PONG validation are also available.
 
 ## Package migration
 
@@ -457,13 +475,16 @@ exhaustive peripheral or hardware-support matrix.
   `riscv32imac-unknown-none-elf`, including a release check for `rp235xa`.
   The HAL has also been tested on RP2350 hardware. PSRAM support is not
   implemented.
-- **ESP32-C3 HAL:** release builds on `riscv32imc-unknown-none-elf` (see the
-  [`hasard-esp32-c3-hal` README](hasard-esp32-c3-hal/README.md) for the
-  tested examples).
-- **GD32VW553 PAC/HAL:** I2C0 and GPIO alternate-function register paths were
-  hardware-validated with the polling `quirky` SSD1306 template. The ECLIC,
-  interrupt-driven I2C and SysTimer paths in HAL 0.4.0 are not yet
-  hardware-validated; see [GD32VW553 status](#gd32vw553-status).
+- **ESP32-C3 HAL:** `hasard-esp32-c3-hal` 0.7.0 release builds on
+  `riscv32imc-unknown-none-elf`. Hardware validation covers ADC1 blocking and
+  IRQ reads, LEDC PWM fade on GPIO8, GPIO9 BOOT-button IRQ waits, UART, I2C,
+  and SPI2 loopback; see the
+  [`hasard-esp32-c3-hal` README](hasard-esp32-c3-hal/README.md).
+- **GD32VW553 PAC/HAL:** HAL 0.17.0 provides I2C, UART, GPIO, SPI, DMA, PWM,
+  watchdog, ADC, SysTimer, timer capture and TRNG drivers. Hardware validation
+  covers the blocking and async I2C/UART/GPIO paths, ST7789V SPI/DMA, PWM,
+  IWDG, internal ADC channels, timer capture and TRNG; see
+  [GD32VW553 status](#gd32vw553-status).
 - **GC9A01 display:** `hasard-gc9a01` 0.4.0, `Spi2`, `gc9a01` HAL example,
   and `hasard-cli` `esp32-c3` / `gc9a01` template. SPI mode 0, MSB first;
   `CS`, `DC`, `RST`, `SCL`, `SDA`, GND/VCC; no `MISO`, `BL`, or `BLK` if not
