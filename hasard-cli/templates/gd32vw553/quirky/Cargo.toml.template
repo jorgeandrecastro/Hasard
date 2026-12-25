@@ -5,7 +5,7 @@ edition = "2024"
 build = "build.rs"
 
 [dependencies]
-hasard-gd32vw553-hal = { version = "0.16.0", features = ["gd32vw553", "rt"] }
+hasard-gd32vw553-hal = { version = "0.17.0", features = ["gd32vw553", "rt"] }
 hasard-ssd1306 = { version = "0.8", default-features = false, features = ["riscv"] }
 hasard-ssd1306-sprites = { version = "0.2", default-features = false, features = ["riscv"] }
 hasard-time-driver = { version = "0.3.1", features = ["tick-hz-1_000_000"] }

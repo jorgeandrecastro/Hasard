@@ -6,7 +6,7 @@ license = "MIT OR Apache-2.0"
 publish = false
 
 [dependencies]
-hasard-gd32vw553-hal = { version = "0.16.0", features = ["gd32vw553", "rt", "critical-section-impl"] }
+hasard-gd32vw553-hal = { version = "0.17.0", features = ["gd32vw553", "rt", "critical-section-impl"] }
 riscv-rt = { version = "0.18.0", features = ["single-hart"] }
 panic-halt = "1.0.0"
 

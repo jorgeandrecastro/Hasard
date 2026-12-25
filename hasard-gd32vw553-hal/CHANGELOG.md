@@ -1,5 +1,22 @@
 # Changelog
 
+## 0.17.0
+
+- TRNG (`trng` module): hardware random number generator driver
+  (enable AHB2 clock/reset, poll `STAT.DRDY`, read `DATA`, clear/restart
+  on CECS/SECS). Adds `Trng::enable_plldig_irc16m()` (bring up PLLDIG from
+  IRC16M without switching the system clock; TRNG kernel clock is
+  `PLLDIG/(TRNGCKDIV+1)`) and `set_clock_divider()`. Hardware-validated
+  via the CLI `trng` template (random `rnd=0x...` values over UART).
+
+## 0.16.0
+
+- TIMER input capture (`timer` module): `CaptureChannel` /
+  `Timer{0,1,2}Capture<CH>` (rising/falling/both, polling
+  `wait_capture`/`try_read_capture`, raw compare access).
+  Hardware-validated via the CLI `tim-capture` template (PA1 /
+  TIMER1_CH1 rising edges, `cap=0x...` values incrementing).
+
 ## 0.8.0
 
 - ADC (`adc` module): blocking single-shot driver (software

@@ -1,5 +1,27 @@
 # Changelog
 
+## 0.74.0
+
+### Added
+
+- `gd32vw553` `trng` template (hardware TRNG random values over USART0,
+  PLLDIG/IRC16M clock bring-up). Hardware-validated on a GD32VW553 board.
+
+### Changed
+
+- GD32VW553 templates bumped to `hasard-gd32vw553-hal 0.17.0`.
+
+## 0.73.0
+
+### Added
+
+- `gd32vw553` `tim-capture` template (TIMER1_CH1 input capture on PA1).
+  Hardware-validated on a GD32VW553 board.
+
+### Changed
+
+- GD32VW553 templates bumped to `hasard-gd32vw553-hal 0.16.0`.
+
 ## 0.56.1
 
 ### Changed

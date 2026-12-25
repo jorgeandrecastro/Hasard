@@ -69,6 +69,8 @@ enum Example {
     UartDmaAsync,
     #[value(name = "tim-capture")]
     TimCapture,
+    #[value(name = "trng")]
+    Trng,
     #[value(name = "uart-dma-irq")]
     UartDmaIrq,
     #[value(name = "iwdg-reset")]
@@ -555,6 +557,19 @@ fn generate_project(args: NewArgs) -> Result<(), Box<dyn Error>> {
                     "src/main.rs",
                     include_str!("../templates/gd32vw553/tim-capture/src/main.rs"),
                 ),
+            ],
+        ),
+        (Chip::Gd32vw553, Example::Trng) => (
+            "gd32vw553",
+            "trng",
+            vec![
+                ("Cargo.toml", include_str!("../templates/gd32vw553/trng/Cargo.toml.template")),
+                ("README.md", include_str!("../templates/gd32vw553/trng/README.md")),
+                ("build.rs", include_str!("../templates/gd32vw553/trng/build.rs")),
+                ("memory.x", include_str!("../templates/gd32vw553/trng/memory.x")),
+                ("flash.sh", include_str!("../templates/gd32vw553/trng/flash.sh")),
+                (".cargo/config.toml", include_str!("../templates/gd32vw553/trng/cargo-config.toml")),
+                ("src/main.rs", include_str!("../templates/gd32vw553/trng/src/main.rs")),
             ],
         ),
         (Chip::Ch32v203c8t6, Example::UartDmaIrq) => (
@@ -1764,16 +1779,16 @@ fn generate_project(args: NewArgs) -> Result<(), Box<dyn Error>> {
         }
         (Chip::Esp32C3, Example::UartDmaRx)
         | (Chip::Esp32C3, Example::UartDmaAsync)
-        | (Chip::Esp32C3, Example::TimCapture)
+        | (Chip::Esp32C3, Example::TimCapture) | (Chip::Esp32C3, Example::Trng)
         | (Chip::Pico2, Example::UartDmaRx)
         | (Chip::Pico2, Example::UartDmaAsync)
-        | (Chip::Pico2, Example::TimCapture)
+        | (Chip::Pico2, Example::TimCapture) | (Chip::Pico2, Example::Trng)
         | (Chip::Pico2W, Example::UartDmaRx)
         | (Chip::Pico2W, Example::UartDmaAsync)
-        | (Chip::Pico2W, Example::TimCapture)
+        | (Chip::Pico2W, Example::TimCapture) | (Chip::Pico2W, Example::Trng)
         | (Chip::Bl616, Example::UartDmaRx)
         | (Chip::Bl616, Example::UartDmaAsync)
-        | (Chip::Bl616, Example::TimCapture) => {
+        | (Chip::Bl616, Example::TimCapture) | (Chip::Bl616, Example::Trng) => {
             return Err(io::Error::new(
                 io::ErrorKind::InvalidInput,
                 "uart-dma-rx is only available for ch32v203c8t6",

@@ -5,7 +5,7 @@ edition = "2024"
 build = "build.rs"
 
 [dependencies]
-hasard-gd32vw553-hal = { version = "0.16.0", features = ["gd32vw553", "rt", "critical-section-impl", "executor-thread", "i2c-irq", "uart-irq", "time-driver"] }
+hasard-gd32vw553-hal = { version = "0.17.0", features = ["gd32vw553", "rt", "critical-section-impl", "executor-thread", "i2c-irq", "uart-irq", "time-driver"] }
 hasard-executor = { version = "0.6.0", features = ["platform-riscv32-n307", "executor-thread"] }
 hasard-ssd1306 = { version = "0.8", default-features = false, features = ["riscv"] }
 hasard-ssd1306-sprites = { version = "0.2", default-features = false, features = ["riscv"] }
