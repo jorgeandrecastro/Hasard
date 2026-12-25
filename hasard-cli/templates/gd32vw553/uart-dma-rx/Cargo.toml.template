@@ -1,0 +1,20 @@
+[package]
+name = "{{project_name}}"
+version = "0.1.0"
+edition = "2021"
+license = "MIT OR Apache-2.0"
+publish = false
+
+[dependencies]
+hasard-gd32vw553-hal = { version = "0.13.0", features = ["gd32vw553", "rt", "critical-section-impl"] }
+riscv-rt = { version = "0.18.0", features = ["single-hart"] }
+panic-halt = "1.0.0"
+
+[profile.release]
+codegen-units = 1
+debug = 2
+debug-assertions = false
+incremental = false
+lto = "fat"
+opt-level = "s"
+overflow-checks = false
