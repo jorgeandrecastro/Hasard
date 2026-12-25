@@ -1,5 +1,13 @@
 # Changelog
 
+## [0.8.0] - 2026-12-25
+
+### Added
+
+- Internal temperature sensor driver in the `tsens` module (`read_raw`,
+  `read_celsius`, uncalibrated estimate). `temp_sensor` example.
+  Hardware-validated on ESP32-C3.
+
 ## [0.7.0] - 2026-12-25
 
 ### Added

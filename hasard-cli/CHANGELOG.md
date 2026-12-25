@@ -1,5 +1,16 @@
 # Changelog
 
+## 0.78.0
+
+### Added
+
+- `esp32-c3` `temp-sensor` template (internal TSENS temperature).
+  Hardware-validated on ESP32-C3.
+
+### Changed
+
+- ESP32-C3 templates bumped to `hasard-esp32-c3-hal 0.8.0`.
+
 ## 0.77.0
 
 ### Added

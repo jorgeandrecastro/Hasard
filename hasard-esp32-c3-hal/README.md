@@ -18,7 +18,7 @@ replacement PAC.
 
 ```toml
 [dependencies]
-hasard-esp32-c3-hal = { version = "0.7.0", features = ["esp32c3", "rt"] }
+hasard-esp32-c3-hal = { version = "0.8.0", features = ["esp32c3", "rt"] }
 ```
 
 See [CHANGELOG.md](CHANGELOG.md) for the changes in each release.
@@ -35,6 +35,7 @@ See [CHANGELOG.md](CHANGELOG.md) for the changes in each release.
 | ADC1 (`APB_SARADC`) | Available: blocking and async (polling, or interrupt-driven with `adc-irq`) one-shot reads on GPIO0-GPIO5, raw 12-bit and nominal millivolts. Validated on hardware (blocking and async IRQ reads sweep the full range); `read_mv` is an uncalibrated nominal estimate |
 | LEDC PWM | Available: 6 low-speed channels, 4 timers, GPIO-matrix output on any pin, 1-14 bit duty. Validated on hardware (fade on GPIO8) |
 | GPIO input + IRQ (`gpio-irq`) | Available: `Input` with async edge/level waits (`wait_for_*`) on `GPIO` interrupt. Validated on hardware (BOOT button GPIO9) |
+| Internal temperature sensor (`tsens`) | Available: raw + Celsius estimate (uncalibrated). Validated on hardware |
 
 ## Blinky
 

@@ -23,6 +23,7 @@ pub mod rcc;
 pub mod spi;
 mod spi_clock;
 pub mod time;
+pub mod tsens;
 pub mod uart;
 
 #[cfg(feature = "irq")]
