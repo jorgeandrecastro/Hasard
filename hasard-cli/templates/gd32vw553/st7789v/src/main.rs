@@ -82,7 +82,10 @@ async fn main(spawner: Spawner) {
     let _sck = Pin::<PORT_A, 5>::new().into_alternate_function(5);
     let _mosi = Pin::<PORT_A, 7>::new().into_alternate_function(5);
 
-    let spi = Spi::new(per.spi, SpiConfig::new(MODE_0, 8_000_000, INPUT_CLOCK_HZ));
+    // DMA TX+RX (SPI0 TX=CH3 RX=CH2 SUBPERI3): continuous, SRAM-only DMA
+    // (flash-resident buffers fall back to CPU). Avoids RX overrun/banding.
+    let spi = Spi::new(per.spi, SpiConfig::new(MODE_0, 8_000_000, INPUT_CLOCK_HZ))
+        .with_tx_dma(3, 2, 3);
 
     // Example control wiring (see README): CS=PA4, DC=PB0, RES=PB11.
     let mut cs = Pin::<PORT_A, 4>::new().into_output(true);

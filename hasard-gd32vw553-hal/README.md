@@ -6,7 +6,7 @@ Hardware Abstraction Layer (HAL) for the **GigaDevice GD32VW553** microcontrolle
 [Hasard](https://github.com/jorgeandrecastro/Hasard) ecosystem, like
 `hasard-bl61x-hal` for the BL61x.
 
-## Status: 0.12.0, skeleton + ECLIC async runtime (blocking GPIO + UART + I2C + SPI + PWM + watchdog + ADC, async I2C/UART/GPIO (rising/falling/any edge)/time)
+## Status: 0.13.0, skeleton + ECLIC async runtime (blocking GPIO + UART + I2C + SPI + PWM + watchdog + ADC, async I2C/UART/GPIO (rising/falling/any edge)/time)
 
 | Item | State |
 |---|---|
@@ -15,7 +15,7 @@ Hardware Abstraction Layer (HAL) for the **GigaDevice GD32VW553** microcontrolle
 | UART (`USART0`/`UART1`/`UART2`) | done: blocking 8N1 polling, baud divider from the input clock (oversampling 16), inherent `read_byte`/`write_byte`/`write_all` + `core::fmt::Write` (no `embedded-hal` serial traits: removed in embedded-hal 1.0); with `uart-irq`, `write_async`/`read_async`/`flush_async` park on TX/RX interrupts (handler masks sources, overrun reported) |
 | I2C (`I2C0`/`I2C1`) | done: blocking master, AUTOEND byte-count transfers (255-byte chunks), NACK detection + poll timeout, TIMING computed from the input clock, `embedded-hal` + `embedded-hal-async` i2c `I2c` traits; with `i2c-irq`, async transfers park on EV/ER interrupts (polling fallback otherwise) |
 | ECLIC runtime (`interrupt`, `_eclic`) | done following the BL61x CLIC pattern adapted to the N307 ECLIC (mtvec CLIC-mode 3, MTVT, `mnxti` dispatch, `bind` API); hardware-validated via the CLI `quirky-async` template |
-| DMA (`dma`) | done: blocking single-data memory-to-peripheral/peripheral-to-memory byte transfers (CH0-7). UART `write_all_dma_blocking` and SPI `write_dma_blocking` / `Spi::with_tx_dma(tx,rx,subperi)` (TX+RX drain) use an SRAM bounce buffer / SRAM-only DMA because flash-resident buffers are not DMA-readable on this MCU (causes corrupted pixels if sent by DMA). Hardware-validated: `uart-dma-tx` (USART0 TX, CH7/SUBPERI4) and ST7789V display (SPI0 TX CH3 / RX CH2 / SUBPERI3, sprite+text) |
+| DMA (`dma`) | done: blocking single-data memory-to-peripheral/peripheral-to-memory byte transfers (CH0-7, SRAM only). UART TX/RX: `write_all_dma_blocking` (CH7/SUBPERI4) + `read_exact_dma_blocking` (CH2/SUBPERI4). SPI: `with_tx_dma(tx,rx,subperi)` (TX CH3 / RX CH2 / SUBPERI3, RX drained) routes `SpiBus` writes; `transfer_dma_blocking` for full-duplex SRAM buffers. Flash-resident buffers fall back to CPU. Hardware-validated: `uart-dma-tx`, USART0 DMA RX echo, ST7789V (sprite+text) |
 | Time driver (`time_driver`, `time-driver`) | done: SysTimer `MTIMER`/`MTIMERCMP` (ECLIC line 7) `Driver` impl with backup re-arm; hardware-validated via the CLI `quirky-async` template |
 | SPI0 | done: blocking master (modes 0-3, prescaler from the input clock), `embedded-hal` + `embedded-hal-async` `SpiBus` (cooperative async), `ExclusiveDevice` CS wrapper; hardware-validated via the CLI `st7789v` template |
 | Delay (`delay`) | done: busy-wait on the SysTimer `MTIMER` (selects CLKSRC=1 on creation), inherent + `embedded-hal` `DelayNs`; hardware-validated via the CLI templates |

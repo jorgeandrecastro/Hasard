@@ -122,10 +122,6 @@ impl Spi {
         self.regs.data().read().data().bits() as u8
     }
 
-    fn wait_not_busy(&self) {
-        while self.regs.stat().read().trans().bit_is_set() {}
-    }
-
     /// Enables DMA-backed TX for subsequent `write`/`SpiBus` calls.
     /// `tx_ch`/`rx_ch`/`subperi`: SPI0 TX=CH3 RX=CH2 SUBPERI3 (examples).
     ///
@@ -234,8 +230,93 @@ impl Spi {
         Ok(())
     }
 
+    /// Blocking full-duplex transfer using DMA (`tx_ch`/`rx_ch`/`subperi`).
+    ///
+    /// `tx`/`rx` must be the same length and in SRAM (DMA memory access).
+    /// If either buffer is not SRAM, falls back to CPU byte-wise transfer.
+    pub fn transfer_dma_blocking(
+        &mut self,
+        tx_ch: u8,
+        rx_ch: u8,
+        subperi: u8,
+        tx: &[u8],
+        rx: &mut [u8],
+    ) -> Result<(), crate::dma::DmaError> {
+        if tx.len() != rx.len() {
+            for (t, r) in tx.iter().zip(rx.iter_mut()) {
+                *r = self.transfer_byte_blocking(*t);
+            }
+            return Ok(());
+        }
+        if tx.is_empty() {
+            return Ok(());
+        }
+        let tx_ptr = tx.as_ptr() as u32;
+        let rx_ptr = rx.as_ptr() as u32;
+        let in_sram = (0x2000_0000..0x2005_0000).contains(&tx_ptr) && (0x2000_0000..0x2005_0000).contains(&rx_ptr);
+        if !in_sram {
+            for (t, r) in tx.iter().zip(rx.iter_mut()) {
+                *r = self.transfer_byte_blocking(*t);
+            }
+            return Ok(());
+        }
+        let periph_addr = (&*self.regs as *const pac::spi::RegisterBlock as u32) + 0x0C;
+        let mut off = 0usize;
+        while off < tx.len() {
+            let n = core::cmp::min(tx.len() - off, u16::MAX as usize);
+            unsafe {
+                crate::dma::start(
+                    rx_ch,
+                    crate::dma::DmaConfig {
+                        direction: crate::dma::Direction::PeripheralToMemory,
+                        periph_addr,
+                        memory_addr: rx.as_mut_ptr().add(off) as u32,
+                        len: n as u16,
+                        periph_width: crate::dma::Width::Byte,
+                        memory_width: crate::dma::Width::Byte,
+                        periph_inc: false,
+                        memory_inc: true,
+                        subperi,
+                    },
+                )?;
+                crate::dma::start(
+                    tx_ch,
+                    crate::dma::DmaConfig {
+                        direction: crate::dma::Direction::MemoryToPeripheral,
+                        periph_addr,
+                        memory_addr: tx.as_ptr().add(off) as u32,
+                        len: n as u16,
+                        periph_width: crate::dma::Width::Byte,
+                        memory_width: crate::dma::Width::Byte,
+                        periph_inc: false,
+                        memory_inc: true,
+                        subperi,
+                    },
+                )?;
+            }
+            self.regs.ctl1().modify(|_, w| w.dmaren().set_bit().dmaten().set_bit());
+            let rtx = crate::dma::wait(tx_ch);
+            let rrx = crate::dma::wait(rx_ch);
+            while self.regs.stat().read().trans().bit_is_set() {}
+            self.regs
+                .ctl1()
+                .modify(|_, w| w.dmaren().clear_bit().dmaten().clear_bit());
+            let _ = self.regs.stat().read().bits();
+            let _ = self.regs.data().read().bits();
+            rtx?;
+            rrx?;
+            off += n;
+        }
+        Ok(())
+    }
+
     fn transfer_blocking(&mut self, read: &mut [u8], write: &[u8]) {
         debug_assert_eq!(read.len(), write.len());
+        if let Some((tx_ch, rx_ch, subperi)) = self.dma {
+            if self.transfer_dma_blocking(tx_ch, rx_ch, subperi, write, read).is_ok() {
+                return;
+            }
+        }
         for (rx, &tx) in read.iter_mut().zip(write.iter()) {
             *rx = self.transfer_byte_blocking(tx);
         }

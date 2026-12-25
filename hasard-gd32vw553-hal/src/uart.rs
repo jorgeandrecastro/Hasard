@@ -175,6 +175,56 @@ where
         self.regs.rdata().read().rdata().bits() as u8
     }
 
+    /// Reads exactly `buf.len()` bytes using DMA channel `ch` (blocking).
+    ///
+    /// `subperi` selects the DMA sub-peripheral request. `buf` must be in
+    /// SRAM (DMA writes memory addresses; flash is not DMA-writable as a
+    /// target here and not meaningful for RX anyway). Arms USART `DENR`,
+    /// waits for DMA full transfer, then clears `DENR`.
+    pub fn read_exact_dma_blocking(&mut self, ch: u8, subperi: u8, buf: &mut [u8]) -> Result<(), crate::dma::DmaError> {
+        if buf.is_empty() {
+            return Ok(());
+        }
+        let ptr = buf.as_ptr() as u32;
+        let in_sram = ptr >= 0x2000_0000 && ptr < 0x2005_0000;
+        if !in_sram {
+            // Fall back to CPU polling for non-SRAM destinations.
+            for b in buf.iter_mut() {
+                *b = self.read_byte();
+            }
+            return Ok(());
+        }
+        // RDATA is at offset 0x24 in the USART register block.
+        let periph_addr = (&*self.regs as *const pac::usart0::RegisterBlock as u32) + 0x24;
+        let mut off = 0usize;
+        while off < buf.len() {
+            let n = core::cmp::min(buf.len() - off, u16::MAX as usize);
+            // SAFETY: buf slice is SRAM and valid for the blocking transfer; periph is USART RDATA.
+            unsafe {
+                crate::dma::start(
+                    ch,
+                    crate::dma::DmaConfig {
+                        direction: crate::dma::Direction::PeripheralToMemory,
+                        periph_addr,
+                        memory_addr: buf.as_mut_ptr().add(off) as u32,
+                        len: n as u16,
+                        periph_width: crate::dma::Width::Byte,
+                        memory_width: crate::dma::Width::Byte,
+                        periph_inc: false,
+                        memory_inc: true,
+                        subperi,
+                    },
+                )?;
+            }
+            self.regs.ctl2().modify(|_, w| w.denr().set_bit());
+            let r = crate::dma::wait(ch);
+            self.regs.ctl2().modify(|_, w| w.denr().clear_bit());
+            r?;
+            off += n;
+        }
+        Ok(())
+    }
+
     /// Writes all of `data`, polling per byte.
     pub fn write_all(&mut self, data: &[u8]) {
         for &b in data {

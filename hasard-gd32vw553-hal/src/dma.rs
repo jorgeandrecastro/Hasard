@@ -3,8 +3,9 @@
 //! Blocking memory-to-peripheral / peripheral-to-memory transfers.
 //! Channel configured per transfer (no ownership model yet).
 //!
-//! Sub-peripheral request mapping (GD32VW55x examples): USART0 TX =
-//! CH7/SUBPERI4; SPI0 TX = CH3/SUBPERI3; SPI0 RX = CH2/SUBPERI3.
+//! Sub-peripheral request mapping (GD32VW55x SDK/examples): USART0 TX =
+//! CH7/SUBPERI4, USART0 RX = CH2/SUBPERI4; SPI0 TX = CH3/SUBPERI3, SPI0 RX
+//! = CH2/SUBPERI3.
 //!
 //! **Important:** on GD32VW553 the DMA reads from memory-mapped SRAM
 //! addresses; flash-resident (`.rodata`/`static const`) buffers are not
