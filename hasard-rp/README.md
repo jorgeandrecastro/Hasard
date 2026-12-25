@@ -27,7 +27,7 @@ cd my-pico2 && ./flash.sh
 > Apache-2.0 license terms and copyright notices are retained. Hasard is not
 > affiliated with or endorsed by Embassy.
 
-![RP2350 running Embassy-RISCV](../embassy-rp-riscv-test.jpeg)
+![RP2350 running Hasard-RISC-V](../hasard-rp-riscv-test.jpeg)
 
 HALs implement safe, idiomatic Rust APIs to use the hardware capabilities, so raw register manipulation is not needed.
 
