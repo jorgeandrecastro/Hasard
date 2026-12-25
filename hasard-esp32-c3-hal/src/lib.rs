@@ -18,6 +18,7 @@ pub mod adc;
 pub mod cpu;
 pub mod gpio;
 pub mod i2c;
+pub mod ledc;
 pub mod rcc;
 pub mod spi;
 mod spi_clock;

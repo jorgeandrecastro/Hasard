@@ -1,5 +1,16 @@
 # Changelog
 
+## 0.76.0
+
+### Added
+
+- `esp32-c3` `pwm-led-fade` template (LEDC PWM fade on GPIO8). Hardware-validated on
+  ESP32-C3.
+
+### Changed
+
+- ESP32-C3 templates bumped to `hasard-esp32-c3-hal 0.6.0`.
+
 ## 0.75.0
 
 ### Added

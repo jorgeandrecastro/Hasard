@@ -66,3 +66,11 @@ path = "src/spi_loopback.rs"
 [[bin]]
 name = "adc1"
 path = "src/adc1.rs"
+
+[[bin]]
+name = "spi_loopback_async"
+path = "src/spi_loopback_async.rs"
+
+[[bin]]
+name = "pwm_led"
+path = "src/pwm_led.rs"

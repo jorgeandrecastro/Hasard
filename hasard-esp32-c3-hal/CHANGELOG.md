@@ -1,5 +1,13 @@
 # Changelog
 
+## [0.6.0] - 2026-12-25
+
+### Added
+
+- LEDC PWM driver in the `ledc` module (6 low-speed channels, 4 timers, APB
+  80 MHz, GPIO-matrix output on any pin, 1-14 bit duty). `pwm_led` example
+  (fade on GPIO8). Hardware-validated on ESP32-C3.
+
 ## [0.5.0] - 2026-12-25
 
 ### Added
@@ -16,8 +24,8 @@
   spin budget; with it there is no poll budget (race against your own timeout
   if needed). The `spi-irq` path is build-checked and the `spi_loopback`
   example (blocking traits, with `spi-irq` enabled) passes all modes/frequencies
-  on hardware; the async `spi-irq` wake path itself is not yet exercised by a
-  dedicated hardware test.
+  on hardware; the async `spi-irq` wake path is hardware-validated by the
+  `spi_loopback_async` example.
 
 ### Changed
 
