@@ -10,6 +10,14 @@
 //! * [`Spi2::new_tx_only`] creates a write-only bus (no MISO pin), which is
 //!   all that displays such as the GC9A01 need.
 //! * [`Spi2::set_config`] changes frequency and mode at run time.
+//! * With `spi-irq`, the async implementation is interrupt-driven: it arms
+//!   the `SPI_TRANS_DONE` interrupt, returns `Poll::Pending` and the handler
+//!   wakes the waiting task without touching the CPU buffer. Without it, the
+//!   async implementation falls back to cooperative polling (with a spin
+//!   budget), exactly like the non-`spi-irq` I2C and UART drivers. One
+//!   consequence: in `spi-irq` mode there is no poll budget, so a transfer
+//!   whose completion interrupt never fires waits forever unless the caller
+//!   races it against a timeout of its own — the same trade-off as `i2c-irq`.
 //!
 //! # Frequency
 //!
@@ -19,6 +27,7 @@
 //! full-duplex operation with a loopback test on your hardware.
 
 use core::fmt;
+#[cfg(not(feature = "spi-irq"))]
 use core::future::poll_fn;
 use core::hint::spin_loop;
 use core::sync::atomic::{AtomicBool, Ordering};
@@ -46,6 +55,13 @@ const REG_CLOCK: usize = 0x000C;
 const REG_USER: usize = 0x0010;
 const REG_MS_DLEN: usize = 0x001C;
 const REG_MISC: usize = 0x0020;
+// On the ESP32-C3 the SPI2 completion interrupt lives in the DMA interrupt
+// registers, even for CPU-controlled transfers (bit 12, `TRANS_DONE`).
+#[cfg(feature = "spi-irq")]
+const REG_DMA_INT_ENA: usize = 0x0034;
+const REG_DMA_INT_CLR: usize = 0x0038;
+#[cfg(feature = "spi-irq")]
+const REG_DMA_INT_RAW: usize = 0x003C;
 const REG_CLK_GATE: usize = 0x00E8;
 const REG_W0: usize = 0x0098;
 
@@ -57,6 +73,7 @@ const USER_CK_OUT_EDGE: u32 = 1 << 9;
 const USER_MOSI: u32 = 1 << 27;
 const USER_MISO: u32 = 1 << 28;
 
+const INT_TRANS_DONE: u32 = 1 << 12;
 const MISC_CK_IDLE_EDGE: u32 = 1 << 29;
 const MISC_DISABLE_ALL_CS: u32 = 0x3F;
 
@@ -199,23 +216,30 @@ fn wait_idle_blocking() -> Result<(), Error> {
 }
 
 async fn wait_idle_async() -> Result<(), Error> {
-    let mut polls = 0usize;
+    #[cfg(feature = "spi-irq")]
+    {
+        irq::IrqWait::new().await
+    }
+    #[cfg(not(feature = "spi-irq"))]
+    {
+        let mut polls = 0usize;
 
-    poll_fn(|cx| {
-        if !is_busy() {
-            return Poll::Ready(Ok(()));
-        }
+        poll_fn(|cx| {
+            if !is_busy() {
+                return Poll::Ready(Ok(()));
+            }
 
-        polls += 1;
+            polls += 1;
 
-        if polls >= SPIN_BUDGET {
-            return Poll::Ready(Err(Error::Timeout));
-        }
+            if polls >= SPIN_BUDGET {
+                return Poll::Ready(Err(Error::Timeout));
+            }
 
-        cx.waker().wake_by_ref();
-        Poll::Pending
-    })
-    .await
+            cx.waker().wake_by_ref();
+            Poll::Pending
+        })
+        .await
+    }
 }
 
 /// Latches the APB-domain configuration registers (USER, MISC, CLOCK,
@@ -344,10 +368,10 @@ impl Spi2 {
             return Err(Error::InvalidArgument);
         }
 
-        if let Some(miso) = miso {
-            if !pin_is_valid(miso) || miso == sclk || miso == mosi {
-                return Err(Error::InvalidArgument);
-            }
+        if let Some(miso) = miso
+            && (!pin_is_valid(miso) || miso == sclk || miso == mosi)
+        {
+            return Err(Error::InvalidArgument);
         }
 
         let divider = divider_for(config)?;
@@ -372,6 +396,9 @@ impl Spi2 {
         }
 
         spi.apply(config, divider)?;
+
+        #[cfg(feature = "spi-irq")]
+        irq::bind();
 
         Ok(spi)
     }
@@ -470,6 +497,13 @@ impl Spi2 {
             sync_registers()?;
             self.last_dlen = Some(dlen);
         }
+
+        // Drop any stale completion from a previous transfer (e.g. one whose
+        // wait was cancelled): the flag must belong to the transfer that is
+        // about to start, not to an older one.
+        write_reg(REG_DMA_INT_CLR, INT_TRANS_DONE);
+        #[cfg(feature = "spi-irq")]
+        irq::reset();
 
         write_reg(REG_CMD, CMD_USR);
 
@@ -659,6 +693,9 @@ impl Drop for Spi2 {
         // Let a running transfer finish; ignore a timeout, we are shutting down.
         let _ = wait_idle_blocking();
 
+        #[cfg(feature = "spi-irq")]
+        irq::disarm();
+
         release_output_pin(self.sclk);
         release_output_pin(self.mosi);
         if let Some(miso) = self.miso {
@@ -719,5 +756,134 @@ impl embedded_hal_async::spi::SpiBus<u8> for Spi2 {
 
     async fn flush(&mut self) -> Result<(), Self::Error> {
         wait_idle_async().await
+    }
+}
+
+/// Interrupt-driven completion (feature `spi-irq`).
+///
+/// The handler clears and masks `TRANS_DONE`, records the event and wakes the
+/// waiting task. It never touches the CPU buffer; the task re-checks the
+/// `USR` busy bit before reading the received data, so a transfer that
+/// finished before the interrupt was armed is not lost.
+#[cfg(feature = "spi-irq")]
+mod irq {
+    use super::*;
+    use crate::interrupt::{self, Interrupt, Priority};
+    use core::cell::RefCell;
+    use core::future::Future;
+    use core::pin::Pin;
+    use core::task::{Context, Waker};
+    use critical_section::Mutex;
+
+    /// State shared between the interrupt handler and the wait future.
+    struct IrqState {
+        /// Set by the handler when `TRANS_DONE` fires.
+        done: bool,
+        waker: Option<Waker>,
+    }
+
+    static STATE: Mutex<RefCell<IrqState>> = Mutex::new(RefCell::new(IrqState {
+        done: false,
+        waker: None,
+    }));
+
+    /// Binds the `SPI2` handler. `TRANS_DONE` stays masked until a wait arms it.
+    pub(super) fn bind() {
+        interrupt::bind(Interrupt::SPI2, spi2_interrupt_handler, Priority::P1);
+    }
+
+    /// Clears any stale completion before a new transfer starts.
+    pub(super) fn reset() {
+        critical_section::with(|cs| {
+            STATE.borrow_ref_mut(cs).done = false;
+        });
+        write_reg(REG_DMA_INT_CLR, INT_TRANS_DONE);
+    }
+
+    /// Masks `TRANS_DONE`, clears its raw flag and forgets the waker/event.
+    /// Called on cancellation, on completion and when `Spi2` is dropped, so
+    /// no late event can fire into a later transfer.
+    pub(super) fn disarm() {
+        critical_section::with(|cs| {
+            let ena = read_reg(REG_DMA_INT_ENA);
+            write_reg(REG_DMA_INT_ENA, ena & !INT_TRANS_DONE);
+            write_reg(REG_DMA_INT_CLR, INT_TRANS_DONE);
+            let mut state = STATE.borrow_ref_mut(cs);
+            state.done = false;
+            state.waker = None;
+        });
+    }
+
+    /// `SPI2` interrupt handler.
+    extern "C" fn spi2_interrupt_handler() {
+        critical_section::with(|cs| {
+            let raw = read_reg(REG_DMA_INT_RAW);
+            if raw & INT_TRANS_DONE == 0 {
+                return;
+            }
+            // Acknowledge and mask: the task re-arms if it waits again.
+            write_reg(REG_DMA_INT_CLR, INT_TRANS_DONE);
+            let ena = read_reg(REG_DMA_INT_ENA);
+            write_reg(REG_DMA_INT_ENA, ena & !INT_TRANS_DONE);
+            let mut state = STATE.borrow_ref_mut(cs);
+            state.done = true;
+            if let Some(waker) = state.waker.take() {
+                waker.wake();
+            }
+        });
+    }
+
+    /// Future that completes when no transfer is running any more.
+    pub(super) struct IrqWait;
+
+    impl IrqWait {
+        pub(super) fn new() -> Self {
+            Self
+        }
+    }
+
+    impl Future for IrqWait {
+        type Output = Result<(), Error>;
+
+        fn poll(self: Pin<&mut Self>, cx: &mut Context<'_>) -> Poll<Self::Output> {
+            // Fast path, and the re-check that closes the arming race: a
+            // short transfer may already be over before we get here.
+            if !is_busy() {
+                disarm();
+                return Poll::Ready(Ok(()));
+            }
+
+            let done = critical_section::with(|cs| {
+                let mut state = STATE.borrow_ref_mut(cs);
+                if state.done {
+                    state.done = false;
+                    true
+                } else {
+                    // Register and arm inside the critical section: the
+                    // handler cannot fire between the check and the arm.
+                    match &state.waker {
+                        Some(w) if w.will_wake(cx.waker()) => {}
+                        _ => state.waker = Some(cx.waker().clone()),
+                    }
+                    let ena = read_reg(REG_DMA_INT_ENA);
+                    write_reg(REG_DMA_INT_ENA, ena | INT_TRANS_DONE);
+                    false
+                }
+            });
+
+            if done || !is_busy() {
+                disarm();
+                return Poll::Ready(Ok(()));
+            }
+
+            Poll::Pending
+        }
+    }
+
+    impl Drop for IrqWait {
+        /// Cancellation: mask the interrupt so a late event cannot fire.
+        fn drop(&mut self) {
+            disarm();
+        }
     }
 }

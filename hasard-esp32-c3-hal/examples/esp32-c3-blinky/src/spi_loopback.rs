@@ -53,6 +53,10 @@ fn run_lengths(spi: &mut Spi2) -> u32 {
         // transfer (full-duplex).
         if spi.transfer(&mut rx[..len], &tx[..len]).is_err() || rx[..len] != tx[..len] {
             println!("    FAIL transfer, len = {}", len);
+            if len == 1 {
+                println!("      tx = {:02x?}", &tx[..1]);
+                println!("      rx = {:02x?}", &rx[..1]);
+            }
             failures += 1;
         }
 
@@ -76,6 +80,10 @@ fn run_lengths(spi: &mut Spi2) -> u32 {
 
 #[esp_riscv_rt::entry]
 fn main() -> ! {
+    // Needed so the `spi-irq` handler binding works (mtvec/CLIC setup);
+    // harmless for the blocking trait calls used below.
+    let _peripherals = esp_hal::init(esp_hal::Config::default());
+
     println!("=== Test loopback SPI2 (GPIO{} -> GPIO{}) ===", MOSI, MISO);
 
     let mut total_failures = 0u32;

@@ -9,7 +9,7 @@ uart-irq = []
 [dependencies]
 hasard-esp32-c3-hal = {
     path = "../..",
-    features = ["esp32c3", "rt", "time", "time-driver", "executor-thread", "i2c-irq", "uart-irq"]
+    features = ["esp32c3", "rt", "time", "time-driver", "executor-thread", "i2c-irq", "uart-irq", "spi-irq", "adc-irq"]
 }
 
 
@@ -62,3 +62,7 @@ path = "src/gc9a01.rs"
 [[bin]]
 name = "spi_loopback"
 path = "src/spi_loopback.rs"
+
+[[bin]]
+name = "adc1"
+path = "src/adc1.rs"

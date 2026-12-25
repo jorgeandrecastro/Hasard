@@ -1,5 +1,29 @@
 # Changelog
 
+## [0.5.0] - 2026-12-25
+
+### Added
+
+- ADC1 one-shot driver in the `adc` module: blocking and async reads on
+  GPIO0-GPIO5 (raw 12-bit and nominal millivolts, uncalibrated), four
+  attenuations, single-instance guard, and an `adc-irq` feature for
+  interrupt-driven async reads on `APB_ADC`. `adc1` example (potentiometer on
+  GPIO0). Hardware-validated on ESP32-C3 (blocking and async IRQ reads sweep
+  the full range).
+- `spi-irq` feature: interrupt-driven async SPI2 transfers on the
+  `SPI_TRANS_DONE` interrupt (`Interrupt::SPI2`), mirroring `i2c-irq` and
+  `uart-irq`. Without it the async driver keeps polling cooperatively with a
+  spin budget; with it there is no poll budget (race against your own timeout
+  if needed). The `spi-irq` path is build-checked and the `spi_loopback`
+  example (blocking traits, with `spi-irq` enabled) passes all modes/frequencies
+  on hardware; the async `spi-irq` wake path itself is not yet exercised by a
+  dedicated hardware test.
+
+### Changed
+
+- Require `hasard-executor` 0.6.0 (additive: new `platform-riscv32-n307`
+  platform; the generic RISC-V platform behaviour is unchanged).
+
 ## 0.4.2
 
 ### Changed

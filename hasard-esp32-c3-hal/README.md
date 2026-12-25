@@ -18,7 +18,7 @@ replacement PAC.
 
 ```toml
 [dependencies]
-hasard-esp32-c3-hal = { version = "0.4.2", features = ["esp32c3", "rt"] }
+hasard-esp32-c3-hal = { version = "0.5.0", features = ["esp32c3", "rt"] }
 ```
 
 See [CHANGELOG.md](CHANGELOG.md) for the changes in each release.
@@ -31,7 +31,8 @@ See [CHANGELOG.md](CHANGELOG.md) for the changes in each release.
 | SYSTIMER time driver | Available (`time-driver`) |
 | I2C master (`I2C0`) | Available: blocking and async, shared bus, bus recovery, software timeout, address vs. data NACK. Validated on hardware (SSD1306, BMP280) |
 | UART (`UART1`) | Available: blocking, `nb` and async (`uart-irq`). Validated on hardware (GPIO4 to GPIO5 loopback and LD2410C at 256 000 baud) |
-| SPI master (`SPI2`) | Available: blocking and async, full-duplex loopback and TX-only. Validated on hardware in four modes and at 1, 4, 10, 20 and 40 MHz |
+| SPI master (`SPI2`) | Available: blocking and async (polling, or interrupt-driven with `spi-irq`), full-duplex loopback and TX-only. Validated on hardware in four modes and at 1, 4, 10, 20 and 40 MHz (polling async); the `spi-irq` path is build-checked but not yet hardware-validated |
+| ADC1 (`APB_SARADC`) | Available: blocking and async (polling, or interrupt-driven with `adc-irq`) one-shot reads on GPIO0-GPIO5, raw 12-bit and nominal millivolts. Validated on hardware (blocking and async IRQ reads sweep the full range); `read_mv` is an uncalibrated nominal estimate |
 
 ## Blinky
 
@@ -50,7 +51,7 @@ The crate exposes optional integration with the shared Hasard runtime:
 
 ```toml
 hasard-esp32-c3-hal = {
-    version = "0.4.2",
+    version = "0.5.0",
     features = [
         "esp32c3",
         "rt",
@@ -60,6 +61,8 @@ hasard-esp32-c3-hal = {
         "executor-thread",
         "i2c-irq",
         "uart-irq",
+        "spi-irq",
+        "adc-irq",
     ]
 }
 ```
@@ -76,7 +79,14 @@ hasard-esp32-c3-hal = {
   cooperative polling.
 - `uart-irq` makes the async UART driver interrupt-driven (`UART1`) and enables
   the `interrupt` module. Without it, the async methods poll cooperatively.
-- `irq` is the common base of `i2c-irq` and `uart-irq`; you do not need to
+- `spi-irq` makes the async SPI driver interrupt-driven (`SPI2` transfer-done)
+  and enables the `interrupt` module. Without it, the async methods poll
+  cooperatively with a spin budget; with it there is no budget, so race the
+  transfer against your own timeout if a lost completion interrupt must not
+  hang the task (the same trade-off as `i2c-irq`).
+- `adc-irq` makes the async ADC driver interrupt-driven (`APB_ADC`) and enables
+  the `interrupt` module. Without it, the async reads poll cooperatively.
+- `irq` is the common base of `i2c-irq`, `uart-irq`, `spi-irq` and `adc-irq`; you do not need to
   select it yourself.
 
 The time driver and network stack are separate features. `hasard-net` is not
@@ -86,7 +96,10 @@ enabled or required until the ESP32-C3 network/ESP-NOW integration is tested.
 
 `hal::spi::Spi2` drives the ESP32-C3 `SPI2` controller with GPIO-matrix
 routing and software chip select. It implements blocking and async
-`embedded-hal` SPI traits and splits transfers into 64-byte FIFO blocks.
+`embedded-hal` SPI traits and splits transfers into 64-byte FIFO blocks. With
+the `spi-irq` feature the async transfers wait on the `SPI_TRANS_DONE`
+interrupt instead of polling the busy bit; the handler only clears and masks
+the interrupt and wakes the task, never touching the CPU buffer.
 
 ```rust
 use hasard_esp32_c3_hal::spi::{Config, Mode, Spi2};
@@ -119,6 +132,28 @@ Dropping the instance releases its pins, the SPI2 clock and the instance guard.
 `new_tx_only` has no MISO pin. Reads and full-duplex transfers return
 `Error::RxDisabled`; writes and `flush` remain available. GPIO12 through GPIO17
 are rejected because they are normally connected to the flash.
+
+## ADC1
+
+`hal::adc::Adc` drives the ESP32-C3 SAR ADC (`APB_SARADC`) in one-shot mode:
+one software-triggered conversion at a time on channels GPIO0-GPIO5. Configure
+the pin as analog first, then read raw (exact) or nominal millivolts
+(uncalibrated estimate — no eFuse curve fitting yet):
+
+```rust
+use hasard_esp32_c3_hal::adc::{Adc, Attenuation, Channel, Config};
+
+hal::adc::configure_analog_pin(0)?;
+let mut adc = Adc::new(Config::new().attenuation(Attenuation::Db11))?;
+
+let raw: u16 = adc.read_raw(Channel::Gpio0)?; // 0..=4095, blocking
+let mv: u32 = adc.read_mv_async(Channel::Gpio4).await?; // nominal, async
+```
+
+`read_raw` spins with a budget and returns `Error::Timeout` if the conversion
+never completes. The async variants poll cooperatively by default, or sleep
+on the `APB_ADC` interrupt with the `adc-irq` feature. Only one `Adc` may
+exist at a time (`Error::InUse`).
 
 ## I2C master
 
@@ -387,6 +422,22 @@ espflash flash --monitor \
   examples/esp32-c3-blinky/target/riscv32imc-unknown-none-elf/release/gc9a01
 ```
 
+### ADC1: potentiometer on GPIO0
+
+Reads ADC1_CH0 (GPIO0) blocking and async in turn and prints the raw value and
+its nominal millivolt estimate. Connect a potentiometer between 3V3 and GND
+with the wiper on GPIO0.
+
+```sh
+cargo build --release \
+  --manifest-path examples/esp32-c3-blinky/Cargo.toml \
+  --target riscv32imc-unknown-none-elf \
+  --bin adc1
+
+espflash flash --monitor \
+  examples/esp32-c3-blinky/target/riscv32imc-unknown-none-elf/release/adc1
+```
+
 ### `uart_loopback`
 
 UART transmit/receive test. Connect **GPIO4 (TX)** to **GPIO5 (RX)**.
@@ -467,7 +518,7 @@ cargo check \
   --manifest-path hasard-esp32-c3-hal/Cargo.toml \
   --target riscv32imc-unknown-none-elf \
   --no-default-features \
-  --features esp32c3,rt,time,critical-section-impl,time-driver,executor-thread,i2c-irq,uart-irq
+  --features esp32c3,rt,time,critical-section-impl,time-driver,executor-thread,i2c-irq,uart-irq,spi-irq,adc-irq
 ```
 
 Hardware validation of peripherals is performed with the target binaries in

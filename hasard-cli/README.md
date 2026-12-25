@@ -27,7 +27,7 @@ The generated directory contains:
 - `flash.sh` for boards that support scripted flashing.
 
 The templates require `hasard-bl61x-hal` 0.14.1, `hasard-esp32-c3-hal`
-0.4.2, `hasard-ch32` 0.20.0 or `hasard-rp` 0.9.4, depending on the chip.
+0.5.0, `hasard-ch32` 0.20.0 or `hasard-rp` 0.9.4, depending on the chip.
 - CH32V203C8T6: `crc-test` (hardware CRC, PA15 blink PASS).
 - CH32V203C8T6: `i2c-irq-ssd1306` (async I2C driven by PFIC interrupts, shows IRQ count on OLED)
 
@@ -48,7 +48,7 @@ hasard-cli help new
 | Chip | Examples | Rust target | Flashing |
 |---|---|---|---|
 | `ch32v203c8t6` | `ssd1306`, `i2c-irq-ssd1306`, `aht10`, `lm75a`, `apds9960`, `apds9930`, `vl53l0x`, `ld2410c`, `uart-irq-ld2410c`, `uart-dma-*`, `iwdg-reset`, `crc-test`, `tim2-capture`, `gpio-irq-button`, `adc1-*`, `spi1-*`, `pwm-led-fade`, `dma-mem2mem`, `gc9a01-quirky` | `riscv32imac-unknown-none-elf` | `./flash.sh` (`wchisp`) |
-| `esp32-c3` | `ld2410c`, `ssd1306`, `gc9a01`, `quirky` | `riscv32imc-unknown-none-elf` | `espflash` |
+| `esp32-c3` | `ld2410c`, `ssd1306`, `gc9a01`, `quirky`, `adc1` | `riscv32imc-unknown-none-elf` | `espflash` |
 | `bl616` | `quirky`, `ld2410c`, `gc9a01`, `boot-button`, `servo`, `flame-ssd1306`, `wdg-dma-ssd1306`, `ssd1306-counter`, `rtos-ssd1306-counter`, `wifi-sdk-rust` | `riscv32imafc-unknown-none-elf` | `./flash.sh` / `./build.sh` (Bouffalo Lab SDK) |
 | `pico2` | `quirky` | `riscv32imac-unknown-none-elf` | `./flash.sh` (`picotool`) |
 | `pico2-w` | `quirky`, `quirky-pio` | `riscv32imac-unknown-none-elf` | `./flash.sh` (`picotool`) |
@@ -544,6 +544,16 @@ cd my-quirky
 
 Displays the Quirky mascot on an SSD1306 over I2C (SCL GPIO 5, SDA GPIO 4,
 `0x3C`) while the GPIO 8 LED blinks.
+
+### ADC1 potentiometer
+
+```sh
+hasard-cli new my-adc --chip esp32-c3 --example adc1
+cd my-adc
+```
+
+Reads ADC1 on GPIO0 (potentiometer wiper) and prints the raw 12-bit value and
+a nominal millivolt estimate. The on-board LED on GPIO8 blinks on each reading.
 
 ## Pico 2
 

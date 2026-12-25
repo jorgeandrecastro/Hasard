@@ -1,5 +1,17 @@
 # Changelog
 
+## 0.75.0
+
+### Added
+
+- `esp32-c3` `adc1` template (ADC1 one-shot on GPIO0, blocking + async IRQ read,
+  nominal millivolt estimate). Hardware-validated on ESP32-C3.
+
+### Changed
+
+- ESP32-C3 templates bumped to `hasard-esp32-c3-hal 0.5.0` and
+  `hasard-executor 0.6.0`.
+
 ## 0.74.0
 
 ### Added

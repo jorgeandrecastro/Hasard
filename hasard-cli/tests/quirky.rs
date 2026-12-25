@@ -398,8 +398,8 @@ fn generates_quirky_project_with_image() {
             .contains("assets/quirky.png")
     );
     let manifest = fs::read_to_string(root.join("Cargo.toml")).unwrap();
-    assert!(manifest.contains("hasard-esp32-c3-hal = { version = \"0.4.2\""));
-    assert!(manifest.contains("hasard-executor = { version = \"0.5.1\""));
+    assert!(manifest.contains("hasard-esp32-c3-hal = { version = \"0.5.0\""));
+    assert!(manifest.contains("hasard-executor = { version = \"0.6.0\""));
     assert!(root.join(".cargo/config.toml").is_file());
     fs::remove_dir_all(dir).unwrap();
 }
@@ -409,7 +409,7 @@ fn esp32_templates_use_current_hal() {
     let nonce = SystemTime::now().duration_since(UNIX_EPOCH).unwrap().as_nanos();
     let dir = std::env::temp_dir().join(format!("hasard-cli-esp32-{}-{nonce}", std::process::id()));
     fs::create_dir(&dir).unwrap();
-    for example in ["ssd1306", "gc9a01", "ld2410c"] {
+    for example in ["ssd1306", "gc9a01", "ld2410c", "adc1"] {
         let output = Command::new(env!("CARGO_BIN_EXE_hasard-cli"))
             .current_dir(&dir)
             .args(["new", example, "--chip", "esp32-c3", "--example", example])
@@ -417,7 +417,7 @@ fn esp32_templates_use_current_hal() {
             .unwrap();
         assert!(output.status.success(), "{}", String::from_utf8_lossy(&output.stderr));
         let manifest = fs::read_to_string(dir.join(example).join("Cargo.toml")).unwrap();
-        assert!(manifest.contains("hasard-esp32-c3-hal = { version = \"0.4.2\""));
+        assert!(manifest.contains("hasard-esp32-c3-hal = { version = \"0.5.0\""));
     }
     fs::remove_dir_all(dir).unwrap();
 }

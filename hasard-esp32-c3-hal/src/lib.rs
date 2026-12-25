@@ -14,6 +14,7 @@ pub use esp32c3 as pac;
 #[cfg(not(feature = "unstable-pac"))]
 pub(crate) use esp32c3 as pac;
 
+pub mod adc;
 pub mod cpu;
 pub mod gpio;
 pub mod i2c;
