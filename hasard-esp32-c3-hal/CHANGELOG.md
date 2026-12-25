@@ -1,5 +1,13 @@
 # Changelog
 
+## [0.12.0] - 2026-12-25
+
+### Added
+
+- SHA-256 streaming/multi-block (`Sha256` `new/update/finish` + one-shot
+  `sha256`). Hardware-validated on ESP32-C3 (NIST `"abc"`, 56-byte 2-block
+  vector, streaming split).
+
 ## [0.11.0] - 2026-12-25
 
 ### Added

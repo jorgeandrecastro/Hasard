@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.82.0
+
+### Changed
+
+- ESP32-C3 templates bumped to `hasard-esp32-c3-hal 0.12.0` (SHA-256 streaming/multi-block).
+
 ## 0.81.0
 
 ### Added
