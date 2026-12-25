@@ -18,7 +18,7 @@ replacement PAC.
 
 ```toml
 [dependencies]
-hasard-esp32-c3-hal = { version = "0.6.0", features = ["esp32c3", "rt"] }
+hasard-esp32-c3-hal = { version = "0.7.0", features = ["esp32c3", "rt"] }
 ```
 
 See [CHANGELOG.md](CHANGELOG.md) for the changes in each release.
@@ -34,6 +34,7 @@ See [CHANGELOG.md](CHANGELOG.md) for the changes in each release.
 | SPI master (`SPI2`) | Available: blocking and async (polling, or interrupt-driven with `spi-irq`), full-duplex loopback and TX-only. Validated on hardware in four modes and at 1, 4, 10, 20 and 40 MHz (polling async); the `spi-irq` path is build-checked but not yet hardware-validated |
 | ADC1 (`APB_SARADC`) | Available: blocking and async (polling, or interrupt-driven with `adc-irq`) one-shot reads on GPIO0-GPIO5, raw 12-bit and nominal millivolts. Validated on hardware (blocking and async IRQ reads sweep the full range); `read_mv` is an uncalibrated nominal estimate |
 | LEDC PWM | Available: 6 low-speed channels, 4 timers, GPIO-matrix output on any pin, 1-14 bit duty. Validated on hardware (fade on GPIO8) |
+| GPIO input + IRQ (`gpio-irq`) | Available: `Input` with async edge/level waits (`wait_for_*`) on `GPIO` interrupt. Validated on hardware (BOOT button GPIO9) |
 
 ## Blinky
 
@@ -64,6 +65,7 @@ hasard-esp32-c3-hal = {
         "uart-irq",
         "spi-irq",
         "adc-irq",
+        "gpio-irq",
     ]
 }
 ```
@@ -87,7 +89,9 @@ hasard-esp32-c3-hal = {
   hang the task (the same trade-off as `i2c-irq`).
 - `adc-irq` makes the async ADC driver interrupt-driven (`APB_ADC`) and enables
   the `interrupt` module. Without it, the async reads poll cooperatively.
-- `irq` is the common base of `i2c-irq`, `uart-irq`, `spi-irq` and `adc-irq`; you do not need to
+- `gpio-irq` enables async GPIO input waits (`gpio::Input::wait_for_*`) on the
+  `GPIO` interrupt.
+- `irq` is the common base of `i2c-irq`, `uart-irq`, `spi-irq`, `adc-irq` and `gpio-irq`; you do not need to
   select it yourself.
 
 The time driver and network stack are separate features. `hasard-net` is not

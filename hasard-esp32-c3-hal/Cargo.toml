@@ -1,6 +1,6 @@
 [package]
 name = "hasard-esp32-c3-hal"
-version = "0.6.0"
+version = "0.7.0"
 edition = "2024"
 license = "MIT OR Apache-2.0"
 repository = "https://github.com/jorgeandrecastro/Hasard"
@@ -26,6 +26,7 @@ i2c-irq = ["irq"]
 uart-irq = ["irq"]
 spi-irq = ["irq"]
 adc-irq = ["irq"]
+gpio-irq = ["irq"]
 
 # Hasard ecosystem integration.
 time = ["dep:hasard-time"]

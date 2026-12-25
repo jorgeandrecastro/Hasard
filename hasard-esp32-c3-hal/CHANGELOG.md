@@ -1,5 +1,14 @@
 # Changelog
 
+## [0.7.0] - 2026-12-25
+
+### Added
+
+- GPIO input driver (`gpio::Input`) with async edge/level waits
+  (`wait_for_rising_edge`/`falling_edge`/`any_edge`/`high`/`low`) behind the
+  `gpio-irq` feature (`GPIO` interrupt). `gpio_irq_button` example (BOOT
+  button, GPIO9). Hardware-validated on ESP32-C3.
+
 ## [0.6.0] - 2026-12-25
 
 ### Added
