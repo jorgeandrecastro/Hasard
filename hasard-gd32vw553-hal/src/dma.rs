@@ -184,11 +184,14 @@ pub fn wait(ch: u8) -> Result<(), DmaError> {
 mod irq {
     use super::*;
     use core::future::poll_fn;
+    use core::sync::atomic::{AtomicU8, Ordering};
     use core::task::{Poll, Waker};
 
     const WAKER_NONE: Option<Waker> = None;
     static WAKERS: [critical_section::Mutex<core::cell::RefCell<Option<Waker>>>; 8] =
         [const { critical_section::Mutex::new(core::cell::RefCell::new(WAKER_NONE)) }; 8];
+    // 0=pending, 1=ok, 2=err
+    static DONE: [AtomicU8; 8] = [const { AtomicU8::new(0) }; 8];
 
     fn wake(ch: usize) {
         critical_section::with(|cs| {
@@ -227,15 +230,15 @@ mod irq {
         let err = (f & 0b001101) != 0;
         let ftf = (f >> 5) & 1 != 0;
         if err || ftf {
-            // Mask channel interrupt enables so we don't re-enter; leave flags
-            // for wait_async() to consume (it clears/disables). Waking only here
-            // avoids the race where handler clears flags before poll_fn sees them.
             unsafe {
                 let v = super::rd(super::ctl(ch));
                 super::wr(super::ctl(ch), v & !((1u32 << 1) | (1 << 2) | (1 << 3) | (1 << 4)));
                 let fctl = super::rd(super::ch_off(ch) + 0x14);
                 super::wr(super::ch_off(ch) + 0x14, fctl & !(1u32 << 7)); // FEEIE
             }
+            super::clear_flags(ch);
+            super::disable(ch);
+            DONE[ch as usize].store(if err { 2 } else { 1 }, Ordering::Release);
             wake(ch as usize);
         }
     }
@@ -269,14 +272,13 @@ mod irq {
         }
     }
 
-    /// Await completion of a started DMA transfer (FTF or error). The channel
-    /// must have been started with interrupts enabled (`start` + this arms FTFIE/err).
+    /// Await completion of a started DMA transfer (FTF or error).
     pub async fn wait_async(ch: u8) -> Result<(), DmaError> {
         if ch > 7 {
             return Err(DmaError::Transfer);
         }
+        DONE[ch as usize].store(0, Ordering::Release);
         crate::interrupt::bind(irq_line(ch), handler(ch), crate::interrupt::Priority::DEFAULT);
-        // Enable FTFIE + error interrupts.
         unsafe {
             let v = super::rd(super::ctl(ch));
             super::wr(super::ctl(ch), v | (1 << 1) | (1 << 2) | (1 << 4)); // SDEIE TAEIE FTFIE
@@ -285,33 +287,38 @@ mod irq {
         }
         poll_fn(|cx| {
             park(ch as usize, cx.waker());
-            let f = super::read_flags(ch);
-            let err = (f & 0b001101) != 0;
-            let ftf = (f >> 5) & 1 != 0;
-            if err {
-                super::clear_flags(ch);
-                super::disable(ch);
-                Poll::Ready(Err(DmaError::Transfer))
-            } else if ftf {
-                super::clear_flags(ch);
-                super::disable(ch);
-                Poll::Ready(Ok(()))
-            } else {
-                // Re-arm in case a handler masked IRQs before we parked.
-                unsafe {
-                    let v = super::rd(super::ctl(ch));
-                    super::wr(super::ctl(ch), v | (1 << 1) | (1 << 2) | (1 << 4));
-                    let fctl = super::rd(super::ch_off(ch) + 0x14);
-                    super::wr(super::ch_off(ch) + 0x14, fctl | (1 << 7));
+            match DONE[ch as usize].load(Ordering::Acquire) {
+                1 => Poll::Ready(Ok(())),
+                2 => Poll::Ready(Err(DmaError::Transfer)),
+                _ => {
+                    // also handle already-complete case (missed IRQ) by checking flags
+                    let f = super::read_flags(ch);
+                    let err = (f & 0b001101) != 0;
+                    let ftf = (f >> 5) & 1 != 0;
+                    if err || ftf {
+                        super::clear_flags(ch);
+                        super::disable(ch);
+                        DONE[ch as usize].store(if err { 2 } else { 1 }, Ordering::Release);
+                        return if err {
+                            Poll::Ready(Err(DmaError::Transfer))
+                        } else {
+                            Poll::Ready(Ok(()))
+                        };
+                    }
+                    unsafe {
+                        let v = super::rd(super::ctl(ch));
+                        super::wr(super::ctl(ch), v | (1 << 1) | (1 << 2) | (1 << 4));
+                        let fctl = super::rd(super::ch_off(ch) + 0x14);
+                        super::wr(super::ch_off(ch) + 0x14, fctl | (1 << 7));
+                    }
+                    Poll::Pending
                 }
-                Poll::Pending
             }
         })
         .await
     }
 
     /// Start and await a DMA transfer (non-blocking, IRQ/waker).
-    ///
     /// # Safety
     /// Same as [`super::start`]: memory/periph must remain valid until completion.
     pub async unsafe fn transfer_async(ch: u8, cfg: DmaConfig) -> Result<(), DmaError> {

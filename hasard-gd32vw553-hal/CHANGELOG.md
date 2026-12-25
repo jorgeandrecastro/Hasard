@@ -143,6 +143,14 @@
   awaited concurrently; one waiter per line). Polling fallback handles any-edge.
   Edge-wait docs note the EXTI line/port sharing constraint.
 
+## 0.15.0 - 2026-12-25
+
+- SPI: `write_dma`/`transfer_dma` (DMA IRQ, SRAM) + `SpiBus` async write routed
+  through validated blocking DMA path (SRAM-only, flash fallback) to avoid
+  ST7789V color corruption seen with IRQ-wait write path. Hardware-validated
+  (ST7789V Quirky/text/counter/LED).
+- DMA: async wait tracks completion via atomic state (race-safe).
+
 ## 0.14.0 - 2026-12-25
 
 - DMA async (`dma-irq`): `dma::wait_async` / `transfer_async` (ECLIC IRQ/waker,

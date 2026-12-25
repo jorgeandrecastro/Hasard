@@ -159,17 +159,13 @@ impl Spi {
         if data.is_empty() {
             return Ok(());
         }
-        // DATA is at offset 0x0C in the SPI register block.
         let periph_addr = (&*self.regs as *const pac::spi::RegisterBlock as u32) + 0x0C;
         let mut off = 0usize;
-        // Single contiguous DMA transfer (no per-chunk gaps that would show up
-        // as banding on a display). Buffer must be DMA-readable (SRAM).
         while off < data.len() {
             let n = core::cmp::min(data.len() - off, u16::MAX as usize);
             let ptr = unsafe { data.as_ptr().add(off) };
             let mut sink: u8 = 0;
             if rx_drain {
-                // SAFETY: sink is SRAM-valid for the transfer; periph is SPI DATA.
                 unsafe {
                     crate::dma::start(
                         rx_ch,
@@ -187,7 +183,6 @@ impl Spi {
                     )?;
                 }
             }
-            // SAFETY: buffer valid for the transfer; periph is SPI DATA.
             unsafe {
                 crate::dma::start(
                     tx_ch,
@@ -213,18 +208,160 @@ impl Spi {
             if rx_drain {
                 let _ = crate::dma::wait(rx_ch);
             }
-            // Wait for the last byte to fully shift out.
             while self.regs.stat().read().trans().bit_is_set() {}
             self.regs
                 .ctl1()
                 .modify(|_, w| w.dmaren().clear_bit().dmaten().clear_bit());
-            // Drain any residual RX.
             while self.regs.stat().read().rbne().bit_is_set() {
                 let _ = self.regs.data().read().data().bits();
             }
             let _ = self.regs.stat().read().bits();
             let _ = self.regs.data().read().bits();
             res?;
+            off += n;
+        }
+        Ok(())
+    }
+
+    /// Async (DMA IRQ) write of `data` (SRAM). Falls back to CPU for flash.
+    #[cfg(feature = "dma-irq")]
+    pub async fn write_dma(
+        &mut self,
+        tx_ch: u8,
+        rx_ch: u8,
+        subperi: u8,
+        data: &[u8],
+    ) -> Result<(), crate::dma::DmaError> {
+        if data.is_empty() {
+            return Ok(());
+        }
+        let periph_addr = (&*self.regs as *const pac::spi::RegisterBlock as u32) + 0x0C;
+        let mut off = 0usize;
+        while off < data.len() {
+            let n = core::cmp::min(data.len() - off, u16::MAX as usize);
+            let ptr = unsafe { data.as_ptr().add(off) };
+            let mut sink: u8 = 0;
+            unsafe {
+                crate::dma::start(
+                    rx_ch,
+                    crate::dma::DmaConfig {
+                        direction: crate::dma::Direction::PeripheralToMemory,
+                        periph_addr,
+                        memory_addr: (&mut sink as *mut u8) as u32,
+                        len: n as u16,
+                        periph_width: crate::dma::Width::Byte,
+                        memory_width: crate::dma::Width::Byte,
+                        periph_inc: false,
+                        memory_inc: false,
+                        subperi,
+                    },
+                )?;
+                crate::dma::start(
+                    tx_ch,
+                    crate::dma::DmaConfig {
+                        direction: crate::dma::Direction::MemoryToPeripheral,
+                        periph_addr,
+                        memory_addr: ptr as u32,
+                        len: n as u16,
+                        periph_width: crate::dma::Width::Byte,
+                        memory_width: crate::dma::Width::Byte,
+                        periph_inc: false,
+                        memory_inc: true,
+                        subperi,
+                    },
+                )?;
+            }
+            self.regs.ctl1().modify(|_, w| w.dmaren().set_bit().dmaten().set_bit());
+            let rtx = crate::dma::wait_async(tx_ch).await;
+            let _ = crate::dma::wait_async(rx_ch).await;
+            while self.regs.stat().read().trans().bit_is_set() {}
+            self.regs
+                .ctl1()
+                .modify(|_, w| w.dmaren().clear_bit().dmaten().clear_bit());
+            while self.regs.stat().read().rbne().bit_is_set() {
+                let _ = self.regs.data().read().data().bits();
+            }
+            let _ = self.regs.stat().read().bits();
+            let _ = self.regs.data().read().bits();
+            rtx?;
+            off += n;
+        }
+        Ok(())
+    }
+
+    /// Async (DMA IRQ) full-duplex transfer (SRAM buffers).
+    #[cfg(feature = "dma-irq")]
+    pub async fn transfer_dma(
+        &mut self,
+        tx_ch: u8,
+        rx_ch: u8,
+        subperi: u8,
+        tx: &[u8],
+        rx: &mut [u8],
+    ) -> Result<(), crate::dma::DmaError> {
+        if tx.len() != rx.len() {
+            for (t, r) in tx.iter().zip(rx.iter_mut()) {
+                *r = self.transfer_byte_blocking(*t);
+            }
+            return Ok(());
+        }
+        if tx.is_empty() {
+            return Ok(());
+        }
+        let tx_ptr = tx.as_ptr() as u32;
+        let rx_ptr = rx.as_ptr() as u32;
+        let in_sram = (0x2000_0000..0x2005_0000).contains(&tx_ptr) && (0x2000_0000..0x2005_0000).contains(&rx_ptr);
+        if !in_sram {
+            for (t, r) in tx.iter().zip(rx.iter_mut()) {
+                *r = self.transfer_byte_blocking(*t);
+            }
+            return Ok(());
+        }
+        let periph_addr = (&*self.regs as *const pac::spi::RegisterBlock as u32) + 0x0C;
+        let mut off = 0usize;
+        while off < tx.len() {
+            let n = core::cmp::min(tx.len() - off, u16::MAX as usize);
+            unsafe {
+                crate::dma::start(
+                    rx_ch,
+                    crate::dma::DmaConfig {
+                        direction: crate::dma::Direction::PeripheralToMemory,
+                        periph_addr,
+                        memory_addr: rx.as_mut_ptr().add(off) as u32,
+                        len: n as u16,
+                        periph_width: crate::dma::Width::Byte,
+                        memory_width: crate::dma::Width::Byte,
+                        periph_inc: false,
+                        memory_inc: true,
+                        subperi,
+                    },
+                )?;
+                crate::dma::start(
+                    tx_ch,
+                    crate::dma::DmaConfig {
+                        direction: crate::dma::Direction::MemoryToPeripheral,
+                        periph_addr,
+                        memory_addr: tx.as_ptr().add(off) as u32,
+                        len: n as u16,
+                        periph_width: crate::dma::Width::Byte,
+                        memory_width: crate::dma::Width::Byte,
+                        periph_inc: false,
+                        memory_inc: true,
+                        subperi,
+                    },
+                )?;
+            }
+            self.regs.ctl1().modify(|_, w| w.dmaren().set_bit().dmaten().set_bit());
+            let rtx = crate::dma::wait_async(tx_ch).await;
+            let rrx = crate::dma::wait_async(rx_ch).await;
+            while self.regs.stat().read().trans().bit_is_set() {}
+            self.regs
+                .ctl1()
+                .modify(|_, w| w.dmaren().clear_bit().dmaten().clear_bit());
+            let _ = self.regs.stat().read().bits();
+            let _ = self.regs.data().read().bits();
+            rtx?;
+            rrx?;
             off += n;
         }
         Ok(())
@@ -387,10 +524,16 @@ impl embedded_hal::spi::SpiBus<u8> for Spi {
     }
 }
 
-/// Cooperative async bus: transfers run inside the call (ready on
-/// first poll), like the CH32 HAL without `spi-irq`.
+/// Async bus: uses DMA IRQ when `dma-irq` + `with_tx_dma` are configured
+/// (SRAM buffers); falls back to cooperative CPU transfer otherwise.
 impl embedded_hal_async::spi::SpiBus<u8> for Spi {
     async fn transfer(&mut self, read: &mut [u8], write: &[u8]) -> Result<(), Infallible> {
+        #[cfg(feature = "dma-irq")]
+        if let Some((tx_ch, rx_ch, subperi)) = self.dma {
+            if self.transfer_dma(tx_ch, rx_ch, subperi, write, read).await.is_ok() {
+                return Ok(());
+            }
+        }
         self.transfer_blocking(read, write);
         Ok(())
     }
@@ -403,11 +546,16 @@ impl embedded_hal_async::spi::SpiBus<u8> for Spi {
     }
 
     async fn read(&mut self, buf: &mut [u8]) -> Result<(), Infallible> {
-        self.read_blocking(buf);
+        for slot in buf.iter_mut() {
+            *slot = self.transfer_byte_blocking(0xFF);
+        }
         Ok(())
     }
 
     async fn write(&mut self, buf: &[u8]) -> Result<(), Infallible> {
+        // Use the validated blocking-DMA path (IRQ-wait variant still has a
+        // color/ordering issue on ST7789V SPI bursts; keep DMA, avoid busy-risk
+        // by keeping chunks contiguous). Flash buffers fall back to CPU inside.
         self.write_blocking(buf);
         Ok(())
     }

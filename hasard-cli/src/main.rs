@@ -20,7 +20,7 @@ struct Cli {
 enum Command {
     /// Generate a new embedded project.
     #[command(
-        after_help = "Supported combinations:\n  esp32-c3:       ld2410c, ssd1306, quirky, gc9a01\n  bl616:          quirky, ld2410c, gc9a01, boot-button, servo, flame-ssd1306, wdg-dma-ssd1306, ssd1306-counter, rtos-ssd1306-counter, wifi-sdk-rust (WiFi/RTOS require Bouffalo Lab SDK)\n  pico2:          quirky\n  pico2-w:        quirky, quirky-pio\n  ch32v203c8t6:   ssd1306, aht10, lm75a, apds9960, apds9930, vl53l0x, ld2410c, uart-irq-ld2410c, uart-dma-tx, uart-dma-rx, uart-dma-irq, iwdg-reset, crc-test, tim2-capture, gpio-irq-button, adc1-pot, adc1-dma, spi1-loopback, pwm-led-fade, dma-mem2mem, spi1-dma-tx, spi1-dma-irq, spi1-dma-loopback, gc9a01-quirky\n  gd32vw553:      quirky, quirky-async, st7789v, iwdg-reset, pwm-led-fade, adc-temp, gpio-irq-button, uart-dma-rx, uart-dma-tx"
+        after_help = "Supported combinations:\n  esp32-c3:       ld2410c, ssd1306, quirky, gc9a01\n  bl616:          quirky, ld2410c, gc9a01, boot-button, servo, flame-ssd1306, wdg-dma-ssd1306, ssd1306-counter, rtos-ssd1306-counter, wifi-sdk-rust (WiFi/RTOS require Bouffalo Lab SDK)\n  pico2:          quirky\n  pico2-w:        quirky, quirky-pio\n  ch32v203c8t6:   ssd1306, aht10, lm75a, apds9960, apds9930, vl53l0x, ld2410c, uart-irq-ld2410c, uart-dma-tx, uart-dma-rx, uart-dma-irq, iwdg-reset, crc-test, tim2-capture, gpio-irq-button, adc1-pot, adc1-dma, spi1-loopback, pwm-led-fade, dma-mem2mem, spi1-dma-tx, spi1-dma-irq, spi1-dma-loopback, gc9a01-quirky\n  gd32vw553:      quirky, quirky-async, st7789v, iwdg-reset, pwm-led-fade, adc-temp, gpio-irq-button, uart-dma-rx, uart-dma-tx, uart-dma-async"
     )]
     New(NewArgs),
     /// Display Quirky, the Hasard mascot.
@@ -65,6 +65,8 @@ enum Example {
     UartDmaTx,
     #[value(name = "uart-dma-rx")]
     UartDmaRx,
+    #[value(name = "uart-dma-async")]
+    UartDmaAsync,
     #[value(name = "uart-dma-irq")]
     UartDmaIrq,
     #[value(name = "iwdg-reset")]
@@ -491,6 +493,40 @@ fn generate_project(args: NewArgs) -> Result<(), Box<dyn Error>> {
                 (
                     "src/main.rs",
                     include_str!("../templates/gd32vw553/uart-dma-rx/src/main.rs"),
+                ),
+            ],
+        ),
+        (Chip::Gd32vw553, Example::UartDmaAsync) => (
+            "gd32vw553",
+            "uart-dma-async",
+            vec![
+                (
+                    "Cargo.toml",
+                    include_str!("../templates/gd32vw553/uart-dma-async/Cargo.toml.template"),
+                ),
+                (
+                    "README.md",
+                    include_str!("../templates/gd32vw553/uart-dma-async/README.md"),
+                ),
+                (
+                    "build.rs",
+                    include_str!("../templates/gd32vw553/uart-dma-async/build.rs"),
+                ),
+                (
+                    "memory.x",
+                    include_str!("../templates/gd32vw553/uart-dma-async/memory.x"),
+                ),
+                (
+                    "flash.sh",
+                    include_str!("../templates/gd32vw553/uart-dma-async/flash.sh"),
+                ),
+                (
+                    ".cargo/config.toml",
+                    include_str!("../templates/gd32vw553/uart-dma-async/cargo-config.toml"),
+                ),
+                (
+                    "src/main.rs",
+                    include_str!("../templates/gd32vw553/uart-dma-async/src/main.rs"),
                 ),
             ],
         ),
@@ -1700,9 +1736,13 @@ fn generate_project(args: NewArgs) -> Result<(), Box<dyn Error>> {
             .into());
         }
         (Chip::Esp32C3, Example::UartDmaRx)
+        | (Chip::Esp32C3, Example::UartDmaAsync)
         | (Chip::Pico2, Example::UartDmaRx)
+        | (Chip::Pico2, Example::UartDmaAsync)
         | (Chip::Pico2W, Example::UartDmaRx)
-        | (Chip::Bl616, Example::UartDmaRx) => {
+        | (Chip::Pico2W, Example::UartDmaAsync)
+        | (Chip::Bl616, Example::UartDmaRx)
+        | (Chip::Bl616, Example::UartDmaAsync) => {
             return Err(io::Error::new(
                 io::ErrorKind::InvalidInput,
                 "uart-dma-rx is only available for ch32v203c8t6",
@@ -1830,7 +1870,7 @@ fn generate_project(args: NewArgs) -> Result<(), Box<dyn Error>> {
         (Chip::Gd32vw553, _) => {
             return Err(io::Error::new(
                 io::ErrorKind::InvalidInput,
-                "gd32vw553 supports only the quirky, quirky-async, st7789v, iwdg-reset, pwm-led-fade, adc-temp, gpio-irq-button and uart-dma-tx examples",
+                "gd32vw553 supports only the quirky, quirky-async, st7789v, iwdg-reset, pwm-led-fade, adc-temp, gpio-irq-button, uart-dma-tx, uart-dma-rx and uart-dma-async examples",
             )
             .into());
         }
