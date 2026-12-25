@@ -18,7 +18,7 @@ replacement PAC.
 
 ```toml
 [dependencies]
-hasard-esp32-c3-hal = { version = "0.8.0", features = ["esp32c3", "rt"] }
+hasard-esp32-c3-hal = { version = "0.9.0", features = ["esp32c3", "rt"] }
 ```
 
 See [CHANGELOG.md](CHANGELOG.md) for the changes in each release.
@@ -36,6 +36,7 @@ See [CHANGELOG.md](CHANGELOG.md) for the changes in each release.
 | LEDC PWM | Available: 6 low-speed channels, 4 timers, GPIO-matrix output on any pin, 1-14 bit duty. Validated on hardware (fade on GPIO8) |
 | GPIO input + IRQ (`gpio-irq`) | Available: `Input` with async edge/level waits (`wait_for_*`) on `GPIO` interrupt. Validated on hardware (BOOT button GPIO9) |
 | Internal temperature sensor (`tsens`) | Available: raw + Celsius estimate (uncalibrated). Validated on hardware |
+| RNG | Available: 32-bit hardware random values / byte fill. Validated on hardware |
 
 ## Blinky
 

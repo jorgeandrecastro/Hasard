@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.9.0] - 2026-12-25
+
+### Added
+
+- Hardware RNG driver in the `rng` module (`random`, `read`). `rng` example.
+  Hardware-validated on ESP32-C3.
+
 ## [0.8.0] - 2026-12-25
 
 ### Added

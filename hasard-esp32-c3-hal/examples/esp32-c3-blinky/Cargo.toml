@@ -82,3 +82,7 @@ path = "src/gpio_irq_button.rs"
 [[bin]]
 name = "temp_sensor"
 path = "src/temp_sensor.rs"
+
+[[bin]]
+name = "rng"
+path = "src/rng.rs"

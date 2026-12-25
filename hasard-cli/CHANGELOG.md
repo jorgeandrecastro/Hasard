@@ -1,5 +1,15 @@
 # Changelog
 
+## 0.79.0
+
+### Added
+
+- `esp32-c3` `rng` template (hardware RNG). Hardware-validated on ESP32-C3.
+
+### Changed
+
+- ESP32-C3 templates bumped to `hasard-esp32-c3-hal 0.9.0`.
+
 ## 0.78.0
 
 ### Added
