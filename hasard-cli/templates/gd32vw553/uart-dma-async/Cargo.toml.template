@@ -6,7 +6,7 @@ license = "MIT OR Apache-2.0"
 publish = false
 
 [dependencies]
-hasard-gd32vw553-hal = { version = "0.15.0", features = ["gd32vw553", "rt", "critical-section-impl", "executor-thread", "uart-irq", "dma-irq", "time-driver"] }
+hasard-gd32vw553-hal = { version = "0.16.0", features = ["gd32vw553", "rt", "critical-section-impl", "executor-thread", "uart-irq", "dma-irq", "time-driver"] }
 hasard-executor = { version = "0.6.0", features = ["executor-thread", "platform-riscv32-n307"] }
 hasard-time = "0.5.2"
 hasard-time-driver = { version = "0.3.1", features = ["tick-hz-1_000_000"] }

@@ -143,6 +143,12 @@
   awaited concurrently; one waiter per line). Polling fallback handles any-edge.
   Edge-wait docs note the EXTI line/port sharing constraint.
 
+## 0.16.0 - 2026-12-25
+
+- Timer: `CaptureChannel` / `Timer{0,1,2}Capture<CH>` input capture (polling),
+  rising/falling/both, raw counter value. Hardware-validated (TIMER1_CH1 PA1).
+- CLI: `tim-capture` template (GD32VW553).
+
 ## 0.15.0 - 2026-12-25
 
 - SPI: `write_dma`/`transfer_dma` (DMA IRQ, SRAM) + `SpiBus` async write routed

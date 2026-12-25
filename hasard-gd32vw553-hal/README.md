@@ -6,7 +6,7 @@ Hardware Abstraction Layer (HAL) for the **GigaDevice GD32VW553** microcontrolle
 [Hasard](https://github.com/jorgeandrecastro/Hasard) ecosystem, like
 `hasard-bl61x-hal` for the BL61x.
 
-## Status: 0.15.0, skeleton + ECLIC async runtime (blocking GPIO + UART + I2C + SPI + PWM + watchdog + ADC, async I2C/UART/GPIO (rising/falling/any edge)/time)
+## Status: 0.16.0, skeleton + ECLIC async runtime (blocking GPIO + UART + I2C + SPI + PWM + watchdog + ADC + timer capture, async I2C/UART/GPIO/DMA/time)
 
 | Item | State |
 |---|---|
@@ -20,6 +20,7 @@ Hardware Abstraction Layer (HAL) for the **GigaDevice GD32VW553** microcontrolle
 | SPI0 | done: blocking master (modes 0-3, prescaler from the input clock), `embedded-hal` + `embedded-hal-async` `SpiBus` (cooperative async), `ExclusiveDevice` CS wrapper; hardware-validated via the CLI `st7789v` template |
 | Delay (`delay`) | done: busy-wait on the SysTimer `MTIMER` (selects CLKSRC=1 on creation), inherent + `embedded-hal` `DelayNs`; hardware-validated via the CLI templates |
 | Timer PWM (`timer`) | done: TIMER0/1/2 channels 0-3 by raw register offsets (prescaler/period from the input clock, duty in ticks or percent); hardware-validated via the CLI `pwm-led-fade` template (external LED on PA2/TIMER1_CH2) |
+| Timer input capture (`timer`) | done: TIMER0/1/2 capture channels 0-3 (polling, rising/falling/both, raw counter); hardware-validated via the CLI `tim-capture` template (PA1/TIMER1_CH1) |
 | Watchdog (`wdg`) | done: FWDGT on IRC32K (prescaler DIV4-256, reload, `feed`); hardware-validated via the CLI `iwdg-reset` template (reset-cause flags over UART, deliberate starvation reset loop) |
 | ADC (`adc`) | done: blocking single-shot conversions (software trigger, EOC polling), clock prescaler + sample time config, channels 0-8 + internal temperature (9) and Vrefint (10); hardware-validated via the CLI `adc-temp` template (die temperature + Vref over UART, no external hardware) |
 | Example `blinky_uart` | done, links for `riscv32imafc-unknown-none-elf` (compile-verified only) |

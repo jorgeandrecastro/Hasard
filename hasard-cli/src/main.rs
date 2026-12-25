@@ -67,6 +67,8 @@ enum Example {
     UartDmaRx,
     #[value(name = "uart-dma-async")]
     UartDmaAsync,
+    #[value(name = "tim-capture")]
+    TimCapture,
     #[value(name = "uart-dma-irq")]
     UartDmaIrq,
     #[value(name = "iwdg-reset")]
@@ -527,6 +529,31 @@ fn generate_project(args: NewArgs) -> Result<(), Box<dyn Error>> {
                 (
                     "src/main.rs",
                     include_str!("../templates/gd32vw553/uart-dma-async/src/main.rs"),
+                ),
+            ],
+        ),
+        (Chip::Gd32vw553, Example::TimCapture) => (
+            "gd32vw553",
+            "tim-capture",
+            vec![
+                (
+                    "Cargo.toml",
+                    include_str!("../templates/gd32vw553/tim-capture/Cargo.toml.template"),
+                ),
+                (
+                    "README.md",
+                    include_str!("../templates/gd32vw553/tim-capture/README.md"),
+                ),
+                ("build.rs", include_str!("../templates/gd32vw553/tim-capture/build.rs")),
+                ("memory.x", include_str!("../templates/gd32vw553/tim-capture/memory.x")),
+                ("flash.sh", include_str!("../templates/gd32vw553/tim-capture/flash.sh")),
+                (
+                    ".cargo/config.toml",
+                    include_str!("../templates/gd32vw553/tim-capture/cargo-config.toml"),
+                ),
+                (
+                    "src/main.rs",
+                    include_str!("../templates/gd32vw553/tim-capture/src/main.rs"),
                 ),
             ],
         ),
@@ -1737,12 +1764,16 @@ fn generate_project(args: NewArgs) -> Result<(), Box<dyn Error>> {
         }
         (Chip::Esp32C3, Example::UartDmaRx)
         | (Chip::Esp32C3, Example::UartDmaAsync)
+        | (Chip::Esp32C3, Example::TimCapture)
         | (Chip::Pico2, Example::UartDmaRx)
         | (Chip::Pico2, Example::UartDmaAsync)
+        | (Chip::Pico2, Example::TimCapture)
         | (Chip::Pico2W, Example::UartDmaRx)
         | (Chip::Pico2W, Example::UartDmaAsync)
+        | (Chip::Pico2W, Example::TimCapture)
         | (Chip::Bl616, Example::UartDmaRx)
-        | (Chip::Bl616, Example::UartDmaAsync) => {
+        | (Chip::Bl616, Example::UartDmaAsync)
+        | (Chip::Bl616, Example::TimCapture) => {
             return Err(io::Error::new(
                 io::ErrorKind::InvalidInput,
                 "uart-dma-rx is only available for ch32v203c8t6",
@@ -1870,7 +1901,7 @@ fn generate_project(args: NewArgs) -> Result<(), Box<dyn Error>> {
         (Chip::Gd32vw553, _) => {
             return Err(io::Error::new(
                 io::ErrorKind::InvalidInput,
-                "gd32vw553 supports only the quirky, quirky-async, st7789v, iwdg-reset, pwm-led-fade, adc-temp, gpio-irq-button, uart-dma-tx, uart-dma-rx and uart-dma-async examples",
+                "gd32vw553 supports only the quirky, quirky-async, st7789v, iwdg-reset, pwm-led-fade, adc-temp, gpio-irq-button, uart-dma-tx, uart-dma-rx, uart-dma-async and tim-capture examples",
             )
             .into());
         }
