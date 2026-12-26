@@ -18,7 +18,7 @@ replacement PAC.
 
 ```toml
 [dependencies]
-hasard-esp32-c3-hal = { version = "0.21.0", features = ["esp32c3", "rt"] }
+hasard-esp32-c3-hal = { version = "0.22.0", features = ["esp32c3", "rt"] }
 ```
 
 See [CHANGELOG.md](CHANGELOG.md) for the changes in each release.
@@ -41,6 +41,7 @@ See [CHANGELOG.md](CHANGELOG.md) for the changes in each release.
 | TIMG (general-purpose timer) | Available: TIMG0/TIMG1 54-bit counter (APB 80 MHz). Validated on hardware |
 | SHA (SHA-1/224/256) | Available: hardware-accelerated SHA-1/SHA-224/SHA-256, streaming/multi-block. `crypto` feature registers the `hasard-crypto` SHA drivers. Validated on hardware |
 | HMAC (SHA-1/224/256) | Available: HMAC-SHA1/224/256 over HW SHA. `crypto` feature registers `hasard-crypto` HMAC drivers. Validated on hardware |
+| RSA (modexp) | Available: hardware-accelerated modular exponentiation (32-bit size steps, up to 3072-bit). Validated on hardware |
 
 ## Blinky
 

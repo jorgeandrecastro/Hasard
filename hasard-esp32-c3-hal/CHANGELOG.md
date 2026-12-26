@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.22.0] - 2026-12-26
+
+### Added
+
+- RSA modular exponentiation accelerator (`rsa` module, 32-bit operand steps).
+  Hardware-validated on ESP32-C3.
+
 ## [0.21.0] - 2026-12-26
 
 ### Added
