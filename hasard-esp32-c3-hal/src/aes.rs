@@ -183,6 +183,155 @@ fn gcm_decrypt(key: &[u8], nonce: &[u8;12], aad: &[u8], buf: &mut [u8], tag: &[u
     true
 }
 
+fn ccm_encrypt(key: &[u8], nonce: &[u8], aad: &[u8], buf: &mut [u8], tag: &mut [u8]) -> Result<(), ()> {
+    let tlen = tag.len();
+    let nlen = nonce.len();
+    if !(4..=14).contains(&tlen) || tlen % 2 != 0 { return Err(()); }
+    if !(7..=13).contains(&nlen) { return Err(()); }
+    let q = 15 - nlen;
+    // B_0
+    let mut b = [0u8;16];
+    let flags = ((if aad.is_empty() {0u8} else {1u8}) << 6) | (((tlen as u8 - 2)/2) << 3) | ((q as u8) - 1);
+    b[0] = flags;
+    b[1..1+nlen].copy_from_slice(nonce);
+    let mlen = buf.len();
+    // length in q bytes big-endian
+    let mut m = mlen;
+    for i in 0..q { b[15-i] = (m & 0xff) as u8; m >>= 8; }
+    if m != 0 { return Err(()); } // message too long for q
+    let mut x = b;
+    encrypt_block_raw(&mut x, key);
+    // AAD
+    if !aad.is_empty() {
+        let mut aad_block = [0u8;16];
+        let alen = aad.len();
+        let mut off = 0;
+        if alen < (0xff00) {
+            aad_block[0] = ((alen >> 8) & 0xff) as u8;
+            aad_block[1] = (alen & 0xff) as u8;
+            off = 2;
+        } else {
+            // only short AAD supported (enough for tests)
+            return Err(());
+        }
+        let mut ai = 0;
+        while ai < alen {
+            let n = core::cmp::min(16 - off, alen - ai);
+            aad_block[off..off+n].copy_from_slice(&aad[ai..ai+n]);
+            ai += n; off += n;
+            if off == 16 || ai == alen {
+                for j in 0..16 { x[j] ^= aad_block[j]; }
+                encrypt_block_raw(&mut x, key);
+                aad_block = [0u8;16];
+                off = 0;
+            }
+        }
+    }
+    // message blocks for tag
+    let mut i = 0;
+    while i < buf.len() {
+        let mut block = [0u8;16];
+        let n = core::cmp::min(16, buf.len()-i);
+        block[..n].copy_from_slice(&buf[i..i+n]);
+        for j in 0..16 { x[j] ^= block[j]; }
+        encrypt_block_raw(&mut x, key);
+        i += 16;
+    }
+    // A_i counter blocks
+    let mut a0 = [0u8;16];
+    a0[0] = (q as u8) - 1;
+    a0[1..1+nlen].copy_from_slice(nonce);
+    // S_0 for tag
+    let mut s0 = a0;
+    encrypt_block_raw(&mut s0, key);
+    for j in 0..tlen { tag[j] = x[j] ^ s0[j]; }
+    // encrypt payload
+    let mut ctr = 1u32;
+    let mut p = 0;
+    while p < buf.len() {
+        let mut ai = a0;
+        // set counter
+        let mut c = ctr;
+        for k in 0..q { ai[15-k] = (c & 0xff) as u8; c >>= 8; }
+        encrypt_block_raw(&mut ai, key);
+        let n = core::cmp::min(16, buf.len()-p);
+        for j in 0..n { buf[p+j] ^= ai[j]; }
+        p += 16;
+        ctr += 1;
+    }
+    Ok(())
+}
+
+fn ccm_decrypt(key: &[u8], nonce: &[u8], aad: &[u8], buf: &mut [u8], tag: &[u8]) -> Result<(), ()> {
+    // decrypt then recompute tag
+    let tlen = tag.len();
+    let nlen = nonce.len();
+    if !(4..=14).contains(&tlen) || tlen % 2 != 0 { return Err(()); }
+    if !(7..=13).contains(&nlen) { return Err(()); }
+    let q = 15 - nlen;
+    // decrypt payload
+    let mut a0 = [0u8;16];
+    a0[0] = (q as u8) - 1;
+    a0[1..1+nlen].copy_from_slice(nonce);
+    let mut ctr = 1u32;
+    let mut p = 0;
+    while p < buf.len() {
+        let mut ai = a0;
+        let mut c = ctr;
+        for k in 0..q { ai[15-k] = (c & 0xff) as u8; c >>= 8; }
+        encrypt_block_raw(&mut ai, key);
+        let n = core::cmp::min(16, buf.len()-p);
+        for j in 0..n { buf[p+j] ^= ai[j]; }
+        p += 16;
+        ctr += 1;
+    }
+    // compute tag over plaintext
+    let mut expected = [0u8;16];
+    // reuse encrypt tag computation on plaintext in buf
+    // build tag manually
+    let mut b = [0u8;16];
+    let flags = ((if aad.is_empty() {0u8} else {1u8}) << 6) | (((tlen as u8 - 2)/2) << 3) | ((q as u8) - 1);
+    b[0] = flags;
+    b[1..1+nlen].copy_from_slice(nonce);
+    let mlen = buf.len();
+    let mut m = mlen;
+    for i in 0..q { b[15-i] = (m & 0xff) as u8; m >>= 8; }
+    let mut x = b;
+    encrypt_block_raw(&mut x, key);
+    if !aad.is_empty() {
+        let mut aad_block = [0u8;16];
+        let alen = aad.len();
+        let mut off = 0;
+        if alen < (0xff00) { aad_block[0] = ((alen >> 8) & 0xff) as u8; aad_block[1] = (alen & 0xff) as u8; off = 2; } else { return Err(()); }
+        let mut ai2 = 0;
+        while ai2 < alen {
+            let n = core::cmp::min(16 - off, alen - ai2);
+            aad_block[off..off+n].copy_from_slice(&aad[ai2..ai2+n]);
+            ai2 += n; off += n;
+            if off == 16 || ai2 == alen {
+                for j in 0..16 { x[j] ^= aad_block[j]; }
+                encrypt_block_raw(&mut x, key);
+                aad_block = [0u8;16]; off = 0;
+            }
+        }
+    }
+    let mut i = 0;
+    while i < buf.len() {
+        let mut block = [0u8;16];
+        let n = core::cmp::min(16, buf.len()-i);
+        block[..n].copy_from_slice(&buf[i..i+n]);
+        for j in 0..16 { x[j] ^= block[j]; }
+        encrypt_block_raw(&mut x, key);
+        i += 16;
+    }
+    let mut s0 = a0;
+    encrypt_block_raw(&mut s0, key);
+    for j in 0..tlen { expected[j] = x[j] ^ s0[j]; }
+    let mut diff: u8 = 0;
+    for j in 0..tlen { diff |= expected[j] ^ tag[j]; }
+    if diff == 0 { Ok(()) } else { Err(()) }
+}
+
 
 /// AES-128 ECB block cipher.
 pub struct Aes128 {
@@ -433,6 +582,36 @@ mod crypto_driver {
     }
     hasard_crypto::aes256_gcm_impl!(Aes256GcmDriver);
 
+    #[derive(Clone)]
+    struct Aes128CcmCtx { key: [u8;16] }
+    struct Aes128CcmDriver;
+    impl hasard_crypto::driver::Aes128Ccm for Aes128CcmDriver {
+        type Context = Aes128CcmCtx;
+        fn init(key: &[u8; 16]) -> Self::Context { Aes128CcmCtx { key:*key } }
+        fn encrypt(ctx: &Self::Context, nonce: &[u8], aad: &[u8], buffer: InOutBuf<'_, '_, u8>, tag: &mut [u8]) -> Result<(), hasard_crypto::Error> {
+            super::ccm_encrypt(&ctx.key, nonce, aad, buffer.into_out_with_copied_in(), tag).map_err(|_| hasard_crypto::Error::InvalidInput)
+        }
+        fn decrypt(ctx: &Self::Context, nonce: &[u8], aad: &[u8], buffer: InOutBuf<'_, '_, u8>, tag: &[u8]) -> Result<(), hasard_crypto::Error> {
+            super::ccm_decrypt(&ctx.key, nonce, aad, buffer.into_out_with_copied_in(), tag).map_err(|_| hasard_crypto::Error::InvalidSignature)
+        }
+    }
+    hasard_crypto::aes128_ccm_impl!(Aes128CcmDriver);
+
+    #[derive(Clone)]
+    struct Aes256CcmCtx { key: [u8;32] }
+    struct Aes256CcmDriver;
+    impl hasard_crypto::driver::Aes256Ccm for Aes256CcmDriver {
+        type Context = Aes256CcmCtx;
+        fn init(key: &[u8; 32]) -> Self::Context { Aes256CcmCtx { key:*key } }
+        fn encrypt(ctx: &Self::Context, nonce: &[u8], aad: &[u8], buffer: InOutBuf<'_, '_, u8>, tag: &mut [u8]) -> Result<(), hasard_crypto::Error> {
+            super::ccm_encrypt(&ctx.key, nonce, aad, buffer.into_out_with_copied_in(), tag).map_err(|_| hasard_crypto::Error::InvalidInput)
+        }
+        fn decrypt(ctx: &Self::Context, nonce: &[u8], aad: &[u8], buffer: InOutBuf<'_, '_, u8>, tag: &[u8]) -> Result<(), hasard_crypto::Error> {
+            super::ccm_decrypt(&ctx.key, nonce, aad, buffer.into_out_with_copied_in(), tag).map_err(|_| hasard_crypto::Error::InvalidSignature)
+        }
+    }
+    hasard_crypto::aes256_ccm_impl!(Aes256CcmDriver);
+
     const _: () = {
         assert!(core::mem::size_of::<Aes128Ctx>() <= 384);
         assert!(core::mem::align_of::<Aes128Ctx>() <= 16);
@@ -444,5 +623,7 @@ mod crypto_driver {
         assert!(core::mem::size_of::<Aes256Ctr>() <= 432);
         assert!(core::mem::size_of::<Aes128GcmCtx>() <= 450);
         assert!(core::mem::size_of::<Aes256GcmCtx>() <= 540);
+        assert!(core::mem::size_of::<Aes128CcmCtx>() <= 512);
+        assert!(core::mem::size_of::<Aes256CcmCtx>() <= 512);
     };
 }

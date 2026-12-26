@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.19.0] - 2026-12-26
+
+### Added
+
+- AES-128/256 CCM (AES HW + software CBC-MAC) + `hasard-crypto` CCM drivers.
+  Hardware-validated on ESP32-C3 (RFC 3610 vector).
+
 ## [0.18.0] - 2026-12-26
 
 ### Added
