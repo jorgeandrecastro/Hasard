@@ -43,6 +43,7 @@ See [CHANGELOG.md](CHANGELOG.md) for the changes in each release.
 | HMAC (SHA-1/224/256) | Available: HMAC-SHA1/224/256 over HW SHA. `crypto` feature registers `hasard-crypto` HMAC drivers. Validated on hardware |
 | HMAC (peripheral, eFuse) | Available: upstream HMAC-SHA256 using an eFuse key block (HMAC_UP). Key never readable by software. Validated on hardware |
 | RSA (modexp) | Available: hardware-accelerated modular exponentiation (32-bit size steps, up to 3072-bit). Validated on hardware |
+| XTS-AES | Available (niche): manual-mode XTS-AES helper (flash encryption engine) |
 
 ## Blinky
 

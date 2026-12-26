@@ -205,15 +205,12 @@ fn ccm_encrypt(key: &[u8], nonce: &[u8], aad: &[u8], buf: &mut [u8], tag: &mut [
     if !aad.is_empty() {
         let mut aad_block = [0u8;16];
         let alen = aad.len();
-        let mut off = 0;
-        if alen < (0xff00) {
-            aad_block[0] = ((alen >> 8) & 0xff) as u8;
-            aad_block[1] = (alen & 0xff) as u8;
-            off = 2;
-        } else {
-            // only short AAD supported (enough for tests)
+        if alen >= 0xff00 {
             return Err(());
         }
+        aad_block[0] = ((alen >> 8) & 0xff) as u8;
+        aad_block[1] = (alen & 0xff) as u8;
+        let mut off = 2usize;
         let mut ai = 0;
         while ai < alen {
             let n = core::cmp::min(16 - off, alen - ai);
@@ -301,8 +298,10 @@ fn ccm_decrypt(key: &[u8], nonce: &[u8], aad: &[u8], buf: &mut [u8], tag: &[u8])
     if !aad.is_empty() {
         let mut aad_block = [0u8;16];
         let alen = aad.len();
-        let mut off = 0;
-        if alen < (0xff00) { aad_block[0] = ((alen >> 8) & 0xff) as u8; aad_block[1] = (alen & 0xff) as u8; off = 2; } else { return Err(()); }
+        if alen >= 0xff00 { return Err(()); }
+        aad_block[0] = ((alen >> 8) & 0xff) as u8;
+        aad_block[1] = (alen & 0xff) as u8;
+        let mut off = 2usize;
         let mut ai2 = 0;
         while ai2 < alen {
             let n = core::cmp::min(16 - off, alen - ai2);
