@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.13.0] - 2026-12-26
+
+### Added
+
+- `crypto` feature: `hasard-crypto` SHA-256 driver (streaming, context holds
+  state only). Hardware-validated on ESP32-C3.
+
 ## [0.12.0] - 2026-12-25
 
 ### Added

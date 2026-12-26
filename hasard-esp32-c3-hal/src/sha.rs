@@ -26,6 +26,7 @@ fn enable_clock() {
 }
 
 /// Streaming SHA-256.
+#[derive(Clone, Copy)]
 pub struct Sha256 {
     buf: [u8; 64],
     buflen: usize,
@@ -139,4 +140,35 @@ pub fn sha256(data: &[u8]) -> Result<Digest256, Error> {
     let mut s = Sha256::new();
     s.update(data);
     Ok(s.finish())
+}
+
+#[cfg(feature = "crypto")]
+mod crypto_driver {
+    use super::Sha256;
+
+    struct Driver;
+
+    impl hasard_crypto::driver::Sha256 for Driver {
+        type Context = Sha256;
+
+        fn init() -> Self::Context {
+            Sha256::new()
+        }
+
+        fn update(ctx: &mut Self::Context, data: &[u8]) {
+            ctx.update(data);
+        }
+
+        fn finalize(ctx: Self::Context, out: &mut [u8; 32]) {
+            out.copy_from_slice(&ctx.finish());
+        }
+    }
+
+    hasard_crypto::sha256_impl!(Driver);
+
+    const _: () = {
+        // Default Sha256 context is 128 bytes / align 16 on 32-bit targets.
+        assert!(core::mem::size_of::<Sha256>() <= 128);
+        assert!(core::mem::align_of::<Sha256>() <= 16);
+    };
 }

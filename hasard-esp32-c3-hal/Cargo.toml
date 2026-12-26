@@ -1,6 +1,6 @@
 [package]
 name = "hasard-esp32-c3-hal"
-version = "0.12.0"
+version = "0.13.0"
 edition = "2024"
 license = "MIT OR Apache-2.0"
 repository = "https://github.com/jorgeandrecastro/Hasard"
@@ -29,6 +29,7 @@ adc-irq = ["irq"]
 gpio-irq = ["irq"]
 
 # Hasard ecosystem integration.
+crypto = ["dep:hasard-crypto"]
 time = ["dep:hasard-time"]
 critical-section-impl = [
     "dep:esp-hal",
@@ -58,6 +59,7 @@ hasard-time = { version = "0.5.2", path = "../hasard-time", optional = true }
 hasard-time-driver = { version = "0.3.1", path = "../hasard-time-driver", optional = true }
 hasard-time-queue-utils = { version = "0.3.3", path = "../hasard-time-queue-utils", optional = true }
  hasard-executor = { version = "0.6.0", path = "../hasard-executor", optional = true }
+hasard-crypto = { version = "0.1.2", path = "../hasard-crypto", optional = true }
 critical-section = "1.2.0"
 defmt = { version = "1.0.1", optional = true }
 log = { version = "0.4.14", optional = true }

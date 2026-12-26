@@ -9,7 +9,7 @@ uart-irq = []
 [dependencies]
 hasard-esp32-c3-hal = {
     path = "../..",
-    features = ["esp32c3", "rt", "time", "time-driver", "executor-thread", "i2c-irq", "uart-irq", "spi-irq", "adc-irq", "gpio-irq"]
+    features = ["esp32c3", "rt", "time", "time-driver", "executor-thread", "i2c-irq", "uart-irq", "spi-irq", "adc-irq", "gpio-irq", "crypto"]
 }
 
 
@@ -28,6 +28,7 @@ embedded-io-async = "0.7"
 hasard-embedded-hal = { version = "0.5.2", path = "../../../hasard-embedded-hal" }
 hasard-gc9a01 = "0.4"
 hasard-sync = { version = "0.3.2", path = "../../../hasard-sync" }
+hasard-crypto = { path = "../../../hasard-crypto" }
 
 
 [[bin]]
@@ -94,3 +95,7 @@ path = "src/timer.rs"
 [[bin]]
 name = "sha256"
 path = "src/sha256.rs"
+
+[[bin]]
+name = "sha256_crypto"
+path = "src/sha256_crypto.rs"

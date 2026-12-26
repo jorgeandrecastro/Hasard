@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.83.0
+
+### Changed
+
+- ESP32-C3 templates bumped to `hasard-esp32-c3-hal 0.13.0`.
+
 ## 0.82.0
 
 ### Changed
