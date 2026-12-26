@@ -18,6 +18,7 @@ pub mod adc;
 pub mod aes;
 pub mod cpu;
 pub mod gpio;
+pub mod hmac;
 pub mod i2c;
 pub mod ledc;
 pub mod rcc;

@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.23.0] - 2026-12-26
+
+### Added
+
+- HMAC peripheral (upstream, HMAC-SHA256, eFuse key block) in `hmac` module.
+  Hardware-validated on ESP32-C3 (BLOCK_KEY4 / HMAC_UP).
+
 ## [0.22.0] - 2026-12-26
 
 ### Added

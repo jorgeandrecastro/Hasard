@@ -41,6 +41,7 @@ See [CHANGELOG.md](CHANGELOG.md) for the changes in each release.
 | TIMG (general-purpose timer) | Available: TIMG0/TIMG1 54-bit counter (APB 80 MHz). Validated on hardware |
 | SHA (SHA-1/224/256) | Available: hardware-accelerated SHA-1/SHA-224/SHA-256, streaming/multi-block. `crypto` feature registers the `hasard-crypto` SHA drivers. Validated on hardware |
 | HMAC (SHA-1/224/256) | Available: HMAC-SHA1/224/256 over HW SHA. `crypto` feature registers `hasard-crypto` HMAC drivers. Validated on hardware |
+| HMAC (peripheral, eFuse) | Available: upstream HMAC-SHA256 using an eFuse key block (HMAC_UP). Key never readable by software. Validated on hardware |
 | RSA (modexp) | Available: hardware-accelerated modular exponentiation (32-bit size steps, up to 3072-bit). Validated on hardware |
 
 ## Blinky

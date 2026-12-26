@@ -1,6 +1,11 @@
 # Changelog
 
-## 0.89.0
+## 0.90.0
+
+### Changed
+
+- ESP32-C3 templates bumped to `hasard-esp32-c3-hal 0.23.0` (HMAC peripheral eFuse).
+
 
 ### Changed
 

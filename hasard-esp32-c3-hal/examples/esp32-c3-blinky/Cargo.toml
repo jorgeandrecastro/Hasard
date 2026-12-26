@@ -133,5 +133,9 @@ name = "hmac_sha256"
 path = "src/hmac_sha256.rs"
 
 [[bin]]
+name = "hmac_hw"
+path = "src/hmac_hw.rs"
+
+[[bin]]
 name = "rsa_modexp"
 path = "src/rsa_modexp.rs"
