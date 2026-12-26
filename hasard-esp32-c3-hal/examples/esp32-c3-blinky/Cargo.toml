@@ -127,3 +127,7 @@ path = "src/aes_ccm.rs"
 [[bin]]
 name = "aes_cmac"
 path = "src/aes_cmac.rs"
+
+[[bin]]
+name = "hmac_sha256"
+path = "src/hmac_sha256.rs"

@@ -155,6 +155,99 @@ impl_sha!(Sha1, Digest160, 20, 0, sha1, "Streaming SHA-1 (hardware-accelerated).
 impl_sha!(Sha224, Digest224, 28, 1, sha224, "Streaming SHA-224 (hardware-accelerated).");
 impl_sha!(Sha256, Digest256, 32, 2, sha256, "Streaming SHA-256 (hardware-accelerated).");
 
+#[derive(Clone, Copy)]
+pub struct HmacSha256 {
+    inner: Sha256,
+    opad_key: [u8; 64],
+}
+impl HmacSha256 {
+    pub fn new(key: &[u8]) -> Self {
+        let mut k = [0u8; 64];
+        if key.len() > 64 {
+            let d = sha256(key).unwrap_or([0u8; 32]);
+            k[..32].copy_from_slice(&d);
+        } else {
+            k[..key.len()].copy_from_slice(key);
+        }
+        let mut ipad = [0u8; 64];
+        let mut opad = [0u8; 64];
+        for i in 0..64 { ipad[i] = k[i] ^ 0x36; opad[i] = k[i] ^ 0x5c; }
+        let mut inner = Sha256::new();
+        inner.update(&ipad);
+        Self { inner, opad_key: opad }
+    }
+    pub fn update(&mut self, data: &[u8]) { self.inner.update(data); }
+    pub fn finalize(self) -> [u8; 32] {
+        let inner = self.inner.finish();
+        let mut outer = Sha256::new();
+        outer.update(&self.opad_key);
+        outer.update(&inner);
+        outer.finish()
+    }
+}
+
+#[derive(Clone, Copy)]
+pub struct HmacSha1 {
+    inner: Sha1,
+    opad_key: [u8; 64],
+}
+impl HmacSha1 {
+    pub fn new(key: &[u8]) -> Self {
+        let mut k = [0u8; 64];
+        if key.len() > 64 {
+            let d = sha1(key).unwrap_or([0u8; 20]);
+            k[..20].copy_from_slice(&d);
+        } else {
+            k[..key.len()].copy_from_slice(key);
+        }
+        let mut ipad = [0u8; 64];
+        let mut opad = [0u8; 64];
+        for i in 0..64 { ipad[i] = k[i] ^ 0x36; opad[i] = k[i] ^ 0x5c; }
+        let mut inner = Sha1::new();
+        inner.update(&ipad);
+        Self { inner, opad_key: opad }
+    }
+    pub fn update(&mut self, data: &[u8]) { self.inner.update(data); }
+    pub fn finalize(self) -> [u8; 20] {
+        let inner = self.inner.finish();
+        let mut outer = Sha1::new();
+        outer.update(&self.opad_key);
+        outer.update(&inner);
+        outer.finish()
+    }
+}
+
+#[derive(Clone, Copy)]
+pub struct HmacSha224 {
+    inner: Sha224,
+    opad_key: [u8; 64],
+}
+impl HmacSha224 {
+    pub fn new(key: &[u8]) -> Self {
+        let mut k = [0u8; 64];
+        if key.len() > 64 {
+            let d = sha224(key).unwrap_or([0u8; 28]);
+            k[..28].copy_from_slice(&d);
+        } else {
+            k[..key.len()].copy_from_slice(key);
+        }
+        let mut ipad = [0u8; 64];
+        let mut opad = [0u8; 64];
+        for i in 0..64 { ipad[i] = k[i] ^ 0x36; opad[i] = k[i] ^ 0x5c; }
+        let mut inner = Sha224::new();
+        inner.update(&ipad);
+        Self { inner, opad_key: opad }
+    }
+    pub fn update(&mut self, data: &[u8]) { self.inner.update(data); }
+    pub fn finalize(self) -> [u8; 28] {
+        let inner = self.inner.finish();
+        let mut outer = Sha224::new();
+        outer.update(&self.opad_key);
+        outer.update(&inner);
+        outer.finish()
+    }
+}
+
 #[cfg(feature = "crypto")]
 mod crypto_driver {
     use super::{Sha1, Sha224, Sha256};
@@ -186,13 +279,44 @@ mod crypto_driver {
     }
     hasard_crypto::sha256_impl!(Sha256Driver);
 
+    struct HmacSha1Driver;
+    impl hasard_crypto::driver::HmacSha1 for HmacSha1Driver {
+        type Context = super::HmacSha1;
+        fn init(key: &[u8]) -> Self::Context { super::HmacSha1::new(key) }
+        fn update(ctx: &mut Self::Context, data: &[u8]) { ctx.update(data); }
+        fn finalize(ctx: Self::Context, out: &mut [u8; 20]) { out.copy_from_slice(&ctx.finalize()); }
+    }
+    hasard_crypto::hmac_sha1_impl!(HmacSha1Driver);
+
+    struct HmacSha224Driver;
+    impl hasard_crypto::driver::HmacSha224 for HmacSha224Driver {
+        type Context = super::HmacSha224;
+        fn init(key: &[u8]) -> Self::Context { super::HmacSha224::new(key) }
+        fn update(ctx: &mut Self::Context, data: &[u8]) { ctx.update(data); }
+        fn finalize(ctx: Self::Context, out: &mut [u8; 28]) { out.copy_from_slice(&ctx.finalize()); }
+    }
+    hasard_crypto::hmac_sha224_impl!(HmacSha224Driver);
+
+    struct HmacSha256Driver;
+    impl hasard_crypto::driver::HmacSha256 for HmacSha256Driver {
+        type Context = super::HmacSha256;
+        fn init(key: &[u8]) -> Self::Context { super::HmacSha256::new(key) }
+        fn update(ctx: &mut Self::Context, data: &[u8]) { ctx.update(data); }
+        fn finalize(ctx: Self::Context, out: &mut [u8; 32]) { out.copy_from_slice(&ctx.finalize()); }
+    }
+    hasard_crypto::hmac_sha256_impl!(HmacSha256Driver);
+
     const _: () = {
-        // Default contexts are 128 bytes / align 16 on 32-bit targets.
         assert!(core::mem::size_of::<Sha1>() <= 128);
         assert!(core::mem::align_of::<Sha1>() <= 16);
         assert!(core::mem::size_of::<Sha224>() <= 128);
         assert!(core::mem::align_of::<Sha224>() <= 16);
         assert!(core::mem::size_of::<Sha256>() <= 128);
         assert!(core::mem::align_of::<Sha256>() <= 16);
+        // HMAC contexts are larger (sha state + opad) but must fit trait limits
+        assert!(core::mem::size_of::<super::HmacSha256>() <= 512);
+        assert!(core::mem::align_of::<super::HmacSha256>() <= 16);
+        assert!(core::mem::size_of::<super::HmacSha1>() <= 512);
+        assert!(core::mem::size_of::<super::HmacSha224>() <= 512);
     };
 }
