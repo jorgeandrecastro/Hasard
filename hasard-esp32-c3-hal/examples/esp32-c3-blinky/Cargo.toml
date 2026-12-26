@@ -111,3 +111,7 @@ path = "src/rng_crypto.rs"
 [[bin]]
 name = "aes_ecb"
 path = "src/aes_ecb.rs"
+
+[[bin]]
+name = "aes_modes"
+path = "src/aes_modes.rs"

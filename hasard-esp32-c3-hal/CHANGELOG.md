@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.17.0] - 2026-12-26
+
+### Added
+
+- AES-128/256 CBC and CTR modes (HAL) + `hasard-crypto` CBC/CTR drivers.
+  Hardware-validated on ESP32-C3 (NIST SP 800-38A vectors).
+
 ## [0.16.0] - 2026-12-26
 
 ### Added
