@@ -22,14 +22,6 @@ fn enable_clock() {
     system.perip_rst_en1().modify(|_, w| w.crypto_aes_rst().clear_bit());
 }
 
-fn write_words(dst: impl Fn(usize) -> pac::aes::KEY, src: &[u8]) {
-    for (i, chunk) in src.chunks(4).enumerate() {
-        let mut b = [0u8; 4];
-        b.copy_from_slice(chunk);
-        unsafe { dst(i).write(|w| w.bits(u32::from_le_bytes(b))); }
-    }
-}
-
 fn write_text_in(src: &[u8; 16]) {
     let r = regs();
     for (i, chunk) in src.chunks(4).enumerate() {
@@ -82,6 +74,113 @@ fn decrypt_block_raw(block: &mut [u8; 16], key: &[u8]) {
 
 fn xor_block(dst: &mut [u8; 16], src: &[u8; 16]) {
     for i in 0..16 { dst[i] ^= src[i]; }
+}
+
+fn inc32(block: &mut [u8; 16]) {
+    for i in (12..16).rev() {
+        let (v, c) = block[i].overflowing_add(1);
+        block[i] = v;
+        if !c { break; }
+    }
+}
+
+fn ghash_mul(x: &mut [u8; 16], h: &[u8; 16]) {
+    let mut z = [0u8; 16];
+    let mut v = *h;
+    for i in 0..128 {
+        let byte = i / 8;
+        let bit = 7 - (i % 8);
+        if (x[byte] >> bit) & 1 == 1 {
+            for j in 0..16 { z[j] ^= v[j]; }
+        }
+        let lsb = v[15] & 1;
+        // right shift by 1
+        for j in (1..16).rev() { v[j] = (v[j] >> 1) | (v[j - 1] << 7); }
+        v[0] >>= 1;
+        if lsb == 1 { v[0] ^= 0xe1; }
+    }
+    *x = z;
+}
+
+fn ghash(h: &[u8; 16], aad: &[u8], ct: &[u8]) -> [u8; 16] {
+    let mut y = [0u8; 16];
+    // AAD
+    let mut i = 0;
+    while i < aad.len() {
+        let mut block = [0u8; 16];
+        let n = core::cmp::min(16, aad.len() - i);
+        block[..n].copy_from_slice(&aad[i..i+n]);
+        for j in 0..16 { y[j] ^= block[j]; }
+        ghash_mul(&mut y, h);
+        i += 16;
+    }
+    // ciphertext
+    i = 0;
+    while i < ct.len() {
+        let mut block = [0u8; 16];
+        let n = core::cmp::min(16, ct.len() - i);
+        block[..n].copy_from_slice(&ct[i..i+n]);
+        for j in 0..16 { y[j] ^= block[j]; }
+        ghash_mul(&mut y, h);
+        i += 16;
+    }
+    // lengths
+    let mut len_block = [0u8; 16];
+    let aad_bits = (aad.len() as u64) * 8;
+    let ct_bits = (ct.len() as u64) * 8;
+    len_block[0..8].copy_from_slice(&aad_bits.to_be_bytes());
+    len_block[8..16].copy_from_slice(&ct_bits.to_be_bytes());
+    for j in 0..16 { y[j] ^= len_block[j]; }
+    ghash_mul(&mut y, h);
+    y
+}
+
+fn ctr_crypt(key: &[u8], mut counter: [u8;16], data: &mut [u8]) {
+    let mut i = 0;
+    while i < data.len() {
+        let mut ks = counter;
+        encrypt_block_raw(&mut ks, key);
+        let n = core::cmp::min(16, data.len() - i);
+        for j in 0..n { data[i+j] ^= ks[j]; }
+        inc32(&mut counter);
+        i += n;
+    }
+}
+
+fn gcm_encrypt(key: &[u8], nonce: &[u8;12], aad: &[u8], buf: &mut [u8], tag: &mut [u8;16]) {
+    let mut h = [0u8;16];
+    encrypt_block_raw(&mut h, key);
+    let mut j0 = [0u8;16];
+    j0[..12].copy_from_slice(nonce);
+    j0[15] = 1;
+    let mut j1 = j0;
+    inc32(&mut j1);
+    ctr_crypt(key, j1, buf);
+    let s = ghash(&h, aad, buf);
+    let mut t = j0;
+    encrypt_block_raw(&mut t, key);
+    for i in 0..16 { tag[i] = t[i] ^ s[i]; }
+}
+
+fn gcm_decrypt(key: &[u8], nonce: &[u8;12], aad: &[u8], buf: &mut [u8], tag: &[u8;16]) -> bool {
+    let mut h = [0u8;16];
+    encrypt_block_raw(&mut h, key);
+    let mut j0 = [0u8;16];
+    j0[..12].copy_from_slice(nonce);
+    j0[15] = 1;
+    let s = ghash(&h, aad, buf);
+    let mut t = j0;
+    encrypt_block_raw(&mut t, key);
+    let mut expected = [0u8;16];
+    for i in 0..16 { expected[i] = t[i] ^ s[i]; }
+    // constant-time compare
+    let mut diff: u8 = 0;
+    for i in 0..16 { diff |= expected[i] ^ tag[i]; }
+    if diff != 0 { return false; }
+    let mut j1 = j0;
+    inc32(&mut j1);
+    ctr_crypt(key, j1, buf);
+    true
 }
 
 
@@ -299,6 +398,41 @@ mod crypto_driver {
     }
     hasard_crypto::aes256_ctr_impl!(Aes256CtrDriver);
 
+    #[derive(Clone)]
+    struct Aes128GcmCtx { key: [u8;16] }
+    struct Aes128GcmDriver;
+    impl hasard_crypto::driver::Aes128Gcm for Aes128GcmDriver {
+        type Context = Aes128GcmCtx;
+        fn init(key: &[u8; 16]) -> Self::Context { Aes128GcmCtx { key:*key } }
+        fn encrypt(ctx: &Self::Context, nonce: &[u8;12], aad: &[u8], buffer: InOutBuf<'_, '_, u8>, tag: &mut [u8;16]) -> Result<(), hasard_crypto::Error> {
+            super::gcm_encrypt(&ctx.key, nonce, aad, buffer.into_out_with_copied_in(), tag);
+            Ok(())
+        }
+        fn decrypt(ctx: &Self::Context, nonce: &[u8;12], aad: &[u8], buffer: InOutBuf<'_, '_, u8>, tag: &[u8;16]) -> Result<(), hasard_crypto::Error> {
+            let out = buffer.into_out_with_copied_in();
+            // copy ciphertext for auth check? gcm_decrypt checks tag over ciphertext (buf) then decrypts in place
+            if super::gcm_decrypt(&ctx.key, nonce, aad, out, tag) { Ok(()) } else { Err(hasard_crypto::Error::InvalidSignature) }
+        }
+    }
+    hasard_crypto::aes128_gcm_impl!(Aes128GcmDriver);
+
+    #[derive(Clone)]
+    struct Aes256GcmCtx { key: [u8;32] }
+    struct Aes256GcmDriver;
+    impl hasard_crypto::driver::Aes256Gcm for Aes256GcmDriver {
+        type Context = Aes256GcmCtx;
+        fn init(key: &[u8; 32]) -> Self::Context { Aes256GcmCtx { key:*key } }
+        fn encrypt(ctx: &Self::Context, nonce: &[u8;12], aad: &[u8], buffer: InOutBuf<'_, '_, u8>, tag: &mut [u8;16]) -> Result<(), hasard_crypto::Error> {
+            super::gcm_encrypt(&ctx.key, nonce, aad, buffer.into_out_with_copied_in(), tag);
+            Ok(())
+        }
+        fn decrypt(ctx: &Self::Context, nonce: &[u8;12], aad: &[u8], buffer: InOutBuf<'_, '_, u8>, tag: &[u8;16]) -> Result<(), hasard_crypto::Error> {
+            let out = buffer.into_out_with_copied_in();
+            if super::gcm_decrypt(&ctx.key, nonce, aad, out, tag) { Ok(()) } else { Err(hasard_crypto::Error::InvalidSignature) }
+        }
+    }
+    hasard_crypto::aes256_gcm_impl!(Aes256GcmDriver);
+
     const _: () = {
         assert!(core::mem::size_of::<Aes128Ctx>() <= 384);
         assert!(core::mem::align_of::<Aes128Ctx>() <= 16);
@@ -308,5 +442,7 @@ mod crypto_driver {
         assert!(core::mem::size_of::<Aes256CbcEnc>() <= 528);
         assert!(core::mem::size_of::<Aes128Ctr>() <= 432);
         assert!(core::mem::size_of::<Aes256Ctr>() <= 432);
+        assert!(core::mem::size_of::<Aes128GcmCtx>() <= 450);
+        assert!(core::mem::size_of::<Aes256GcmCtx>() <= 540);
     };
 }

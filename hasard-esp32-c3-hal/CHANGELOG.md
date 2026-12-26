@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.18.0] - 2026-12-26
+
+### Added
+
+- AES-128/256 GCM (AES HW + software GHASH) + `hasard-crypto` GCM drivers.
+  Hardware-validated on ESP32-C3 (NIST SP 800-38D vectors).
+
 ## [0.17.0] - 2026-12-26
 
 ### Added

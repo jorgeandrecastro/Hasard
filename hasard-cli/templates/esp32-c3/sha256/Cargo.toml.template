@@ -4,7 +4,7 @@ version = "0.1.0"
 edition = "2024"
 
 [dependencies]
-hasard-esp32-c3-hal = { version = "0.17.0", features = ["esp32c3", "rt", "time", "time-driver", "executor-thread"] }
+hasard-esp32-c3-hal = { version = "0.18.0", features = ["esp32c3", "rt", "time", "time-driver", "executor-thread"] }
 esp-backtrace = { version = "0.20", features = ["esp32c3", "panic-handler", "println"] }
 esp-println = { version = "0.18", default-features = false, features = ["esp32c3", "auto"] }
 esp-hal = { version = "1.2.3", features = ["esp32c3", "rt"] }

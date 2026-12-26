@@ -115,3 +115,7 @@ path = "src/aes_ecb.rs"
 [[bin]]
 name = "aes_modes"
 path = "src/aes_modes.rs"
+
+[[bin]]
+name = "aes_gcm"
+path = "src/aes_gcm.rs"
