@@ -1,5 +1,13 @@
 # Changelog
 
+## [0.16.0] - 2026-12-26
+
+### Added
+
+- AES accelerator (AES-128/256 ECB) in `aes` module.
+- `crypto` feature: `hasard-crypto` AES-128/256 ECB drivers. Hardware-validated
+  on ESP32-C3 (NIST vectors).
+
 ## [0.15.0] - 2026-12-26
 
 ### Added

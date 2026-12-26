@@ -18,7 +18,7 @@ replacement PAC.
 
 ```toml
 [dependencies]
-hasard-esp32-c3-hal = { version = "0.15.0", features = ["esp32c3", "rt"] }
+hasard-esp32-c3-hal = { version = "0.16.0", features = ["esp32c3", "rt"] }
 ```
 
 See [CHANGELOG.md](CHANGELOG.md) for the changes in each release.
@@ -37,6 +37,7 @@ See [CHANGELOG.md](CHANGELOG.md) for the changes in each release.
 | GPIO input + IRQ (`gpio-irq`) | Available: `Input` with async edge/level waits (`wait_for_*`) on `GPIO` interrupt. Validated on hardware (BOOT button GPIO9) |
 | Internal temperature sensor (`tsens`) | Available: raw + Celsius estimate (uncalibrated). Validated on hardware |
 | RNG | Available: 32-bit hardware random values / byte fill. `crypto` feature registers the `hasard-crypto` RNG driver. Validated on hardware |
+| AES (ECB 128/256) | Available: hardware-accelerated AES-128/256 ECB block encrypt/decrypt. `crypto` feature registers `hasard-crypto` AES-ECB drivers. Validated on hardware |
 | TIMG (general-purpose timer) | Available: TIMG0/TIMG1 54-bit counter (APB 80 MHz). Validated on hardware |
 | SHA (SHA-1/224/256) | Available: hardware-accelerated SHA-1/SHA-224/SHA-256, streaming/multi-block. `crypto` feature registers the `hasard-crypto` SHA drivers. Validated on hardware |
 

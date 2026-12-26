@@ -398,7 +398,7 @@ fn generates_quirky_project_with_image() {
             .contains("assets/quirky.png")
     );
     let manifest = fs::read_to_string(root.join("Cargo.toml")).unwrap();
-    assert!(manifest.contains("hasard-esp32-c3-hal = { version = \"0.15.0\""));
+    assert!(manifest.contains("hasard-esp32-c3-hal = { version = \"0.16.0\""));
     assert!(manifest.contains("hasard-executor = { version = \"0.6.0\""));
     assert!(root.join(".cargo/config.toml").is_file());
     fs::remove_dir_all(dir).unwrap();
@@ -417,7 +417,7 @@ fn esp32_templates_use_current_hal() {
             .unwrap();
         assert!(output.status.success(), "{}", String::from_utf8_lossy(&output.stderr));
         let manifest = fs::read_to_string(dir.join(example).join("Cargo.toml")).unwrap();
-        assert!(manifest.contains("hasard-esp32-c3-hal = { version = \"0.15.0\""));
+        assert!(manifest.contains("hasard-esp32-c3-hal = { version = \"0.16.0\""));
     }
     fs::remove_dir_all(dir).unwrap();
 }

@@ -107,3 +107,7 @@ path = "src/sha_hashes.rs"
 [[bin]]
 name = "rng_crypto"
 path = "src/rng_crypto.rs"
+
+[[bin]]
+name = "aes_ecb"
+path = "src/aes_ecb.rs"

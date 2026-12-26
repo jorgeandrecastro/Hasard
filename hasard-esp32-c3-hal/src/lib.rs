@@ -15,6 +15,7 @@ pub use esp32c3 as pac;
 pub(crate) use esp32c3 as pac;
 
 pub mod adc;
+pub mod aes;
 pub mod cpu;
 pub mod gpio;
 pub mod i2c;
