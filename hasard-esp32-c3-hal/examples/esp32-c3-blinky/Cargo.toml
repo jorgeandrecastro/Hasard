@@ -137,5 +137,9 @@ name = "hmac_hw"
 path = "src/hmac_hw.rs"
 
 [[bin]]
+name = "efuse_read"
+path = "src/efuse_read.rs"
+
+[[bin]]
 name = "rsa_modexp"
 path = "src/rsa_modexp.rs"

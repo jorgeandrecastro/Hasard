@@ -2,6 +2,10 @@
 
 ## [Unreleased]
 
+### Added
+
+- eFuse read-only helpers (MAC, key purposes, secure-boot flag) in `efuse` module. Hardware-validated on ESP32-C3.
+
 ### Changed
 
 - AES CCM: removed unused-assignment warnings.
