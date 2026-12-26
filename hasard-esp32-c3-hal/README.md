@@ -40,6 +40,7 @@ See [CHANGELOG.md](CHANGELOG.md) for the changes in each release.
 | AES (128/256 ECB/CBC/CTR/GCM/CCM/CMAC) | Available: hardware-accelerated AES-128/256 (ECB/CBC/CTR; GCM/CCM/CMAC with SW auth). `crypto` feature registers `hasard-crypto` AES drivers. Validated on hardware |
 | TIMG (general-purpose timer) | Available: TIMG0/TIMG1 54-bit counter (APB 80 MHz). Validated on hardware |
 | SHA (SHA-1/224/256) | Available: hardware-accelerated SHA-1/SHA-224/SHA-256, streaming/multi-block. `crypto` feature registers the `hasard-crypto` SHA drivers. Validated on hardware |
+| HMAC (SHA-1/224/256) | Available: HMAC-SHA1/224/256 over HW SHA. `crypto` feature registers `hasard-crypto` HMAC drivers. Validated on hardware |
 
 ## Blinky
 

@@ -1,5 +1,12 @@
 # Changelog
 
+## [Unreleased]
+
+### Added
+
+- HMAC-SHA1/224/256 (over HW SHA) + `hasard-crypto` HMAC drivers.
+  Hardware-validated on ESP32-C3 (RFC 4231).
+
 ## [0.20.0] - 2026-12-26
 
 ### Added
