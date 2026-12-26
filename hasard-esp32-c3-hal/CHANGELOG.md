@@ -5,6 +5,7 @@
 ### Added
 
 - eFuse read-only helpers (MAC, key purposes, secure-boot flag) in `efuse` module. Hardware-validated on ESP32-C3.
+- WDT (MWDT) TIMG0/TIMG1 disable/enable/feed in `wdt` module. Hardware-validated on ESP32-C3.
 
 ### Changed
 

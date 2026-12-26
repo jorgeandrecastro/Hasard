@@ -141,5 +141,9 @@ name = "efuse_read"
 path = "src/efuse_read.rs"
 
 [[bin]]
+name = "wdt_demo"
+path = "src/wdt_demo.rs"
+
+[[bin]]
 name = "rsa_modexp"
 path = "src/rsa_modexp.rs"

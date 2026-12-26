@@ -32,6 +32,7 @@ pub mod time;
 pub mod timer;
 pub mod tsens;
 pub mod uart;
+pub mod wdt;
 
 #[cfg(feature = "irq")]
 pub mod interrupt;
