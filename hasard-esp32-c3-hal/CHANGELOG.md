@@ -2,10 +2,6 @@
 
 ## [Unreleased]
 
-### Added
-
-- XTS-AES manual-mode helper (niche, flash encryption engine) in `xts_aes` module (not hardware-validated).
-
 ### Changed
 
 - AES CCM: removed unused-assignment warnings.
