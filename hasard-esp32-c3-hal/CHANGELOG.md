@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.15.0] - 2026-12-26
+
+### Added
+
+- `crypto` feature: `hasard-crypto` RNG driver (hardware). Hardware-validated
+  on ESP32-C3.
+
 ## [0.14.0] - 2026-12-26
 
 ### Added

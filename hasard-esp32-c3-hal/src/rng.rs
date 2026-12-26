@@ -41,3 +41,14 @@ impl Default for Rng {
         Self::new()
     }
 }
+
+#[cfg(feature = "crypto")]
+mod crypto_driver {
+    struct Driver;
+    impl hasard_crypto::driver::Rng for Driver {
+        fn fill_bytes(buf: &mut [u8]) {
+            super::Rng::new().read(buf);
+        }
+    }
+    hasard_crypto::rng_impl!(Driver);
+}
