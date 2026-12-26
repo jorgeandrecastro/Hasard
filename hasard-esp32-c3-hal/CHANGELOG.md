@@ -1,5 +1,12 @@
 # Changelog
 
+## [Unreleased]
+
+### Added
+
+- AES-128/256 CMAC (AES HW) + `hasard-crypto` CMAC drivers. Hardware-validated
+  on ESP32-C3 (NIST SP 800-38B).
+
 ## [0.19.0] - 2026-12-26
 
 ### Added

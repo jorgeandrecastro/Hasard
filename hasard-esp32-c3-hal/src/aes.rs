@@ -332,6 +332,97 @@ fn ccm_decrypt(key: &[u8], nonce: &[u8], aad: &[u8], buf: &mut [u8], tag: &[u8])
     if diff == 0 { Ok(()) } else { Err(()) }
 }
 
+fn left_shift_onebit(src: &[u8;16], dst: &mut [u8;16]) -> u8 {
+    let mut overflow = 0u8;
+    for i in (0..16).rev() {
+        dst[i] = (src[i] << 1) | overflow;
+        overflow = (src[i] & 0x80) >> 7;
+    }
+    overflow
+}
+
+fn cmac_subkeys(key: &[u8]) -> ([u8;16], [u8;16]) {
+    let mut l = [0u8;16];
+    encrypt_block_raw(&mut l, key);
+    let mut k1 = [0u8;16];
+    let mut carry = left_shift_onebit(&l, &mut k1);
+    if carry != 0 { k1[15] ^= 0x87; }
+    let mut k2 = [0u8;16];
+    carry = left_shift_onebit(&k1, &mut k2);
+    if carry != 0 { k2[15] ^= 0x87; }
+    (k1, k2)
+}
+
+#[derive(Clone)]
+pub struct AesCmac {
+    key: [u8;32],
+    key_len: usize,
+    k1: [u8;16],
+    k2: [u8;16],
+    buf: [u8;16],
+    buflen: usize,
+    x: [u8;16],
+}
+
+impl AesCmac {
+    pub fn new_128(key: &[u8;16]) -> Self {
+        let (k1,k2) = cmac_subkeys(key);
+        let mut k = [0u8;32]; k[..16].copy_from_slice(key);
+        Self { key:k, key_len:16, k1, k2, buf:[0;16], buflen:0, x:[0;16] }
+    }
+    pub fn new_256(key: &[u8;32]) -> Self {
+        let (k1,k2) = cmac_subkeys(key);
+        Self { key:*key, key_len:32, k1, k2, buf:[0;16], buflen:0, x:[0;16] }
+    }
+    fn key_bytes(&self) -> [u8;32] { self.key }
+    pub fn reset(&mut self) {
+        self.buf = [0;16]; self.buflen = 0; self.x = [0;16];
+    }
+    pub fn update(&mut self, mut data: &[u8]) {
+        if data.is_empty() { return; }
+        if self.buflen > 0 {
+            let need = 16 - self.buflen;
+            if data.len() <= need {
+                self.buf[self.buflen..self.buflen+data.len()].copy_from_slice(data);
+                self.buflen += data.len();
+                return;
+            }
+            self.buf[self.buflen..].copy_from_slice(&data[..need]);
+            for i in 0..16 { self.x[i] ^= self.buf[i]; }
+            let k = self.key_bytes();
+            encrypt_block_raw(&mut self.x, &k[..self.key_len]);
+            self.buflen = 0;
+            data = &data[need..];
+        }
+        while data.len() > 16 {
+            let mut block = [0u8;16];
+            block.copy_from_slice(&data[..16]);
+            for i in 0..16 { self.x[i] ^= block[i]; }
+            let k = self.key_bytes();
+            encrypt_block_raw(&mut self.x, &k[..self.key_len]);
+            data = &data[16..];
+        }
+        if !data.is_empty() {
+            self.buf[..data.len()].copy_from_slice(data);
+            self.buflen = data.len();
+        }
+    }
+    pub fn finalize(mut self, out: &mut [u8;16]) {
+        let mut last = [0u8;16];
+        if self.buflen == 16 {
+            for i in 0..16 { last[i] = self.buf[i] ^ self.k1[i]; }
+        } else {
+            last[..self.buflen].copy_from_slice(&self.buf[..self.buflen]);
+            last[self.buflen] = 0x80;
+            for i in 0..16 { last[i] ^= self.k2[i]; }
+        }
+        for i in 0..16 { self.x[i] ^= last[i]; }
+        let k = self.key_bytes();
+        encrypt_block_raw(&mut self.x, &k[..self.key_len]);
+        *out = self.x;
+    }
+}
+
 
 /// AES-128 ECB block cipher.
 pub struct Aes128 {
@@ -612,6 +703,26 @@ mod crypto_driver {
     }
     hasard_crypto::aes256_ccm_impl!(Aes256CcmDriver);
 
+    struct Aes128CmacDriver;
+    impl hasard_crypto::driver::Aes128Cmac for Aes128CmacDriver {
+        type Context = super::AesCmac;
+        fn init(key: &[u8; 16]) -> Self::Context { super::AesCmac::new_128(key) }
+        fn update(ctx: &mut Self::Context, data: &[u8]) { ctx.update(data); }
+        fn finalize(ctx: Self::Context, out: &mut [u8; 16]) { ctx.finalize(out); }
+        fn reset(ctx: &mut Self::Context) { ctx.reset(); }
+    }
+    hasard_crypto::aes128_cmac_impl!(Aes128CmacDriver);
+
+    struct Aes256CmacDriver;
+    impl hasard_crypto::driver::Aes256Cmac for Aes256CmacDriver {
+        type Context = super::AesCmac;
+        fn init(key: &[u8; 32]) -> Self::Context { super::AesCmac::new_256(key) }
+        fn update(ctx: &mut Self::Context, data: &[u8]) { ctx.update(data); }
+        fn finalize(ctx: Self::Context, out: &mut [u8; 16]) { ctx.finalize(out); }
+        fn reset(ctx: &mut Self::Context) { ctx.reset(); }
+    }
+    hasard_crypto::aes256_cmac_impl!(Aes256CmacDriver);
+
     const _: () = {
         assert!(core::mem::size_of::<Aes128Ctx>() <= 384);
         assert!(core::mem::align_of::<Aes128Ctx>() <= 16);
@@ -625,5 +736,7 @@ mod crypto_driver {
         assert!(core::mem::size_of::<Aes256GcmCtx>() <= 540);
         assert!(core::mem::size_of::<Aes128CcmCtx>() <= 512);
         assert!(core::mem::size_of::<Aes256CcmCtx>() <= 512);
+        assert!(core::mem::size_of::<super::AesCmac>() <= 432);
+        assert!(core::mem::align_of::<super::AesCmac>() <= 16);
     };
 }

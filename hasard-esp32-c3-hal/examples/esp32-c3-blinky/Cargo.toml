@@ -123,3 +123,7 @@ path = "src/aes_gcm.rs"
 [[bin]]
 name = "aes_ccm"
 path = "src/aes_ccm.rs"
+
+[[bin]]
+name = "aes_cmac"
+path = "src/aes_cmac.rs"
