@@ -22,7 +22,6 @@ pub mod i2c;
 pub mod ledc;
 pub mod rcc;
 pub mod rng;
-pub mod rsa;
 pub mod sha;
 pub mod spi;
 mod spi_clock;
