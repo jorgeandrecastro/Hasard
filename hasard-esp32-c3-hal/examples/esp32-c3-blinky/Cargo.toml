@@ -99,3 +99,7 @@ path = "src/sha256.rs"
 [[bin]]
 name = "sha256_crypto"
 path = "src/sha256_crypto.rs"
+
+[[bin]]
+name = "sha_hashes"
+path = "src/sha_hashes.rs"

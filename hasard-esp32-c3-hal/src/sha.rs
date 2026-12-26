@@ -1,9 +1,9 @@
-//! SHA accelerator (SHA-256) for ESP32-C3.
+//! SHA accelerator (SHA-1 / SHA-224 / SHA-256) for ESP32-C3.
 //!
-//! Hardware-accelerated SHA-256 with streaming (`update`/`finish`), any input
-//! length. The peripheral is used only during block processing; `Sha256` holds
-//! the software-side state (partial block, bit length, running digest) so it
-//! does not monopolize the SHA engine between calls.
+//! Hardware-accelerated streaming hashes, any input length. The peripheral is
+//! used only during block processing; the context holds only software-side state
+//! (partial block, bit length, running digest) so it does not monopolize the SHA
+//! engine between calls.
 
 use crate::pac;
 
@@ -14,6 +14,10 @@ pub enum Error {}
 
 /// SHA-256 digest.
 pub type Digest256 = [u8; 32];
+/// SHA-224 digest.
+pub type Digest224 = [u8; 28];
+/// SHA-1 digest.
+pub type Digest160 = [u8; 20];
 
 fn regs() -> pac::SHA {
     unsafe { pac::SHA::steal() }
@@ -25,30 +29,24 @@ fn enable_clock() {
     system.perip_rst_en1().modify(|_, w| w.crypto_sha_rst().clear_bit());
 }
 
-/// Streaming SHA-256.
 #[derive(Clone, Copy)]
-pub struct Sha256 {
+struct Engine<const N: usize> {
     buf: [u8; 64],
     buflen: usize,
     bit_len: u64,
-    /// Running digest (8 big-endian words) after each full block; None before first.
+    /// Running digest words after each full block; None before first.
     h: Option<[u32; 8]>,
+    /// Typical SHA MODE register value (SHA-1=0, SHA-224=1, SHA-256=2).
+    mode: u8,
 }
 
-impl Sha256 {
-    pub fn new() -> Self {
-        Self {
-            buf: [0; 64],
-            buflen: 0,
-            bit_len: 0,
-            h: None,
-        }
+impl<const N: usize> Engine<N> {
+    const fn new(mode: u8) -> Self {
+        Self { buf: [0; 64], buflen: 0, bit_len: 0, h: None, mode }
     }
 
-    pub fn update(&mut self, mut data: &[u8]) {
-        if data.is_empty() {
-            return;
-        }
+    fn update(&mut self, mut data: &[u8]) {
+        if data.is_empty() { return; }
         self.bit_len = self.bit_len.wrapping_add((data.len() as u64) * 8);
         if self.buflen > 0 {
             let need = 64 - self.buflen;
@@ -75,8 +73,7 @@ impl Sha256 {
         }
     }
 
-    pub fn finish(mut self) -> Digest256 {
-        // padding
+    fn finish(mut self) -> [u8; N] {
         let mut block = [0u8; 64];
         block[..self.buflen].copy_from_slice(&self.buf[..self.buflen]);
         block[self.buflen] = 0x80;
@@ -86,14 +83,14 @@ impl Sha256 {
         }
         block[56..64].copy_from_slice(&self.bit_len.to_be_bytes());
         self.process_block(&block);
-        let h = self.h.unwrap_or_else(|| {
-            // empty message: process a single padding block (already done above),
-            // but h should be set; just in case
-            [0u32; 8]
-        });
-        let mut out = [0u8; 32];
-        for i in 0..8 {
-            out[i * 4..i * 4 + 4].copy_from_slice(&h[i].to_le_bytes());
+        let h = self.h.unwrap_or([0u32; 8]);
+        let mut out = [0u8; N];
+        let mut i = 0;
+        while i * 4 < N {
+            let bytes = h[i].to_le_bytes();
+            let take = core::cmp::min(4, N - i * 4);
+            out[i * 4..i * 4 + take].copy_from_slice(&bytes[..take]);
+            i += 1;
         }
         out
     }
@@ -102,13 +99,13 @@ impl Sha256 {
         enable_clock();
         let sha = regs();
         // Mode + (for continue) restore previous state, before loading M and starting.
-        sha.mode().write(|w| unsafe { w.mode().bits(2) }); // SHA-256
+        sha.mode().write(|w| unsafe { w.mode().bits(self.mode) });
         if let Some(h) = self.h {
             for i in 0..8 {
                 unsafe { sha.h_mem(i).write(|r| r.bits(h[i])); }
             }
         }
-        // write M (native LE word mapping, as validated in one-shot)
+        // write M (native LE word mapping, as validated on hardware)
         for i in 0..16 {
             let mut w = [0u8; 4];
             w.copy_from_slice(&block[i * 4..i * 4 + 4]);
@@ -129,45 +126,72 @@ impl Sha256 {
     }
 }
 
-impl Default for Sha256 {
-    fn default() -> Self {
-        Self::new()
-    }
+macro_rules! impl_sha {
+    ($name:ident, $digest:ty, $n:expr, $mode:expr, $oneshot:ident, $doc:literal) => {
+        #[doc = $doc]
+        #[derive(Clone, Copy)]
+        pub struct $name(Engine<$n>);
+
+        impl $name {
+            pub fn new() -> Self { Self(Engine::new($mode)) }
+            pub fn update(&mut self, data: &[u8]) { self.0.update(data) }
+            pub fn finish(self) -> $digest { self.0.finish() }
+        }
+
+        impl Default for $name {
+            fn default() -> Self { Self::new() }
+        }
+
+        #[doc = $doc]
+        pub fn $oneshot(data: &[u8]) -> Result<$digest, Error> {
+            let mut s = $name::new();
+            s.update(data);
+            Ok(s.finish())
+        }
+    };
 }
 
-/// One-shot SHA-256.
-pub fn sha256(data: &[u8]) -> Result<Digest256, Error> {
-    let mut s = Sha256::new();
-    s.update(data);
-    Ok(s.finish())
-}
+impl_sha!(Sha1, Digest160, 20, 0, sha1, "Streaming SHA-1 (hardware-accelerated).");
+impl_sha!(Sha224, Digest224, 28, 1, sha224, "Streaming SHA-224 (hardware-accelerated).");
+impl_sha!(Sha256, Digest256, 32, 2, sha256, "Streaming SHA-256 (hardware-accelerated).");
 
 #[cfg(feature = "crypto")]
 mod crypto_driver {
-    use super::Sha256;
+    use super::{Sha1, Sha224, Sha256};
 
-    struct Driver;
-
-    impl hasard_crypto::driver::Sha256 for Driver {
-        type Context = Sha256;
-
-        fn init() -> Self::Context {
-            Sha256::new()
-        }
-
-        fn update(ctx: &mut Self::Context, data: &[u8]) {
-            ctx.update(data);
-        }
-
-        fn finalize(ctx: Self::Context, out: &mut [u8; 32]) {
-            out.copy_from_slice(&ctx.finish());
-        }
+    struct Sha1Driver;
+    impl hasard_crypto::driver::Sha1 for Sha1Driver {
+        type Context = Sha1;
+        fn init() -> Self::Context { Sha1::new() }
+        fn update(ctx: &mut Self::Context, data: &[u8]) { ctx.update(data); }
+        fn finalize(ctx: Self::Context, out: &mut [u8; 20]) { out.copy_from_slice(&ctx.finish()); }
     }
+    hasard_crypto::sha1_impl!(Sha1Driver);
 
-    hasard_crypto::sha256_impl!(Driver);
+    struct Sha224Driver;
+    impl hasard_crypto::driver::Sha224 for Sha224Driver {
+        type Context = Sha224;
+        fn init() -> Self::Context { Sha224::new() }
+        fn update(ctx: &mut Self::Context, data: &[u8]) { ctx.update(data); }
+        fn finalize(ctx: Self::Context, out: &mut [u8; 28]) { out.copy_from_slice(&ctx.finish()); }
+    }
+    hasard_crypto::sha224_impl!(Sha224Driver);
+
+    struct Sha256Driver;
+    impl hasard_crypto::driver::Sha256 for Sha256Driver {
+        type Context = Sha256;
+        fn init() -> Self::Context { Sha256::new() }
+        fn update(ctx: &mut Self::Context, data: &[u8]) { ctx.update(data); }
+        fn finalize(ctx: Self::Context, out: &mut [u8; 32]) { out.copy_from_slice(&ctx.finish()); }
+    }
+    hasard_crypto::sha256_impl!(Sha256Driver);
 
     const _: () = {
-        // Default Sha256 context is 128 bytes / align 16 on 32-bit targets.
+        // Default contexts are 128 bytes / align 16 on 32-bit targets.
+        assert!(core::mem::size_of::<Sha1>() <= 128);
+        assert!(core::mem::align_of::<Sha1>() <= 16);
+        assert!(core::mem::size_of::<Sha224>() <= 128);
+        assert!(core::mem::align_of::<Sha224>() <= 16);
         assert!(core::mem::size_of::<Sha256>() <= 128);
         assert!(core::mem::align_of::<Sha256>() <= 16);
     };

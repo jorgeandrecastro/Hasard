@@ -1,5 +1,13 @@
 # Changelog
 
+## [0.14.0] - 2026-12-26
+
+### Added
+
+- SHA-1 and SHA-224 (streaming/multi-block) alongside SHA-256.
+- `crypto` feature: `hasard-crypto` SHA-1/SHA-224/SHA-256 drivers. Hardware-
+  validated on ESP32-C3 (NIST vectors).
+
 ## [0.13.0] - 2026-12-26
 
 ### Added

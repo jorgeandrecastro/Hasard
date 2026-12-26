@@ -1,0 +1,40 @@
+//! SHA-1 / SHA-224 / SHA-256 hardware accelerator demo.
+
+#![no_std]
+#![no_main]
+
+use esp_backtrace as _;
+use esp_println::println;
+use hasard_esp32_c3_hal as hal;
+use hasard_esp32_c3_hal::sha;
+
+esp_bootloader_esp_idf::esp_app_desc!();
+
+fn eq<const N: usize>(a: &[u8; N], b: &[u8; N]) -> bool { a == b }
+
+#[hasard_executor::main(entry = "esp_riscv_rt::entry")]
+async fn main(_spawner: hasard_executor::Spawner) {
+    let _peripherals = esp_hal::init(esp_hal::Config::default());
+    hal::time_driver::init();
+
+    // SHA-1 "abc"
+    let d1 = sha::sha1(b"abc").expect("sha1");
+    let v1: [u8; 20] = [0xa9,0x99,0x3e,0x36,0x47,0x06,0x81,0x6a,0xba,0x3e,0x25,0x71,0x78,0x50,0xc2,0x6c,0x9c,0xd0,0xd8,0x9d];
+    println!("sha1 abc ok={}", eq(&d1, &v1));
+
+    // SHA-224 "abc"
+    let d224 = sha::sha224(b"abc").expect("sha224");
+    let v224: [u8; 28] = [0x23,0x09,0x7d,0x22,0x34,0x05,0xd8,0x22,0x86,0x42,0xa4,0x77,0xbd,0xa2,0x55,0xb3,0x2a,0xad,0xbc,0xe4,0xbd,0xa0,0xb3,0xf7,0xe3,0x6c,0x9d,0xa7];
+    println!("sha224 abc ok={}", eq(&d224, &v224));
+
+    // SHA-256 2-block (56B) streaming
+    let msg = b"abcdbcdecdefdefgefghfghighijhijkijkljklmklmnlmnomnopnopq";
+    let mut s = sha::Sha256::new();
+    s.update(&msg[..20]);
+    s.update(&msg[20..]);
+    let d256 = s.finish();
+    let v256: [u8; 32] = [0x24,0x8d,0x6a,0x61,0xd2,0x06,0x38,0xb8,0xe5,0xc0,0x26,0x93,0x0c,0x3e,0x60,0x39,0xa3,0x3c,0xe4,0x59,0x64,0xff,0x21,0x67,0xf6,0xec,0xed,0xd4,0x19,0xdb,0x06,0xc1];
+    println!("sha256 2block ok={}", eq(&d256, &v256));
+
+    loop { hasard_time::Timer::after_millis(1000).await; }
+}
