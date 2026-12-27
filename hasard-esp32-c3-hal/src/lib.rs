@@ -27,6 +27,7 @@ pub mod rng;
 pub mod rsa;
 pub mod sha;
 pub mod spi;
+pub mod systimer;
 mod spi_clock;
 pub mod time;
 pub mod timer;

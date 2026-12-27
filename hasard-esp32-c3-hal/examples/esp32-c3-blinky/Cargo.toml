@@ -145,5 +145,9 @@ name = "wdt_demo"
 path = "src/wdt_demo.rs"
 
 [[bin]]
+name = "systimer_demo"
+path = "src/systimer_demo.rs"
+
+[[bin]]
 name = "rsa_modexp"
 path = "src/rsa_modexp.rs"

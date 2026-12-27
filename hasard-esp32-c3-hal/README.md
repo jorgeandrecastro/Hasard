@@ -45,6 +45,7 @@ See [CHANGELOG.md](CHANGELOG.md) for the changes in each release.
 | RSA (modexp) | Available: hardware-accelerated modular exponentiation (32-bit size steps, up to 3072-bit). Validated on hardware |
 | eFuse (read-only) | Available: MAC address, key purposes, secure-boot flag. Validated on hardware |
 | WDT (MWDT) | Available: TIMG0/TIMG1 disable/enable/feed (stage-0). Validated on hardware |
+| SYSTIMER | Available: UNIT0/UNIT1 52-bit counter read. Validated on hardware |
 
 ## Blinky
 
