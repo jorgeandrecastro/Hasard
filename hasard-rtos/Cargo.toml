@@ -1,0 +1,14 @@
+[package]
+name = "hasard-rtos"
+version = "0.0.1"
+edition = "2024"
+license = "MIT OR Apache-2.0"
+repository = "https://github.com/jorgeandrecastro/Hasard"
+description = "Native no_std RTOS for BL61x (WIP, hardware validation pending)."
+publish = false
+
+[features]
+default = ["bl616"]
+bl616 = []
+
+[dependencies]
