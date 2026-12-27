@@ -1,0 +1,5 @@
+/target
+Cargo.lock
+*.svd.patched
+__pycache__/
+third_party/

@@ -1,0 +1,31 @@
+[package]
+name = "hasard-bk7238-pac"
+version = "0.1.0"
+edition = "2021"
+description = "Peripheral Access Crate (PAC) for the Beken BK7238 (Wi-Fi + BLE SoC, Thumb-capable 32-bit core), standalone port in the Hasard repository layout"
+authors = ["jorgeandrecastro"]
+license = "MIT OR Apache-2.0"
+repository = "https://github.com/jorgeandrecastro/Hasard"
+documentation = "https://docs.rs/hasard-bk7238-pac"
+readme = "README.md"
+keywords = ["bk7238", "beken", "bk72xx", "wifi", "ble"]
+categories = ["embedded", "no-std", "hardware-support"]
+exclude = ["target/", "Cargo.lock", "third_party/"]
+
+[dependencies]
+vcell = "0.1"
+
+[features]
+default = ["bk7238"]
+## BK7238 chip flag (single-chip crate; kept for parity with the other
+## Hasard-layout PACs, currently gates nothing).
+bk7238 = []
+
+[package.metadata.docs.rs]
+# Register definitions only (no runtime): any no_std target type-checks
+# them. thumbv7em is used as the generic bare-metal compile check; it is
+# NOT the BK7238 core (see README.md).
+targets = ["thumbv7em-none-eabihf"]
+
+[lints.cargo]
+unused_dependencies = "allow"

@@ -1,0 +1,23 @@
+#[doc = "Register `timer5_cnt` reader"]
+pub type R = crate::R<Timer5CntSpec>;
+#[doc = "Register `timer5_cnt` writer"]
+pub type W = crate::W<Timer5CntSpec>;
+impl core::fmt::Debug for R {
+    fn fmt(&self, f: &mut core::fmt::Formatter) -> core::fmt::Result {
+        write!(f, "{}", self.bits())
+    }
+}
+impl W {}
+#[doc = "timer5_cnt register\n\nYou can [`read`](crate::Reg::read) this register and get [`timer5_cnt::R`](R). You can [`reset`](crate::Reg::reset), [`write`](crate::Reg::write), [`write_with_zero`](crate::Reg::write_with_zero) this register using [`timer5_cnt::W`](W). You can also [`modify`](crate::Reg::modify) this register. See [API](https://docs.rs/svd2rust/#read--modify--write-api)."]
+pub struct Timer5CntSpec;
+impl crate::RegisterSpec for Timer5CntSpec {
+    type Ux = u32;
+}
+#[doc = "`read()` method returns [`timer5_cnt::R`](R) reader structure"]
+impl crate::Readable for Timer5CntSpec {}
+#[doc = "`write(|w| ..)` method takes [`timer5_cnt::W`](W) writer structure"]
+impl crate::Writable for Timer5CntSpec {
+    type Safety = crate::Unsafe;
+}
+#[doc = "`reset()` method sets timer5_cnt to value 0"]
+impl crate::Resettable for Timer5CntSpec {}

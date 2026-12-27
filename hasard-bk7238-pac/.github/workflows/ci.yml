@@ -1,0 +1,33 @@
+name: CI
+on: [push, pull_request]
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    strategy:
+      matrix:
+        features: ["bk7238"]
+    steps:
+      - uses: actions/checkout@v4
+      - uses: dtolnay/rust-toolchain@stable
+        with:
+          targets: thumbv7em-none-eabihf
+          components: rustfmt
+      - run: python3 tools/check_svd.py svd/bk7238-sdk.svd
+      - run: python3 tools/check_memory_map.py
+      - run: python3 tools/check_todos.py svd/bk7238-sdk.svd
+      - run: python3 tools/check_interrupts.py
+      # Generic bare-metal compile check for the register definitions;
+      # this target is not the BK7238 core (see README.md).
+      - run: cargo build --release --target thumbv7em-none-eabihf --features ${{ matrix.features }}
+      - run: cargo build --release --target thumbv7em-none-eabihf --no-default-features --features ${{ matrix.features }}
+      - run: cargo fmt --check
+  all-features:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: dtolnay/rust-toolchain@stable
+        with:
+          targets: thumbv7em-none-eabihf
+          components: rustfmt
+      - run: cargo check --all-features --target thumbv7em-none-eabihf

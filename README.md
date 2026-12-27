@@ -14,9 +14,11 @@
 
 <p align="center"><b>Quirky</b>, the Hasard ecosystem mascot</p>
 
-Hasard is an **async embedded Rust ecosystem for RISC-V**: five supported
+Hasard is an **async embedded Rust ecosystem for RISC-V**: five RISC-V
 platforms, a shared crate stack, and `hasard-cli` to go from `cargo install`
-to a flashing, working firmware in one command.
+to a flashing, working firmware in one command. It also includes a
+standalone polling ARM Thumb port for the Beken BK7238 (`hasard-bk7238-pac`
+and `hasard-bk7238-hal`), documented separately below.
 
 ## Renaming of the ecosystem
 
@@ -33,7 +35,7 @@ le nom ancien ne se répande davantage : après cette période, une migration
 accumulerait une dette technique importante et deviendrait beaucoup plus
 difficile à réaliser.
 
-<p align="center"><b>5 platforms · 1 CLI · async Rust on RISC-V</b></p>
+<p align="center"><b>5 RISC-V platforms + standalone BK7238 port · 1 CLI · async Rust on RISC-V</b></p>
 
 > **Unofficial, RISC-V-first fork.** Hasard is an independent fork of selected
 > [Embassy](https://github.com/embassy-rs/embassy) crates,
@@ -41,6 +43,8 @@ difficile à réaliser.
 > <https://github.com/jorgeandrecastro/Hasard>. Its focus is async embedded Rust
 > for five RISC-V platforms: RP235x, ESP32-C3, Bouffalo Lab BL61x,
 > GigaDevice GD32VW553 and WCH CH32, including the RP2350 Hazard3 cores.
+> The standalone Beken BK7238 port is a polling ARM Thumb HAL outside the
+> RISC-V async stack.
 > Hasard is not affiliated with or endorsed by Embassy.
 >
 > Published Hasard crates use `hasard-*` package names and `hasard_*` Rust
@@ -57,6 +61,26 @@ difficile à réaliser.
 | **Bouffalo Lab BL61x** | BL616 / BL618, T-Head E907 (RV32IMAFC + DSP, CLIC 64 IRQ) | [`hasard-bl61x-pac`](hasard-bl61x-pac/), [`hasard-bl61x-hal`](hasard-bl61x-hal/) | PAC 0.4.0, HAL 0.14.1; I2C0/UART0/SPI/SoftSpi/GPIO/PWM/ADC/WDT/DMA, CLIC IRQ + TIMER0 time driver, validated on BL616DK; WiFi v1 template validated for STA `GOT_IP` |
 | **GigaDevice GD32VW553** | GD32VW553K/H, Nuclei N307 (RV32IMAFC) | [`hasard-gd32vw553-pac`](hasard-gd32vw553-pac/), [`hasard-gd32vw553-hal`](hasard-gd32vw553-hal/) | PAC 0.1.1, HAL 0.17.0; I2C/GPIO/UART/SPI/DMA/PWM/watchdog/ADC/timer capture/TRNG |
 | **WCH CH32** | CH32V203C8T6, QingKe V4B (RV32IMAC) | [`hasard-ch32`](hasard-ch32/) | HAL 0.20.0; I2C/UART/EXTI/ADC/SPI/DMA/CRC/IWDG/timer capture with PFIC IRQ paths validated on hardware, plus PWM |
+| **Beken BK7238** (standalone ARM Thumb polling port, not RISC-V) | BK7238, ARMv5TE Thumb, NiceMCU XH-WB3S | [`hasard-bk7238-pac`](hasard-bk7238-pac/), [`hasard-bk7238-hal`](hasard-bk7238-hal/) | PAC 0.1.0, HAL 0.1.0; boot runtime, GPIO, polling I2C2, UART1/UART2, 64-bit TIMER0 time driver and watchdog refresh; `quirky` SSD1306 example validated on XH-WB3S |
+
+### BK7238 standalone port
+
+- `hasard-bk7238-pac` 0.1.0 is the SDK-derived PAC (register definitions only);
+  `hasard-bk7238-hal` 0.1.0 adds the classic Thumb boot runtime (`bk7238.x`),
+  polling GPIO/I2C2/UART drivers, a 64-bit monotonic TIMER0 microsecond clock
+  and `wdt::feed` for the watchdog left running by the stock bootloader.
+- The `hasard-cli` `bk7238` / `quirky` template builds for the Tier-3
+  `thumbv5te-none-eabi` target with nightly Rust + `-Z build-std=core`, packs
+  with `ltchiptool elf2bin xh-wb3s` (keep ELF symbols: `strip = false`) and
+  flashes the app image at `0x11000` over UART1 (P11/P10). Hardware-validated
+  on NiceMCU XH-WB3S: OLED on P24/P26, UART2 logs on P0/P1, LED on P6, 1 s
+  TIMER0 refresh, watchdog feeding, no reset past the watchdog period.
+- Polling only (no IRQ/executor integration); Wi-Fi/BLE radio libraries and
+  `hasard-executor` integration are not supported. See the
+  [`hasard-bk7238-hal` README](hasard-bk7238-hal/README.md) for bring-up
+  fixes, pin muxing, backup/flash procedure and limitations.
+- Publication order: `hasard-bk7238-pac` 0.1.0, then
+  `hasard-bk7238-hal` 0.1.0, then `hasard-cli` 0.94.0.
 
 ### GD32VW553 status
 
@@ -138,8 +162,9 @@ and wiring for each example. USART1 has no receive FIFO; drain incoming data
 promptly, especially at 256000 baud. The HAL uses `riscv-rt`; its runtime and
 feature requirements are documented in the crate README.
 
-Every platform HAL sits on the same `hasard-*` core: see
-[Ecosystem](#ecosystem). All five platforms are scaffolded by
+Every RISC-V platform HAL sits on the same `hasard-*` core: see
+[Ecosystem](#ecosystem). All five RISC-V platforms and the standalone
+BK7238 polling port are scaffolded by
 [`hasard-cli`](#hasard-cli-from-zero-to-firmware-in-one-command).
 
 <p align="center">
@@ -175,6 +200,7 @@ Each generated project contains:
 | `gd32vw553` | `quirky`, `quirky-async`, `st7789v`, `iwdg-reset`, `pwm-led-fade`, `adc-temp`, `gpio-irq-button`, `uart-dma-tx`, `uart-dma-rx`, `uart-dma-async`, `tim-capture`, `trng` | `riscv32imafc-unknown-none-elf` |
 | `pico2` | `quirky` | `riscv32imac-unknown-none-elf` |
 | `pico2-w` | `quirky`, `quirky-pio` | `riscv32imac-unknown-none-elf` |
+| `bk7238` | `quirky` | `thumbv5te-none-eabi` (nightly + `build-std=core`) |
 | `ch32v203c8t6` | `ssd1306`, `i2c-irq-ssd1306`, `aht10`, `lm75a`, `apds9960`, `apds9930`, `vl53l0x`, `ld2410c`, `uart-irq-ld2410c`, `uart-dma-tx`, `uart-dma-rx`, `uart-dma-irq`, `iwdg-reset`, `crc-test`, `tim2-capture`, `gpio-irq-button`, `adc1-pot`, `adc1-dma`, `spi1-loopback`, `gc9a01-quirky`, `pwm-led-fade`, `dma-mem2mem`, `spi1-dma-tx`, `spi1-dma-irq`, `spi1-dma-loopback` | `riscv32imac-unknown-none-elf` |
 
 Run `hasard-cli new --help` to see all available chips and examples.
@@ -184,6 +210,7 @@ hasard-cli new my-radar --chip esp32-c3 --example ld2410c  # radar + display
 hasard-cli new my-display --chip esp32-c3 --example gc9a01  # GC9A01 round SPI display
 hasard-cli new my-bl616-quirky --chip bl616 --example quirky  # BL616 + SSD1306
 hasard-cli new my-gd32 --chip gd32vw553 --example quirky  # GD32VW553 + SSD1306
+hasard-cli new my-bk7238 --chip bk7238 --example quirky  # BK7238 (XH-WB3S) + SSD1306 + ltchiptool
 hasard-cli new my-gd32-dma --chip gd32vw553 --example uart-dma-async  # GD32 async UART DMA echo
 hasard-cli new my-gd32-adc --chip gd32vw553 --example adc-temp  # GD32 temperature/Vref ADC
 hasard-cli new my-gd32-pwm --chip gd32vw553 --example pwm-led-fade  # GD32 timer PWM
@@ -235,6 +262,7 @@ in exactly what you need: nothing else.
 ┌────────────────────────────────────────────────────────────────────────────┐
 │  PLATFORM  hasard-rp · hasard-esp32-c3-hal · hasard-bl61x-pac / -hal    │
 │            hasard-gd32vw553-pac / -hal · hasard-ch32                     │
+│            standalone ARM Thumb: hasard-bk7238-pac / -hal (polling)      │
 │                                   ▼ uses                                   │
 ┌────────────────────────────────────────────────────────────────────────────┐
 │  SERVICES  usb · net-async · cyw43 · crypto · boot · mqtt-lite             │
@@ -256,6 +284,8 @@ in exactly what you need: nothing else.
 | [`hasard-gd32vw553-pac`](hasard-gd32vw553-pac/) | `hasard_gd32vw553_pac` | GigaDevice GD32VW553 PAC (0.1.1) |
 | [`hasard-gd32vw553-hal`](hasard-gd32vw553-hal/) | `hasard_gd32vw553_hal` | GigaDevice GD32VW553 HAL (0.17.0) |
 | [`hasard-ch32`](hasard-ch32/) | `hasard_ch32` | WCH CH32V203C8T6 HAL (0.20.0) |
+| [`hasard-bk7238-pac`](hasard-bk7238-pac/) | `hasard_bk7238_pac` | Beken BK7238 PAC (0.1.0, standalone ARM Thumb polling port) |
+| [`hasard-bk7238-hal`](hasard-bk7238-hal/) | `hasard_bk7238_hal` | Beken BK7238 polling HAL (boot runtime/GPIO/I2C2/UART/TIMER0/watchdog, 0.1.0) |
 
 ### Core and service crates
 
@@ -324,16 +354,20 @@ with zero transmission errors, invalid PONGs, unexpected PONGs and timeouts.
 
 ## Vision
 
-Hasard is a **RISC-V-only** fork covering five platforms: the **RP235x**
-(Pico 2 / Pico 2 W), **ESP32-C3**, **Bouffalo Lab BL616 / BL618**,
-**GigaDevice GD32VW553**, and **WCH CH32**.
+Hasard is a **RISC-V-first** fork covering five async RISC-V platforms: the
+**RP235x** (Pico 2 / Pico 2 W), **ESP32-C3**, **Bouffalo Lab BL616 / BL618**,
+**GigaDevice GD32VW553**, and **WCH CH32**. It also carries a standalone
+polling ARM Thumb port for the **Beken BK7238** (outside the RISC-V async
+stack and not integrated with `hasard-executor`).
 The goal is to make async embedded Rust with Embassy a first-class experience on
 RISC-V microcontrollers, starting with the Hazard3 cores of the RP2350.
 
-- **RISC-V only.** This fork does not support Arm Cortex-M or the RP2040
-  (which has no RISC-V cores). Some inherited ARM-related metadata and code
-  remain in crates awaiting cleanup; they do not imply ARM support. For Arm or
-  RP2040, use upstream Embassy.
+- **RISC-V first, plus the standalone BK7238 port.** This fork does not support
+  Arm Cortex-M or the RP2040 (which has no RISC-V cores). Some inherited
+  ARM-related metadata and code remain in crates awaiting cleanup; they do not
+  imply general ARM support. The BK7238 PAC/HAL are a deliberate exception:
+  a polling-only, classic-ARM Thumb port used for the XH-WB3S `quirky`
+  example. For Arm Cortex-M or RP2040, use upstream Embassy.
 - **Published on crates.io.** Fork packages use the `hasard-*` names; upstream
   crates outside this fork's published stack are not being renamed.
 - **Consistent names.** Each Rust library uses its `hasard-*` package name, with
@@ -355,7 +389,14 @@ independently; use the relevant crate README for setup and feature requirements.
 | Network, boot and crypto | `hasard-net-async` 0.9.3, `hasard-boot` 0.3.3; `hasard-crypto`, `hasard-crypto-rand`, `hasard-crypto-rustcrypto` and `hasard-crypto-test` 0.1.2 |
 | USB | `hasard-usb` 0.3.3, `hasard-usb-dfu` 0.3.2, `hasard-usb-driver` 0.3.2, `hasard-usb-logger` 0.3.3, `hasard-usb-synopsys-otg` 0.3.3 |
 
-Recent hardware additions include ESP32-C3 ADC1, LEDC PWM and GPIO IRQ; GD32
+Pending publication (in order): `hasard-bk7238-pac` 0.1.0,
+`hasard-bk7238-hal` 0.1.0, then `hasard-cli` 0.94.0 (adds the `bk7238`
+`quirky` template). The BK7238 port is standalone/polling and does not
+depend on the RISC-V async crates.
+
+Recent hardware additions include the Beken BK7238 XH-WB3S port (I2C2
+SSD1306, UART2 logs, TIMER0 time driver, watchdog refresh); ESP32-C3 ADC1,
+LEDC PWM and GPIO IRQ; GD32
 DMA, SPI, PWM, watchdog, ADC, timer capture and TRNG; and CH32 async IRQ drivers
 for I2C, UART, EXTI GPIO, ADC and SPI, TIM1–TIM4 PWM, CRC/IWDG and DMA. Matching
 `hasard-cli` templates are listed above. The BL616 SDK-backed WiFi template and
@@ -505,6 +546,13 @@ exhaustive peripheral or hardware-support matrix.
   the bootheader and flash the board. The I2C0/SSD1306 path is
   hardware-validated on a BL616DK board. CLIC-backed I2C IRQ waits and a
   TIMER0 time driver are also available.
+- **BK7238 PAC/HAL:** `hasard-bk7238-pac` 0.1.0 and
+  `hasard-bk7238-hal` 0.1.0 build for `thumbv5te-none-eabi` with nightly +
+  `build-std=core` and pass library checks on `thumbv7em-none-eabihf` with
+  and without default features. Hardware validation on NiceMCU XH-WB3S covers
+  the `quirky` SSD1306 OLED over I2C2 (P24/P26), UART2 logs (P0/P1),
+  TIMER0 64-bit microsecond clock and watchdog refresh; see
+  [BK7238 standalone port](#bk7238-standalone-port).
 - **CH32V203C8T6 HAL:** `hasard-ch32` 0.20.0 builds for
   `riscv32imac-unknown-none-elf`; the HAL includes I2C1/I2C2, USART1, EXTI,
   ADC1, SPI1/SPI2, TIM1–TIM4 PWM, DMA1 and CRC. Hardware validation covers I2C IRQ

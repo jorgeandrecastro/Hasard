@@ -1,0 +1,80 @@
+[package]
+name = "hasard-bk7238-hal"
+version = "0.1.0"
+edition = "2021"
+description = "Minimal HAL for the Beken BK7238 (Wi-Fi + BLE): boot runtime, GPIO, polling I2C2, UART1/UART2, TIMER0 time driver and watchdog refresh"
+authors = ["jorgeandrecastro"]
+license = "MIT OR Apache-2.0"
+repository = "https://github.com/jorgeandrecastro/Hasard"
+documentation = "https://docs.rs/hasard-bk7238-hal"
+readme = "README.md"
+keywords = ["bk7238", "beken", "bk72xx", "hal"]
+categories = ["embedded", "no-std", "hardware-support"]
+exclude = ["target/", "Cargo.lock", "backup-full.bin", "*.bin", "image_bk7238*", "*.rbl"]
+
+[features]
+default = ["rt", "bk7238"]
+
+bk7238 = ["hasard-bk7238-pac/bk7238"]
+
+# Boot runtime: classic vector table + reset handler (bk7238.x linker
+# script is wired by build.rs for bins/examples of this package).
+# Building runnable firmware also needs the Tier-3 thumbv5te target:
+#   cargo +nightly build -Z build-std=core --target thumbv5te-none-eabi
+rt = []
+
+# critical-section implementation via CPSR IRQ/FIQ masking (classic
+# exception model core; no atomics on this generation).
+critical-section-impl = ["dep:critical-section"]
+
+# Free-running TIMER0 time-base driver for hasard-time/timer users
+# (schedule_wake is a no-op: cooperative polling only, like the
+# GD32VW553 quirky template's mcycle stub).
+time-driver = ["dep:hasard-time-driver"]
+
+[dependencies]
+hasard-bk7238-pac = { version = "0.1.0", path = "../hasard-bk7238-pac", default-features = false }
+embedded-hal = "1.0"
+embedded-hal-async = "1.0"
+critical-section = { version = "1.2", features = ["restore-state-u32"], optional = true }
+# Registry (not path) so binaries mixing this HAL with hasard-ssd1306
+# keep a single copy of the time-driver registration.
+hasard-time-driver = { version = "0.3.1", optional = true }
+
+[dev-dependencies]
+# Example-only (quirky OLED demo). The ssd1306 "time-*" feature chooses
+# where its Timer type comes from; the app supplies the driver itself
+# (see examples/quirky.rs). The sync backend is NOT enabled: it pulls
+# core atomics, unavailable on this core generation.
+hasard-ssd1306 = { version = "0.8", default-features = false, features = ["time-riscv"] }
+hasard-ssd1306-sprites = { version = "0.2", default-features = false }
+embedded-sprites-macro = "0.2"
+hasard-time = { version = "0.5", default-features = false }
+hasard-time-driver = { version = "0.3.1", default-features = false, features = ["tick-hz-1_000_000"] }
+# heapless (inside hasard-time's queue) needs atomics on this core
+# generation: route it through portable-atomic + critical-section.
+heapless = { version = "0.9", features = ["portable-atomic-critical-section"] }
+panic-halt = "1.0"
+
+[[example]]
+name = "quirky"
+path = "examples/quirky.rs"
+
+[[example]]
+name = "blink"
+path = "examples/blink.rs"
+
+[package.metadata.docs.rs]
+targets = ["thumbv7em-none-eabihf"]
+no-default-features = true
+features = ["bk7238"]
+
+[lints.cargo]
+unused_dependencies = "allow"
+
+[profile.release]
+opt-level = "z"
+lto = true
+codegen-units = 1
+panic = "abort"
+strip = false

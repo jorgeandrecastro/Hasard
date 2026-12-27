@@ -1,0 +1,6 @@
+[build]
+# Generic no_std compile check only: register definitions are
+# target-independent, and stable rustc has no bare-metal target for the
+# BK7238 core generation yet (a custom target JSON is HAL-step work).
+# This is NOT the BK7238 core; see README.md.
+target = "thumbv7em-none-eabihf"

@@ -1,0 +1,11 @@
+/target
+Cargo.lock
+image_bk7238*
+*.rbl
+*.rblh
+*.crc
+*.ota.*
+*.diff2ya.dat
+*.ug.bin
+*.bin
+backup-full.bin
