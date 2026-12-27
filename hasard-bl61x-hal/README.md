@@ -24,10 +24,10 @@ to the PAC, and includes BL616 I2C0, UART0, SPI0, PWM, GPIO, ADC, WDT, DMA, dela
 ```toml
 [dependencies]
 # Minimal (blocking / cooperative polling):
-hasard-bl61x-hal = { version = "0.17.0", features = ["bl616", "rt", "critical-section-impl"] }
+hasard-bl61x-hal = { version = "0.20.0", features = ["bl616", "rt", "critical-section-impl"] }
 
 # Recommended for async apps (executor + TIMER0 time driver + CLIC IRQ wakes):
-hasard-bl61x-hal = { version = "0.17.0", features = [
+hasard-bl61x-hal = { version = "0.20.0", features = [
     "bl616",
     "rt",
     "critical-section-impl",
@@ -106,8 +106,10 @@ support is enabled by default. The PAC is available through
   Enables SEC_ENG clock gate, waits on busy with timeout, and fails on TRNG health-test error
   (`ht_error`) instead of returning stale/bad data. With feature `crypto-rng` it registers as
   `hasard_crypto::driver::Rng` (`hasard_crypto::rng_fill_bytes`).
-- `sha::Sha256` (SEC_ENG SHA): blocking SHA-256 (`digest`/`update`/`finish`), busy-timeout, non-cacheable DMA staging buffer. Hardware-validated (NIST vectors).
-- `aes::Aes` (SEC_ENG AES): blocking AES-128/256 ECB/CBC/CTR encrypt/decrypt, busy-timeout, non-cacheable staging buffers. Hardware-validated (AES-128 ECB/CBC NIST vectors).
+- `sha::Sha256` / `sha::Sha` (SEC_ENG SHA): blocking SHA-1/224/256/384/512/512T (`digest`/`update`/`finish`), busy-timeout, non-cacheable DMA staging buffer. Hardware-validated (SHA-256/1/512 NIST/"abc").
+- `aes::Aes` (SEC_ENG AES): blocking AES-128/256 ECB/CBC/CTR encrypt/decrypt, busy-timeout, non-cacheable staging buffers. Hardware-validated (AES-128 ECB/CBC, AES-256 ECB, AES-128 CTR NIST vectors).
+- `gmac::Gmac` (SEC_ENG GMAC): blocking GMAC/GHASH primitive (link mode), non-cacheable staging. Hardware-validated (NIST GHASH 1/2 blocks).
+- `gcm` (AES-GCM): encrypt/decrypt+tag over AES-CTR+GMAC (16-byte aligned aad/pt/ct, 96-bit IV). Hardware-validated (NIST case 2).
 - `delay::Delay`: blocking `DelayNs` backed by the TIMER0 free-running counter
   (1 µs ticks, matches the default time-driver rate).
 

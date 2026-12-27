@@ -1,9 +1,24 @@
 # Changelog
 
+## 0.20.0
+
+- BL616: `gcm::{encrypt,decrypt}` AES-GCM (AES-CTR + GMAC/GHASH), 16-byte aligned, 96-bit IV, constant-time tag verify.
+  Hardware-validated on BL616DK (NIST GCM case 2: ct+tag OK).
+
+## 0.19.0
+
+- BL616: `gmac::Gmac` (SEC_ENG GMAC link mode) blocking GHASH/GCM multiply primitive, non-cacheable staging.
+  Hardware-validated on BL616DK (NIST GHASH H*C and 2-block vectors). AES-256-ECB and AES-128-CTR (2-block) also hardware-validated.
+
+## 0.18.0
+
+- BL616: `sha::Sha` generic SEC_ENG SHA engine (SHA-1/224/256/384/512/512T) + `Sha256` compat wrapper.
+  Hardware-validated on BL616DK (SHA-256/SHA-1/SHA-512 "abc" vectors).
+
 ## 0.17.0
 
 - BL616: `aes::Aes` (SEC_ENG AES) blocking AES-128/256 ECB/CBC/CTR encrypt/decrypt, with non-cacheable
-  staging buffers and busy-timeout.
+  staging buffers and busy-timeout. Hardware-validated (AES-128 ECB/CBC NIST vectors).
 
 ## 0.16.0
 

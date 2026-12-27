@@ -59,6 +59,17 @@ pub mod sha;
 #[cfg(feature = "bl616")]
 pub mod aes;
 
+#[cfg(feature = "bl616")]
+pub mod gmac;
+
+#[cfg(feature = "bl616")]
+pub mod gcm;
+
+#[cfg(feature = "crypto")]
+pub mod crypto_driver;
+
+
+
 #[cfg(feature = "executor-thread")]
 pub mod executor {
     pub use hasard_executor::*;

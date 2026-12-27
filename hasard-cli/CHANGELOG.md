@@ -1,5 +1,23 @@
 # Changelog
 
+## 0.98.0
+
+### Changed
+
+- BL616 templates bumped to `hasard-bl61x-hal 0.20.0` (AES-GCM).
+
+## 0.97.0
+
+### Changed
+
+- BL616 templates bumped to `hasard-bl61x-hal 0.19.0` (GMAC/GHASH).
+
+## 0.96.0
+
+### Changed
+
+- BL616 templates bumped to `hasard-bl61x-hal 0.18.0` (generic SHA-1/224/256/384/512).
+
 ## 0.95.0
 
 ### Added

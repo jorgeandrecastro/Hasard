@@ -1,12 +1,12 @@
 [package]
 name = "hasard-bl61x-hal"
-version = "0.17.0"
+version = "0.20.0"
 edition = "2024"
 license = "MIT OR Apache-2.0"
 repository = "https://github.com/jorgeandrecastro/Hasard"
 documentation = "https://docs.rs/hasard-bl61x-hal"
 readme = "README.md"
-description = "HAL for Bouffalo Lab BL616/BL618: I2C0, UART0, SPI0, PWM, GPIO, ADC, WDT, DMA, delay, TRNG, SHA-256, AES, CLIC IRQ and TIMER0 time driver."
+description = "HAL for Bouffalo Lab BL616/BL618: I2C0, UART0, SPI0, PWM, GPIO, ADC, WDT, DMA, delay, TRNG, SHA-256, AES, GMAC, GCM, CLIC IRQ and TIMER0 time driver."
 keywords = ["embedded", "async", "riscv", "bl616", "bouffalo"]
 categories = ["embedded", "hardware-support", "no-std", "asynchronous"]
 exclude = ["target/", "Cargo.lock"]
@@ -55,6 +55,9 @@ executor-thread = [
 # Register SEC_ENG TRNG as the global `hasard_crypto::driver::Rng`.
 # Requires a critical-section implementation (`critical-section-impl` or _clic).
 crypto-rng = ["bl616", "dep:hasard-crypto", "dep:critical-section"]
+
+# Register SEC_ENG SHA/AES/GCM as global `hasard_crypto` drivers.
+crypto = ["bl616", "dep:hasard-crypto", "dep:critical-section"]
 
 [dependencies]
 hasard-bl61x-pac = { version = "0.4.0", path = "../hasard-bl61x-pac", default-features = false }
