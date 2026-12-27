@@ -23,6 +23,7 @@ fn displays_quirky_and_help() {
         assert!(text.contains("quirky"));
         assert!(text.contains("pico2-w"));
         assert!(text.contains("bl616"));
+        assert!(text.contains("bk7238"));
     }
 
     let output = Command::new(env!("CARGO_BIN_EXE_hasard-cli"))
@@ -398,7 +399,7 @@ fn generates_quirky_project_with_image() {
             .contains("assets/quirky.png")
     );
     let manifest = fs::read_to_string(root.join("Cargo.toml")).unwrap();
-    assert!(manifest.contains("hasard-esp32-c3-hal = { version = \"0.19.0\""));
+    assert!(manifest.contains("hasard-esp32-c3-hal = { version = \"0.24.0\""));
     assert!(manifest.contains("hasard-executor = { version = \"0.6.0\""));
     assert!(root.join(".cargo/config.toml").is_file());
     fs::remove_dir_all(dir).unwrap();
@@ -417,7 +418,7 @@ fn esp32_templates_use_current_hal() {
             .unwrap();
         assert!(output.status.success(), "{}", String::from_utf8_lossy(&output.stderr));
         let manifest = fs::read_to_string(dir.join(example).join("Cargo.toml")).unwrap();
-        assert!(manifest.contains("hasard-esp32-c3-hal = { version = \"0.19.0\""));
+        assert!(manifest.contains("hasard-esp32-c3-hal = { version = \"0.24.0\""));
     }
     fs::remove_dir_all(dir).unwrap();
 }
@@ -669,8 +670,47 @@ fn generates_bl616_quirky_project() {
         .output()
         .unwrap();
     assert!(!output.status.success());
-    assert!(String::from_utf8_lossy(&output.stderr).contains("bl616 supports only the quirky, ld2410c, gc9a01, boot-button, servo, flame-ssd1306, wdg-dma-ssd1306, ssd1306-counter, rtos-ssd1306-counter and wifi-sdk-rust examples"));
+    assert!(String::from_utf8_lossy(&output.stderr).contains("bl616 supports only the quirky, ld2410c, gc9a01, boot-button, servo, flame-ssd1306, wdg-dma-ssd1306, trng, sha256, aes128, ssd1306-counter, rtos-ssd1306-counter and wifi-sdk-rust examples"));
     assert!(!dir.join("unsupported").exists());
+
+    fs::remove_dir_all(dir).unwrap();
+}
+
+#[test]
+fn generates_bl616_aes128_project() {
+    let nonce = SystemTime::now().duration_since(UNIX_EPOCH).unwrap().as_nanos();
+    let dir = std::env::temp_dir().join(format!("hasard-cli-bl616-aes128-{}-{nonce}", std::process::id()));
+    fs::create_dir(&dir).unwrap();
+    let output = Command::new(env!("CARGO_BIN_EXE_hasard-cli"))
+        .current_dir(&dir)
+        .args(["new", "my-bl616-aes128", "--chip", "bl616", "--example", "aes128"])
+        .output()
+        .unwrap();
+    assert!(output.status.success(), "{}", String::from_utf8_lossy(&output.stderr));
+    assert!(String::from_utf8_lossy(&output.stdout).contains("bl616 / aes128"));
+
+    let root = dir.join("my-bl616-aes128");
+    let manifest = fs::read_to_string(root.join("Cargo.toml")).unwrap();
+    assert!(manifest.contains("hasard-bl61x-hal = { version = \"0.17.0\""));
+    let main_rs = fs::read_to_string(root.join("src/main.rs")).unwrap();
+    assert!(main_rs.contains("Aes::new"));
+    assert!(main_rs.contains("KeyBits::K128"));
+    assert!(root.join("README.md").is_file());
+    assert!(root.join("build.rs").is_file());
+    assert!(root.join("memory.x").is_file());
+    assert!(root.join("flash.sh").is_file());
+    assert!(
+        fs::read_to_string(root.join(".cargo/config.toml"))
+            .unwrap()
+            .contains("riscv32imafc-unknown-none-elf")
+    );
+
+    #[cfg(unix)]
+    {
+        use std::os::unix::fs::PermissionsExt;
+        let script = root.join("flash.sh");
+        assert_ne!(fs::metadata(&script).unwrap().permissions().mode() & 0o111, 0);
+    }
 
     fs::remove_dir_all(dir).unwrap();
 }
@@ -874,5 +914,134 @@ fn generates_pico2_quirky_and_rejects_other_examples() {
         assert!(String::from_utf8_lossy(&output.stderr).contains("pico2 supports only the quirky example"));
         assert!(!dir.join("unsupported").exists());
     }
+    fs::remove_dir_all(dir).unwrap();
+}
+
+#[test]
+fn generates_bk7238_quirky_project() {
+    let nonce = SystemTime::now().duration_since(UNIX_EPOCH).unwrap().as_nanos();
+    let dir = std::env::temp_dir().join(format!("hasard-cli-bk7238-{}-{nonce}", std::process::id()));
+    fs::create_dir(&dir).unwrap();
+    let output = Command::new(env!("CARGO_BIN_EXE_hasard-cli"))
+        .current_dir(&dir)
+        .args(["new", "my-bk7238", "--chip", "bk7238", "--example", "quirky"])
+        .output()
+        .unwrap();
+    assert!(output.status.success(), "{}", String::from_utf8_lossy(&output.stderr));
+    assert!(String::from_utf8_lossy(&output.stdout).contains("bk7238 / quirky"));
+    assert!(String::from_utf8_lossy(&output.stdout).contains("./flash.sh build"));
+
+    let root = dir.join("my-bk7238");
+    let manifest = fs::read_to_string(root.join("Cargo.toml")).unwrap();
+    assert!(manifest.contains("name = \"my-bk7238\""));
+    assert!(manifest.contains("hasard-bk7238-hal = { version = \"0.1.0\""));
+    assert!(manifest.contains("strip = false"));
+    let main_rs = fs::read_to_string(root.join("src/main.rs")).unwrap();
+    assert!(main_rs.contains("assets/quirky.png"));
+    assert!(main_rs.contains("wdt_feed"));
+    assert!(main_rs.contains("Ssd1306"));
+    assert!(
+        fs::read_to_string(root.join("README.md"))
+            .unwrap()
+            .contains("backup-full.bin")
+    );
+    assert!(
+        fs::read_to_string(root.join(".cargo/config.toml"))
+            .unwrap()
+            .contains("thumbv5te-none-eabi")
+    );
+    assert!(root.join("build.rs").is_file());
+    assert!(
+        fs::read_to_string(root.join("bk7238.x"))
+            .unwrap()
+            .contains("0x00010000")
+    );
+    assert!(
+        fs::read(root.join("assets/quirky.png"))
+            .unwrap()
+            .starts_with(b"\x89PNG\r\n\x1a\n")
+    );
+    assert!(
+        Command::new("bash")
+            .arg("-n")
+            .arg(root.join("flash.sh"))
+            .status()
+            .unwrap()
+            .success()
+    );
+
+    #[cfg(unix)]
+    {
+        use std::os::unix::fs::PermissionsExt;
+
+        let script = root.join("flash.sh");
+        assert_ne!(fs::metadata(&script).unwrap().permissions().mode() & 0o111, 0);
+        let bin = dir.join("bin");
+        fs::create_dir(&bin).unwrap();
+        for (name, contents) in [
+            (
+                "cargo",
+                "#!/bin/sh\nprintf 'cargo strip=%s %s\\n' \"${CARGO_PROFILE_RELEASE_STRIP:-unset}\" \"$*\" >> \"$LOG\"\n[ \"${FAIL_BUILD:-0}\" = 0 ] || exit 1\nmkdir -p target/thumbv5te-none-eabi/release\nprintf elf > target/thumbv5te-none-eabi/release/quirky\n",
+            ),
+            (
+                "ltchiptool",
+                "#!/bin/sh\nprintf 'ltchiptool %s\\n' \"$*\" >> \"$LOG\"\nif [ \"$1\" = elf2bin ]; then printf rbl > target/thumbv5te-none-eabi/release/image_bk7238_app.0x011000.rbl; fi\n",
+            ),
+            ("arm-none-eabi-gcc-nm", "#!/bin/sh\nexit 0\n"),
+            ("arm-none-eabi-objcopy", "#!/bin/sh\nexit 0\n"),
+        ] {
+            let path = bin.join(name);
+            fs::write(&path, contents).unwrap();
+            fs::set_permissions(path, fs::Permissions::from_mode(0o755)).unwrap();
+        }
+        let log = dir.join("commands.log");
+        let run_script = |args: &[&str], port: &str, fail_build: bool| {
+            Command::new(&script)
+                .current_dir(&dir)
+                .args(args)
+                .env("HOME", &dir)
+                .env("PATH", format!("{}:/usr/bin:/bin", bin.display()))
+                .env("LOG", &log)
+                .env("PORT", port)
+                .env("FAIL_BUILD", if fail_build { "1" } else { "0" })
+                .env_remove("CARGO_TARGET_DIR")
+                .env_remove("LTCHIPTOOL")
+                .output()
+                .unwrap()
+        };
+
+        let output = run_script(&["build"], "/dev/fake", false);
+        assert!(output.status.success(), "{}", String::from_utf8_lossy(&output.stderr));
+        let commands = fs::read_to_string(&log).unwrap();
+        assert!(commands.contains(
+            "cargo strip=none +nightly build -Z build-std=core --target thumbv5te-none-eabi --release --bin quirky"
+        ));
+        assert!(commands.contains("ltchiptool elf2bin xh-wb3s target/thumbv5te-none-eabi/release/quirky 0"));
+        assert!(!commands.contains("flash write"));
+        assert_eq!(fs::read(root.join("image_bk7238_app.0x011000.rbl")).unwrap(), b"rbl");
+
+        fs::remove_file(&log).unwrap();
+        let output = run_script(&[], "/dev/fake", false);
+        assert!(output.status.success(), "{}", String::from_utf8_lossy(&output.stderr));
+        let commands = fs::read_to_string(&log).unwrap();
+        assert!(commands.contains(&format!(
+            "ltchiptool flash write -d /dev/fake -f bk7238 -s 0x11000 {}",
+            root.join("image_bk7238_app.0x011000.rbl").display()
+        )));
+
+        fs::remove_file(&log).unwrap();
+        let output = run_script(&[], "/dev/fake", true);
+        assert!(!output.status.success());
+        assert!(!fs::read_to_string(&log).unwrap().contains("ltchiptool"));
+    }
+
+    let output = Command::new(env!("CARGO_BIN_EXE_hasard-cli"))
+        .current_dir(&dir)
+        .args(["new", "unsupported", "--chip", "bk7238", "--example", "ssd1306"])
+        .output()
+        .unwrap();
+    assert!(!output.status.success());
+    assert!(String::from_utf8_lossy(&output.stderr).contains("bk7238 supports only the quirky example"));
+    assert!(!dir.join("unsupported").exists());
     fs::remove_dir_all(dir).unwrap();
 }

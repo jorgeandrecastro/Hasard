@@ -9,7 +9,7 @@ use clap::{Args, Parser, Subcommand, ValueEnum};
 #[command(
     version,
     about,
-    after_help = "Examples:\n  hasard-cli help new\n  hasard-cli new my-project --chip pico2 --example quirky\n  hasard-cli new my-project --chip pico2-w --example quirky\n      hasard-cli new my-project --chip pico2-w --example quirky-pio\n  hasard-cli new my-project --chip bl616 --example quirky\n  hasard-cli new my-project --chip bl616 --example ld2410c\n  hasard-cli new my-project --chip bl616 --example servo\n  hasard-cli new my-project --chip bl616 --example wifi-sdk-rust\n  hasard-cli new my-project --chip gd32vw553 --example quirky\n  hasard-cli new my-project --chip esp32-c3 --example adc1\n  hasard-cli new my-project --chip esp32-c3 --example pwm-led-fade\n  hasard-cli new my-project --chip esp32-c3 --example gpio-irq-button\n  hasard-cli new my-project --chip esp32-c3 --example temp-sensor\n  hasard-cli new my-project --chip esp32-c3 --example rng\n  hasard-cli new my-project --chip esp32-c3 --example timer\n  hasard-cli new my-project --chip esp32-c3 --example sha256\n  hasard-cli new my-project --chip gd32vw553 --example quirky-async\n  hasard-cli new my-project --chip ch32v203c8t6 --example ssd1306\n  hasard-cli new my-project --chip ch32v203c8t6 --example aht10\n  hasard-cli new my-project --chip ch32v203c8t6 --example lm75a\n  hasard-cli new my-project --chip ch32v203c8t6 --example apds9960\n  hasard-cli new my-project --chip ch32v203c8t6 --example apds9930\n  hasard-cli new my-project --chip ch32v203c8t6 --example vl53l0x\n  hasard-cli new my-project --chip ch32v203c8t6 --example ld2410c\n  hasard-cli new my-project --chip ch32v203c8t6 --example uart-irq-ld2410c\n  hasard-cli new my-project --chip ch32v203c8t6 --example uart-dma-tx\n  hasard-cli new my-project --chip ch32v203c8t6 --example uart-dma-rx\n  hasard-cli new my-project --chip ch32v203c8t6 --example uart-dma-irq\n  hasard-cli new my-project --chip ch32v203c8t6 --example iwdg-reset\n  hasard-cli new my-project --chip ch32v203c8t6 --example crc-test\n  hasard-cli new my-project --chip ch32v203c8t6 --example tim2-capture\n  hasard-cli new my-project --chip ch32v203c8t6 --example gpio-irq-button\n  hasard-cli new my-project --chip ch32v203c8t6 --example adc1-pot\n  hasard-cli new my-project --chip ch32v203c8t6 --example spi1-loopback\n  hasard-cli new my-project --chip ch32v203c8t6 --example gc9a01-quirky\n  hasard-cli quirky"
+    after_help = "Examples:\n  hasard-cli help new\n  hasard-cli new my-project --chip pico2 --example quirky\n  hasard-cli new my-project --chip pico2-w --example quirky\n      hasard-cli new my-project --chip pico2-w --example quirky-pio\n  hasard-cli new my-project --chip bl616 --example quirky\n  hasard-cli new my-project --chip bl616 --example ld2410c\n  hasard-cli new my-project --chip bl616 --example servo\n  hasard-cli new my-project --chip bl616 --example wifi-sdk-rust\n  hasard-cli new my-project --chip gd32vw553 --example quirky\n  hasard-cli new my-project --chip bk7238 --example quirky\n  hasard-cli new my-project --chip esp32-c3 --example adc1\n  hasard-cli new my-project --chip esp32-c3 --example pwm-led-fade\n  hasard-cli new my-project --chip esp32-c3 --example gpio-irq-button\n  hasard-cli new my-project --chip esp32-c3 --example temp-sensor\n  hasard-cli new my-project --chip esp32-c3 --example rng\n  hasard-cli new my-project --chip esp32-c3 --example timer\n  hasard-cli new my-project --chip esp32-c3 --example sha256\n  hasard-cli new my-project --chip gd32vw553 --example quirky-async\n  hasard-cli new my-project --chip ch32v203c8t6 --example ssd1306\n  hasard-cli new my-project --chip ch32v203c8t6 --example aht10\n  hasard-cli new my-project --chip ch32v203c8t6 --example lm75a\n  hasard-cli new my-project --chip ch32v203c8t6 --example apds9960\n  hasard-cli new my-project --chip ch32v203c8t6 --example apds9930\n  hasard-cli new my-project --chip ch32v203c8t6 --example vl53l0x\n  hasard-cli new my-project --chip ch32v203c8t6 --example ld2410c\n  hasard-cli new my-project --chip ch32v203c8t6 --example uart-irq-ld2410c\n  hasard-cli new my-project --chip ch32v203c8t6 --example uart-dma-tx\n  hasard-cli new my-project --chip ch32v203c8t6 --example uart-dma-rx\n  hasard-cli new my-project --chip ch32v203c8t6 --example uart-dma-irq\n  hasard-cli new my-project --chip ch32v203c8t6 --example iwdg-reset\n  hasard-cli new my-project --chip ch32v203c8t6 --example crc-test\n  hasard-cli new my-project --chip ch32v203c8t6 --example tim2-capture\n  hasard-cli new my-project --chip ch32v203c8t6 --example gpio-irq-button\n  hasard-cli new my-project --chip ch32v203c8t6 --example adc1-pot\n  hasard-cli new my-project --chip ch32v203c8t6 --example spi1-loopback\n  hasard-cli new my-project --chip ch32v203c8t6 --example gc9a01-quirky\n  hasard-cli quirky"
 )]
 struct Cli {
     #[command(subcommand)]
@@ -20,7 +20,7 @@ struct Cli {
 enum Command {
     /// Generate a new embedded project.
     #[command(
-        after_help = "Supported combinations:\n  esp32-c3:       ld2410c, ssd1306, quirky, gc9a01, adc1, pwm-led-fade, gpio-irq-button, temp-sensor, rng, timer, sha256\n  bl616:          quirky, ld2410c, gc9a01, boot-button, servo, flame-ssd1306, wdg-dma-ssd1306, ssd1306-counter, rtos-ssd1306-counter, wifi-sdk-rust (WiFi/RTOS require Bouffalo Lab SDK)\n  pico2:          quirky\n  pico2-w:        quirky, quirky-pio\n  ch32v203c8t6:   ssd1306, aht10, lm75a, apds9960, apds9930, vl53l0x, ld2410c, uart-irq-ld2410c, uart-dma-tx, uart-dma-rx, uart-dma-irq, iwdg-reset, crc-test, tim2-capture, gpio-irq-button, adc1-pot, adc1-dma, spi1-loopback, pwm-led-fade, dma-mem2mem, spi1-dma-tx, spi1-dma-irq, spi1-dma-loopback, gc9a01-quirky\n  gd32vw553:      quirky, quirky-async, st7789v, iwdg-reset, pwm-led-fade, adc-temp, gpio-irq-button, uart-dma-rx, uart-dma-tx, uart-dma-async"
+        after_help = "Supported combinations:\n  esp32-c3:       ld2410c, ssd1306, quirky, gc9a01, adc1, pwm-led-fade, gpio-irq-button, temp-sensor, rng, timer, sha256\n  bl616:          quirky, ld2410c, gc9a01, boot-button, servo, flame-ssd1306, wdg-dma-ssd1306, trng, sha256, aes128, ssd1306-counter, rtos-ssd1306-counter, wifi-sdk-rust (WiFi/RTOS require Bouffalo Lab SDK)\n  pico2:          quirky\n  pico2-w:        quirky, quirky-pio\n  bk7238:         quirky\n  ch32v203c8t6:   ssd1306, aht10, lm75a, apds9960, apds9930, vl53l0x, ld2410c, uart-irq-ld2410c, uart-dma-tx, uart-dma-rx, uart-dma-irq, iwdg-reset, crc-test, tim2-capture, gpio-irq-button, adc1-pot, adc1-dma, spi1-loopback, pwm-led-fade, dma-mem2mem, spi1-dma-tx, spi1-dma-irq, spi1-dma-loopback, gc9a01-quirky\n  gd32vw553:      quirky, quirky-async, st7789v, iwdg-reset, pwm-led-fade, adc-temp, gpio-irq-button, uart-dma-rx, uart-dma-tx, uart-dma-async"
     )]
     New(NewArgs),
     /// Display Quirky, the Hasard mascot.
@@ -53,6 +53,8 @@ enum Chip {
     Pico2,
     #[value(name = "pico2-w")]
     Pico2W,
+    #[value(name = "bk7238")]
+    Bk7238,
 }
 
 #[derive(Clone, Copy, Debug, ValueEnum)]
@@ -93,6 +95,8 @@ enum Example {
     Timer,
     #[value(name = "sha256")]
     Sha256,
+    #[value(name = "aes128")]
+    Aes128,
     #[value(name = "adc1-dma")]
     Adc1Dma,
     #[value(name = "spi1-loopback")]
@@ -573,12 +577,18 @@ fn generate_project(args: NewArgs) -> Result<(), Box<dyn Error>> {
             "gd32vw553",
             "trng",
             vec![
-                ("Cargo.toml", include_str!("../templates/gd32vw553/trng/Cargo.toml.template")),
+                (
+                    "Cargo.toml",
+                    include_str!("../templates/gd32vw553/trng/Cargo.toml.template"),
+                ),
                 ("README.md", include_str!("../templates/gd32vw553/trng/README.md")),
                 ("build.rs", include_str!("../templates/gd32vw553/trng/build.rs")),
                 ("memory.x", include_str!("../templates/gd32vw553/trng/memory.x")),
                 ("flash.sh", include_str!("../templates/gd32vw553/trng/flash.sh")),
-                (".cargo/config.toml", include_str!("../templates/gd32vw553/trng/cargo-config.toml")),
+                (
+                    ".cargo/config.toml",
+                    include_str!("../templates/gd32vw553/trng/cargo-config.toml"),
+                ),
                 ("src/main.rs", include_str!("../templates/gd32vw553/trng/src/main.rs")),
             ],
         ),
@@ -1205,12 +1215,18 @@ fn generate_project(args: NewArgs) -> Result<(), Box<dyn Error>> {
                     "Cargo.toml",
                     include_str!("../templates/esp32-c3/gpio-irq-button/Cargo.toml.template"),
                 ),
-                ("README.md", include_str!("../templates/esp32-c3/gpio-irq-button/README.md")),
+                (
+                    "README.md",
+                    include_str!("../templates/esp32-c3/gpio-irq-button/README.md"),
+                ),
                 (
                     ".cargo/config.toml",
                     include_str!("../templates/esp32-c3/gpio-irq-button/cargo-config.toml"),
                 ),
-                ("src/main.rs", include_str!("../templates/esp32-c3/gpio-irq-button/src/main.rs")),
+                (
+                    "src/main.rs",
+                    include_str!("../templates/esp32-c3/gpio-irq-button/src/main.rs"),
+                ),
             ],
         ),
         (Chip::Esp32C3, Example::TempSensor) => (
@@ -1226,7 +1242,10 @@ fn generate_project(args: NewArgs) -> Result<(), Box<dyn Error>> {
                     ".cargo/config.toml",
                     include_str!("../templates/esp32-c3/temp-sensor/cargo-config.toml"),
                 ),
-                ("src/main.rs", include_str!("../templates/esp32-c3/temp-sensor/src/main.rs")),
+                (
+                    "src/main.rs",
+                    include_str!("../templates/esp32-c3/temp-sensor/src/main.rs"),
+                ),
             ],
         ),
         (Chip::Esp32C3, Example::Rng) => (
@@ -1291,6 +1310,25 @@ fn generate_project(args: NewArgs) -> Result<(), Box<dyn Error>> {
                     include_str!("../templates/bl616/quirky/cargo-config.toml"),
                 ),
                 ("src/main.rs", include_str!("../templates/bl616/quirky/src/main.rs")),
+            ],
+        ),
+        (Chip::Bk7238, Example::Quirky) => (
+            "bk7238",
+            "quirky",
+            vec![
+                (
+                    "Cargo.toml",
+                    include_str!("../templates/bk7238/quirky/Cargo.toml.template"),
+                ),
+                ("README.md", include_str!("../templates/bk7238/quirky/README.md")),
+                ("build.rs", include_str!("../templates/bk7238/quirky/build.rs")),
+                ("bk7238.x", include_str!("../templates/bk7238/quirky/bk7238.x")),
+                ("flash.sh", include_str!("../templates/bk7238/quirky/flash.sh")),
+                (
+                    ".cargo/config.toml",
+                    include_str!("../templates/bk7238/quirky/cargo-config.toml"),
+                ),
+                ("src/main.rs", include_str!("../templates/bk7238/quirky/src/main.rs")),
             ],
         ),
         (Chip::Gd32vw553, Example::Quirky) => (
@@ -1598,6 +1636,72 @@ fn generate_project(args: NewArgs) -> Result<(), Box<dyn Error>> {
                 ),
             ],
         ),
+        (Chip::Bl616, Example::Trng) => (
+            "bl616",
+            "trng",
+            vec![
+                (
+                    "Cargo.toml",
+                    include_str!("../templates/bl616/trng/Cargo.toml.template"),
+                ),
+                ("README.md", include_str!("../templates/bl616/trng/README.md")),
+                (
+                    ".cargo/config.toml",
+                    include_str!("../templates/bl616/trng/cargo-config.toml"),
+                ),
+                ("build.rs", include_str!("../templates/bl616/trng/build.rs")),
+                ("memory.x", include_str!("../templates/bl616/trng/memory.x")),
+                ("flash.sh", include_str!("../templates/bl616/trng/flash.sh")),
+                (
+                    "src/main.rs",
+                    include_str!("../templates/bl616/trng/src/main.rs.template"),
+                ),
+            ],
+        ),
+        (Chip::Bl616, Example::Sha256) => (
+            "bl616",
+            "sha256",
+            vec![
+                (
+                    "Cargo.toml",
+                    include_str!("../templates/bl616/sha256/Cargo.toml.template"),
+                ),
+                ("README.md", include_str!("../templates/bl616/sha256/README.md")),
+                (
+                    ".cargo/config.toml",
+                    include_str!("../templates/bl616/sha256/cargo-config.toml"),
+                ),
+                ("build.rs", include_str!("../templates/bl616/sha256/build.rs")),
+                ("memory.x", include_str!("../templates/bl616/sha256/memory.x")),
+                ("flash.sh", include_str!("../templates/bl616/sha256/flash.sh")),
+                (
+                    "src/main.rs",
+                    include_str!("../templates/bl616/sha256/src/main.rs.template"),
+                ),
+            ],
+        ),
+        (Chip::Bl616, Example::Aes128) => (
+            "bl616",
+            "aes128",
+            vec![
+                (
+                    "Cargo.toml",
+                    include_str!("../templates/bl616/aes128/Cargo.toml.template"),
+                ),
+                ("README.md", include_str!("../templates/bl616/aes128/README.md")),
+                (
+                    ".cargo/config.toml",
+                    include_str!("../templates/bl616/aes128/cargo-config.toml"),
+                ),
+                ("build.rs", include_str!("../templates/bl616/aes128/build.rs")),
+                ("memory.x", include_str!("../templates/bl616/aes128/memory.x")),
+                ("flash.sh", include_str!("../templates/bl616/aes128/flash.sh")),
+                (
+                    "src/main.rs",
+                    include_str!("../templates/bl616/aes128/src/main.rs.template"),
+                ),
+            ],
+        ),
         (Chip::Bl616, Example::Ssd1306Counter) => (
             "bl616",
             "ssd1306-counter",
@@ -1900,16 +2004,19 @@ fn generate_project(args: NewArgs) -> Result<(), Box<dyn Error>> {
         }
         (Chip::Esp32C3, Example::UartDmaRx)
         | (Chip::Esp32C3, Example::UartDmaAsync)
-        | (Chip::Esp32C3, Example::TimCapture) | (Chip::Esp32C3, Example::Trng)
+        | (Chip::Esp32C3, Example::TimCapture)
+        | (Chip::Esp32C3, Example::Trng)
         | (Chip::Pico2, Example::UartDmaRx)
         | (Chip::Pico2, Example::UartDmaAsync)
-        | (Chip::Pico2, Example::TimCapture) | (Chip::Pico2, Example::Trng)
+        | (Chip::Pico2, Example::TimCapture)
+        | (Chip::Pico2, Example::Trng)
         | (Chip::Pico2W, Example::UartDmaRx)
         | (Chip::Pico2W, Example::UartDmaAsync)
-        | (Chip::Pico2W, Example::TimCapture) | (Chip::Pico2W, Example::Trng)
+        | (Chip::Pico2W, Example::TimCapture)
+        | (Chip::Pico2W, Example::Trng)
         | (Chip::Bl616, Example::UartDmaRx)
         | (Chip::Bl616, Example::UartDmaAsync)
-        | (Chip::Bl616, Example::TimCapture) | (Chip::Bl616, Example::Trng) => {
+        | (Chip::Bl616, Example::TimCapture) => {
             return Err(io::Error::new(
                 io::ErrorKind::InvalidInput,
                 "uart-dma-rx is only available for ch32v203c8t6",
@@ -2027,10 +2134,13 @@ fn generate_project(args: NewArgs) -> Result<(), Box<dyn Error>> {
             )
             .into());
         }
+        (Chip::Esp32C3, Example::Aes128) => {
+            return Err(io::Error::new(io::ErrorKind::InvalidInput, "aes128 is only available for bl616").into());
+        }
         (Chip::Bl616, _) => {
             return Err(io::Error::new(
                 io::ErrorKind::InvalidInput,
-                "bl616 supports only the quirky, ld2410c, gc9a01, boot-button, servo, flame-ssd1306, wdg-dma-ssd1306, ssd1306-counter, rtos-ssd1306-counter and wifi-sdk-rust examples",
+                "bl616 supports only the quirky, ld2410c, gc9a01, boot-button, servo, flame-ssd1306, wdg-dma-ssd1306, trng, sha256, aes128, ssd1306-counter, rtos-ssd1306-counter and wifi-sdk-rust examples",
             )
             .into());
         }
@@ -2057,6 +2167,9 @@ fn generate_project(args: NewArgs) -> Result<(), Box<dyn Error>> {
                 "pico2-w supports only the quirky and quirky-pio examples",
             )
             .into());
+        }
+        (Chip::Bk7238, _) => {
+            return Err(io::Error::new(io::ErrorKind::InvalidInput, "bk7238 supports only the quirky example").into());
         }
     };
 
@@ -2210,7 +2323,7 @@ fn generate_project(args: NewArgs) -> Result<(), Box<dyn Error>> {
         }
     }
 
-    if matches!(args.chip, Chip::Gd32vw553) {
+    if matches!(args.chip, Chip::Gd32vw553 | Chip::Bk7238) {
         // flash.sh comes from the template file list; make it executable.
         #[cfg(unix)]
         {
@@ -2236,7 +2349,15 @@ fn generate_project(args: NewArgs) -> Result<(), Box<dyn Error>> {
     }
 
     println!("Generated {} for {} / {}.", args.project_name, board_name, example_name);
-    if matches!(args.chip, Chip::Bl616) {
+    if matches!(args.chip, Chip::Bk7238) {
+        println!(
+            "Next: cd {} && ./flash.sh build   # or ./flash.sh to flash",
+            args.project_name
+        );
+        println!(
+            "BK7238 needs nightly Rust + build-std=core, ltchiptool and an ARM GNU toolchain (or llvm-nm/llvm-objcopy symlinks); see README.md."
+        );
+    } else if matches!(args.chip, Chip::Bl616) {
         println!(
             "Next: cd {} && BL_SDK_BASE=/path/to/bouffalo_sdk ./flash.sh",
             args.project_name
@@ -2425,16 +2546,7 @@ mod tests {
     #[test]
     fn accepts_esp32c3_adc1_example() {
         assert!(
-            Cli::try_parse_from([
-                "hasard-cli",
-                "new",
-                "my-adc",
-                "--chip",
-                "esp32-c3",
-                "--example",
-                "adc1",
-            ])
-            .is_ok()
+            Cli::try_parse_from(["hasard-cli", "new", "my-adc", "--chip", "esp32-c3", "--example", "adc1",]).is_ok()
         );
     }
 
@@ -2493,6 +2605,22 @@ mod tests {
                 );
             }
         }
+    }
+
+    #[test]
+    fn accepts_bk7238_quirky_example() {
+        assert!(
+            Cli::try_parse_from([
+                "hasard-cli",
+                "new",
+                "my-bk7238-quirky",
+                "--chip",
+                "bk7238",
+                "--example",
+                "quirky",
+            ])
+            .is_ok()
+        );
     }
 
     #[test]

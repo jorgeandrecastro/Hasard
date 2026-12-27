@@ -26,8 +26,9 @@ The generated directory contains:
 - a `README.md` with the wiring table and build/flash instructions;
 - `flash.sh` for boards that support scripted flashing.
 
-The templates require `hasard-bl61x-hal` 0.14.1, `hasard-esp32-c3-hal`
-0.11.0, `hasard-ch32` 0.20.0 or `hasard-rp` 0.9.4, depending on the chip.
+The templates require `hasard-bl61x-hal` up to 0.17.0, `hasard-esp32-c3-hal`
+0.24.0, `hasard-ch32` 0.20.0, `hasard-rp` 0.9.4 or `hasard-bk7238-hal`
+0.1.0 (with `hasard-bk7238-pac` 0.1.0), depending on the chip.
 - CH32V203C8T6: `crc-test` (hardware CRC, PA15 blink PASS).
 - CH32V203C8T6: `i2c-irq-ssd1306` (async I2C driven by PFIC interrupts, shows IRQ count on OLED)
 
@@ -49,9 +50,10 @@ hasard-cli help new
 |---|---|---|---|
 | `ch32v203c8t6` | `ssd1306`, `i2c-irq-ssd1306`, `aht10`, `lm75a`, `apds9960`, `apds9930`, `vl53l0x`, `ld2410c`, `uart-irq-ld2410c`, `uart-dma-*`, `iwdg-reset`, `crc-test`, `tim2-capture`, `gpio-irq-button`, `adc1-*`, `spi1-*`, `pwm-led-fade`, `dma-mem2mem`, `gc9a01-quirky` | `riscv32imac-unknown-none-elf` | `./flash.sh` (`wchisp`) |
 | `esp32-c3` | `ld2410c`, `ssd1306`, `gc9a01`, `quirky`, `adc1`, `pwm-led-fade`, `gpio-irq-button`, `temp-sensor`, `rng`, `timer`, `sha256` | `riscv32imc-unknown-none-elf` | `espflash` |
-| `bl616` | `quirky`, `ld2410c`, `gc9a01`, `boot-button`, `servo`, `flame-ssd1306`, `wdg-dma-ssd1306`, `ssd1306-counter`, `rtos-ssd1306-counter`, `wifi-sdk-rust` | `riscv32imafc-unknown-none-elf` | `./flash.sh` / `./build.sh` (Bouffalo Lab SDK) |
+| `bl616` | `quirky`, `ld2410c`, `gc9a01`, `boot-button`, `servo`, `flame-ssd1306`, `wdg-dma-ssd1306`, `trng`, `sha256`, `aes128`, `ssd1306-counter`, `rtos-ssd1306-counter`, `wifi-sdk-rust` | `riscv32imafc-unknown-none-elf` | `./flash.sh` / `./build.sh` (Bouffalo Lab SDK) |
 | `pico2` | `quirky` | `riscv32imac-unknown-none-elf` | `./flash.sh` (`picotool`) |
 | `pico2-w` | `quirky`, `quirky-pio` | `riscv32imac-unknown-none-elf` | `./flash.sh` (`picotool`) |
+| `bk7238` | `quirky` | `thumbv5te-none-eabi` (nightly + `build-std=core`) | `./flash.sh` (`ltchiptool`) |
 | `gd32vw553` | `quirky`, `quirky-async`, `st7789v`, `iwdg-reset`, `pwm-led-fade`, `adc-temp`, `gpio-irq-button` | `riscv32imafc-unknown-none-elf` | `./flash.sh` (`GD_DRIVE=` copy, `OPENOCD_CFG=`, or `TYUTOOL=1` ISP) |
 
 ### BL616 quick test (hardware-validated: `ssd1306-counter`)
@@ -554,6 +556,50 @@ cd my-adc
 
 Reads ADC1 on GPIO0 (potentiometer wiper) and prints the raw 12-bit value and
 a nominal millivolt estimate. The on-board LED on GPIO8 blinks on each reading.
+
+## BK7238 (NiceMCU XH-WB3S)
+
+```sh
+hasard-cli new my-bk7238 --chip bk7238 --example quirky
+cd my-bk7238
+./flash.sh build        # build + package only -> image_bk7238_app.0x011000.rbl
+PORT=/dev/ttyUSB0 ./flash.sh
+```
+
+Displays Quirky on a 128x64 SSD1306 (three screens with a counter, 1 s
+refresh via TIMER0), blinks the onboard LED on P6, prints `frame <n>` on
+UART2 (P0 TX / P1 RX, 115200 8N1) and feeds the watchdog left running by
+the bootloader. Hardware-validated on XH-WB3S.
+
+| SSD1306 | BK7238 (XH-WB3S) |
+|---|---|
+| VCC | 3.3V |
+| GND | GND |
+| SCL | P24 (I2C2) |
+| SDA | P26 (I2C2) |
+| I2C address | `0x3C` |
+
+Requirements: nightly Rust (`-Z build-std=core`, Tier-3
+`thumbv5te-none-eabi` target), `ltchiptool` (or `pipx`), and
+`arm-none-eabi-gcc-nm` + `arm-none-eabi-objcopy` in `PATH` (symlinks
+from rustup's `llvm-nm`/`llvm-objcopy` work). `flash.sh` forces
+`CARGO_PROFILE_RELEASE_STRIP=none`, packages with
+`ltchiptool elf2bin xh-wb3s`, copies the generated `.rbl` from the
+target directory to the project root, and writes it at `0x11000` using
+the UART1 download port (P11/P10). UART2 logs are on a separate port.
+
+**Back up the bootloader before the first flash** (`0x0..0x11000`):
+
+```sh
+ltchiptool flash read -d /dev/ttyUSB0 -f bk7238 backup-full.bin
+```
+
+Put the board in BK7238 UART download mode (hold CEN to GND while
+starting it, per the XH-WB3S guide), flash, then reset/release CEN.
+Common pitfalls: stripping the ELF (`no symbols` /
+`KeyError: '_vector_start'` in ltchiptool), missing ARM tool names,
+flashing a stale root `.rbl` (ltchiptool emits it next to the ELF under
+`target/...`), and expecting logs on the flashing UART (logs are UART2).
 
 ## Pico 2
 

@@ -1,5 +1,47 @@
 # Changelog
 
+## 0.95.0
+
+### Added
+
+- `bl616` `aes128` template (SEC_ENG AES-128 ECB/CBC NIST vectors on SSD1306). Hardware-validated on BL616DK.
+
+### Changed
+
+- `bl616` `aes128` template requires `hasard-bl61x-hal 0.17.0`.
+
+## 0.94.0
+
+### Added
+
+- `bk7238` `quirky` template: SSD1306 OLED over I2C2 (P24 SCL / P26 SDA), UART2 logs (P0/P1), LED on P6, TIMER0 1 s refresh with 64-bit microsecond tick, watchdog feed, `./flash.sh` build/packaging/flashing via ltchiptool (`elf2bin xh-wb3s`, app at `0x11000`). Requires `hasard-bk7238-hal 0.1.0` (and `hasard-bk7238-pac 0.1.0`). Hardware-validated on NiceMCU XH-WB3S.
+
+## 0.93.0
+
+### Added
+
+- `bl616` `sha256` template (SEC_ENG SHA-256 NIST vectors on SSD1306). Hardware-validated on BL616DK.
+
+### Changed
+
+- BL616 templates bumped to `hasard-bl61x-hal 0.16.0`.
+
+## 0.92.1
+
+### Fixed
+
+- BL616 `trng` template: bump `hasard-bl61x-hal` to 0.15.0 (needs `crypto-rng`).
+
+## 0.92.0
+
+### Added
+
+- `bl616` `trng` template (SEC_ENG TRNG + `hasard-crypto` RNG backend). Hardware test: build+flash, read over UART.
+
+### Changed
+
+- BL616 templates bumped to `hasard-bl61x-hal 0.15.0`.
+
 ## 0.91.0
 
 ### Changed

@@ -1,0 +1,73 @@
+#![no_std]
+#![no_main]
+
+use hasard_bl61x_hal::pac;
+use hasard_bl61x_hal::time_driver::Timer0Driver;
+use hasard_bl61x_hal::trng::Trng;
+use hasard_bl61x_hal::uart::{Config as UartConfig, Uart0};
+use hasard_executor::Spawner;
+use hasard_time::Timer;
+use hasard_time_driver::time_driver_impl;
+use panic_halt as _;
+
+time_driver_impl!(static TIME_DRIVER: Timer0Driver = Timer0Driver::new());
+
+fn hex_byte(buf: &mut [u8; 2], b: u8) {
+    const HEX: &[u8; 16] = b"0123456789abcdef";
+    buf[0] = HEX[(b >> 4) as usize];
+    buf[1] = HEX[(b & 0x0f) as usize];
+}
+
+#[hasard_executor::main(entry = "hasard_bl61x_hal::entry")]
+async fn main(_spawner: Spawner) {
+    let peripherals = pac::Peripherals::take().expect("peripherals already taken");
+    TIME_DRIVER.init(&peripherals.glb);
+
+    // UART0 TX on GPIO21 (BL616DK USB-UART), 115200 8N1.
+    let mut uart = Uart0::new(
+        peripherals.uart0,
+        peripherals.glb,
+        UartConfig::new(hasard_bl61x_hal::time::mhz(40)).pins(21, 22),
+    )
+    .expect("UART init");
+    uart.write(b"BL616 TRNG demo\r\n");
+
+    let mut trng = Trng::new();
+    let mut n: u32 = 0;
+    loop {
+        let mut block = [0u8; 32];
+        if let Err(_) = trng.read_block(&mut block) {
+            uart.write(b"trng error\r\n");
+            Timer::after_millis(1000).await;
+            continue;
+        }
+
+        // Also exercise the global hasard-crypto RNG backend (feature crypto-rng).
+        let mut via_crypto = [0u8; 8];
+        hasard_crypto::rng_fill_bytes(&mut via_crypto);
+
+        // print n (simple decimal)
+        uart.write(b"n=");
+        let mut nbuf = [0u8; 10];
+        let mut v = n;
+        let mut i = 10;
+        if v == 0 { i -= 1; nbuf[i] = b'0'; }
+        else { while v > 0 { i -= 1; nbuf[i] = b'0' + (v % 10) as u8; v /= 10; } }
+        uart.write(&nbuf[i..]);
+        uart.write(b" block=");
+        let mut hb = [0u8; 2];
+        for b in &block[..16] {
+            hex_byte(&mut hb, *b);
+            uart.write(&hb);
+        }
+        uart.write(b" crypto=");
+        for b in &via_crypto {
+            hex_byte(&mut hb, *b);
+            uart.write(&hb);
+        }
+        uart.write(b"\r\n");
+
+        n = n.wrapping_add(1);
+        Timer::after_millis(1000).await;
+    }
+}

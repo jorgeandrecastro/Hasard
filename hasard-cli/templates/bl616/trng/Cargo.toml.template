@@ -1,0 +1,25 @@
+[package]
+name = "{{project-name}}"
+version = "0.1.0"
+edition = "2024"
+build = "build.rs"
+
+[dependencies]
+hasard-bl61x-hal = { version = "0.15.0", default-features = false, features = ["bl616", "rt", "critical-section-impl", "executor-thread", "time-driver", "crypto-rng"] }
+hasard-crypto = "0.1.2"
+hasard-executor = { version = "0.6.0", features = ["platform-riscv32-e907", "executor-thread"] }
+hasard-time = "0.5"
+hasard-time-driver = { version = "0.3.1", features = ["tick-hz-1_000_000"] }
+panic-halt = "1.0"
+riscv-rt = "0.18"
+
+[[bin]]
+name = "{{project-name}}"
+path = "src/main.rs"
+
+[profile.release]
+opt-level = "z"
+lto = true
+codegen-units = 1
+panic = "abort"
+strip = true
