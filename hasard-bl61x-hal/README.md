@@ -1,7 +1,7 @@
 # hasard-bl61x-hal
 
 HAL for Bouffalo Lab BL616 and BL618 microcontrollers based on
-[`hasard-bl61x-pac`](../hasard-bl61x-pac/), with BL616 I2C0, UART0, SPI0, PWM, GPIO, ADC, WDT, DMA and delay drivers.
+[`hasard-bl61x-pac`](../hasard-bl61x-pac/), with BL616 I2C0, UART0, SPI0, PWM, GPIO, ADC, WDT, DMA, delay and TRNG drivers.
 
 Part of the [Hasard](https://github.com/jorgeandrecastro/Hasard) ecosystem.
 The fastest way to start is [`hasard-cli`](../hasard-cli/), which generates a
@@ -19,15 +19,15 @@ Examples: `quirky`, `ld2410c`, `gc9a01`, `boot-button`, `servo`,
 See [CHANGELOG.md](CHANGELOG.md) for release history.
 
 The crate establishes the chip and runtime feature selection, provides access
-to the PAC, and includes BL616 I2C0, UART0, SPI0, PWM, GPIO, ADC, WDT, DMA and delay drivers.
+to the PAC, and includes BL616 I2C0, UART0, SPI0, PWM, GPIO, ADC, WDT, DMA, delay and TRNG drivers.
 
 ```toml
 [dependencies]
 # Minimal (blocking / cooperative polling):
-hasard-bl61x-hal = { version = "0.14.1", features = ["bl616", "rt", "critical-section-impl"] }
+hasard-bl61x-hal = { version = "0.17.0", features = ["bl616", "rt", "critical-section-impl"] }
 
 # Recommended for async apps (executor + TIMER0 time driver + CLIC IRQ wakes):
-hasard-bl61x-hal = { version = "0.14.1", features = [
+hasard-bl61x-hal = { version = "0.17.0", features = [
     "bl616",
     "rt",
     "critical-section-impl",
@@ -53,6 +53,8 @@ support is enabled by default. The PAC is available through
 | `executor-thread` | E907 single-hart executor re-exported as `hasard_bl61x_hal::executor` (uses `wfi` with interrupts enabled when idle). |
 | `time-driver` | TIMER0 Hasard time driver (`Timer0Driver`) with CLIC-backed `schedule_wake` (TIMER0 compare line 52). Enables the CLIC runtime; does **not** enable `i2c-irq` (I2C stays cooperative-polling unless you also enable it). |
 | `i2c-irq` | Interrupt-driven async `I2C0` waits on the CLIC (line 48). Also enables the CLIC runtime, so async UART waits can park on IRQ too. |
+
+`crypto-rng` (BL616) registers the SEC_ENG TRNG as the global `hasard_crypto::driver::Rng` (needs `critical-section-impl` or a `_clic` feature).
 
 `time-driver` and/or `i2c-irq` install the HAL CLIC runtime (`mtvec` in CLIC mode,
 `mnxti` dispatch). Do not define your own `_setup_interrupts` or
@@ -99,6 +101,13 @@ support is enabled by default. The PAC is available through
   let mut dst = [0u8; 8];
   ch.copy_mem(&src, &mut dst).unwrap(); // dst == src
   ```
+
+- `trng::Trng` (SEC_ENG TRNG): blocking 32-byte entropy blocks / `fill_bytes` / `random_u32`.
+  Enables SEC_ENG clock gate, waits on busy with timeout, and fails on TRNG health-test error
+  (`ht_error`) instead of returning stale/bad data. With feature `crypto-rng` it registers as
+  `hasard_crypto::driver::Rng` (`hasard_crypto::rng_fill_bytes`).
+- `sha::Sha256` (SEC_ENG SHA): blocking SHA-256 (`digest`/`update`/`finish`), busy-timeout, non-cacheable DMA staging buffer. Hardware-validated (NIST vectors).
+- `aes::Aes` (SEC_ENG AES): blocking AES-128/256 ECB/CBC/CTR encrypt/decrypt, busy-timeout, non-cacheable staging buffers. Hardware-validated (AES-128 ECB/CBC NIST vectors).
 - `delay::Delay`: blocking `DelayNs` backed by the TIMER0 free-running counter
   (1 µs ticks, matches the default time-driver rate).
 

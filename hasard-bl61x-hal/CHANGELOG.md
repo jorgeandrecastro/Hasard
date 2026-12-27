@@ -1,5 +1,23 @@
 # Changelog
 
+## 0.17.0
+
+- BL616: `aes::Aes` (SEC_ENG AES) blocking AES-128/256 ECB/CBC/CTR encrypt/decrypt, with non-cacheable
+  staging buffers and busy-timeout.
+
+## 0.16.0
+
+- BL616: `sha::Sha256` (SEC_ENG SHA accelerator) blocking SHA-256 (`digest`/`update`/`finish`), with
+  SEC_ENG clock gate and busy-timeout. Uses a non-cacheable staging buffer for SEC_ENG DMA reads.
+  Hardware-validated on BL616DK (NIST vectors: empty, "abc", 448-bit long).
+
+## 0.15.0
+
+- BL616: `trng::Trng` (SEC_ENG TRNG) blocking entropy driver (`read_block`/`fill_bytes`/`random_u32`),
+  with clock-gate check, busy timeout and `ht_error` handling. Optional `crypto-rng` feature registers
+  it as the global `hasard_crypto::driver::Rng` (serialized via critical-section).
+- Bump `hasard-executor` dep to 0.6.0 (matches workspace).
+
 ## 0.14.1
 
 ### Changed

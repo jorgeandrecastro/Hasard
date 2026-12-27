@@ -50,6 +50,15 @@ pub mod wdg;
 #[cfg(feature = "bl616")]
 pub mod dma;
 
+#[cfg(feature = "bl616")]
+pub mod trng;
+
+#[cfg(feature = "bl616")]
+pub mod sha;
+
+#[cfg(feature = "bl616")]
+pub mod aes;
+
 #[cfg(feature = "executor-thread")]
 pub mod executor {
     pub use hasard_executor::*;
