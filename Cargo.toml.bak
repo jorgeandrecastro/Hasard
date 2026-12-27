@@ -1,3 +1,0 @@
-
-[patch.crates-io]
-hasard-bl61x-hal = { path = "/home/drew0670/projets/Hasard/hasard-bl61x-hal" }

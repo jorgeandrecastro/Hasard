@@ -349,5 +349,137 @@ pub(crate) mod crypto_driver {
     struct Sha224Driver;
     impl Sha224T for Sha224Driver { type Context = ShaSmallCtx; fn init()->Self::Context{ShaSmallCtx::new_ctx(ShaMode::Sha224)} fn update(ctx:&mut Self::Context,data:&[u8]){ctx.update(data)} fn finalize(ctx:Self::Context,out:&mut [u8;28]){ctx.finish(out)} }
     hasard_crypto::sha224_impl!(Sha224Driver);
-}
 
+    use hasard_crypto::driver::{HmacSha1 as HmacSha1T, HmacSha224 as HmacSha224T, HmacSha256 as HmacSha256T};
+
+    fn hmac_key(mode: ShaMode, key: &[u8]) -> [u8;64] {
+        let mut k=[0u8;64];
+        if key.len() > 64 {
+            let mut tmp=[0u8;64];
+            let mut ctx = Sha::new(mode);
+            let _ = ctx.update(key);
+            let mut digest=[0u8;64];
+            let dl = mode.digest_len();
+            let _ = ctx.finish(&mut digest[..dl]);
+            k[..dl].copy_from_slice(&digest[..dl]);
+            let _ = tmp;
+        } else {
+            k[..key.len()].copy_from_slice(key);
+        }
+        k
+    }
+
+    #[derive(Clone, Copy)]
+    pub struct HmacSha256Ctx { inner: Sha256Ctx, opad:[u8;64] }
+    impl HmacSha256Ctx {
+        fn new_ctx(key:&[u8]) -> Self {
+            let k = hmac_key(ShaMode::Sha256, key);
+            let mut ipad=[0u8;64]; let mut opad=[0u8;64];
+            for i in 0..64 { ipad[i]=k[i]^0x36; opad[i]=k[i]^0x5c; }
+            let mut inner = Sha256Ctx::new_ctx();
+            inner.update(&ipad);
+            Self { inner, opad }
+        }
+        fn update(&mut self, data:&[u8]) { self.inner.update(data); }
+        fn finish(self, out:&mut [u8;32]) {
+            let mut inner=[0u8;32]; self.inner.finish(&mut inner);
+            let mut outer = Sha256Ctx::new_ctx();
+            outer.update(&self.opad); outer.update(&inner); outer.finish(out);
+        }
+    }
+    struct HmacSha256Driver;
+    impl HmacSha256T for HmacSha256Driver { type Context=HmacSha256Ctx; fn init(key:&[u8])->Self::Context{HmacSha256Ctx::new_ctx(key)} fn update(ctx:&mut Self::Context,data:&[u8]){ctx.update(data)} fn finalize(ctx:Self::Context,out:&mut [u8;32]){ctx.finish(out)} }
+    hasard_crypto::hmac_sha256_impl!(HmacSha256Driver);
+
+    #[derive(Clone, Copy)]
+    pub struct HmacSha1Ctx { inner: ShaSmallCtx, opad:[u8;64] }
+    impl HmacSha1Ctx {
+        fn new_ctx(key:&[u8]) -> Self {
+            let k = hmac_key(ShaMode::Sha1, key);
+            let mut ipad=[0u8;64]; let mut opad=[0u8;64];
+            for i in 0..64 { ipad[i]=k[i]^0x36; opad[i]=k[i]^0x5c; }
+            let mut inner = ShaSmallCtx::new_ctx(ShaMode::Sha1);
+            inner.update(&ipad);
+            Self { inner, opad }
+        }
+        fn update(&mut self, data:&[u8]) { self.inner.update(data); }
+        fn finish(self, out:&mut [u8;20]) {
+            let mut inner=[0u8;20]; self.inner.finish(&mut inner);
+            let mut outer = ShaSmallCtx::new_ctx(ShaMode::Sha1);
+            outer.update(&self.opad); outer.update(&inner); outer.finish(out);
+        }
+    }
+    struct HmacSha1Driver;
+    impl HmacSha1T for HmacSha1Driver { type Context=HmacSha1Ctx; fn init(key:&[u8])->Self::Context{HmacSha1Ctx::new_ctx(key)} fn update(ctx:&mut Self::Context,data:&[u8]){ctx.update(data)} fn finalize(ctx:Self::Context,out:&mut [u8;20]){ctx.finish(out)} }
+    hasard_crypto::hmac_sha1_impl!(HmacSha1Driver);
+
+    #[derive(Clone, Copy)]
+    pub struct HmacSha224Ctx { inner: ShaSmallCtx, opad:[u8;64] }
+    impl HmacSha224Ctx {
+        fn new_ctx(key:&[u8]) -> Self {
+            let k = hmac_key(ShaMode::Sha224, key);
+            let mut ipad=[0u8;64]; let mut opad=[0u8;64];
+            for i in 0..64 { ipad[i]=k[i]^0x36; opad[i]=k[i]^0x5c; }
+            let mut inner = ShaSmallCtx::new_ctx(ShaMode::Sha224);
+            inner.update(&ipad);
+            Self { inner, opad }
+        }
+        fn update(&mut self, data:&[u8]) { self.inner.update(data); }
+        fn finish(self, out:&mut [u8;28]) {
+            let mut inner=[0u8;28]; self.inner.finish(&mut inner);
+            let mut outer = ShaSmallCtx::new_ctx(ShaMode::Sha224);
+            outer.update(&self.opad); outer.update(&inner); outer.finish(out);
+        }
+    }
+    struct HmacSha224Driver;
+    impl HmacSha224T for HmacSha224Driver { type Context=HmacSha224Ctx; fn init(key:&[u8])->Self::Context{HmacSha224Ctx::new_ctx(key)} fn update(ctx:&mut Self::Context,data:&[u8]){ctx.update(data)} fn finalize(ctx:Self::Context,out:&mut [u8;28]){ctx.finish(out)} }
+    hasard_crypto::hmac_sha224_impl!(HmacSha224Driver);
+
+    use hasard_crypto::driver::{Sha384 as Sha384T, Sha512 as Sha512T, Sha512_224 as Sha512_224T, Sha512_256 as Sha512_256T, HmacSha384 as HmacSha384T, HmacSha512 as HmacSha512T};
+
+    #[derive(Clone, Copy)]
+    pub struct ShaBigCtx { mode: ShaMode, total:u64, buf:[u8;128], buf_len:u16, feed:bool }
+    impl ShaBigCtx {
+        fn new_ctx(mode: ShaMode)->Self{ enable_sec_eng_clock(); Self{mode,total:0,buf:[0;128],buf_len:0,feed:false} }
+        fn update(&mut self, input:&[u8]){ if input.is_empty(){return;} if !sec_eng_clock_enabled(){return;} let bl=128usize; let mut data=input; self.total=self.total.wrapping_add(data.len() as u64);
+            if self.buf_len>0 { let need=bl-self.buf_len as usize; if data.len()<need { self.buf[self.buf_len as usize..self.buf_len as usize+data.len()].copy_from_slice(data); self.buf_len+=data.len() as u16; return;} self.buf[self.buf_len as usize..bl].copy_from_slice(&data[..need]); stage_write(0,&self.buf[..bl]); core::sync::atomic::compiler_fence(core::sync::atomic::Ordering::SeqCst); let _=trigger_blocks(nocache_addr(core::ptr::addr_of!(SHA_STAGING) as u32),1,self.feed,self.mode.bits()); self.feed=true; self.buf_len=0; data=&data[need..]; }
+            let full=data.len()/bl; if full>0 { let mut off=0usize; let mut blocks=full; while blocks>0 { let chunk=core::cmp::min(blocks,2); let bytes=chunk*bl; stage_write(0,&data[off..off+bytes]); core::sync::atomic::compiler_fence(core::sync::atomic::Ordering::SeqCst); let _=trigger_blocks(nocache_addr(core::ptr::addr_of!(SHA_STAGING) as u32), chunk as u16, self.feed, self.mode.bits()); self.feed=true; off+=bytes; blocks-=chunk; } data=&data[full*bl..]; }
+            if !data.is_empty(){ self.buf[..data.len()].copy_from_slice(data); self.buf_len=data.len() as u16; }
+        }
+        fn finish(mut self, out:&mut [u8]){ let bl=128usize; let bit_len=self.total.wrapping_mul(8); let mut pad=[0u8;256]; let mut n=self.buf_len as usize; pad[..n].copy_from_slice(&self.buf[..n]); pad[n]=0x80; n+=1; let len_off=112usize; let lo_off=len_off+8; if n>len_off { let total_pad=bl*2; let lo=total_pad-8; pad[lo]=(bit_len>>56) as u8; pad[lo+1]=(bit_len>>48) as u8; pad[lo+2]=(bit_len>>40) as u8; pad[lo+3]=(bit_len>>32) as u8; pad[lo+4]=(bit_len>>24) as u8; pad[lo+5]=(bit_len>>16) as u8; pad[lo+6]=(bit_len>>8) as u8; pad[lo+7]=bit_len as u8; stage_write(0,&pad[..total_pad]); core::sync::atomic::compiler_fence(core::sync::atomic::Ordering::SeqCst); let _=trigger_blocks(nocache_addr(core::ptr::addr_of!(SHA_STAGING) as u32),2,self.feed,self.mode.bits()); }
+            else { pad[lo_off]=(bit_len>>56) as u8; pad[lo_off+1]=(bit_len>>48) as u8; pad[lo_off+2]=(bit_len>>40) as u8; pad[lo_off+3]=(bit_len>>32) as u8; pad[lo_off+4]=(bit_len>>24) as u8; pad[lo_off+5]=(bit_len>>16) as u8; pad[lo_off+6]=(bit_len>>8) as u8; pad[lo_off+7]=bit_len as u8; stage_write(0,&pad[..bl]); core::sync::atomic::compiler_fence(core::sync::atomic::Ordering::SeqCst); let _=trigger_blocks(nocache_addr(core::ptr::addr_of!(SHA_STAGING) as u32),1,self.feed,self.mode.bits()); }
+            let _=wait_not_busy(); let dl=out.len(); let mut p=0usize; let pairs=(dl+7)/8; for i in 0..pairs { for offreg in [SE_SHA_0_HASH_H_0, SE_SHA_0_HASH_L_0] { let w=read_reg(offreg + (i*4)); let bytes=[(w&0xff) as u8,((w>>8)&0xff) as u8,((w>>16)&0xff) as u8,((w>>24)&0xff) as u8]; let take=core::cmp::min(4, dl.saturating_sub(p)); if take==0 { break; } out[p..p+take].copy_from_slice(&bytes[..take]); p+=take; } }
+            rmw(SE_SHA_0_CTRL, |v| (v & !SHA_HASH_SEL) & !SHA_EN);
+        }
+    }
+
+    struct Sha384Driver; impl Sha384T for Sha384Driver { type Context=ShaBigCtx; fn init()->Self::Context{ShaBigCtx::new_ctx(ShaMode::Sha384)} fn update(ctx:&mut Self::Context,data:&[u8]){ctx.update(data)} fn finalize(ctx:Self::Context,out:&mut [u8;48]){ctx.finish(out)} }
+    hasard_crypto::sha384_impl!(Sha384Driver);
+    struct Sha512Driver; impl Sha512T for Sha512Driver { type Context=ShaBigCtx; fn init()->Self::Context{ShaBigCtx::new_ctx(ShaMode::Sha512)} fn update(ctx:&mut Self::Context,data:&[u8]){ctx.update(data)} fn finalize(ctx:Self::Context,out:&mut [u8;64]){ctx.finish(out)} }
+    hasard_crypto::sha512_impl!(Sha512Driver);
+    struct Sha512_224Driver; impl Sha512_224T for Sha512_224Driver { type Context=ShaBigCtx; fn init()->Self::Context{ShaBigCtx::new_ctx(ShaMode::Sha512t224)} fn update(ctx:&mut Self::Context,data:&[u8]){ctx.update(data)} fn finalize(ctx:Self::Context,out:&mut [u8;28]){ctx.finish(out)} }
+    hasard_crypto::sha512_224_impl!(Sha512_224Driver);
+    struct Sha512_256Driver; impl Sha512_256T for Sha512_256Driver { type Context=ShaBigCtx; fn init()->Self::Context{ShaBigCtx::new_ctx(ShaMode::Sha512t256)} fn update(ctx:&mut Self::Context,data:&[u8]){ctx.update(data)} fn finalize(ctx:Self::Context,out:&mut [u8;32]){ctx.finish(out)} }
+    hasard_crypto::sha512_256_impl!(Sha512_256Driver);
+
+    fn hmac_key_big(mode: ShaMode, key:&[u8])->[u8;128]{ let mut k=[0u8;128]; let bl=128usize; if key.len()>bl { let mut ctx=Sha::new(mode); let _=ctx.update(key); let mut d=[0u8;64]; let dl=mode.digest_len(); let _=ctx.finish(&mut d[..dl]); k[..dl].copy_from_slice(&d[..dl]); } else { k[..key.len()].copy_from_slice(key); } k }
+    #[derive(Clone, Copy)] pub struct HmacSha384Ctx { inner: ShaBigCtx, opad:[u8;128] }
+    impl HmacSha384Ctx { fn new_ctx(key:&[u8])->Self{ let k=hmac_key_big(ShaMode::Sha384,key); let mut ipad=[0u8;128]; let mut opad=[0u8;128]; for i in 0..128 { ipad[i]=k[i]^0x36; opad[i]=k[i]^0x5c; } let mut inner=ShaBigCtx::new_ctx(ShaMode::Sha384); inner.update(&ipad); Self{inner,opad} } fn update(&mut self,data:&[u8]){self.inner.update(data);} fn finish(self,out:&mut [u8;48]){ let mut inner=[0u8;48]; self.inner.finish(&mut inner); let mut outer=ShaBigCtx::new_ctx(ShaMode::Sha384); outer.update(&self.opad); outer.update(&inner); outer.finish(out);} }
+    struct HmacSha384Driver; impl HmacSha384T for HmacSha384Driver { type Context=HmacSha384Ctx; fn init(key:&[u8])->Self::Context{HmacSha384Ctx::new_ctx(key)} fn update(ctx:&mut Self::Context,data:&[u8]){ctx.update(data)} fn finalize(ctx:Self::Context,out:&mut [u8;48]){ctx.finish(out)} }
+    hasard_crypto::hmac_sha384_impl!(HmacSha384Driver);
+
+    #[derive(Clone, Copy)] pub struct HmacSha512Ctx { inner: ShaBigCtx, opad:[u8;128] }
+    impl HmacSha512Ctx { fn new_ctx(key:&[u8])->Self{ let k=hmac_key_big(ShaMode::Sha512,key); let mut ipad=[0u8;128]; let mut opad=[0u8;128]; for i in 0..128 { ipad[i]=k[i]^0x36; opad[i]=k[i]^0x5c; } let mut inner=ShaBigCtx::new_ctx(ShaMode::Sha512); inner.update(&ipad); Self{inner,opad} } fn update(&mut self,data:&[u8]){self.inner.update(data);} fn finish(self,out:&mut [u8;64]){ let mut inner=[0u8;64]; self.inner.finish(&mut inner); let mut outer=ShaBigCtx::new_ctx(ShaMode::Sha512); outer.update(&self.opad); outer.update(&inner); outer.finish(out);} }
+    struct HmacSha512Driver; impl HmacSha512T for HmacSha512Driver { type Context=HmacSha512Ctx; fn init(key:&[u8])->Self::Context{HmacSha512Ctx::new_ctx(key)} fn update(ctx:&mut Self::Context,data:&[u8]){ctx.update(data)} fn finalize(ctx:Self::Context,out:&mut [u8;64]){ctx.finish(out)} }
+    hasard_crypto::hmac_sha512_impl!(HmacSha512Driver);
+
+    #[derive(Clone, Copy)] pub struct HmacSha512_224Ctx { inner: ShaBigCtx, opad:[u8;128] }
+    impl HmacSha512_224Ctx { fn new_ctx(key:&[u8])->Self{ let k=hmac_key_big(ShaMode::Sha512t224,key); let mut ipad=[0u8;128]; let mut opad=[0u8;128]; for i in 0..128 { ipad[i]=k[i]^0x36; opad[i]=k[i]^0x5c; } let mut inner=ShaBigCtx::new_ctx(ShaMode::Sha512t224); inner.update(&ipad); Self{inner,opad} } fn update(&mut self,data:&[u8]){self.inner.update(data);} fn finish(self,out:&mut [u8;28]){ let mut inner=[0u8;28]; self.inner.finish(&mut inner); let mut outer=ShaBigCtx::new_ctx(ShaMode::Sha512t224); outer.update(&self.opad); outer.update(&inner); outer.finish(out);} }
+    struct HmacSha512_224Driver; impl hasard_crypto::driver::HmacSha512_224 for HmacSha512_224Driver { type Context=HmacSha512_224Ctx; fn init(key:&[u8])->Self::Context{HmacSha512_224Ctx::new_ctx(key)} fn update(ctx:&mut Self::Context,data:&[u8]){ctx.update(data)} fn finalize(ctx:Self::Context,out:&mut [u8;28]){ctx.finish(out)} }
+    hasard_crypto::hmac_sha512_224_impl!(HmacSha512_224Driver);
+
+    #[derive(Clone, Copy)] pub struct HmacSha512_256Ctx { inner: ShaBigCtx, opad:[u8;128] }
+    impl HmacSha512_256Ctx { fn new_ctx(key:&[u8])->Self{ let k=hmac_key_big(ShaMode::Sha512t256,key); let mut ipad=[0u8;128]; let mut opad=[0u8;128]; for i in 0..128 { ipad[i]=k[i]^0x36; opad[i]=k[i]^0x5c; } let mut inner=ShaBigCtx::new_ctx(ShaMode::Sha512t256); inner.update(&ipad); Self{inner,opad} } fn update(&mut self,data:&[u8]){self.inner.update(data);} fn finish(self,out:&mut [u8;32]){ let mut inner=[0u8;32]; self.inner.finish(&mut inner); let mut outer=ShaBigCtx::new_ctx(ShaMode::Sha512t256); outer.update(&self.opad); outer.update(&inner); outer.finish(out);} }
+    struct HmacSha512_256Driver; impl hasard_crypto::driver::HmacSha512_256 for HmacSha512_256Driver { type Context=HmacSha512_256Ctx; fn init(key:&[u8])->Self::Context{HmacSha512_256Ctx::new_ctx(key)} fn update(ctx:&mut Self::Context,data:&[u8]){ctx.update(data)} fn finalize(ctx:Self::Context,out:&mut [u8;32]){ctx.finish(out)} }
+    hasard_crypto::hmac_sha512_256_impl!(HmacSha512_256Driver);
+}

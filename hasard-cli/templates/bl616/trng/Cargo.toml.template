@@ -5,7 +5,7 @@ edition = "2024"
 build = "build.rs"
 
 [dependencies]
-hasard-bl61x-hal = { version = "0.15.0", default-features = false, features = ["bl616", "rt", "critical-section-impl", "executor-thread", "time-driver", "crypto-rng"] }
+hasard-bl61x-hal = { version = "0.26.0", default-features = false, features = ["bl616", "rt", "critical-section-impl", "executor-thread", "time-driver", "crypto-rng"] }
 hasard-crypto = "0.1.2"
 hasard-executor = { version = "0.6.0", features = ["platform-riscv32-e907", "executor-thread"] }
 hasard-time = "0.5"

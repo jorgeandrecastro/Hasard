@@ -24,10 +24,10 @@ to the PAC, and includes BL616 I2C0, UART0, SPI0, PWM, GPIO, ADC, WDT, DMA, dela
 ```toml
 [dependencies]
 # Minimal (blocking / cooperative polling):
-hasard-bl61x-hal = { version = "0.21.0", features = ["bl616", "rt", "critical-section-impl"] }
+hasard-bl61x-hal = { version = "0.26.0", features = ["bl616", "rt", "critical-section-impl"] }
 
 # Recommended for async apps (executor + TIMER0 time driver + CLIC IRQ wakes):
-hasard-bl61x-hal = { version = "0.21.0", features = [
+hasard-bl61x-hal = { version = "0.26.0", features = [
     "bl616",
     "rt",
     "critical-section-impl",
@@ -56,7 +56,7 @@ support is enabled by default. The PAC is available through
 
 `crypto-rng` (BL616) registers the SEC_ENG TRNG as the global `hasard_crypto::driver::Rng` (needs `critical-section-impl` or a `_clic` feature).
 
-`crypto` (BL616) registers SEC_ENG SHA-1/224/256 and AES-128/256-GCM as global `hasard-crypto` drivers (hardware-validated on BL616DK).
+`crypto` (BL616) registers SEC_ENG SHA-1/224/256/384/512(+512t), HMAC-SHA1/224/256/384/512 and AES-128/256-ECB/CBC/CTR/GCM as global `hasard-crypto` drivers (hardware-validated on BL616DK).
 
 `time-driver` and/or `i2c-irq` install the HAL CLIC runtime (`mtvec` in CLIC mode,
 `mnxti` dispatch). Do not define your own `_setup_interrupts` or
@@ -114,6 +114,19 @@ support is enabled by default. The PAC is available through
 - `gcm` (AES-GCM): encrypt/decrypt+tag over AES-CTR+GMAC (16-byte aligned aad/pt/ct, 96-bit IV). Hardware-validated (NIST case 2).
 - `delay::Delay`: blocking `DelayNs` backed by the TIMER0 free-running counter
   (1 µs ticks, matches the default time-driver rate).
+
+### Crypto status (BL616 / SEC_ENG)
+
+Validated (HW, BL616DK) and exposed:
+- TRNG (`crypto-rng` global `Rng` driver).
+- SHA-1/224/256/384/512/512-224/512-256 + HMAC-SHA1/224/256/384/512/512-224/512-256 (`crypto` global drivers).
+- AES-128/256 ECB/CBC/CTR + AES-128/256-GCM (`crypto` global drivers); raw GMAC/GHASH primitive.
+
+Remaining (not implemented / not validated):
+- PKA (big-num/ECC/RSA): local draft only, wrong encoding/result on HW; blocks ECDSA/ECDH/RSA.
+- AES-192: not exposed (no clear SEC_ENG AES-192 mode in SDK/reg defs checked).
+- AES-GCM limits: 96-bit IV only, AAD/PT/CT must be 16-byte aligned (no streaming/partial-block API).
+- No async/DMA IRQ crypto API (blocking only); no secure-boot/image-signing/OTP-key helpers.
 
 `SoftSpi` is recommended for displays (e.g. GC9A01) when the SPI0 hardware
 signal pins are not exposed on your board: it works on any GPIO pad. `Spi0`

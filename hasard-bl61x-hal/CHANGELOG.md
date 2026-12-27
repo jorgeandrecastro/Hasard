@@ -1,5 +1,30 @@
 # Changelog
 
+## 0.26.0
+
+- BL616: `crypto` drivers extended with SHA-512/224, SHA-512/256, HMAC-SHA512/224 and HMAC-SHA512/256 (over SEC_ENG SHA).
+  Hardware-validated on BL616DK via `hasard-crypto` traits ("abc" SHA-512/224/512-256, RFC4231 HMAC-SHA384/512-224/512-256).
+
+## 0.25.0
+
+- BL616: `crypto` drivers extended with SHA-384/512 and HMAC-SHA384/512 (over SEC_ENG SHA).
+  Hardware-validated on BL616DK via `hasard-crypto` traits ("abc" SHA-384/512, RFC4231 HMAC-SHA512).
+
+## 0.24.0
+
+- BL616: `crypto` drivers extended with HMAC-SHA1/224/256 (over SEC_ENG SHA).
+  Hardware-validated on BL616DK via `hasard-crypto` trait (RFC 4231 HMAC-SHA256 vector).
+
+## 0.23.0
+
+- BL616: `crypto` drivers extended with AES-128/256 CTR (stateful, HW AES-ECB counter blocks).
+  Hardware-validated on BL616DK via `hasard-crypto` trait (NIST SP800-38A F.5.1 2-block).
+
+## 0.22.0
+
+- BL616: `crypto` drivers extended with AES-128/256 ECB/CBC (in addition to SHA-1/224/256 + AES-128/256-GCM + TRNG).
+  Hardware-validated on BL616DK via `hasard-crypto` traits (NIST ECB/CBC vectors).
+
 ## 0.21.0
 
 - BL616: `crypto` feature registers SEC_ENG SHA-1/224/256 and AES-128/256-GCM as global `hasard-crypto` drivers.

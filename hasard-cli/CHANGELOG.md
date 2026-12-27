@@ -1,5 +1,35 @@
 # Changelog
 
+## 0.105.0
+
+### Changed
+
+- BL616 templates bumped to `hasard-bl61x-hal 0.26.0` (SHA-512/224/256 + HMAC-SHA512/224/256 hasard-crypto drivers).
+
+## 0.104.0
+
+### Changed
+
+- BL616 templates bumped to `hasard-bl61x-hal 0.25.0` (SHA-384/512 + HMAC-SHA384/512 hasard-crypto drivers).
+
+## 0.103.0
+
+### Changed
+
+- BL616 templates bumped to `hasard-bl61x-hal 0.24.0` (HMAC-SHA hasard-crypto drivers).
+
+## 0.102.0
+
+### Changed
+
+- BL616 templates bumped to `hasard-bl61x-hal 0.23.0` (AES-CTR hasard-crypto driver).
+
+## 0.101.0
+
+### Changed
+
+- BL616 templates bumped to `hasard-bl61x-hal 0.22.0` (AES ECB/CBC hasard-crypto drivers).
+
 ## 0.100.0
 
 ### Added
