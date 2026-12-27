@@ -1,6 +1,11 @@
 # Changelog
 
-## 0.90.0
+## 0.91.0
+
+### Changed
+
+- ESP32-C3 templates bumped to `hasard-esp32-c3-hal 0.24.0` (eFuse read-only, WDT, SYSTIMER).
+
 
 ### Changed
 
