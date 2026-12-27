@@ -57,9 +57,9 @@ difficile à réaliser.
 | Platform | Silicon | Rust support | Status |
 |---|---|---|---|
 | **RP235x** (Raspberry Pi Pico 2 / Pico 2 W) | RP2350, Hazard3 core (RV32IMAC + bit-manipulation) | [`hasard-rp`](hasard-rp/), [`hasard-rp-pac`](hasard-rp-pac/) | HAL 0.9.4, PAC 0.4.1; tested on hardware |
-| **ESP32-C3** | Espressif ESP32-C3 (RV32IMC) | [`hasard-esp32-c3-hal`](hasard-esp32-c3-hal/) | HAL 0.7.0; GPIO/I2C/UART/SPI/ADC/LEDC PWM, IRQ async paths and hardware validation |
-| **Bouffalo Lab BL61x** | BL616 / BL618, T-Head E907 (RV32IMAFC + DSP, CLIC 64 IRQ) | [`hasard-bl61x-pac`](hasard-bl61x-pac/), [`hasard-bl61x-hal`](hasard-bl61x-hal/) | PAC 0.4.0, HAL 0.14.1; I2C0/UART0/SPI/SoftSpi/GPIO/PWM/ADC/WDT/DMA, CLIC IRQ + TIMER0 time driver, validated on BL616DK; WiFi v1 template validated for STA `GOT_IP` |
-| **GigaDevice GD32VW553** | GD32VW553K/H, Nuclei N307 (RV32IMAFC) | [`hasard-gd32vw553-pac`](hasard-gd32vw553-pac/), [`hasard-gd32vw553-hal`](hasard-gd32vw553-hal/) | PAC 0.1.1, HAL 0.17.0; I2C/GPIO/UART/SPI/DMA/PWM/watchdog/ADC/timer capture/TRNG |
+| **ESP32-C3** | Espressif ESP32-C3 (RV32IMC) | [`hasard-esp32-c3-hal`](hasard-esp32-c3-hal/) | HAL 0.24.0; GPIO/I2C/UART/SPI/ADC/LEDC PWM/SYSTIMER/WDT/eFuse, IRQ async paths and hardware validation |
+| **Bouffalo Lab BL61x** | BL616 / BL618, T-Head E907 (RV32IMAFC + DSP, CLIC 64 IRQ) | [`hasard-bl61x-pac`](hasard-bl61x-pac/), [`hasard-bl61x-hal`](hasard-bl61x-hal/) | PAC 0.4.0, HAL 0.20.0; I2C0/UART0/SPI/SoftSpi/GPIO/PWM/ADC/WDT/DMA/TRNG/SHA/AES/GMAC/GCM, CLIC IRQ + TIMER0 time driver, validated on BL616DK; WiFi v1 template validated for STA `GOT_IP` |
+| **GigaDevice GD32VW553** | GD32VW553K/H, Nuclei N307 (RV32IMAFC) | [`hasard-gd32vw553-pac`](hasard-gd32vw553-pac/), [`hasard-gd32vw553-hal`](hasard-gd32vw553-hal/) | PAC 0.1.3, HAL 0.17.0; I2C/GPIO/UART/SPI/DMA/PWM/watchdog/ADC/timer capture/TRNG |
 | **WCH CH32** | CH32V203C8T6, QingKe V4B (RV32IMAC) | [`hasard-ch32`](hasard-ch32/) | HAL 0.20.0; I2C/UART/EXTI/ADC/SPI/DMA/CRC/IWDG/timer capture with PFIC IRQ paths validated on hardware, plus PWM |
 | **Beken BK7238** (standalone ARM Thumb polling port, not RISC-V) | BK7238, ARMv5TE Thumb, NiceMCU XH-WB3S | [`hasard-bk7238-pac`](hasard-bk7238-pac/), [`hasard-bk7238-hal`](hasard-bk7238-hal/) | PAC 0.1.0, HAL 0.1.0; boot runtime, GPIO, polling I2C2, UART1/UART2, 64-bit TIMER0 time driver and watchdog refresh; `quirky` SSD1306 example validated on XH-WB3S |
 
@@ -79,8 +79,9 @@ difficile à réaliser.
   `hasard-executor` integration are not supported. See the
   [`hasard-bk7238-hal` README](hasard-bk7238-hal/README.md) for bring-up
   fixes, pin muxing, backup/flash procedure and limitations.
-- Publication order: `hasard-bk7238-pac` 0.1.0, then
-  `hasard-bk7238-hal` 0.1.0, then `hasard-cli` 0.94.0.
+- Published in order: `hasard-bk7238-pac` 0.1.0, then
+  `hasard-bk7238-hal` 0.1.0, then `hasard-cli` 0.94.0 and later releases
+  through 0.98.0.
 
 ### GD32VW553 status
 
@@ -97,6 +98,8 @@ templates. The chip's Wi-Fi/BLE radio is not yet supported by the HAL.
 
 ### ESP32-C3 hardware additions
 
+- HAL 0.24.0 adds read-only eFuse access, WDT refresh/reset support and
+  SYSTIMER counter reads, keeping the CLI ESP32-C3 templates on the latest HAL.
 - HAL 0.5.0 adds ADC1 blocking and IRQ-driven one-shot reads on GPIO0-GPIO5,
   plus interrupt-driven `SPI2` async transfers. ADC1 and SPI loopback paths
   have been hardware-validated.
@@ -105,6 +108,19 @@ templates. The chip's Wi-Fi/BLE radio is not yet supported by the HAL.
 - HAL 0.7.0 adds `gpio::Input` with rising, falling, any-edge and level waits
   through the `GPIO` interrupt. The `gpio-irq-button` template validates the
   BOOT button on GPIO9.
+
+### BL61x crypto and hardware RNG
+
+- HAL 0.15.0 adds a blocking SEC_ENG TRNG with health-test error handling and
+  an optional `crypto-rng` backend for `hasard-crypto`.
+- HAL 0.16.0–0.18.0 add SHA-256/SHA-1/224/256/384/512/512T support and
+  hardware `hasard-crypto` driver registrations. SHA vectors are validated on
+  BL616DK.
+- HAL 0.17.0–0.20.0 add AES-128/AES-256 ECB/CBC/CTR, GMAC/GHASH and AES-GCM.
+  AES-GCM validates a NIST GCM case on BL616DK.
+- The CLI provides `bl616` / `trng`, `sha256` and `aes128` templates. The
+  templates are pinned to `hasard-bl61x-hal` 0.20.0 and are flashed through
+  the Bouffalo Lab SDK `flash.sh`.
 
 ### BL61x WiFi v1 (validated)
 
@@ -195,8 +211,8 @@ Each generated project contains:
 
 | `--chip` | `--example` | Rust target |
 |---|---|---|
-| `esp32-c3` | `ld2410c`, `ssd1306`, `quirky`, `gc9a01`, `adc1`, `pwm-led-fade`, `gpio-irq-button` | `riscv32imc-unknown-none-elf` |
-| `bl616` | `quirky`, `ld2410c`, `gc9a01`, `boot-button`, `servo`, `flame-ssd1306`, `wdg-dma-ssd1306`, `ssd1306-counter`, `rtos-ssd1306-counter`, `wifi-sdk-rust` | `riscv32imafc-unknown-none-elf` |
+| `esp32-c3` | `ld2410c`, `ssd1306`, `quirky`, `gc9a01`, `adc1`, `pwm-led-fade`, `gpio-irq-button`, `temp-sensor`, `rng`, `timer`, `sha256` | `riscv32imc-unknown-none-elf` |
+| `bl616` | `quirky`, `ld2410c`, `gc9a01`, `boot-button`, `servo`, `flame-ssd1306`, `wdg-dma-ssd1306`, `trng`, `sha256`, `aes128`, `ssd1306-counter`, `rtos-ssd1306-counter`, `wifi-sdk-rust` | `riscv32imafc-unknown-none-elf` |
 | `gd32vw553` | `quirky`, `quirky-async`, `st7789v`, `iwdg-reset`, `pwm-led-fade`, `adc-temp`, `gpio-irq-button`, `uart-dma-tx`, `uart-dma-rx`, `uart-dma-async`, `tim-capture`, `trng` | `riscv32imafc-unknown-none-elf` |
 | `pico2` | `quirky` | `riscv32imac-unknown-none-elf` |
 | `pico2-w` | `quirky`, `quirky-pio` | `riscv32imac-unknown-none-elf` |
@@ -278,10 +294,10 @@ in exactly what you need: nothing else.
 |---|---|---|
 | [`hasard-rp`](hasard-rp/) | `hasard_rp` | RP2350 HAL (0.9.4) |
 | [`hasard-rp-pac`](hasard-rp-pac/) | `hasard_rp_pac` | RP2350 PAC (0.4.1) |
-| [`hasard-esp32-c3-hal`](hasard-esp32-c3-hal/) | `hasard_esp32_c3_hal` | ESP32-C3 HAL (0.7.0) |
+| [`hasard-esp32-c3-hal`](hasard-esp32-c3-hal/) | `hasard_esp32_c3_hal` | ESP32-C3 HAL (0.24.0) |
 | [`hasard-bl61x-pac`](hasard-bl61x-pac/) | `hasard_bl61x_pac` | Bouffalo Lab BL616/BL618 PAC (0.4.0) |
-| [`hasard-bl61x-hal`](hasard-bl61x-hal/) | `hasard_bl61x_hal` | Bouffalo Lab BL616/BL618 HAL (I2C0/UART0/SPI/GPIO/PWM/ADC/WDT/DMA, 0.14.1) |
-| [`hasard-gd32vw553-pac`](hasard-gd32vw553-pac/) | `hasard_gd32vw553_pac` | GigaDevice GD32VW553 PAC (0.1.1) |
+| [`hasard-bl61x-hal`](hasard-bl61x-hal/) | `hasard_bl61x_hal` | Bouffalo Lab BL616/BL618 HAL (I2C0/UART0/SPI/GPIO/PWM/ADC/WDT/DMA/TRNG/SHA/AES/GMAC/GCM, 0.20.0) |
+| [`hasard-gd32vw553-pac`](hasard-gd32vw553-pac/) | `hasard_gd32vw553_pac` | GigaDevice GD32VW553 PAC (0.1.3) |
 | [`hasard-gd32vw553-hal`](hasard-gd32vw553-hal/) | `hasard_gd32vw553_hal` | GigaDevice GD32VW553 HAL (0.17.0) |
 | [`hasard-ch32`](hasard-ch32/) | `hasard_ch32` | WCH CH32V203C8T6 HAL (0.20.0) |
 | [`hasard-bk7238-pac`](hasard-bk7238-pac/) | `hasard_bk7238_pac` | Beken BK7238 PAC (0.1.0, standalone ARM Thumb polling port) |
@@ -378,29 +394,29 @@ dependencies. Check crates.io for each package's availability.
 
 ### Current published versions
 
-Latest local ecosystem versions updated on **2026-12-25**. Crates are versioned
+Latest local ecosystem versions updated on **2026-12-27**. Crates are versioned
 independently; use the relevant crate README for setup and feature requirements.
 
 | Area | Packages |
 |---|---|
-| Platforms | `hasard-rp` 0.9.4, `hasard-rp-pac` 0.4.1; `hasard-esp32-c3-hal` 0.7.0; `hasard-bl61x-pac` 0.4.0, `hasard-bl61x-hal` 0.14.1; `hasard-gd32vw553-pac` 0.1.1, `hasard-gd32vw553-hal` 0.17.0; `hasard-ch32` 0.20.0 |
-| CLI and radio | `hasard-cli` 0.77.0, `hasard-cyw43` 0.7.3, `hasard-cyw43-pio` 0.9.2 |
+| Platforms | `hasard-rp` 0.9.4, `hasard-rp-pac` 0.4.1; `hasard-esp32-c3-hal` 0.24.0; `hasard-bl61x-pac` 0.4.0, `hasard-bl61x-hal` 0.20.0; `hasard-gd32vw553-pac` 0.1.3, `hasard-gd32vw553-hal` 0.17.0; `hasard-ch32` 0.20.0 |
+| CLI and radio | `hasard-cli` 0.98.0, `hasard-cyw43` 0.7.3, `hasard-cyw43-pio` 0.9.2 |
 | Async core | `hasard-executor` 0.6.0, `hasard-executor-macros` 0.3.3, `hasard-executor-timer-queue` 0.3.3, `hasard-futures` 0.1.3, `hasard-time` 0.5.2, `hasard-time-driver` 0.3.1, `hasard-time-queue-utils` 0.3.3, `hasard-sync` 0.3.2, `hasard-embedded-hal` 0.5.3, `hasard-hal-internal` 0.5.0 |
 | Network, boot and crypto | `hasard-net-async` 0.9.3, `hasard-boot` 0.3.3; `hasard-crypto`, `hasard-crypto-rand`, `hasard-crypto-rustcrypto` and `hasard-crypto-test` 0.1.2 |
 | USB | `hasard-usb` 0.3.3, `hasard-usb-dfu` 0.3.2, `hasard-usb-driver` 0.3.2, `hasard-usb-logger` 0.3.3, `hasard-usb-synopsys-otg` 0.3.3 |
 
-Pending publication (in order): `hasard-bk7238-pac` 0.1.0,
-`hasard-bk7238-hal` 0.1.0, then `hasard-cli` 0.94.0 (adds the `bk7238`
-`quirky` template). The BK7238 port is standalone/polling and does not
-depend on the RISC-V async crates.
+The BK7238 PAC/HAL 0.1.0 and `hasard-cli` 0.94.0+ including 0.98.0 are
+published releases. The BK7238 port is standalone/polling and does not depend
+on the RISC-V async crates.
 
 Recent hardware additions include the Beken BK7238 XH-WB3S port (I2C2
 SSD1306, UART2 logs, TIMER0 time driver, watchdog refresh); ESP32-C3 ADC1,
-LEDC PWM and GPIO IRQ; GD32
-DMA, SPI, PWM, watchdog, ADC, timer capture and TRNG; and CH32 async IRQ drivers
-for I2C, UART, EXTI GPIO, ADC and SPI, TIM1–TIM4 PWM, CRC/IWDG and DMA. Matching
-`hasard-cli` templates are listed above. The BL616 SDK-backed WiFi template and
-Pico 2 W ESP-NOW PING/PONG validation are also available.
+LEDC PWM, GPIO IRQ, eFuse, WDT and SYSTIMER; GD32 DMA, SPI, PWM, watchdog,
+ADC, timer capture and TRNG; BL616 TRNG, SHA-1/224/256/384/512/512T,
+AES-128/AES-256 ECB/CBC/CTR, GMAC/GHASH and AES-GCM; and CH32 async IRQ drivers
+for I2C, UART, EXTI GPIO, ADC and SPI, TIM1–TIM4 PWM, CRC/IWDG and DMA.
+Matching `hasard-cli` templates are listed above. The BL616 SDK-backed WiFi
+template and Pico 2 W ESP-NOW PING/PONG validation are also available.
 
 ## Package migration
 
@@ -516,10 +532,11 @@ exhaustive peripheral or hardware-support matrix.
   `riscv32imac-unknown-none-elf`, including a release check for `rp235xa`.
   The HAL has also been tested on RP2350 hardware. PSRAM support is not
   implemented.
-- **ESP32-C3 HAL:** `hasard-esp32-c3-hal` 0.7.0 release builds on
+- **ESP32-C3 HAL:** `hasard-esp32-c3-hal` 0.24.0 release builds on
   `riscv32imc-unknown-none-elf`. Hardware validation covers ADC1 blocking and
   IRQ reads, LEDC PWM fade on GPIO8, GPIO9 BOOT-button IRQ waits, UART, I2C,
-  and SPI2 loopback; see the
+  SPI2 loopback, temperature/RNG/SYSTIMER/SHA-256 templates and WDT/eFuse
+  access; see the
   [`hasard-esp32-c3-hal` README](hasard-esp32-c3-hal/README.md).
 - **GD32VW553 PAC/HAL:** HAL 0.17.0 provides I2C, UART, GPIO, SPI, DMA, PWM,
   watchdog, ADC, SysTimer, timer capture and TRNG drivers. Hardware validation
@@ -532,7 +549,7 @@ exhaustive peripheral or hardware-support matrix.
   present. `CLK_GATE` is enabled so SPI transfers do not time out. Hardware
   tested; generated `gc9a01` project checked against `hasard-esp32-c3-hal`
   0.4.0.
-- **BL61x PAC/HAL:** PAC 0.4.0 and HAL 0.14.1 support BL616/BL618; the PAC
+- **BL61x PAC/HAL:** PAC 0.4.0 and HAL 0.20.0 support BL616/BL618; the PAC
   corrects the BL616 I2C
   `config` layout (10-bit address at 8:17, packet length at 20:27; PAC 0.3.0
   had the BL602/BL702 layout and left displays black). Release builds for
@@ -545,7 +562,9 @@ exhaustive peripheral or hardware-support matrix.
   with a `flash.sh` that uses the Bouffalo Lab SDK (via `BL_SDK_BASE`) to add
   the bootheader and flash the board. The I2C0/SSD1306 path is
   hardware-validated on a BL616DK board. CLIC-backed I2C IRQ waits and a
-  TIMER0 time driver are also available.
+  TIMER0 time driver are also available. HAL 0.20.0 adds SEC_ENG TRNG,
+  SHA-1/224/256/384/512/512T, AES-128/AES-256 ECB/CBC/CTR, GMAC/GHASH and
+  AES-GCM; SHA, AES and GCM vectors have been hardware-validated.
 - **BK7238 PAC/HAL:** `hasard-bk7238-pac` 0.1.0 and
   `hasard-bk7238-hal` 0.1.0 build for `thumbv5te-none-eabi` with nightly +
   `build-std=core` and pass library checks on `thumbv7em-none-eabihf` with
