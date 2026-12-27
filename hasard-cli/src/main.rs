@@ -20,7 +20,7 @@ struct Cli {
 enum Command {
     /// Generate a new embedded project.
     #[command(
-        after_help = "Supported combinations:\n  esp32-c3:       ld2410c, ssd1306, quirky, gc9a01, adc1, pwm-led-fade, gpio-irq-button, temp-sensor, rng, timer, sha256\n  bl616:          quirky, ld2410c, gc9a01, boot-button, servo, flame-ssd1306, wdg-dma-ssd1306, trng, sha256, aes128, ssd1306-counter, rtos-ssd1306-counter, wifi-sdk-rust (WiFi/RTOS require Bouffalo Lab SDK)\n  pico2:          quirky\n  pico2-w:        quirky, quirky-pio\n  bk7238:         quirky\n  ch32v203c8t6:   ssd1306, aht10, lm75a, apds9960, apds9930, vl53l0x, ld2410c, uart-irq-ld2410c, uart-dma-tx, uart-dma-rx, uart-dma-irq, iwdg-reset, crc-test, tim2-capture, gpio-irq-button, adc1-pot, adc1-dma, spi1-loopback, pwm-led-fade, dma-mem2mem, spi1-dma-tx, spi1-dma-irq, spi1-dma-loopback, gc9a01-quirky\n  gd32vw553:      quirky, quirky-async, st7789v, iwdg-reset, pwm-led-fade, adc-temp, gpio-irq-button, uart-dma-rx, uart-dma-tx, uart-dma-async"
+        after_help = "Supported combinations:\n  esp32-c3:       ld2410c, ssd1306, quirky, gc9a01, adc1, pwm-led-fade, gpio-irq-button, temp-sensor, rng, timer, sha256\n  bl616:          quirky, ld2410c, gc9a01, boot-button, servo, flame-ssd1306, wdg-dma-ssd1306, trng, sha256, aes128, crypto, ssd1306-counter, rtos-ssd1306-counter, wifi-sdk-rust (WiFi/RTOS require Bouffalo Lab SDK)\n  pico2:          quirky\n  pico2-w:        quirky, quirky-pio\n  bk7238:         quirky\n  ch32v203c8t6:   ssd1306, aht10, lm75a, apds9960, apds9930, vl53l0x, ld2410c, uart-irq-ld2410c, uart-dma-tx, uart-dma-rx, uart-dma-irq, iwdg-reset, crc-test, tim2-capture, gpio-irq-button, adc1-pot, adc1-dma, spi1-loopback, pwm-led-fade, dma-mem2mem, spi1-dma-tx, spi1-dma-irq, spi1-dma-loopback, gc9a01-quirky\n  gd32vw553:      quirky, quirky-async, st7789v, iwdg-reset, pwm-led-fade, adc-temp, gpio-irq-button, uart-dma-rx, uart-dma-tx, uart-dma-async"
     )]
     New(NewArgs),
     /// Display Quirky, the Hasard mascot.
@@ -97,6 +97,8 @@ enum Example {
     Sha256,
     #[value(name = "aes128")]
     Aes128,
+    #[value(name = "crypto")]
+    Crypto,
     #[value(name = "adc1-dma")]
     Adc1Dma,
     #[value(name = "spi1-loopback")]
@@ -1702,6 +1704,28 @@ fn generate_project(args: NewArgs) -> Result<(), Box<dyn Error>> {
                 ),
             ],
         ),
+        (Chip::Bl616, Example::Crypto) => (
+            "bl616",
+            "crypto",
+            vec![
+                (
+                    "Cargo.toml",
+                    include_str!("../templates/bl616/crypto/Cargo.toml.template"),
+                ),
+                ("README.md", include_str!("../templates/bl616/crypto/README.md")),
+                (
+                    ".cargo/config.toml",
+                    include_str!("../templates/bl616/crypto/cargo-config.toml"),
+                ),
+                ("build.rs", include_str!("../templates/bl616/crypto/build.rs")),
+                ("memory.x", include_str!("../templates/bl616/crypto/memory.x")),
+                ("flash.sh", include_str!("../templates/bl616/crypto/flash.sh")),
+                (
+                    "src/main.rs",
+                    include_str!("../templates/bl616/crypto/src/main.rs.template"),
+                ),
+            ],
+        ),
         (Chip::Bl616, Example::Ssd1306Counter) => (
             "bl616",
             "ssd1306-counter",
@@ -2170,6 +2194,9 @@ fn generate_project(args: NewArgs) -> Result<(), Box<dyn Error>> {
         }
         (Chip::Bk7238, _) => {
             return Err(io::Error::new(io::ErrorKind::InvalidInput, "bk7238 supports only the quirky example").into());
+        }
+        (_, Example::Crypto) => {
+            return Err(io::Error::new(io::ErrorKind::InvalidInput, "crypto example is currently available for bl616 only").into());
         }
     };
 

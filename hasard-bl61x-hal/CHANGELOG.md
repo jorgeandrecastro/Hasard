@@ -1,5 +1,10 @@
 # Changelog
 
+## 0.21.0
+
+- BL616: `crypto` feature registers SEC_ENG SHA-1/224/256 and AES-128/256-GCM as global `hasard-crypto` drivers.
+  Hardware-validated on BL616DK via `hasard-crypto` traits (`Sha256::digest`, `Aes128Gcm`, `rng_fill_bytes`).
+
 ## 0.20.0
 
 - BL616: `gcm::{encrypt,decrypt}` AES-GCM (AES-CTR + GMAC/GHASH), 16-byte aligned, 96-bit IV, constant-time tag verify.

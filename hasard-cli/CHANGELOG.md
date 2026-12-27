@@ -1,5 +1,21 @@
 # Changelog
 
+## 0.100.0
+
+### Added
+
+- `bl616` `crypto` template (hasard-crypto SHA-256 + AES-128-GCM + TRNG on SSD1306). Hardware-validated on BL616DK.
+
+### Changed
+
+- BL616 templates bumped to `hasard-bl61x-hal 0.21.0`.
+
+## 0.99.0
+
+### Changed
+
+- BL616 templates bumped to `hasard-bl61x-hal 0.21.0` (hasard-crypto SHA/GCM drivers).
+
 ## 0.98.0
 
 ### Changed

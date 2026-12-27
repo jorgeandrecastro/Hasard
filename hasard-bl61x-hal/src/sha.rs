@@ -279,3 +279,75 @@ impl Sha256 {
     pub fn digest(input: &[u8], out: &mut [u8; 32]) -> Result<(), Error> { Sha::digest(ShaMode::Sha256, input, out) }
 }
 impl Default for Sha256 { fn default() -> Self { Self::new() } }
+
+#[cfg(feature = "crypto")]
+pub(crate) mod crypto_driver {
+    use super::*;
+    use hasard_crypto::driver::{Sha1 as Sha1T, Sha224 as Sha224T, Sha256 as Sha256T};
+
+    #[derive(Clone, Copy)]
+    pub struct Sha256Ctx {
+        total: [u32; 2],
+        buf: [u8; 64],
+        buf_len: u8,
+        feed: bool,
+    }
+    impl Sha256Ctx {
+        fn new_ctx() -> Self { enable_sec_eng_clock(); Self { total:[0,0], buf:[0;64], buf_len:0, feed:false } }
+        fn update(&mut self, input: &[u8]) {
+            if input.is_empty() { return; }
+            if !sec_eng_clock_enabled() { return; }
+            let mut data = input;
+            self.total[0] = self.total[0].wrapping_add(data.len() as u32);
+            if self.total[0] < data.len() as u32 { self.total[1] = self.total[1].wrapping_add(1); }
+            if self.buf_len > 0 {
+                let need = 64 - self.buf_len as usize;
+                if data.len() < need { self.buf[self.buf_len as usize..self.buf_len as usize+data.len()].copy_from_slice(data); self.buf_len += data.len() as u8; return; }
+                self.buf[self.buf_len as usize..64].copy_from_slice(&data[..need]);
+                stage_write(0, &self.buf);
+                core::sync::atomic::compiler_fence(core::sync::atomic::Ordering::SeqCst);
+                let _ = trigger_blocks(nocache_addr(core::ptr::addr_of!(SHA_STAGING) as u32), 1, self.feed, ShaMode::Sha256.bits());
+                self.feed = true; self.buf_len = 0; data = &data[need..];
+            }
+            let full = data.len()/64;
+            if full > 0 {
+                let mut off=0usize; let mut blocks=full;
+                while blocks>0 { let chunk=core::cmp::min(blocks,4); let bytes=chunk*64; stage_write(0,&data[off..off+bytes]); core::sync::atomic::compiler_fence(core::sync::atomic::Ordering::SeqCst); let _=trigger_blocks(nocache_addr(core::ptr::addr_of!(SHA_STAGING) as u32), chunk as u16, self.feed, ShaMode::Sha256.bits()); self.feed=true; off+=bytes; blocks-=chunk; }
+                data=&data[full*64..];
+            }
+            if !data.is_empty() { self.buf[..data.len()].copy_from_slice(data); self.buf_len=data.len() as u8; }
+        }
+        fn finish(self, out: &mut [u8; 32]) {
+            let bit_len: u64 = ((self.total[0] as u64) + ((self.total[1] as u64) << 32)) * 8;
+            let mut pad=[0u8;128]; let mut n=self.buf_len as usize; pad[..n].copy_from_slice(&self.buf[..n]); pad[n]=0x80; n+=1;
+            let feed = if n>56 { pad[120]=(bit_len>>56) as u8; pad[121]=(bit_len>>48) as u8; pad[122]=(bit_len>>40) as u8; pad[123]=(bit_len>>32) as u8; pad[124]=(bit_len>>24) as u8; pad[125]=(bit_len>>16) as u8; pad[126]=(bit_len>>8) as u8; pad[127]=bit_len as u8;
+                stage_write(0,&pad[..128]); core::sync::atomic::compiler_fence(core::sync::atomic::Ordering::SeqCst); let _=trigger_blocks(nocache_addr(core::ptr::addr_of!(SHA_STAGING) as u32),2,self.feed,ShaMode::Sha256.bits()); true
+            } else { pad[56]=(bit_len>>56) as u8; pad[57]=(bit_len>>48) as u8; pad[58]=(bit_len>>40) as u8; pad[59]=(bit_len>>32) as u8; pad[60]=(bit_len>>24) as u8; pad[61]=(bit_len>>16) as u8; pad[62]=(bit_len>>8) as u8; pad[63]=bit_len as u8;
+                stage_write(0,&pad[..64]); core::sync::atomic::compiler_fence(core::sync::atomic::Ordering::SeqCst); let _=trigger_blocks(nocache_addr(core::ptr::addr_of!(SHA_STAGING) as u32),1,self.feed,ShaMode::Sha256.bits()); true
+            };
+            let _ = feed;
+            let _ = wait_not_busy();
+            let mut p=0usize; for i in 0..8 { let w=read_reg(SE_SHA_0_HASH_L_0 + i*4); let bytes=[(w&0xff) as u8,((w>>8)&0xff) as u8,((w>>16)&0xff) as u8,((w>>24)&0xff) as u8]; out[p..p+4].copy_from_slice(&bytes); p+=4; }
+            rmw(SE_SHA_0_CTRL, |v| (v & !SHA_HASH_SEL) & !SHA_EN);
+        }
+    }
+    struct Sha256Driver;
+    impl Sha256T for Sha256Driver { type Context = Sha256Ctx; fn init()->Self::Context{Sha256Ctx::new_ctx()} fn update(ctx:&mut Self::Context,data:&[u8]){ctx.update(data)} fn finalize(ctx:Self::Context,out:&mut [u8;32]){ctx.finish(out)} }
+    hasard_crypto::sha256_impl!(Sha256Driver);
+
+    #[derive(Clone, Copy)]
+    pub struct ShaSmallCtx { mode: ShaMode, total:[u32;2], buf:[u8;64], buf_len:u8, feed:bool }
+    impl ShaSmallCtx {
+        fn new_ctx(mode: ShaMode)->Self{ enable_sec_eng_clock(); Self{mode,total:[0,0],buf:[0;64],buf_len:0,feed:false} }
+        fn update(&mut self, input:&[u8]){ if input.is_empty(){return;} if !sec_eng_clock_enabled(){return;} let mut data=input; self.total[0]=self.total[0].wrapping_add(data.len() as u32); if self.total[0] < data.len() as u32 { self.total[1]=self.total[1].wrapping_add(1);} if self.buf_len>0 { let need=64-self.buf_len as usize; if data.len()<need { self.buf[self.buf_len as usize..self.buf_len as usize+data.len()].copy_from_slice(data); self.buf_len+=data.len() as u8; return;} self.buf[self.buf_len as usize..64].copy_from_slice(&data[..need]); stage_write(0,&self.buf); core::sync::atomic::compiler_fence(core::sync::atomic::Ordering::SeqCst); let _=trigger_blocks(nocache_addr(core::ptr::addr_of!(SHA_STAGING) as u32),1,self.feed,self.mode.bits()); self.feed=true; self.buf_len=0; data=&data[need..]; } let full=data.len()/64; if full>0 { let mut off=0usize; let mut blocks=full; while blocks>0 { let chunk=core::cmp::min(blocks,4); let bytes=chunk*64; stage_write(0,&data[off..off+bytes]); core::sync::atomic::compiler_fence(core::sync::atomic::Ordering::SeqCst); let _=trigger_blocks(nocache_addr(core::ptr::addr_of!(SHA_STAGING) as u32), chunk as u16, self.feed, self.mode.bits()); self.feed=true; off+=bytes; blocks-=chunk; } data=&data[full*64..]; } if !data.is_empty(){ self.buf[..data.len()].copy_from_slice(data); self.buf_len=data.len() as u8; } }
+        fn finish(mut self, out:&mut [u8]){ let bit_len: u64 = ((self.total[0] as u64) + ((self.total[1] as u64) << 32)) * 8; let mut pad=[0u8;128]; let mut n=self.buf_len as usize; pad[..n].copy_from_slice(&self.buf[..n]); pad[n]=0x80; n+=1; if n>56 { pad[120]=(bit_len>>56) as u8; pad[121]=(bit_len>>48) as u8; pad[122]=(bit_len>>40) as u8; pad[123]=(bit_len>>32) as u8; pad[124]=(bit_len>>24) as u8; pad[125]=(bit_len>>16) as u8; pad[126]=(bit_len>>8) as u8; pad[127]=bit_len as u8; stage_write(0,&pad[..128]); core::sync::atomic::compiler_fence(core::sync::atomic::Ordering::SeqCst); let _=trigger_blocks(nocache_addr(core::ptr::addr_of!(SHA_STAGING) as u32),2,self.feed,self.mode.bits()); } else { pad[56]=(bit_len>>56) as u8; pad[57]=(bit_len>>48) as u8; pad[58]=(bit_len>>40) as u8; pad[59]=(bit_len>>32) as u8; pad[60]=(bit_len>>24) as u8; pad[61]=(bit_len>>16) as u8; pad[62]=(bit_len>>8) as u8; pad[63]=bit_len as u8; stage_write(0,&pad[..64]); core::sync::atomic::compiler_fence(core::sync::atomic::Ordering::SeqCst); let _=trigger_blocks(nocache_addr(core::ptr::addr_of!(SHA_STAGING) as u32),1,self.feed,self.mode.bits()); } let _=wait_not_busy(); let dl=out.len(); let mut p=0usize; let words=(dl+3)/4; for i in 0..words { let w=read_reg(SE_SHA_0_HASH_L_0 + i*4); let bytes=[(w&0xff) as u8,((w>>8)&0xff) as u8,((w>>16)&0xff) as u8,((w>>24)&0xff) as u8]; let take=core::cmp::min(4,dl-p); out[p..p+take].copy_from_slice(&bytes[..take]); p+=take; } rmw(SE_SHA_0_CTRL, |v| (v & !SHA_HASH_SEL) & !SHA_EN); }
+    }
+    struct Sha1Driver;
+    impl Sha1T for Sha1Driver { type Context = ShaSmallCtx; fn init()->Self::Context{ShaSmallCtx::new_ctx(ShaMode::Sha1)} fn update(ctx:&mut Self::Context,data:&[u8]){ctx.update(data)} fn finalize(ctx:Self::Context,out:&mut [u8;20]){ctx.finish(out)} }
+    hasard_crypto::sha1_impl!(Sha1Driver);
+
+    struct Sha224Driver;
+    impl Sha224T for Sha224Driver { type Context = ShaSmallCtx; fn init()->Self::Context{ShaSmallCtx::new_ctx(ShaMode::Sha224)} fn update(ctx:&mut Self::Context,data:&[u8]){ctx.update(data)} fn finalize(ctx:Self::Context,out:&mut [u8;28]){ctx.finish(out)} }
+    hasard_crypto::sha224_impl!(Sha224Driver);
+}
+
