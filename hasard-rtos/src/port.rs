@@ -415,10 +415,12 @@ pub extern "C" fn hasard_rtos_trap_dispatch(sp: usize, mcause: usize) -> usize {
                 t.timer_tmr0_0().write(|w| w.timer_tmr0_0().bits(now.wrapping_add(TICK_DELTA)));
                 t.timer_ticr0().write(|w| w.timer_tclr0_0().set_bit());
             }
-            TICKS.fetch_add(1, Ordering::Relaxed);
+            let now = TICKS.fetch_add(1, Ordering::Relaxed).wrapping_add(1);
             PREEMPT_COUNT.fetch_add(1, Ordering::Relaxed);
             // SAFETY: CLIC MMIO line 52.
             unsafe { write8(clicint(TIMER0_CH0_LINE, CLICINT_IP), 0); }
+            #[cfg(feature = "time")]
+            crate::time_driver::on_tick(now as u64);
             return crate::sched::schedule_on_trap(sp, true);
         }
         // other IRQ: dispatch registered handler if any, clear pending
