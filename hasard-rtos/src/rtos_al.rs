@@ -7,6 +7,21 @@ use core::ffi::c_void;
 use core::ptr;
 use core::sync::atomic::{AtomicBool, AtomicU32, Ordering};
 
+pub static DBG_TASK_CREATE: AtomicU32 = AtomicU32::new(0);
+pub static DBG_SEM_WAIT: AtomicU32 = AtomicU32::new(0);
+pub static DBG_SEM_SIG: AtomicU32 = AtomicU32::new(0);
+pub static DBG_MUTEX_LOCK: AtomicU32 = AtomicU32::new(0);
+pub static DBG_QUEUE_READ: AtomicU32 = AtomicU32::new(0);
+pub static DBG_QUEUE_WRITE: AtomicU32 = AtomicU32::new(0);
+pub static DBG_NOTIFY_WAIT: AtomicU32 = AtomicU32::new(0);
+pub static DBG_NOTIFY: AtomicU32 = AtomicU32::new(0);
+pub static DBG_MALLOC: AtomicU32 = AtomicU32::new(0);
+pub static DBG_LOCK: AtomicU32 = AtomicU32::new(0);
+pub static DBG_SLEEP: AtomicU32 = AtomicU32::new(0);
+pub static DBG_SEM_CREATE: AtomicU32 = AtomicU32::new(0);
+pub static DBG_MUTEX_CREATE: AtomicU32 = AtomicU32::new(0);
+pub static DBG_QUEUE_CREATE: AtomicU32 = AtomicU32::new(0);
+
 use crate::sched;
 use crate::port;
 
@@ -68,6 +83,7 @@ static HEAP_OFF: AtomicU32 = AtomicU32::new(0);
 
 #[unsafe(no_mangle)]
 pub unsafe extern "C" fn rtos_malloc(size: u32) -> *mut c_void {
+    DBG_MALLOC.fetch_add(1, Ordering::Relaxed);
     let size = ((size as usize) + 7) & !7;
     let off = HEAP_OFF.fetch_add(size as u32, Ordering::Relaxed) as usize;
     if off + size > HEAP_SIZE { return ptr::null_mut(); }
@@ -98,6 +114,7 @@ pub unsafe extern "C" fn free(_ptr: *mut c_void) {}
 
 #[unsafe(no_mangle)]
 pub unsafe extern "C" fn rtos_mutex_create(mutex: *mut rtos_mutex) -> i32 {
+    DBG_MUTEX_CREATE.fetch_add(1, Ordering::Relaxed);
     if mutex.is_null() { return -1; }
     let i = MUTEX_USED.fetch_add(1, Ordering::Relaxed) as usize;
     if i >= MAX_MUTEX { return -1; }
@@ -111,6 +128,7 @@ pub unsafe extern "C" fn rtos_mutex_create(mutex: *mut rtos_mutex) -> i32 {
 pub unsafe extern "C" fn rtos_mutex_delete(_mutex: rtos_mutex) {}
 #[unsafe(no_mangle)]
 pub unsafe extern "C" fn rtos_mutex_lock(mutex: rtos_mutex, _timeout_ms: i32) {
+    DBG_MUTEX_LOCK.fetch_add(1, Ordering::Relaxed);
     if mutex.is_null() { return; }
     let m = unsafe { &*(mutex as *const MutexObj) };
     let me = sched::current_task_id() as u32;
@@ -148,6 +166,7 @@ pub unsafe extern "C" fn rtos_mutex_unlock(mutex: rtos_mutex) {
 
 #[unsafe(no_mangle)]
 pub unsafe extern "C" fn rtos_semaphore_create(sem: *mut rtos_semaphore, max_count: u32, init_count: u32) -> i32 {
+    DBG_SEM_CREATE.fetch_add(1, Ordering::Relaxed);
     if sem.is_null() { return -1; }
     let i = SEM_USED.fetch_add(1, Ordering::Relaxed) as usize;
     if i >= MAX_SEM { return -1; }
@@ -159,6 +178,7 @@ pub unsafe extern "C" fn rtos_semaphore_create(sem: *mut rtos_semaphore, max_cou
 pub unsafe extern "C" fn rtos_semaphore_delete(_sem: rtos_semaphore) {}
 #[unsafe(no_mangle)]
 pub unsafe extern "C" fn rtos_semaphore_wait(sem: rtos_semaphore, timeout_ms: i32) -> i32 {
+    DBG_SEM_WAIT.fetch_add(1, Ordering::Relaxed);
     if sem.is_null() { return -1; }
     let s = unsafe { &*(sem as *const SemObj) };
     let start = now_ms();
@@ -174,6 +194,7 @@ pub unsafe extern "C" fn rtos_semaphore_wait(sem: rtos_semaphore, timeout_ms: i3
 }
 #[unsafe(no_mangle)]
 pub unsafe extern "C" fn rtos_semaphore_signal(sem: rtos_semaphore, _isr: bool) {
+    DBG_SEM_SIG.fetch_add(1, Ordering::Relaxed);
     if sem.is_null() { return; }
     let s = unsafe { &*(sem as *const SemObj) };
     let m = crate::port::irq_disable();
@@ -184,6 +205,7 @@ pub unsafe extern "C" fn rtos_semaphore_signal(sem: rtos_semaphore, _isr: bool) 
 
 #[unsafe(no_mangle)]
 pub unsafe extern "C" fn rtos_queue_create(elt_size: i32, nb_elt: i32, queue: *mut rtos_queue) -> i32 {
+    DBG_QUEUE_CREATE.fetch_add(1, Ordering::Relaxed);
     if queue.is_null() || elt_size <= 0 || nb_elt <= 0 { return -1; }
     let hdr = core::mem::size_of::<QueueObj>();
     let cap = (elt_size as usize) * (nb_elt as usize);
@@ -210,6 +232,7 @@ pub unsafe extern "C" fn rtos_queue_is_full(queue: rtos_queue) -> bool { if queu
 pub unsafe extern "C" fn rtos_queue_cnt(queue: rtos_queue) -> i32 { if queue.is_null(){0}else{ unsafe{(*(queue as *mut QueueObj)).count as i32} } }
 #[unsafe(no_mangle)]
 pub unsafe extern "C" fn rtos_queue_write(queue: rtos_queue, msg: *mut c_void, timeout_ms: i32, _isr: bool) -> i32 {
+    DBG_QUEUE_WRITE.fetch_add(1, Ordering::Relaxed);
     if queue.is_null() || msg.is_null() { return -1; }
     let start = now_ms();
     loop {
@@ -231,6 +254,7 @@ pub unsafe extern "C" fn rtos_queue_write(queue: rtos_queue, msg: *mut c_void, t
 }
 #[unsafe(no_mangle)]
 pub unsafe extern "C" fn rtos_queue_read(queue: rtos_queue, msg: *mut c_void, timeout_ms: i32, _isr: bool) -> i32 {
+    DBG_QUEUE_READ.fetch_add(1, Ordering::Relaxed);
     if queue.is_null() || msg.is_null() { return -1; }
     let start = now_ms();
     loop {
@@ -274,6 +298,7 @@ fn make_task_fn(entry: rtos_task_fct, arg: *mut c_void) -> fn() -> ! {
 
 #[unsafe(no_mangle)]
 pub unsafe extern "C" fn rtos_task_create(func: rtos_task_fct, name: *const u8, task_type: u32, stack_depth: u16, params: *mut c_void, prio: rtos_prio, task_handle: *mut rtos_task_handle) -> i32 {
+    DBG_TASK_CREATE.fetch_add(1, Ordering::Relaxed);
     let _ = (name, task_type, stack_depth);
     let f = make_task_fn(func, params);
     let pr = ((prio as u8).saturating_add(1)).min(10);
@@ -286,7 +311,8 @@ pub unsafe extern "C" fn rtos_task_delete(_task_handle: rtos_task_handle) { /* n
 #[unsafe(no_mangle)]
 pub unsafe extern "C" fn rtos_task_suspend(duration_ms: i32) { if duration_ms > 0 { sched::sleep_ms(duration_ms as u32); } else { sched::yield_now(); } }
 #[unsafe(no_mangle)]
-pub unsafe extern "C" fn rtos_msleep(ms: u32) { sched::sleep_ms(ms); }
+pub unsafe extern "C" fn rtos_msleep(ms: u32) {
+    DBG_SLEEP.fetch_add(1, Ordering::Relaxed); sched::sleep_ms(ms); }
 #[unsafe(no_mangle)]
 pub unsafe extern "C" fn rtos_delay_ms(ms: u32) { sched::sleep_ms(ms); }
 #[unsafe(no_mangle)]
@@ -300,6 +326,7 @@ static mut LOCK_NEST: u32 = 0;
 static mut LOCK_MSTATUS: usize = 0;
 #[unsafe(no_mangle)]
 pub unsafe extern "C" fn rtos_lock() {
+    DBG_LOCK.fetch_add(1, Ordering::Relaxed);
     let m = crate::port::irq_disable();
     unsafe { if LOCK_NEST == 0 { LOCK_MSTATUS = m; } LOCK_NEST = LOCK_NEST.saturating_add(1); }
 }
@@ -324,10 +351,12 @@ pub unsafe extern "C" fn rtos_task_init_notification(task: rtos_task_handle) -> 
 }
 #[unsafe(no_mangle)]
 pub unsafe extern "C" fn rtos_task_wait_notification(timeout: i32) -> i32 {
+    DBG_NOTIFY_WAIT.fetch_add(1, Ordering::Relaxed);
     sched::task_wait_notification(timeout) as i32
 }
 #[unsafe(no_mangle)]
 pub unsafe extern "C" fn rtos_task_notify(task: rtos_task_handle, _isr: bool) {
+    DBG_NOTIFY.fetch_add(1, Ordering::Relaxed);
     let id = task as usize;
     sched::task_notify(id);
 }
@@ -336,3 +365,18 @@ pub unsafe extern "C" fn rtos_task_notify(task: rtos_task_handle, _isr: bool) {
 pub unsafe extern "C" fn rtos_get_task_handle() -> rtos_task_handle {
     (sched::current_task_id() as usize) as rtos_task_handle
 }
+
+// macsw compatibility symbols (libmacsw expects these names)
+#[unsafe(no_mangle)]
+pub unsafe extern "C" fn wifi_task_wait_notification(timeout_ms: u32) -> i32 {
+    if timeout_ms == u32::MAX { return sched::task_wait_notification(-1) as i32; }
+    sched::task_wait_notification(timeout_ms as i32) as i32
+}
+#[unsafe(no_mangle)]
+pub unsafe extern "C" fn wifi_task_notify_from_isr(task: rtos_task_handle) {
+    let id = task as usize;
+    sched::task_notify(id);
+}
+#[unsafe(no_mangle)]
+pub unsafe extern "C" fn wifi_task_resume() { /* wake via notification path; no-op */ }
+

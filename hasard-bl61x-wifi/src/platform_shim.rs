@@ -51,11 +51,27 @@ pub static mut wl80211_rx_buf_mem_len: u32 = 0;
 #[unsafe(no_mangle)]
 pub unsafe extern "C" fn net_init() {}
 
-unsafe extern "C" { fn pvPortMalloc(size: usize) -> *mut c_void; fn vPortFree(p: *mut c_void); }
+#[cfg(not(feature = "sdk-c"))]
+unsafe extern "C" {
+    fn rtos_malloc(size: u32) -> *mut c_void;
+    fn rtos_free(ptr: *mut c_void);
+}
+#[cfg(not(feature = "sdk-c"))]
+#[unsafe(no_mangle)]
+pub unsafe extern "C" fn wl80211_platform_malloc_wram(size: usize) -> *mut c_void {
+    unsafe { rtos_malloc(size as u32) }
+}
+#[cfg(not(feature = "sdk-c"))]
+#[unsafe(no_mangle)]
+pub unsafe extern "C" fn wl80211_platform_free_wram(p: *mut c_void) {
+    unsafe { rtos_free(p) }
+}
+#[cfg(feature = "sdk-c")]
 #[unsafe(no_mangle)]
 pub unsafe extern "C" fn wl80211_platform_malloc_wram(size: usize) -> *mut c_void {
     unsafe { pvPortMalloc(size) }
 }
+#[cfg(feature = "sdk-c")]
 #[unsafe(no_mangle)]
 pub unsafe extern "C" fn wl80211_platform_free_wram(p: *mut c_void) {
     unsafe { vPortFree(p) }
@@ -68,11 +84,13 @@ pub unsafe extern "C" fn __assert_no_args(_file: *const u8, _line: i32, _func: *
     }
 }
 
+#[cfg(not(feature = "sdk-c"))]
 #[unsafe(no_mangle)]
 pub static fhost_connect_priority: i32 = 25;
 
 #[unsafe(no_mangle)]
 pub unsafe extern "C" fn printf(_fmt: *const u8, _args: ...) -> i32 {
+    DBG_PRINTF.fetch_add(1, core::sync::atomic::Ordering::Relaxed);
     0
 }
 #[unsafe(no_mangle)]
@@ -228,36 +246,98 @@ pub unsafe extern "C" fn strlen(s: *const u8) -> usize {
 }
 
 // --- WiFi/platform stubs (bring-up) ---
+#[cfg(not(feature = "sdk-c"))]
 #[unsafe(no_mangle)]
 pub static fhost_wifi_priority: i32 = 27;
+#[cfg(not(feature = "sdk-c"))]
 #[unsafe(no_mangle)]
 pub static fhost_wpa_priority: i32 = 26;
+#[cfg(not(feature = "sdk-c"))]
 #[unsafe(no_mangle)]
 pub static fhost_ipc_priority: i32 = 29;
+#[cfg(not(feature = "sdk-c"))]
 #[unsafe(no_mangle)]
 pub static fhost_tx_priority: i32 = 29;
+#[cfg(not(feature = "sdk-c"))]
 #[unsafe(no_mangle)]
 pub static fhost_rx_priority: i32 = 27;
+#[cfg(not(feature = "sdk-c"))]
 #[unsafe(no_mangle)]
 pub static fhost_cntrl_priority: i32 = 27;
 #[unsafe(no_mangle)]
 pub static mut wpa_cbs: *mut c_void = ptr::null_mut();
 
 #[cfg(not(feature = "sdk-c"))]
-#[cfg(not(feature = "sdk-c"))]
 #[unsafe(no_mangle)]
-pub unsafe extern "C" fn platform_chip_rf_init() -> i32 { 0 }
-#[cfg(not(feature = "sdk-c"))]
-#[cfg(not(feature = "sdk-c"))]
+pub unsafe extern "C" fn platform_chip_rf_init() -> i32 {
+    // WIP: real BL616 RF/platform init required (rfparam/board_rf/clock/PDS).
+    0
+}
+
+
+// Minimal bflb_irq shim for WiFi blobs on native-rtos path (WIP).
+pub static DBG_IRQ_ATTACH: core::sync::atomic::AtomicU32 = core::sync::atomic::AtomicU32::new(0);
+pub static DBG_IRQ_ENABLE: core::sync::atomic::AtomicU32 = core::sync::atomic::AtomicU32::new(0);
+pub static DBG_IRQ_LAST: core::sync::atomic::AtomicU32 = core::sync::atomic::AtomicU32::new(0xFFFF);
+pub static DBG_PRINTF: core::sync::atomic::AtomicU32 = core::sync::atomic::AtomicU32::new(0);
+
+#[cfg(feature = "native-rtos")]
+static mut IRQ_CBS: [Option<unsafe extern "C" fn(*mut c_void)>; 80] = [None; 80];
+#[cfg(feature = "native-rtos")]
+static mut IRQ_ARGS: [*mut c_void; 80] = [core::ptr::null_mut(); 80];
+#[cfg(feature = "native-rtos")]
+fn trampoline_for(line: usize) -> Option<unsafe extern "C" fn()> {
+    unsafe extern "C" fn t24(){ if let Some(cb)=unsafe{IRQ_CBS[24]}{ unsafe{cb(IRQ_ARGS[24])} } }
+    unsafe extern "C" fn t35(){ if let Some(cb)=unsafe{IRQ_CBS[35]}{ unsafe{cb(IRQ_ARGS[35])} } }
+    unsafe extern "C" fn t70(){ if let Some(cb)=unsafe{IRQ_CBS[70]}{ unsafe{cb(IRQ_ARGS[70])} } }
+    unsafe extern "C" fn t79(){ if let Some(cb)=unsafe{IRQ_CBS[79]}{ unsafe{cb(IRQ_ARGS[79])} } }
+    match line { 24=>Some(t24),35=>Some(t35),70=>Some(t70),79=>Some(t79), _=>None }
+}
+
+#[cfg(feature = "native-rtos")]
+#[unsafe(no_mangle)]
+pub unsafe extern "C" fn bflb_irq_attach(irq: i32, isr: Option<unsafe extern "C" fn(i32, *mut c_void)>, arg: *mut c_void) -> i32 {
+    // SDK may pass IRQn (16+line). CLIC line in our port is 0..79.
+    let raw = irq;
+    let mut line = irq as usize;
+    if line >= 16 && line < 16 + 80 { line -= 16; }
+    DBG_IRQ_ATTACH.fetch_add(1, core::sync::atomic::Ordering::Relaxed);
+    DBG_IRQ_LAST.store(raw as u32, core::sync::atomic::Ordering::Relaxed);
+    if line >= 80 { return -1; }
+    unsafe {
+        IRQ_ARGS[line] = arg;
+        IRQ_CBS[line] = core::mem::transmute(isr);
+        if let Some(t) = trampoline_for(line) { hasard_rtos::bind_irq(line, t, 1); }
+    }
+    0
+}
+#[cfg(feature = "native-rtos")]
+#[unsafe(no_mangle)]
+pub unsafe extern "C" fn bflb_irq_enable(irq: i32) {
+    DBG_IRQ_ENABLE.fetch_add(1, core::sync::atomic::Ordering::Relaxed);
+    let mut line = irq as usize; if line >= 16 && line < 16+80 { line -= 16; }
+    hasard_rtos::enable_irq(line, true);
+}
+#[cfg(feature = "native-rtos")]
+#[unsafe(no_mangle)]
+pub unsafe extern "C" fn bflb_irq_disable(irq: i32) { hasard_rtos::enable_irq(irq as usize, false); }
+#[cfg(feature = "native-rtos")]
+#[unsafe(no_mangle)]
+pub unsafe extern "C" fn bflb_irq_clear_pending(_irq: i32) {}
+
+#[cfg(feature = "native-rtos")]
+#[unsafe(no_mangle)]
+pub unsafe extern "C" fn _wifi_task_create() {
+    // WIP: needs real PHY/RF bring-up + wifi_main/macsw task wiring. No-op avoids unresolved PHY link.
+}
+#[cfg(all(not(feature = "sdk-c"), not(feature = "native-rtos")))]
 #[unsafe(no_mangle)]
 pub unsafe extern "C" fn _wifi_task_create() {}
-// symbol provided by WiFi blobs (libfhost) in real link; keep weak-ish by not defining when linking full blobs.
-// (left out intentionally)
 
-#[cfg(not(feature = "sdk-c"))]
-#[cfg(not(feature = "sdk-c"))]
+#[cfg(all(not(feature = "sdk-c"), not(feature = "native-rtos")))]
 #[unsafe(no_mangle)]
 pub unsafe extern "C" fn wifi_task_resume() {}
+
 #[unsafe(no_mangle)]
 pub unsafe extern "C" fn wifi_task_suspend() {}
 
@@ -403,6 +483,9 @@ pub unsafe extern "C" fn rtos_unlock() {
     unsafe { core::arch::asm!("csrrs x0, mstatus, {mask}", mask = const 0x8) };
 }
 #[cfg(feature = "sdk-c")]
+unsafe extern "C" { fn pvPortMalloc(size: usize) -> *mut c_void; fn vPortFree(p: *mut c_void); }
+
+#[cfg(feature = "sdk-c")]
 #[unsafe(no_mangle)]
 pub unsafe extern "C" fn rtos_malloc(size: u32) -> *mut c_void { unsafe { pvPortMalloc(size as usize) } }
 #[cfg(feature = "sdk-c")]
@@ -439,14 +522,17 @@ pub unsafe extern "C" fn calloc(n: usize, size: usize) -> *mut c_void {
 #[cfg(feature = "sdk-c")]
 #[unsafe(no_mangle)]
 pub unsafe extern "C" fn wifi_task_resume() {}
-#[cfg(feature = "sdk-c")]
-#[unsafe(no_mangle)]
-pub unsafe extern "C" fn platform_chip_rf_init() -> i32 { 0 }
+#[cfg(all(feature = "sdk-c", not(feature = "native-rtos")))]
+unsafe extern "C" {
+    fn macsw_init();
+}
+
+// duplicate removed
 #[cfg(feature = "sdk-c")]
 #[unsafe(no_mangle)]
 pub unsafe extern "C" fn _wifi_task_create() {}
 
-#[cfg(feature = "sdk-c")]
+#[cfg(not(feature = "sdk-c"))]
 #[unsafe(no_mangle)]
 pub unsafe extern "C" fn rtos_trace_mem(_tag: *const u8, _ptr: *mut c_void, _size: u32) {}
 
@@ -459,3 +545,29 @@ pub unsafe extern "C" fn rtos_delay_msec(ms: u32) {
     let loops = ms.saturating_mul(1000);
     for _ in 0..loops { core::hint::spin_loop(); }
 }
+
+
+pub fn dbg_irq_attach() -> u32 { DBG_IRQ_ATTACH.load(core::sync::atomic::Ordering::Relaxed) }
+pub fn dbg_irq_last() -> u32 { DBG_IRQ_LAST.load(core::sync::atomic::Ordering::Relaxed) }
+pub fn dbg_irq_enable() -> u32 { DBG_IRQ_ENABLE.load(core::sync::atomic::Ordering::Relaxed) }
+pub fn dbg_printf() -> u32 { DBG_PRINTF.load(core::sync::atomic::Ordering::Relaxed) }
+
+// WIP stubs for unresolved macsw PHY ISR symbols (real PHY lib not linked in this build).
+#[unsafe(no_mangle)]
+pub unsafe extern "C" fn phy_mdm_isr() {}
+#[unsafe(no_mangle)]
+pub unsafe extern "C" fn phy_rc_isr() {}
+
+// WIP PHY stubs (native-rtos bring-up without PHY blob). Return safe defaults.
+#[cfg(all(feature = "blobs", not(feature = "sdk-c")))]
+#[unsafe(no_mangle)]
+pub unsafe extern "C" fn phy_get_channel() -> i32 { 0 }
+#[cfg(all(feature = "blobs", not(feature = "sdk-c")))]
+#[unsafe(no_mangle)]
+pub unsafe extern "C" fn phy_get_ntx() -> u8 { 1 }
+#[cfg(all(feature = "blobs", not(feature = "sdk-c")))]
+#[unsafe(no_mangle)]
+pub unsafe extern "C" fn phy_get_antenna_set() -> u8 { 0 }
+#[cfg(all(feature = "blobs", not(feature = "sdk-c")))]
+#[unsafe(no_mangle)]
+pub unsafe extern "C" fn phy_get_mac_freq() -> u32 { 0 }

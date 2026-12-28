@@ -81,16 +81,14 @@ pub fn init_minimal() -> Result<(), InitError> {
         if raw::platform_chip_rf_init() != 0 {
             return Err(InitError::RfInitFailed);
         }
+        raw::intc_init();
         raw::_wifi_task_create();
         if raw::_fhost_init() != 0 {
             return Err(InitError::FhostInitFailed);
         }
         raw::wifi_mgmr_init();
     }
-    // Manager task start is best-effort in bring-up; some builds start it inside mgmr init.
-    unsafe {
-        let _ = raw::wifi_mgmr_task_start();
-    }
+    unsafe { let _ = raw::wifi_mgmr_task_start(); }
     Ok(())
 }
 
@@ -108,6 +106,24 @@ pub fn bind_wifi_irqs(wifi_ipc: Option<unsafe extern "C" fn()>, wifi: Option<uns
     if let Some(h) = wifi { hasard_rtos::bind_irq(70, h, 1); }
 }
 
+/// Bind macsw blob IRQ handler (native-rtos, WIP).
+/// `interrupt0_handler` is exported by libmacsw_bl616.a and dispatches the WiFi MAC INTC.
+#[cfg(all(feature = "blobs", feature = "native-rtos"))]
+pub fn bind_macsw_irq() {
+    unsafe extern "C" { fn interrupt0_handler(); }
+    // WIFI MAC IRQ line (PAC: WIFI = 70). Also bind IPC line defensively to same dispatcher? no.
+    hasard_rtos::bind_irq(70, interrupt0_handler, 1);
+}
+
+#[cfg(all(feature = "blobs", not(feature = "sdk-c")))]
+pub fn dbg_irq_attach() -> u32 { platform_shim::dbg_irq_attach() }
+#[cfg(all(feature = "blobs", not(feature = "sdk-c")))]
+pub fn dbg_irq_last() -> u32 { platform_shim::dbg_irq_last() }
+#[cfg(all(feature = "blobs", not(feature = "sdk-c")))]
+pub fn dbg_irq_enable() -> u32 { platform_shim::dbg_irq_enable() }
+#[cfg(all(feature = "blobs", not(feature = "sdk-c")))]
+pub fn dbg_printf() -> u32 { platform_shim::dbg_printf() }
+
 #[cfg(not(feature = "blobs"))]
 pub fn init_minimal() -> Result<(), InitError> {
     Err(InitError::NotSupportedWithoutBlobs)
@@ -119,6 +135,20 @@ pub fn init_step_rf() -> Result<(), InitError> {
     unsafe { if raw::platform_chip_rf_init() != 0 { return Err(InitError::RfInitFailed); } }
     Ok(())
 }
+#[cfg(all(feature = "blobs", not(feature = "sdk-c")))]
+pub fn init_step_intc() { unsafe { raw::intc_init(); } }
+#[cfg(all(feature = "blobs", not(feature = "sdk-c")))]
+pub fn init_step_macif() { unsafe { raw::macif_fhost_init(); } }
+#[cfg(all(feature = "blobs", not(feature = "sdk-c")))]
+pub fn init_step_net() -> i32 { unsafe { raw::net_init() } }
+#[cfg(all(feature = "blobs", not(feature = "sdk-c")))]
+pub fn init_step_cntrl() -> i32 { unsafe { raw::fhost_cntrl_init() } }
+#[cfg(all(feature = "blobs", not(feature = "sdk-c")))]
+pub fn init_step_rx() -> i32 { unsafe { raw::fhost_rx_init() } }
+#[cfg(all(feature = "blobs", not(feature = "sdk-c")))]
+pub fn init_step_tx() -> i32 { unsafe { raw::fhost_tx_init() } }
+#[cfg(all(feature = "blobs", not(feature = "sdk-c")))]
+pub fn init_step_wpa() -> i32 { unsafe { raw::fhost_wpa_init() } }
 #[cfg(feature = "blobs")]
 pub fn init_step_wifi_task() { unsafe { raw::_wifi_task_create(); } }
 #[cfg(feature = "blobs")]
@@ -127,7 +157,8 @@ pub fn init_step_fhost() -> Result<(), InitError> {
     Ok(())
 }
 #[cfg(feature = "blobs")]
-pub fn init_step_mgmr() -> Result<(), InitError> {
-    unsafe { raw::wifi_mgmr_init(); let _ = raw::wifi_mgmr_task_start(); }
-    Ok(())
-}
+pub fn init_step_mgmr_init() { unsafe { raw::wifi_mgmr_init(); } }
+#[cfg(feature = "blobs")]
+pub fn init_step_mgmr_start() { unsafe { let _ = raw::wifi_mgmr_task_start(); } }
+#[cfg(feature = "blobs")]
+pub fn init_step_mgmr() -> Result<(), InitError> { init_step_mgmr_init(); init_step_mgmr_start(); Ok(()) }

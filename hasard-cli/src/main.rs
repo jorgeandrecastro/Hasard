@@ -20,7 +20,7 @@ struct Cli {
 enum Command {
     /// Generate a new embedded project.
     #[command(
-        after_help = "Supported combinations:\n  esp32-c3:       ld2410c, ssd1306, quirky, gc9a01, adc1, pwm-led-fade, gpio-irq-button, temp-sensor, rng, timer, sha256\n  bl616:          quirky, ld2410c, gc9a01, boot-button, servo, flame-ssd1306, wdg-dma-ssd1306, trng, sha256, aes128, crypto, ssd1306-counter, rtos-ssd1306-counter, wifi-sdk-rust (WiFi/RTOS require Bouffalo Lab SDK)\n  pico2:          quirky\n  pico2-w:        quirky, quirky-pio\n  bk7238:         quirky\n  ch32v203c8t6:   ssd1306, aht10, lm75a, apds9960, apds9930, vl53l0x, ld2410c, uart-irq-ld2410c, uart-dma-tx, uart-dma-rx, uart-dma-irq, iwdg-reset, crc-test, tim2-capture, gpio-irq-button, adc1-pot, adc1-dma, spi1-loopback, pwm-led-fade, dma-mem2mem, spi1-dma-tx, spi1-dma-irq, spi1-dma-loopback, gc9a01-quirky\n  gd32vw553:      quirky, quirky-async, st7789v, iwdg-reset, pwm-led-fade, adc-temp, gpio-irq-button, uart-dma-rx, uart-dma-tx, uart-dma-async"
+        after_help = "Supported combinations:\n  esp32-c3:       ld2410c, ssd1306, quirky, gc9a01, adc1, pwm-led-fade, gpio-irq-button, temp-sensor, rng, timer, sha256\n  bl616:          quirky, ld2410c, gc9a01, boot-button, servo, flame-ssd1306, wdg-dma-ssd1306, trng, sha256, aes128, crypto, ssd1306-counter, rtos-ssd1306-counter, rtos-hasard-smoke, wifi-sdk-rust (WiFi/RTOS require Bouffalo Lab SDK)\n  pico2:          quirky\n  pico2-w:        quirky, quirky-pio\n  bk7238:         quirky\n  ch32v203c8t6:   ssd1306, aht10, lm75a, apds9960, apds9930, vl53l0x, ld2410c, uart-irq-ld2410c, uart-dma-tx, uart-dma-rx, uart-dma-irq, iwdg-reset, crc-test, tim2-capture, gpio-irq-button, adc1-pot, adc1-dma, spi1-loopback, pwm-led-fade, dma-mem2mem, spi1-dma-tx, spi1-dma-irq, spi1-dma-loopback, gc9a01-quirky\n  gd32vw553:      quirky, quirky-async, st7789v, iwdg-reset, pwm-led-fade, adc-temp, gpio-irq-button, uart-dma-rx, uart-dma-tx, uart-dma-async"
     )]
     New(NewArgs),
     /// Display Quirky, the Hasard mascot.
@@ -143,6 +143,8 @@ enum Example {
     Ssd1306Counter,
     #[value(name = "rtos-ssd1306-counter")]
     RtosSsd1306Counter,
+    #[value(name = "rtos-hasard-smoke")]
+    RtosHasardSmoke,
     #[value(name = "wifi-sdk-rust")]
     WifiSdkRust,
     #[value(name = "quirky")]
@@ -1770,6 +1772,28 @@ fn generate_project(args: NewArgs) -> Result<(), Box<dyn Error>> {
                 ),
             ],
         ),
+        (Chip::Bl616, Example::RtosHasardSmoke) => (
+            "bl616",
+            "rtos-hasard-smoke",
+            vec![
+                (
+                    "Cargo.toml",
+                    include_str!("../templates/bl616/rtos-hasard-smoke/Cargo.toml.template"),
+                ),
+                (
+                    "README.md",
+                    include_str!("../templates/bl616/rtos-hasard-smoke/README.md"),
+                ),
+                (
+                    ".cargo/config.toml",
+                    include_str!("../templates/bl616/rtos-hasard-smoke/.cargo/config.toml"),
+                ),
+                (
+                    "src/main.rs",
+                    include_str!("../templates/bl616/rtos-hasard-smoke/src/main.rs.template"),
+                ),
+            ],
+        ),
         (Chip::Pico2W, Example::Quirky) => (
             "pico2-w",
             "quirky",
@@ -2135,6 +2159,16 @@ fn generate_project(args: NewArgs) -> Result<(), Box<dyn Error>> {
             )
             .into());
         }
+        (Chip::Esp32C3, Example::RtosHasardSmoke)
+        | (Chip::Pico2, Example::RtosHasardSmoke)
+        | (Chip::Pico2W, Example::RtosHasardSmoke)
+        | (Chip::Ch32v203c8t6, Example::RtosHasardSmoke) => {
+            return Err(io::Error::new(
+                io::ErrorKind::InvalidInput,
+                "rtos-hasard-smoke is only available for bl616",
+            )
+            .into());
+        }
         (Chip::Esp32C3, Example::WifiSdkRust)
         | (Chip::Pico2, Example::WifiSdkRust)
         | (Chip::Pico2W, Example::WifiSdkRust)
@@ -2164,7 +2198,7 @@ fn generate_project(args: NewArgs) -> Result<(), Box<dyn Error>> {
         (Chip::Bl616, _) => {
             return Err(io::Error::new(
                 io::ErrorKind::InvalidInput,
-                "bl616 supports only the quirky, ld2410c, gc9a01, boot-button, servo, flame-ssd1306, wdg-dma-ssd1306, trng, sha256, aes128, ssd1306-counter, rtos-ssd1306-counter and wifi-sdk-rust examples",
+                "bl616 supports only the quirky, ld2410c, gc9a01, boot-button, servo, flame-ssd1306, wdg-dma-ssd1306, trng, sha256, aes128, ssd1306-counter, rtos-ssd1306-counter, rtos-hasard-smoke and wifi-sdk-rust examples",
             )
             .into());
         }
@@ -2196,7 +2230,11 @@ fn generate_project(args: NewArgs) -> Result<(), Box<dyn Error>> {
             return Err(io::Error::new(io::ErrorKind::InvalidInput, "bk7238 supports only the quirky example").into());
         }
         (_, Example::Crypto) => {
-            return Err(io::Error::new(io::ErrorKind::InvalidInput, "crypto example is currently available for bl616 only").into());
+            return Err(io::Error::new(
+                io::ErrorKind::InvalidInput,
+                "crypto example is currently available for bl616 only",
+            )
+            .into());
         }
     };
 
@@ -2297,6 +2335,11 @@ fn generate_project(args: NewArgs) -> Result<(), Box<dyn Error>> {
     if matches!(args.chip, Chip::Bl616) {
         if !matches!(args.example, Example::WifiSdkRust) {
             let (build, memory_x, flash_sh) = match args.example {
+                Example::RtosHasardSmoke => (
+                    include_str!("../templates/bl616/rtos-hasard-smoke/build.rs"),
+                    include_str!("../templates/bl616/rtos-hasard-smoke/memory.x"),
+                    include_str!("../templates/bl616/rtos-hasard-smoke/flash.sh"),
+                ),
                 Example::RtosSsd1306Counter => (
                     include_str!("../templates/bl616/rtos-ssd1306-counter/build.rs"),
                     include_str!("../templates/bl616/rtos-ssd1306-counter/memory.x"),

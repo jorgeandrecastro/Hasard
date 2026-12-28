@@ -8,20 +8,36 @@ Provide Rust glue so WiFi is exposed through `hasard-net-driver` /
 
 Status: scaffold / bring-up (not hardware-validated, not published).
 
-## Shape
+## RTOS backends (feature flag)
+- `sdk-c` / `sdk-rtos`: Bouffalo SDK FreeRTOS/C bring-up path (reference/stable path).
+- `native-rtos`: `hasard-rtos` native scheduler + `rtos_al` shim (WIP, no SDK FreeRTOS).
 
-- `new()` -> `(NetDriver, Control, Runner)`; `NetDriver` plugs into `hasard-net-async`.
-- `lwip_shim` (feature `blobs`): replaces SDK lwIP netif glue; routes RX to channel.
-- `rtos_shim` / `platform_shim` (feature `blobs`): linkable stubs for blob symbols (WIP).
-- `build.rs`: links prebuilt SDK libs when `BL_SDK_BASE`/`BL_WIFI_LIB_DIR` is set.
+Both coexist; select via Cargo features.
 
-## SDK blobs (BL616)
+## Build/link (BL616)
+```sh
+# native-rtos path (WIP)
+BL_SDK_BASE=/path/to/bouffalo_sdk \
+  cargo build --release --target riscv32imafc-unknown-none-elf \
+  --manifest-path hasard-bl61x-wifi/Cargo.toml \
+  --no-default-features --features blobs,native-rtos
+```
+Links (native path): `libfhost_bl616_default + libmacsw_bl616 + libmacsw_config_bl616_default` (do not also link `wl80211` to avoid duplicate macif symbols).
 
-- `components/wireless/wl80211/lib/libwl80211_bl616.a`
-- `components/wireless/wifi6/fhost/lib/libfhost_bl616_default.a`
-- (+ macsw/macsw_config/platform/fw/radio blobs as required by the final link)
+## Expected result (current native-rtos smoke binary)
+`/tmp/wifi-native` (built with `blobs,native-rtos`, calls `init_minimal()` then sleeps) is **link/flash smoke only**:
+- Build+link OK. Flash OK when bootloader handshake is done.
+- No visible OLED/UART proof of WiFi yet (RF/platform IRQ init incomplete on native path). A hang/crash on boot is possible.
+- Real validation target: scan/connect on BL616DK (hardware).
 
-## Notes
+## Flash gotcha (critical)
+- BL616 ROM bootloader needs BOOT held at reset (`BLFlashCommand` shows `cpu reset flag is False`). Do the sequence: **BOOT maintenu -> tap RESET -> relâcher BOOT -> Enter** when prompted.
+- WiFi/blob-linked ELF contains `SHAREDRAM` LOAD at RAM VMA (`0x62fc...`) with code at flash (`0xa000...`); plain `objcopy -O binary` fills the gap => ~1GB bin. Exclude RAM sections:
+```sh
+riscv64-unknown-elf-objcopy -O binary -R SHAREDRAM -R .bss -R .uninit -R .heap -R .stack app.elf app.bin
+```
 
-- Blobs are not standalone: they expect RTOS/macsw/platform symbols; the shim layer supplies/bridges them.
-- No commit/publish until validated on real hardware.
+## Notes / limits
+- `sdk-c`/SDK FreeRTOS path is the stable WiFi reference (uses Bouffalo platform init).
+- `native-rtos` (hasard-rtos) is validated for scheduler/tick/sleep/mutex on BL616, but **WiFi bring-up is blocked** without the proprietary RF/PHY/platform init and MAC IRQ wiring (blobs + phyrf/platform pieces). `init_minimal()` on native-rtos is smoke/debug only.
+- Blobs are proprietary (Bouffalo SDK); not reimplemented. No commit/publish until validated on real hardware.

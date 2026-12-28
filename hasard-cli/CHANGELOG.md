@@ -1,5 +1,15 @@
 # Changelog
 
+## 0.106.0
+
+### Added
+
+- `bl616` `rtos-hasard-smoke` template: native `hasard-rtos` (preemptive, no SDK/FreeRTOS) + HAL I2C/OLED + LED + `hasard-rtos::Mutex` + `now_ms/ticks` (time feature). HW-validated on BL616DK.
+
+### Notes
+
+- WiFi is **not** supported on native `hasard-rtos` yet (requires proprietary RF/PHY/platform init + MAC/WIFI IRQ wiring). Use `sdk-c/sdk-rtos` WiFi path for WiFi.
+
 ## 0.105.0
 
 ### Changed

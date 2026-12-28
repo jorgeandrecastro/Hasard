@@ -118,3 +118,16 @@ unsafe extern "C" {
     pub fn platform_chip_rf_init() -> i32;
     pub fn wifi_mgmr_set_ht40_enable(enable: u8) -> i32;
 }
+
+
+#[cfg(all(feature = "blobs", not(feature = "sdk-c")))]
+unsafe extern "C" {
+    pub fn intc_init();
+    pub fn macif_fhost_init();
+    pub fn net_init() -> i32;
+    pub fn fhost_cntrl_init() -> i32;
+    pub fn fhost_rx_init() -> i32;
+    pub fn fhost_tx_init() -> i32;
+    pub fn fhost_wpa_init() -> i32;
+    pub fn fhost_cntrl_start() -> i32;
+}
