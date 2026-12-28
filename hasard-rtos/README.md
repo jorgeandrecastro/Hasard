@@ -15,6 +15,11 @@ Not hardware-validated beyond basic OLED/LED smoke tests. Not published.
 - No task deletion; fixed static stacks (8 KiB) with canary pattern.
 - `rtos_al.rs` is a WIP ABI shim for Bouffalo WiFi blobs (not fully validated).
 
+## Optional Hasard integration
+
+- `features = ["sync"]`: depends on `hasard-sync` (usable with RTOS mutex/critical section).
+- `features = ["time"]`: provides a `hasard-time-driver` (tick-hz-100, 10ms) backed by the RTOS tick. The tick drains `hasard-time`/`embassy-time` wakes, so `Timer::after_*().await` works when polled from an RTOS task (minimal `block_on`/executor on a task). WIP: no dedicated async executor task integration yet.
+
 ## WiFi limit (current)
 - WiFi on BL61x depends on proprietary blobs **and** BL616 RF/PHY/platform init + real MAC/WIFI IRQ wiring. `native-rtos` cannot complete WiFi bring-up yet (blocks in blob init without RF/PHY/MAC IRQ).
 - Use `hasard-bl61x-wifi` feature `sdk-c/sdk-rtos` (SDK FreeRTOS path) for WiFi validation/bring-up. Keep `native-rtos` for non-WiFi Hasard integration and as the portable RTOS base.

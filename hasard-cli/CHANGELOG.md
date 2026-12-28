@@ -1,5 +1,15 @@
 # Changelog
 
+## 0.108.0
+
+### Added
+
+- `bl616` `rtos-async-timer` template: native `hasard-rtos` + `hasard-time::Timer::after_millis().await` (tick-hz-100, wakes drained on RTOS tick) polled in an RTOS task + OLED/LED. HW-validated on BL616DK (async/timer counters moving, heartbeat + LED blink).
+
+### Changed
+
+- BL616 native-RTOS templates bumped to `hasard-rtos 0.1.0`.
+
 ## 0.107.0
 
 ### Added
