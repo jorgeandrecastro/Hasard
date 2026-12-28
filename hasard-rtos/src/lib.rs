@@ -4,7 +4,7 @@
 pub mod port;
 pub mod sched;
 
-pub use sched::{spawn, start, yield_now, TaskId};
+pub use sched::{sleep_ms, sleep_ticks, spawn, spawn_prio, start, yield_now, Priority, TaskId};
 
 /// RTOS configuration.
 pub struct Config {

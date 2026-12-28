@@ -4,12 +4,14 @@ use crate::port::{self, Context, STACK_CANARY, STACK_WORDS, SyncCell};
 
 pub const MAX_TASKS: usize = 4;
 pub type TaskId = usize;
+pub type Priority = u8;
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 enum State {
     Empty,
     Ready,
     Running,
+    Sleeping,
 }
 
 #[repr(C)]
@@ -18,6 +20,8 @@ struct Task {
     stack: [usize; STACK_WORDS],
     state: State,
     id: TaskId,
+    priority: Priority,
+    wake_at: u32,
 }
 
 impl Task {
@@ -27,6 +31,8 @@ impl Task {
             stack: [STACK_CANARY; STACK_WORDS],
             state: State::Empty,
             id: 0,
+            priority: 0,
+            wake_at: 0,
         }
     }
 }
@@ -57,7 +63,6 @@ pub fn set_trace_uart(base: usize) {
     TRACE_UART.store(base, Ordering::Relaxed);
 }
 
-/// Trace one byte to UART (assumes UART already configured by bootloader/app).
 pub fn trace_byte(b: u8) {
     let base = TRACE_UART.load(Ordering::Relaxed);
     port::trace_byte(base, b);
@@ -72,11 +77,14 @@ pub fn trace_str(s: &str) {
     }
 }
 
-/// Spawn a task that never returns.
+/// Spawn a task that never returns (priority 1).
+pub fn spawn(entry: fn() -> !) -> TaskId { spawn_prio(entry, 1) }
+
+/// Spawn a task that never returns with explicit priority (higher = more important).
 ///
 /// # Panics
 /// Panics if task slots are full.
-pub fn spawn(entry: fn() -> !) -> TaskId {
+pub fn spawn_prio(entry: fn() -> !, priority: Priority) -> TaskId {
     SCHED.with(&SCHED_LOCK, |s| {
         assert!(s.count < MAX_TASKS, "rtos: task slots full");
         let id = s.count;
@@ -89,53 +97,94 @@ pub fn spawn(entry: fn() -> !) -> TaskId {
         }
         t.ctx = port::make_context(entry as usize, &mut t.stack);
         t.state = State::Ready;
+        t.priority = priority;
+        t.wake_at = 0;
         s.count += 1;
         id
     })
 }
 
-fn pick_next(s: &Scheduler) -> usize {
-    let n = s.count;
-    if n == 0 {
-        return 0;
-    }
-    let mut i = 1;
-    while i <= n {
-        let cand = (s.current + i) % n;
-        if s.tasks[cand].state == State::Ready || s.tasks[cand].state == State::Running {
-            return cand;
+fn wake_sleepers(s: &mut Scheduler, now: u32) {
+    let mut i = 0;
+    while i < s.count {
+        if s.tasks[i].state == State::Sleeping && now.wrapping_sub(s.tasks[i].wake_at) < 0x8000_0000 {
+            s.tasks[i].state = State::Ready;
         }
         i += 1;
+    }
+}
+
+fn pick_next(s: &mut Scheduler, now: u32) -> usize {
+    wake_sleepers(s, now);
+    let n = s.count;
+    if n == 0 { return 0; }
+    // highest priority among Ready/Running
+    let mut best_prio: i16 = -1;
+    let mut i = 0;
+    while i < n {
+        let st = s.tasks[i].state;
+        if st == State::Ready || st == State::Running {
+            let p = s.tasks[i].priority as i16;
+            if p > best_prio { best_prio = p; }
+        }
+        i += 1;
+    }
+    if best_prio < 0 { return s.current; }
+    // round-robin among best_prio, starting after current
+    let mut j = 1;
+    while j <= n {
+        let cand = (s.current + j) % n;
+        let st = s.tasks[cand].state;
+        if (st == State::Ready || st == State::Running) && (s.tasks[cand].priority as i16) == best_prio {
+            return cand;
+        }
+        j += 1;
     }
     s.current
 }
 
-/// Called by port yield asm. Saves old sp, picks next task, returns next sp.
+/// Called by trap handler (port). Interrupts are disabled in trap context on this hart.
 #[unsafe(no_mangle)]
-pub extern "C" fn hasard_rtos_schedule(old_sp: usize) -> usize {
+pub extern "C" fn schedule_on_trap(old_sp: usize, _from_tick: bool) -> usize {
     SCHED.with(&SCHED_LOCK, |s| {
+        let now = port::ticks();
         let cur = s.current;
         s.tasks[cur].ctx.sp = old_sp;
         if s.tasks[cur].state == State::Running {
             s.tasks[cur].state = State::Ready;
         }
-        let next = pick_next(s);
+        let next = pick_next(s, now);
         s.current = next;
         s.tasks[next].state = State::Running;
-        let new_sp = s.tasks[next].ctx.sp;
-        trace_byte(b'[');
-        trace_byte(b'0' + (cur as u8 % 10));
-        trace_byte(b'-');
-        trace_byte(b'>');
-        trace_byte(b'0' + (next as u8 % 10));
-        trace_byte(b']');
-        new_sp
+        s.tasks[next].ctx.sp
     })
+}
+
+pub fn sleep_ticks(ticks: u32) {
+    let wake_at = port::ticks().wrapping_add(ticks.max(1));
+    SCHED.with(&SCHED_LOCK, |s| {
+        let cur = s.current;
+        s.tasks[cur].wake_at = wake_at;
+        s.tasks[cur].state = State::Sleeping;
+    });
+    port::yield_now();
+}
+
+pub fn sleep_ms(ms: u32) {
+    let t = (ms + 9) / 10; // 10ms tick
+    sleep_ticks(t);
+}
+
+/// Start scheduler on current hart. Never returns.
+fn idle_task() -> ! {
+    loop { port::wfi(); }
 }
 
 /// Start scheduler on current hart. Never returns.
 pub fn start(cfg: crate::Config) -> ! {
     set_trace_uart(cfg.trace_uart_base);
+    // spawn idle task at lowest priority (0)
+    let _ = spawn_prio(idle_task, 0);
     let sp = SCHED.with(&SCHED_LOCK, |s| {
         assert!(s.count >= 1, "rtos: no tasks");
         s.current = 0;
@@ -144,6 +193,7 @@ pub fn start(cfg: crate::Config) -> ! {
         s.tasks[0].ctx.sp
     });
     trace_str("\n[rtos] start\n");
+    port::init_clic_timer();
     // SAFETY: sp points to a prepared context frame for task 0 on its static stack.
     unsafe { port::start_first(sp) }
 }
@@ -151,3 +201,7 @@ pub fn start(cfg: crate::Config) -> ! {
 pub fn yield_now() {
     port::yield_now();
 }
+
+pub fn ticks() -> u32 { port::ticks() }
+pub fn preempt_count() -> u32 { port::preempt_count() }
+

@@ -28,12 +28,10 @@ and crate directories use the same `hasard-*` spelling. Existing crate versions
 are kept unchanged. Update lockfiles and dependency declarations explicitly
 from `hazard3-*` / `hazard3_*` to `hasard-*` / `hasard_*`.
 
-Cette migration est effectuée pour éviter toute confusion avec les équipes
-Raspberry Pi et avec leurs projets. Elle évite également d’avoir à justifier
-le nom du projet à chaque fois. Cette décision est prise maintenant, avant que
-le nom ancien ne se répande davantage : après cette période, une migration
-accumulerait une dette technique importante et deviendrait beaucoup plus
-difficile à réaliser.
+This migration avoids confusion with Raspberry Pi teams and their projects,
+and prevents the project name from needing repeated explanation. It is being
+performed before the old name becomes widespread; delaying it would add
+technical and ecosystem migration debt.
 
 <p align="center"><b>5 RISC-V platforms + standalone BK7238 port · 1 CLI · async Rust on RISC-V</b></p>
 
@@ -79,9 +77,8 @@ difficile à réaliser.
   `hasard-executor` integration are not supported. See the
   [`hasard-bk7238-hal` README](hasard-bk7238-hal/README.md) for bring-up
   fixes, pin muxing, backup/flash procedure and limitations.
-- Published in order: `hasard-bk7238-pac` 0.1.0, then
-  `hasard-bk7238-hal` 0.1.0, then `hasard-cli` 0.94.0 and later releases
-  through 0.105.0.
+- `hasard-bk7238-pac` 0.1.0, `hasard-bk7238-hal` 0.1.0 and
+  `hasard-cli` 0.105.0 are the currently documented published versions.
 
 ### GD32VW553 status
 
@@ -98,6 +95,10 @@ templates. The chip's Wi-Fi/BLE radio is not yet supported by the HAL.
 
 ### ESP32-C3 hardware additions
 
+- HAL 0.15.0–0.24.0 adds hardware crypto and platform facilities: RNG,
+  AES-128/256 ECB/CBC/CTR/GCM/CCM/CMAC, HMAC-SHA1/224/256, SHA-1/224/256,
+  eFuse-backed HMAC-SHA256 and RSA modular exponentiation. The shared
+  `crypto` feature registers the available `hasard-crypto` drivers.
 - HAL 0.24.0 adds read-only eFuse access, WDT refresh/reset support and
   SYSTIMER counter reads, keeping the CLI ESP32-C3 templates on the latest HAL.
 - HAL 0.5.0 adds ADC1 blocking and IRQ-driven one-shot reads on GPIO0-GPIO5,
@@ -123,6 +124,10 @@ templates. The chip's Wi-Fi/BLE radio is not yet supported by the HAL.
   The `crypto` template combines SHA-256, AES-128-GCM and TRNG on an SSD1306.
   Templates are pinned to `hasard-bl61x-hal` 0.26.0 and are flashed through
   the Bouffalo Lab SDK `flash.sh`.
+- The BL616 crypto APIs are blocking. PKA/ECC/RSA is not exposed as a supported
+  API, AES-192 is not implemented, and AES-GCM is limited to 96-bit IVs and
+  16-byte-aligned AAD/plaintext/ciphertext lengths. No secure-boot or OTP-key
+  helper is part of the current HAL.
 
 ### Native RTOS (experimental)
 
@@ -406,7 +411,7 @@ dependencies. Check crates.io for each package's availability.
 
 ### Current published versions
 
-Latest local ecosystem versions updated on **2026-12-27**. Crates are versioned
+Latest local ecosystem versions updated on **2026-12-28**. Crates are versioned
 independently; use the relevant crate README for setup and feature requirements.
 
 | Area | Packages |
@@ -549,8 +554,8 @@ exhaustive peripheral or hardware-support matrix.
 - **ESP32-C3 HAL:** `hasard-esp32-c3-hal` 0.24.0 release builds on
   `riscv32imc-unknown-none-elf`. Hardware validation covers ADC1 blocking and
   IRQ reads, LEDC PWM fade on GPIO8, GPIO9 BOOT-button IRQ waits, UART, I2C,
-  SPI2 loopback, temperature/RNG/SYSTIMER/SHA-256 templates and WDT/eFuse
-  access; see the
+  SPI2 loopback, temperature/RNG/SYSTIMER/SHA-256 templates, WDT/eFuse access,
+  and the SHA/AES/HMAC/RSA crypto accelerators; see the
   [`hasard-esp32-c3-hal` README](hasard-esp32-c3-hal/README.md).
 - **GD32VW553 PAC/HAL:** HAL 0.17.0 provides I2C, UART, GPIO, SPI, DMA, PWM,
   watchdog, ADC, SysTimer, timer capture and TRNG drivers. Hardware validation
