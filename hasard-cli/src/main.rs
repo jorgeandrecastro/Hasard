@@ -145,6 +145,9 @@ enum Example {
     RtosSsd1306Counter,
     #[value(name = "rtos-hasard-smoke")]
     RtosHasardSmoke,
+    /// Native RTOS + hasard-sync Signal + TRNG/SHA256 crypto smoke (no SDK/FreeRTOS)
+    #[value(name = "rtos-sync-crypto")]
+    RtosSyncCrypto,
     #[value(name = "wifi-sdk-rust")]
     WifiSdkRust,
     #[value(name = "quirky")]
@@ -1794,6 +1797,28 @@ fn generate_project(args: NewArgs) -> Result<(), Box<dyn Error>> {
                 ),
             ],
         ),
+        (Chip::Bl616, Example::RtosSyncCrypto) => (
+            "bl616",
+            "rtos-sync-crypto",
+            vec![
+                (
+                    "Cargo.toml",
+                    include_str!("../templates/bl616/rtos-sync-crypto/Cargo.toml.template"),
+                ),
+                (
+                    "README.md",
+                    include_str!("../templates/bl616/rtos-sync-crypto/README.md"),
+                ),
+                (
+                    ".cargo/config.toml",
+                    include_str!("../templates/bl616/rtos-sync-crypto/.cargo/config.toml"),
+                ),
+                (
+                    "src/main.rs",
+                    include_str!("../templates/bl616/rtos-sync-crypto/src/main.rs.template"),
+                ),
+            ],
+        ),
         (Chip::Pico2W, Example::Quirky) => (
             "pico2-w",
             "quirky",
@@ -2169,6 +2194,16 @@ fn generate_project(args: NewArgs) -> Result<(), Box<dyn Error>> {
             )
             .into());
         }
+        (Chip::Esp32C3, Example::RtosSyncCrypto)
+        | (Chip::Pico2, Example::RtosSyncCrypto)
+        | (Chip::Pico2W, Example::RtosSyncCrypto)
+        | (Chip::Ch32v203c8t6, Example::RtosSyncCrypto) => {
+            return Err(io::Error::new(
+                io::ErrorKind::InvalidInput,
+                "rtos-sync-crypto is only available for bl616",
+            )
+            .into());
+        }
         (Chip::Esp32C3, Example::WifiSdkRust)
         | (Chip::Pico2, Example::WifiSdkRust)
         | (Chip::Pico2W, Example::WifiSdkRust)
@@ -2198,7 +2233,7 @@ fn generate_project(args: NewArgs) -> Result<(), Box<dyn Error>> {
         (Chip::Bl616, _) => {
             return Err(io::Error::new(
                 io::ErrorKind::InvalidInput,
-                "bl616 supports only the quirky, ld2410c, gc9a01, boot-button, servo, flame-ssd1306, wdg-dma-ssd1306, trng, sha256, aes128, ssd1306-counter, rtos-ssd1306-counter, rtos-hasard-smoke and wifi-sdk-rust examples",
+                "bl616 supports only the quirky, ld2410c, gc9a01, boot-button, servo, flame-ssd1306, wdg-dma-ssd1306, trng, sha256, aes128, ssd1306-counter, rtos-ssd1306-counter, rtos-hasard-smoke, rtos-sync-crypto and wifi-sdk-rust examples",
             )
             .into());
         }
@@ -2339,6 +2374,11 @@ fn generate_project(args: NewArgs) -> Result<(), Box<dyn Error>> {
                     include_str!("../templates/bl616/rtos-hasard-smoke/build.rs"),
                     include_str!("../templates/bl616/rtos-hasard-smoke/memory.x"),
                     include_str!("../templates/bl616/rtos-hasard-smoke/flash.sh"),
+                ),
+                Example::RtosSyncCrypto => (
+                    include_str!("../templates/bl616/rtos-sync-crypto/build.rs"),
+                    include_str!("../templates/bl616/rtos-sync-crypto/memory.x"),
+                    include_str!("../templates/bl616/rtos-sync-crypto/flash.sh"),
                 ),
                 Example::RtosSsd1306Counter => (
                     include_str!("../templates/bl616/rtos-ssd1306-counter/build.rs"),

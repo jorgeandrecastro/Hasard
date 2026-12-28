@@ -1,0 +1,123 @@
+#![no_std]
+#![no_main]
+
+use core::sync::atomic::{AtomicU32, Ordering};
+use embedded_hal::i2c::I2c;
+use hasard_bl61x_hal::gpio::Output;
+use hasard_bl61x_hal::i2c::{Config as I2cConfig, I2c0};
+use hasard_bl61x_hal::pac;
+use hasard_bl61x_hal::sha::{Sha, ShaMode};
+use hasard_bl61x_hal::time::{khz, mhz};
+use hasard_bl61x_hal::trng::Trng;
+use hasard_rtos::{spawn_prio, start, Config, Mutex};
+use hasard_sync::blocking_mutex::raw::CriticalSectionRawMutex;
+use hasard_sync::signal::Signal;
+use panic_halt as _;
+
+const ADDR: u8 = 0x3C;
+static COUNTER: Mutex<u32> = Mutex::new(0);
+static DONE_SHA: AtomicU32 = AtomicU32::new(0);
+static DONE_TRNG: AtomicU32 = AtomicU32::new(0);
+static ERR: AtomicU32 = AtomicU32::new(0);
+static LAST_RND: AtomicU32 = AtomicU32::new(0);
+static WORK: Signal<CriticalSectionRawMutex, u32> = Signal::new();
+
+fn cmd(i2c: &mut I2c0, c: u8) { let _ = i2c.write(ADDR, &[0x00, c]); }
+fn init_oled(i2c: &mut I2c0) {
+    for c in [0xAEu8,0xD5,0x80,0xA8,0x3F,0xD3,0x00,0x40,0x8D,0x14,0x20,0x00,0xA1,0xC8,0xDA,0x12,0x81,0xCF,0xD9,0xF1,0xDB,0x40,0xA4,0xA6,0xAF] { cmd(i2c,c); }
+}
+fn set_page_col(i2c: &mut I2c0, page: u8, col: u8) { cmd(i2c, 0xB0 + page); cmd(i2c, col & 0x0F); cmd(i2c, 0x10 + ((col >> 4) & 0x0F)); }
+fn fill_page(i2c: &mut I2c0, page: u8, val: u8) {
+    set_page_col(i2c,page,0); let mut x=0; while x<128 { let mut buf=[0u8;17]; buf[0]=0x40; for i in 0..16 { buf[1+i]=val; } let _=i2c.write(ADDR,&buf); x+=16; }
+}
+fn digit4(i2c: &mut I2c0, page: u8, col: u8, mut v: u32) {
+    let font: [[u8;3];10] = [
+        [0x7E,0x42,0x7E],[0x00,0x7E,0x00],[0x72,0x52,0x5E],[0x52,0x52,0x7E],[0x1E,0x10,0x7E],
+        [0x5E,0x52,0x72],[0x7E,0x52,0x72],[0x02,0x02,0x7E],[0x7E,0x52,0x7E],[0x5E,0x52,0x7E],
+    ];
+    let mut d=[0u32;4];
+    for i in (0..4).rev() { d[i]=v%10; v/=10; }
+    let mut buf=[0u8;1+4*4]; buf[0]=0x40; let mut p=1;
+    for i in 0..4 { let g=font[d[i] as usize]; buf[p]=g[0]; buf[p+1]=g[1]; buf[p+2]=g[2]; buf[p+3]=0; p+=4; }
+    set_page_col(i2c,page,col); let _=i2c.write(ADDR,&buf);
+}
+fn text(i2c: &mut I2c0, page: u8, col: u8, s: &str) {
+    fn glyph(c: u8) -> [u8;5] {
+        match c {
+            b'H' => [0x7F,0x08,0x08,0x08,0x7F], b'A' => [0x7E,0x11,0x11,0x11,0x7E], b'S' => [0x46,0x49,0x49,0x49,0x31],
+            b'R' => [0x7F,0x09,0x19,0x29,0x46], b'D' => [0x7F,0x41,0x41,0x22,0x1C], b'T' => [0x01,0x01,0x7F,0x01,0x01],
+            b'O' => [0x3E,0x41,0x41,0x41,0x3E], b'C' => [0x3E,0x41,0x41,0x41,0x22], b'Y' => [0x07,0x08,0x70,0x08,0x07],
+            b'P' => [0x7F,0x09,0x09,0x09,0x06], b'N' => [0x7F,0x04,0x08,0x10,0x7F], b'G' => [0x3E,0x41,0x49,0x49,0x7A],
+            b'E' => [0x7F,0x49,0x49,0x49,0x41], b' ' => [0x00,0x00,0x00,0x00,0x00],
+            _ => [0x00,0x00,0x00,0x00,0x00],
+        }
+    }
+    set_page_col(i2c,page,col);
+    let mut buf=[0u8;1+6*11]; buf[0]=0x40; let mut p=1;
+    for b in s.bytes().take(11) { let g=glyph(b); for k in 0..5 { buf[p]=g[k]; p+=1; } buf[p]=0; p+=1; }
+    let _=i2c.write(ADDR,&buf[..p]);
+}
+
+fn crypto_task() -> ! {
+    let mut trng = Trng::new();
+    let mut n: u32 = 0;
+    let mut out = [0u8; 32];
+    loop {
+        n = n.wrapping_add(1);
+        // SHA-256 over counter (SEC_ENG)
+        if Sha::digest(ShaMode::Sha256, &n.to_le_bytes(), &mut out).is_ok() {
+            DONE_SHA.fetch_add(1, Ordering::Relaxed);
+        } else { ERR.fetch_add(1, Ordering::Relaxed); }
+        // TRNG sample
+        match trng.random_u32() {
+            Ok(v) => { DONE_TRNG.fetch_add(1, Ordering::Relaxed); LAST_RND.store(v, Ordering::Relaxed); WORK.signal(v); }
+            Err(_) => { ERR.fetch_add(1, Ordering::Relaxed); }
+        }
+        { let mut g = COUNTER.lock(); *g = g.wrapping_add(1); }
+        hasard_rtos::sleep_ms(150);
+    }
+}
+
+fn oled_task() -> ! {
+    let peripherals = unsafe { pac::Peripherals::steal() };
+    let mut i2c = I2c0::new(peripherals.i2c0, peripherals.glb, I2cConfig::new(mhz(40)).frequency(khz(100))).expect("i2c");
+    init_oled(&mut i2c);
+    for p in 0..8 { fill_page(&mut i2c,p,0); }
+    text(&mut i2c, 0, 0, "SYNC CRYPTO");
+    let mut hb = false;
+    loop {
+        let _ = WORK.try_take(); // exercise hasard-sync Signal
+        let count = *COUNTER.lock();
+        let ms = hasard_rtos::now_ms();
+        digit4(&mut i2c, 2, 0, DONE_SHA.load(Ordering::Relaxed).min(9999));
+        digit4(&mut i2c, 2, 40, DONE_TRNG.load(Ordering::Relaxed).min(9999));
+        digit4(&mut i2c, 4, 0, (count).min(9999));
+        digit4(&mut i2c, 4, 40, (LAST_RND.load(Ordering::Relaxed) & 0xFFFF).min(9999));
+        digit4(&mut i2c, 6, 40, (ms / 100).min(9999));
+        hb = !hb;
+        set_page_col(&mut i2c, 6, 0);
+        let v = if hb { 0xFFu8 } else { 0x00u8 };
+        let _ = i2c.write(ADDR, &[0x40, v, v, v, v, 0,0,0,0]);
+        hasard_rtos::sleep_ms(200);
+    }
+}
+
+fn led_task() -> ! {
+    let mut led = Output::new(12, false);
+    let mut on = false;
+    loop {
+        on = !on;
+        if on { led.set_high(); } else { led.set_low(); }
+        hasard_rtos::sleep_ms(300);
+    }
+}
+
+#[riscv_rt::entry]
+fn main() -> ! {
+    // prove integration compiles
+    let _ = core::mem::size_of::<hasard_sync::signal::Signal<CriticalSectionRawMutex, u32>>();
+    spawn_prio(crypto_task, 2);
+    spawn_prio(oled_task, 1);
+    spawn_prio(led_task, 3);
+    start(Config { trace_uart_base: 0x2000_A000 })
+}

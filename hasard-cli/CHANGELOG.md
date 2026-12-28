@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.107.0
+
+### Added
+
+- `bl616` `rtos-sync-crypto` template: native `hasard-rtos` + `hasard-sync::Signal` + `Mutex` + SEC_ENG TRNG/SHA-256 under scheduler + OLED/LED. HW-validated on BL616DK (counters moving, heartbeat + LED blink).
+
 ## 0.106.0
 
 ### Added
