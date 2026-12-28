@@ -12,13 +12,17 @@ publish = false
 default = []
 # Enable FFI/shim symbols for linking against Bouffalo proprietary WiFi blobs.
 blobs = []
-# Hybrid mode (preferred): compile Bouffalo SDK C bring-up (rtos/platform). WIP.
+# SDK FreeRTOS/bring-up path (Bouffalo SDK C bridge). Stable reference path.
 sdk-c = ["blobs", "dep:hasard-bl61x-rtos-ffi", "hasard-bl61x-rtos-ffi?/sdk-c"]
+sdk-rtos = ["sdk-c"]
+# Native hasard-rtos backend for rtos_al symbols (no SDK FreeRTOS). WIP.
+native-rtos = ["blobs", "dep:hasard-rtos"]
 
 [dependencies]
 hasard-net-driver = { version = "0.3.2", path = "../hasard-net/hasard-net-driver" }
 hasard-net-driver-channel = { version = "0.5.1", path = "../hasard-net-driver-channel" }
 hasard-bl61x-rtos-ffi = { version = "0.1.0", path = "../hasard-bl61x-rtos-ffi", optional = true, default-features = false }
+hasard-rtos = { version = "0.0.1", path = "../hasard-rtos", optional = true, default-features = false, features = ["bl616"] }
 hasard-sync = { version = "0.3.2", path = "../hasard-sync" }
 
 [build-dependencies]

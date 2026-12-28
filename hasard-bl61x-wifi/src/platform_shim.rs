@@ -153,6 +153,8 @@ pub unsafe extern "C" fn async_post_event(_catalogue: i32, code: i32, _arg: u32)
 #[unsafe(no_mangle)]
 pub unsafe extern "C" fn async_register_event_filter(_catalogue: i32, _cb: *mut c_void, _priv: *mut c_void) -> i32 { 0 }
 
+// wifi_mgmr_set_ht40_enable provided by libfhost
+
 #[unsafe(no_mangle)]
 pub unsafe extern "C" fn strcmp(a: *const u8, b: *const u8) -> i32 {
     let mut i = 0usize;
@@ -249,8 +251,9 @@ pub unsafe extern "C" fn platform_chip_rf_init() -> i32 { 0 }
 #[cfg(not(feature = "sdk-c"))]
 #[unsafe(no_mangle)]
 pub unsafe extern "C" fn _wifi_task_create() {}
-#[unsafe(no_mangle)]
-pub unsafe extern "C" fn wifi_mgmr_set_ht40_enable(_enable: u8) -> i32 { 0 }
+// symbol provided by WiFi blobs (libfhost) in real link; keep weak-ish by not defining when linking full blobs.
+// (left out intentionally)
+
 #[cfg(not(feature = "sdk-c"))]
 #[cfg(not(feature = "sdk-c"))]
 #[unsafe(no_mangle)]

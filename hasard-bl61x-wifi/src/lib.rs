@@ -17,8 +17,10 @@ mod lwip_shim;
 #[cfg(feature = "blobs")]
 mod platform_shim;
 pub mod raw;
-#[cfg(all(feature = "blobs", not(feature = "sdk-c")))]
+#[cfg(all(feature = "blobs", not(feature = "sdk-c"), not(feature = "native-rtos")))]
 mod rtos_shim;
+#[cfg(all(feature = "blobs", feature = "native-rtos"))]
+pub use hasard_rtos::rtos_al;
 mod control;
 mod runner;
 pub mod c_ffi;
@@ -96,6 +98,14 @@ pub fn init_minimal() -> Result<(), InitError> {
 pub fn init_minimal() -> Result<(), InitError> {
     let rc = unsafe { c_ffi::hasard_c_wifi_init() };
     if rc == 0 { Ok(()) } else { Err(InitError::NotSupportedWithoutBlobs) }
+}
+
+/// Bind known WiFi/MAC CLIC IRQ lines to provided handlers (native-rtos path).
+/// Lines per hasard-bl61x-pac interrupt.rs: WIFI=70, WIFI_IPC=79, WIFI_TBTT_SLEEP=24, WIFI_TBTT_WAKEUP=35.
+#[cfg(feature = "native-rtos")]
+pub fn bind_wifi_irqs(wifi_ipc: Option<unsafe extern "C" fn()>, wifi: Option<unsafe extern "C" fn()>) {
+    if let Some(h) = wifi_ipc { hasard_rtos::bind_irq(79, h, 1); }
+    if let Some(h) = wifi { hasard_rtos::bind_irq(70, h, 1); }
 }
 
 #[cfg(not(feature = "blobs"))]

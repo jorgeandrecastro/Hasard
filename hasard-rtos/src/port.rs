@@ -55,6 +55,30 @@ const TICK_DELTA: u32 = TICK_DIV / TICK_HZ;
 static TICKS: AtomicU32 = AtomicU32::new(0);
 static PREEMPT_COUNT: AtomicU32 = AtomicU32::new(0);
 
+type IrqHandler = unsafe extern "C" fn();
+static mut IRQ_HANDLERS: [usize; CLIC_LINES] = [0; CLIC_LINES];
+
+pub fn bind_irq(line: usize, handler: IrqHandler, priority: u8) {
+    if line >= CLIC_LINES { return; }
+    let nlbits = unsafe { (read32(CLICINFO) >> 21) & 0xf };
+    let shift = 8u32.saturating_sub(nlbits);
+    let pri: u8 = if shift >= 8 { priority.max(1) } else { priority.max(1) << shift };
+    // SAFETY: CLIC MMIO + handler table (single-core init discipline).
+    unsafe {
+        IRQ_HANDLERS[line] = handler as *const () as usize;
+        write8(clicint(line, CLICINT_IP), 0);
+        write8(clicint(line, CLICINT_ATTR), 0);
+        write8(clicint(line, CLICINT_CTL), pri);
+        write8(clicint(line, CLICINT_IE), 1);
+    }
+}
+
+pub fn enable_irq(line: usize, en: bool) {
+    if line >= CLIC_LINES { return; }
+    // SAFETY: CLIC MMIO.
+    unsafe { write8(clicint(line, CLICINT_IE), if en { 1 } else { 0 }); }
+}
+
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct Context { pub sp: usize }
@@ -397,8 +421,13 @@ pub extern "C" fn hasard_rtos_trap_dispatch(sp: usize, mcause: usize) -> usize {
             unsafe { write8(clicint(TIMER0_CH0_LINE, CLICINT_IP), 0); }
             return crate::sched::schedule_on_trap(sp, true);
         }
-        // msip/software or other: clear pending and continue
+        // other IRQ: dispatch registered handler if any, clear pending
         if code < CLIC_LINES {
+            let h = unsafe { IRQ_HANDLERS[code] };
+            if h != 0 {
+                let f: IrqHandler = unsafe { core::mem::transmute::<usize, IrqHandler>(h) };
+                unsafe { f(); }
+            }
             unsafe { write8(clicint(code, CLICINT_IP), 0); }
         }
         return sp;
@@ -507,6 +536,10 @@ pub fn wfi() {
     // SAFETY: wait for interrupt; used by idle task only.
     unsafe { core::arch::asm!("wfi", options(nomem, nostack)); }
 }
+
+pub fn irq_disable() -> usize { cs_enter() }
+pub fn irq_restore(prev: usize) { cs_exit(prev) }
+
 
 pub fn trace_byte(uart_base: usize, b: u8) {
     // SAFETY: uart_base is valid UART MMIO base (BL616 UART0 0x2000_A000). Offsets per PAC.

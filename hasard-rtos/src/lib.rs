@@ -3,8 +3,10 @@
 
 pub mod port;
 pub mod sched;
+pub mod sync;
 
 pub use sched::{sleep_ms, sleep_ticks, spawn, spawn_prio, start, yield_now, Priority, TaskId};
+pub use sync::Mutex;
 
 /// RTOS configuration.
 pub struct Config {
@@ -17,3 +19,11 @@ impl Default for Config {
         Self { trace_uart_base: 0x2000_A000 }
     }
 }
+pub mod rtos_al;
+
+/// Bind a CLIC IRQ line to a handler (for WiFi/MAC blob IRQs). Use with care.
+pub fn bind_irq(line: usize, handler: unsafe extern "C" fn(), priority: u8) {
+    port::bind_irq(line, handler, priority);
+}
+pub fn enable_irq(line: usize, en: bool) { port::enable_irq(line, en); }
+

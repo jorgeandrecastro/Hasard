@@ -2,7 +2,7 @@ use core::sync::atomic::{AtomicBool, AtomicUsize, Ordering};
 
 use crate::port::{self, Context, STACK_CANARY, STACK_WORDS, SyncCell};
 
-pub const MAX_TASKS: usize = 4;
+pub const MAX_TASKS: usize = 12;
 pub type TaskId = usize;
 pub type Priority = u8;
 
@@ -22,6 +22,8 @@ struct Task {
     id: TaskId,
     priority: Priority,
     wake_at: u32,
+    notify_pending: u32,
+    notify_waiting: bool,
 }
 
 impl Task {
@@ -33,6 +35,8 @@ impl Task {
             id: 0,
             priority: 0,
             wake_at: 0,
+            notify_pending: 0,
+            notify_waiting: false,
         }
     }
 }
@@ -174,6 +178,40 @@ pub fn sleep_ms(ms: u32) {
     let t = (ms + 9) / 10; // 10ms tick
     sleep_ticks(t);
 }
+
+pub fn current_task_id() -> TaskId {
+    SCHED.with(&SCHED_LOCK, |s| s.current)
+}
+
+pub fn task_init_notification(task: TaskId) {
+    SCHED.with(&SCHED_LOCK, |s| { if task < s.count { s.tasks[task].notify_pending = 0; s.tasks[task].notify_waiting = false; } });
+}
+
+pub fn task_notify(task: TaskId) {
+    SCHED.with(&SCHED_LOCK, |s| {
+        if task < s.count {
+            s.tasks[task].notify_pending = s.tasks[task].notify_pending.saturating_add(1);
+            if s.tasks[task].notify_waiting { s.tasks[task].notify_waiting = false; s.tasks[task].state = State::Ready; }
+        }
+    });
+}
+
+pub fn task_wait_notification(timeout_ms: i32) -> u32 {
+    let start = port::ticks();
+    let timeout_ticks = if timeout_ms < 0 { u32::MAX } else { ((timeout_ms as u32) + 9) / 10 };
+    loop {
+        let got = SCHED.with(&SCHED_LOCK, |s| {
+            let cur = s.current;
+            let p = s.tasks[cur].notify_pending;
+            if p > 0 { s.tasks[cur].notify_pending = 0; Some(p) } else { s.tasks[cur].notify_waiting = true; s.tasks[cur].state = State::Sleeping; s.tasks[cur].wake_at = start.wrapping_add(timeout_ticks); None }
+        });
+        if let Some(p) = got { return p; }
+        if timeout_ms == 0 { return 0; }
+        if timeout_ms >= 0 && port::ticks().wrapping_sub(start) >= timeout_ticks { return 0; }
+        port::yield_now();
+    }
+}
+
 
 /// Start scheduler on current hart. Never returns.
 fn idle_task() -> ! {

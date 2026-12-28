@@ -24,8 +24,8 @@ fn main() {
     for rel in libs.split(',').map(str::trim).filter(|s| !s.is_empty()) {
         println!("cargo:rustc-link-search=native={}", base.join(rel).display());
     }
+    // Match SDK wifi_sta link set (map shows fhost+macsw; wl80211 overlaps fhost and causes duplicate symbols).
     for lib in [
-        "wl80211_bl616",
         "fhost_bl616_default",
         "macsw_bl616",
         "macsw_config_bl616_default",
