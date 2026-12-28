@@ -9,6 +9,7 @@ publish = false
 
 [features]
 default = ["bl616"]
-bl616 = []
+bl616 = ["dep:hasard-bl61x-pac"]
 
 [dependencies]
+hasard-bl61x-pac = { path = "../hasard-bl61x-pac", default-features = false, features = ["bl616", "rt", "critical-section"], optional = true }
