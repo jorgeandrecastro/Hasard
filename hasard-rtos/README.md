@@ -18,7 +18,7 @@ Not hardware-validated beyond basic OLED/LED smoke tests. Not published.
 ## Optional Hasard integration
 
 - `features = ["sync"]`: depends on `hasard-sync` (usable with RTOS mutex/critical section).
-- `features = ["time"]`: provides a `hasard-time-driver` (tick-hz-100, 10ms) backed by the RTOS tick. The tick drains `hasard-time`/`embassy-time` wakes, so `Timer::after_*().await` works when polled from an RTOS task (minimal `block_on`/executor on a task). WIP: no dedicated async executor task integration yet.
+- `features = ["time"]`: provides a `hasard-time-driver` (tick-hz-100, 10ms) backed by the RTOS tick. The tick drains `hasard-time`/`embassy-time` wakes, so `Timer::after_*().await` works when polled from an RTOS task (minimal `block_on` or a `hasard-executor` raw executor running in an RTOS task with pender -> `task_notify`).
 
 ## WiFi limit (current)
 - WiFi on BL61x depends on proprietary blobs **and** BL616 RF/PHY/platform init + real MAC/WIFI IRQ wiring. `native-rtos` cannot complete WiFi bring-up yet (blocks in blob init without RF/PHY/MAC IRQ).

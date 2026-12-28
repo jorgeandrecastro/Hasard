@@ -1,0 +1,124 @@
+#![no_std]
+#![no_main]
+
+use core::sync::atomic::{AtomicU32, Ordering};
+
+use embedded_hal::i2c::I2c;
+use hasard_bl61x_hal::gpio::Output;
+use hasard_bl61x_hal::i2c::{Config as I2cConfig, I2c0};
+use hasard_bl61x_hal::pac;
+use hasard_bl61x_hal::time::{khz, mhz};
+use hasard_executor::raw::Executor;
+use hasard_rtos::{spawn_prio, start, task_init_notification, task_notify, task_wait_notification, Config, TaskId};
+use hasard_time::Timer;
+use panic_halt as _;
+use static_cell::StaticCell;
+
+const ADDR: u8 = 0x3C;
+static ASYNC_DONE: AtomicU32 = AtomicU32::new(0);
+static EXEC_TASK: AtomicU32 = AtomicU32::new(u32::MAX);
+
+fn cmd(i2c: &mut I2c0, c: u8) { let _ = i2c.write(ADDR, &[0x00, c]); }
+fn init_oled(i2c: &mut I2c0) {
+    for c in [0xAEu8,0xD5,0x80,0xA8,0x3F,0xD3,0x00,0x40,0x8D,0x14,0x20,0x00,0xA1,0xC8,0xDA,0x12,0x81,0xCF,0xD9,0xF1,0xDB,0x40,0xA4,0xA6,0xAF] { cmd(i2c,c); }
+}
+fn set_page_col(i2c: &mut I2c0, page: u8, col: u8) { cmd(i2c, 0xB0 + page); cmd(i2c, col & 0x0F); cmd(i2c, 0x10 + ((col >> 4) & 0x0F)); }
+fn fill_page(i2c: &mut I2c0, page: u8, val: u8) {
+    set_page_col(i2c,page,0); let mut x=0; while x<128 { let mut buf=[0u8;17]; buf[0]=0x40; for i in 0..16 { buf[1+i]=val; } let _=i2c.write(ADDR,&buf); x+=16; }
+}
+fn digit4(i2c: &mut I2c0, page: u8, col: u8, mut v: u32) {
+    let font: [[u8;3];10] = [
+        [0x7E,0x42,0x7E],[0x00,0x7E,0x00],[0x72,0x52,0x5E],[0x52,0x52,0x7E],[0x1E,0x10,0x7E],
+        [0x5E,0x52,0x72],[0x7E,0x52,0x72],[0x02,0x02,0x7E],[0x7E,0x52,0x7E],[0x5E,0x52,0x7E],
+    ];
+    let mut d=[0u32;4];
+    for i in (0..4).rev() { d[i]=v%10; v/=10; }
+    let mut buf=[0u8;1+4*4]; buf[0]=0x40; let mut p=1;
+    for i in 0..4 { let g=font[d[i] as usize]; buf[p]=g[0]; buf[p+1]=g[1]; buf[p+2]=g[2]; buf[p+3]=0; p+=4; }
+    set_page_col(i2c,page,col); let _=i2c.write(ADDR,&buf);
+}
+fn text(i2c: &mut I2c0, page: u8, col: u8, s: &str) {
+    fn glyph(c: u8) -> [u8;5] {
+        match c {
+            b'H'=>[0x7F,0x08,0x08,0x08,0x7F], b'A'=>[0x7E,0x11,0x11,0x11,0x7E], b'S'=>[0x46,0x49,0x49,0x49,0x31],
+            b'R'=>[0x7F,0x09,0x19,0x29,0x46], b'D'=>[0x7F,0x41,0x41,0x22,0x1C], b'T'=>[0x01,0x01,0x7F,0x01,0x01],
+            b'O'=>[0x3E,0x41,0x41,0x41,0x3E], b'C'=>[0x3E,0x41,0x41,0x41,0x22], b'X'=>[0x63,0x14,0x08,0x14,0x63],
+            b'E'=>[0x7F,0x49,0x49,0x49,0x41], b' '=>[0x00,0x00,0x00,0x00,0x00],
+            _=>[0x00,0x00,0x00,0x00,0x00],
+        }
+    }
+    set_page_col(i2c,page,col);
+    let mut buf=[0u8;1+6*10]; buf[0]=0x40; let mut p=1;
+    for b in s.bytes().take(10) { let g=glyph(b); for k in 0..5 { buf[p]=g[k]; p+=1; } buf[p]=0; p+=1; }
+    let _=i2c.write(ADDR,&buf[..p]);
+}
+
+// Pender: wake the RTOS task that owns the executor.
+struct RtosPender;
+impl hasard_executor::pender::Pender for RtosPender {
+    fn pend(_context: *mut ()) {
+        let t = EXEC_TASK.load(Ordering::Relaxed);
+        if t != u32::MAX { task_notify(t as TaskId); }
+    }
+}
+hasard_executor::pender_impl!(RtosPender);
+
+#[hasard_executor::task]
+async fn async_counter() {
+    loop {
+        Timer::after_millis(200).await;
+        ASYNC_DONE.fetch_add(1, Ordering::Relaxed);
+    }
+}
+
+fn executor_task() -> ! {
+    static EXEC: StaticCell<Executor> = StaticCell::new();
+    let exec = EXEC.init(Executor::new(core::ptr::null_mut()));
+    EXEC_TASK.store(hasard_rtos::current_task_id() as u32, Ordering::Relaxed);
+    task_init_notification(hasard_rtos::current_task_id());
+    let spawner = exec.spawner();
+    spawner.spawn(async_counter().unwrap());
+    task_init_notification(hasard_rtos::current_task_id());
+    loop {
+        unsafe { exec.poll(); }
+        // wait until pender wakes us (or timeout to be safe)
+        task_wait_notification(1000);
+    }
+}
+
+fn oled_task() -> ! {
+    let peripherals = unsafe { pac::Peripherals::steal() };
+    let mut i2c = I2c0::new(peripherals.i2c0, peripherals.glb, I2cConfig::new(mhz(40)).frequency(khz(100))).expect("i2c");
+    init_oled(&mut i2c);
+    for p in 0..8 { fill_page(&mut i2c,p,0); }
+    text(&mut i2c, 0, 0, "RTOS EXEC");
+    let mut hb = false;
+    loop {
+        let ms = hasard_rtos::now_ms();
+        digit4(&mut i2c, 2, 0, ASYNC_DONE.load(Ordering::Relaxed).min(9999));
+        digit4(&mut i2c, 4, 40, (ms / 100).min(9999));
+        hb = !hb;
+        set_page_col(&mut i2c, 6, 0);
+        let v = if hb { 0xFFu8 } else { 0x00u8 };
+        let _ = i2c.write(ADDR, &[0x40, v, v, v, v, 0,0,0,0]);
+        hasard_rtos::sleep_ms(200);
+    }
+}
+
+fn led_task() -> ! {
+    let mut led = Output::new(12, false);
+    let mut on = false;
+    loop {
+        on = !on;
+        if on { led.set_high(); } else { led.set_low(); }
+        hasard_rtos::sleep_ms(300);
+    }
+}
+
+#[riscv_rt::entry]
+fn main() -> ! {
+    spawn_prio(executor_task, 2);
+    spawn_prio(oled_task, 1);
+    spawn_prio(led_task, 3);
+    start(Config { trace_uart_base: 0x2000_A000 })
+}

@@ -1,5 +1,15 @@
 # Changelog
 
+## 0.109.0
+
+### Added
+
+- `bl616` `rtos-executor` template: `hasard-executor` (raw) running inside a `hasard-rtos` task (custom pender -> `task_notify`, poll/wait loop) + async `Timer` task + OLED/LED. HW-validated on BL616DK.
+
+### Changed
+
+- BL616 native-RTOS templates bumped to `hasard-rtos 0.1.1` (exports `current_task_id/task_notify/task_wait_notification` for executor integration).
+
 ## 0.108.0
 
 ### Added

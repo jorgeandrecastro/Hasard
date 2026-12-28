@@ -1,0 +1,26 @@
+[package]
+name = "{{project-name}}"
+version = "0.1.0"
+edition = "2024"
+build = "build.rs"
+
+[dependencies]
+hasard-bl61x-hal = { version = "0.26.0", default-features = false, features = ["bl616", "rt", "critical-section-impl"] }
+hasard-rtos = { version = "0.1.1", default-features = false, features = ["bl616", "sync", "time"] }
+hasard-executor = { version = "0.6.0", default-features = false }
+hasard-time = { version = "0.5.2", default-features = false, features = ["tick-hz-100", "generic-queue-8"] }
+embedded-hal = "1.0"
+panic-halt = "1.0"
+riscv-rt = "0.18"
+static_cell = "2"
+
+[[bin]]
+name = "{{project-name}}"
+path = "src/main.rs"
+
+[profile.release]
+opt-level = "z"
+lto = true
+codegen-units = 1
+panic = "abort"
+strip = true

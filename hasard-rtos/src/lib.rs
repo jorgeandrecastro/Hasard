@@ -5,7 +5,7 @@ pub mod port;
 pub mod sched;
 pub mod sync;
 
-pub use sched::{sleep_ms, sleep_ticks, spawn, spawn_prio, start, yield_now, Priority, TaskId};
+pub use sched::{sleep_ms, sleep_ticks, spawn, spawn_prio, start, yield_now, Priority, TaskId, current_task_id, task_notify, task_wait_notification, task_init_notification};
 pub use sync::Mutex;
 
 /// RTOS configuration.

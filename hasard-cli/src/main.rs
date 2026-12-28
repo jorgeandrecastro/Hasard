@@ -151,6 +151,9 @@ enum Example {
     /// Native RTOS + async hasard-time Timer smoke (no SDK/FreeRTOS)
     #[value(name = "rtos-async-timer")]
     RtosAsyncTimer,
+    /// Native RTOS + hasard-executor async smoke (no SDK/FreeRTOS)
+    #[value(name = "rtos-executor")]
+    RtosExecutor,
     #[value(name = "wifi-sdk-rust")]
     WifiSdkRust,
     #[value(name = "quirky")]
@@ -1844,6 +1847,28 @@ fn generate_project(args: NewArgs) -> Result<(), Box<dyn Error>> {
                 ),
             ],
         ),
+        (Chip::Bl616, Example::RtosExecutor) => (
+            "bl616",
+            "rtos-executor",
+            vec![
+                (
+                    "Cargo.toml",
+                    include_str!("../templates/bl616/rtos-executor/Cargo.toml.template"),
+                ),
+                (
+                    "README.md",
+                    include_str!("../templates/bl616/rtos-executor/README.md"),
+                ),
+                (
+                    ".cargo/config.toml",
+                    include_str!("../templates/bl616/rtos-executor/.cargo/config.toml"),
+                ),
+                (
+                    "src/main.rs",
+                    include_str!("../templates/bl616/rtos-executor/src/main.rs.template"),
+                ),
+            ],
+        ),
         (Chip::Pico2W, Example::Quirky) => (
             "pico2-w",
             "quirky",
@@ -2239,6 +2264,16 @@ fn generate_project(args: NewArgs) -> Result<(), Box<dyn Error>> {
             )
             .into());
         }
+        (Chip::Esp32C3, Example::RtosExecutor)
+        | (Chip::Pico2, Example::RtosExecutor)
+        | (Chip::Pico2W, Example::RtosExecutor)
+        | (Chip::Ch32v203c8t6, Example::RtosExecutor) => {
+            return Err(io::Error::new(
+                io::ErrorKind::InvalidInput,
+                "rtos-executor is only available for bl616",
+            )
+            .into());
+        }
         (Chip::Esp32C3, Example::WifiSdkRust)
         | (Chip::Pico2, Example::WifiSdkRust)
         | (Chip::Pico2W, Example::WifiSdkRust)
@@ -2268,7 +2303,7 @@ fn generate_project(args: NewArgs) -> Result<(), Box<dyn Error>> {
         (Chip::Bl616, _) => {
             return Err(io::Error::new(
                 io::ErrorKind::InvalidInput,
-                "bl616 supports only the quirky, ld2410c, gc9a01, boot-button, servo, flame-ssd1306, wdg-dma-ssd1306, trng, sha256, aes128, ssd1306-counter, rtos-ssd1306-counter, rtos-hasard-smoke, rtos-sync-crypto, rtos-async-timer and wifi-sdk-rust examples",
+                "bl616 supports only the quirky, ld2410c, gc9a01, boot-button, servo, flame-ssd1306, wdg-dma-ssd1306, trng, sha256, aes128, ssd1306-counter, rtos-ssd1306-counter, rtos-hasard-smoke, rtos-sync-crypto, rtos-async-timer, rtos-executor and wifi-sdk-rust examples",
             )
             .into());
         }
@@ -2419,6 +2454,11 @@ fn generate_project(args: NewArgs) -> Result<(), Box<dyn Error>> {
                     include_str!("../templates/bl616/rtos-async-timer/build.rs"),
                     include_str!("../templates/bl616/rtos-async-timer/memory.x"),
                     include_str!("../templates/bl616/rtos-async-timer/flash.sh"),
+                ),
+                Example::RtosExecutor => (
+                    include_str!("../templates/bl616/rtos-executor/build.rs"),
+                    include_str!("../templates/bl616/rtos-executor/memory.x"),
+                    include_str!("../templates/bl616/rtos-executor/flash.sh"),
                 ),
                 Example::RtosSsd1306Counter => (
                     include_str!("../templates/bl616/rtos-ssd1306-counter/build.rs"),
