@@ -236,7 +236,23 @@ pub fn start(_cfg: crate::Config) -> ! {
         s.tasks[0].ctx.sp
     });
     trace_str("\n[rtos] start\n");
+    // debug: print sp
+    let mut v = sp; let mut hex=[0u8;8];
+    for i in (0..8).rev(){ let n=(v&0xf) as u8; hex[i]=if n<10{b'0'+n}else{b'a'+n-10}; v>>=4; }
+    trace_str("[rtos] sp="); for b in hex { trace_byte(b);} trace_str("\n");
     port::init_tick();
+    trace_str("[rtos] tick init ok\n");
+    {
+        let frame = sp as *const u32;
+        let mepc = unsafe { core::ptr::read(frame.add(0)) };
+        let mstatus = unsafe { core::ptr::read(frame.add(1)) };
+        trace_str("[rtos] mepc=");
+        let mut v=mepc; for _ in 0..8 { let n=((v>>28)&0xf) as u8; trace_byte(if n<10{b'0'+n}else{b'a'+n-10}); v<<=4; }
+        trace_str(" mstatus=");
+        v=mstatus; for _ in 0..8 { let n=((v>>28)&0xf) as u8; trace_byte(if n<10{b'0'+n}else{b'a'+n-10}); v<<=4; }
+        trace_str("\n");
+    }
+    trace_str("[rtos] start_first\n");
     // SAFETY: sp points to a prepared context frame for task 0 on its static stack.
     unsafe { port::start_first(sp) }
 }

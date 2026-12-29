@@ -10,11 +10,11 @@
 use core::arch::{asm, global_asm};
 use core::cell::UnsafeCell;
 #[cfg(not(feature = "portable-atomic"))]
-use core::sync::atomic::{AtomicBool, AtomicU32, Ordering};
+use portable_atomic::{AtomicU32, Ordering};
 #[cfg(feature = "portable-atomic")]
-use portable_atomic::{AtomicBool, AtomicU32, Ordering};
+use portable_atomic::{AtomicU32, Ordering};
 
-use esp32c3::SYSTIMER;
+use hasard_esp32_c3_pac::Systimer as SYSTIMER;
 
 pub const STACK_WORDS: usize = 2048; // 8 KiB per task
 pub const STACK_CANARY: usize = 0xDEAD_C0DE;
@@ -36,7 +36,7 @@ pub struct SyncCell<T>(UnsafeCell<T>);
 unsafe impl<T> Sync for SyncCell<T> {}
 impl<T> SyncCell<T> {
     pub const fn new(v: T) -> Self { Self(UnsafeCell::new(v)) }
-    pub fn with<R>(&self, _lock: &AtomicBool, f: impl FnOnce(&mut T) -> R) -> R {
+    pub fn with<R, L>(&self, _lock: &L, f: impl FnOnce(&mut T) -> R) -> R {
         let m = cs_enter();
         // SAFETY: interrupts disabled on this hart; exclusive access.
         let r = unsafe { f(&mut *self.0.get()) };
@@ -64,12 +64,31 @@ fn cs_exit(prev: usize) {
 
 fn systimer() -> SYSTIMER { unsafe { SYSTIMER::steal() } }
 
+fn enable_systimer_clock() {
+    let system = unsafe { hasard_esp32_c3_pac::System::steal() };
+    system.perip_clk_en0().modify(|_, w| w.systimer_clk_en().set_bit());
+    system.perip_rst_en0().modify(|_, w| w.systimer_rst().clear_bit());
+}
+
+fn dbg_putc(b: u8) {
+    // ESP32-C3 USB Serial/JTAG EP1 (best-effort, non-blocking).
+    let conf = 0x6004_3004usize as *const u32;
+    let fifo = 0x6004_3000usize as *mut u32;
+    unsafe {
+        let mut n = 0u32;
+        while (core::ptr::read_volatile(conf) & (1 << 1)) == 0 && n < 20_000 { n += 1; }
+        if n >= 20_000 { return; }
+        core::ptr::write_volatile(fifo, b as u32);
+        core::ptr::write_volatile(0x6004_3004usize as *mut u32, 1 << 2);
+    }
+}
+
 fn read_counter() -> u64 {
     let t = systimer();
-    t.unit0_op().write(|w| w.update().set_bit());
-    while !t.unit0_op().read().value_valid().bit_is_set() {}
-    let hi = t.unit0_value().hi().read().bits() as u64;
-    let lo = t.unit0_value().lo().read().bits() as u64;
+    t.unit0_op().write(|w| w.timer_unit0_update().set_bit());
+    while !t.unit0_op().read().timer_unit0_value_valid().bit_is_set() {}
+    let hi = t.unit0_value_hi().read().timer_unit0_value_hi().bits() as u64;
+    let lo = t.unit0_value_lo().read().timer_unit0_value_lo().bits() as u64;
     (hi << 32) | lo
 }
 
@@ -77,9 +96,9 @@ fn set_alarm(at: u64) {
     let t = systimer();
     let hi = ((at >> 32) & 0xFFFF_F) as u32;
     let lo = (at & 0xFFFF_FFFF) as u32;
-    t.trgt(0).hi().write(|w| unsafe { w.hi().bits(hi) });
-    t.trgt(0).lo().write(|w| unsafe { w.lo().bits(lo) });
-    t.comp0_load().write(|w| w.load().set_bit());
+    t.target0_hi().write(|w| unsafe { w.timer_target0_hi().bits(hi) });
+    t.target0_lo().write(|w| unsafe { w.timer_target0_lo().bits(lo) });
+    t.comp0_load().write(|w| w.timer_comp0_load().set_bit());
     t.conf().modify(|_, w| w.target0_work_en().set_bit());
 }
 
@@ -114,11 +133,45 @@ unsafe extern "C" {
 
 global_asm!(r#"
 .section .text.hasard_rtos_trap, "ax"
-.balign 4
+.balign 256
 .global hasard_rtos_trap_entry
 .global hasard_rtos_start_first
 
 hasard_rtos_trap_entry:
+    j hasard_rtos_trap_common
+    j hasard_rtos_trap_common
+    j hasard_rtos_trap_common
+    j hasard_rtos_trap_common
+    j hasard_rtos_trap_common
+    j hasard_rtos_trap_common
+    j hasard_rtos_trap_common
+    j hasard_rtos_trap_common
+    j hasard_rtos_trap_common
+    j hasard_rtos_trap_common
+    j hasard_rtos_trap_common
+    j hasard_rtos_trap_common
+    j hasard_rtos_trap_common
+    j hasard_rtos_trap_common
+    j hasard_rtos_trap_common
+    j hasard_rtos_trap_common
+    j hasard_rtos_trap_common
+    j hasard_rtos_trap_common
+    j hasard_rtos_trap_common
+    j hasard_rtos_trap_common
+    j hasard_rtos_trap_common
+    j hasard_rtos_trap_common
+    j hasard_rtos_trap_common
+    j hasard_rtos_trap_common
+    j hasard_rtos_trap_common
+    j hasard_rtos_trap_common
+    j hasard_rtos_trap_common
+    j hasard_rtos_trap_common
+    j hasard_rtos_trap_common
+    j hasard_rtos_trap_common
+    j hasard_rtos_trap_common
+    j hasard_rtos_trap_common
+
+hasard_rtos_trap_common:
     addi sp, sp, -272
     sw ra,   8(sp)
     sw gp,  12(sp)
@@ -247,17 +300,22 @@ pub extern "C" fn hasard_rtos_trap_dispatch(sp: usize, mcause: usize) -> usize {
         // SYSTIMER target0 interrupt is routed via interrupt controller; with direct mtvec trap
         // we treat any external/machine interrupt as tick source only when target0 fired.
         let t = systimer();
-        let fired = t.int_raw().read().target0().bit_is_set();
+        let fired = t.int_raw().read().target0_int_raw().bit_is_set();
         if fired {
-            t.int_clr().write(|w| w.target0().clear_bit_by_one());
+            t.int_clr().write(|w| w.target0_int_clr().set_bit());
             let next = read_counter().wrapping_add(TICK_DELTA);
             set_alarm(next);
+            let intc = unsafe { hasard_esp32_c3_pac::InterruptCore0::steal() };
+            intc.cpu_int_clear().write(|w| unsafe { w.bits(1u32 << CPU_INT) });
             let now = TICKS.fetch_add(1, Ordering::Relaxed).wrapping_add(1);
             PREEMPT_COUNT.fetch_add(1, Ordering::Relaxed);
             #[cfg(feature = "time")]
             crate::time_driver::on_tick(now as u64);
             return crate::sched::schedule_on_trap(sp, true);
         }
+        // spurious: clear mapped CPU int line
+        let intc = unsafe { hasard_esp32_c3_pac::InterruptCore0::steal() };
+        intc.cpu_int_clear().write(|w| unsafe { w.bits(1u32 << CPU_INT) });
         return sp;
     }
     if code == 11 {
@@ -269,33 +327,62 @@ pub extern "C" fn hasard_rtos_trap_dispatch(sp: usize, mcause: usize) -> usize {
         }
         return crate::sched::schedule_on_trap(sp, false);
     }
+    // unexpected trap: report mcause/mepc over UART0+USB-JTAG then park
+    unsafe {
+        let mepc: usize; asm!("csrr {}, mepc", out(reg) mepc, options(nomem, nostack));
+        for &b in b"\n[trap] mcause=" { dbg_putc(b); }
+        let mut v = mcause;
+        for _ in 0..8 { let n = ((v >> 28) & 0xf) as u8; let c = if n < 10 { b'0'+n } else { b'a'+n-10 }; dbg_putc(c); v <<= 4; }
+        for &b in b" mepc=" { dbg_putc(b); }
+        v = mepc;
+        for _ in 0..8 { let n = ((v >> 28) & 0xf) as u8; let c = if n < 10 { b'0'+n } else { b'a'+n-10 }; dbg_putc(c); v <<= 4; }
+        for &b in b" sp=" { dbg_putc(b); }
+        v = sp;
+        for _ in 0..8 { let n = ((v >> 28) & 0xf) as u8; let c = if n < 10 { b'0'+n } else { b'a'+n-10 }; dbg_putc(c); v <<= 4; }
+        for &b in b"\n" { dbg_putc(b); }
+    }
     loop { core::hint::spin_loop(); }
 }
 
+const CPU_INT: usize = 1; // CPU interrupt line used for systimer tick (WIP choice)
+
 pub fn init_tick() {
+    enable_systimer_clock();
     let t = systimer();
     t.conf().modify(|_, w| {
+        w.timer_unit0_work_en().set_bit();
         w.target0_work_en().set_bit();
         w
     });
     t.target0_conf().write(|w| unsafe {
-        w.timer_unit_sel().clear_bit();
-        w.period_mode().clear_bit();
-        w.period().bits(0);
+        w.target0_timer_unit_sel().clear_bit();
+        w.target0_period_mode().clear_bit();
+        w.target0_period().bits(0);
         w
     });
-    t.int_clr().write(|w| w.target0().clear_bit_by_one());
-    t.int_ena().write(|w| w.target0().set_bit());
+    t.int_clr().write(|w| w.target0_int_clr().set_bit());
+    t.int_ena().write(|w| w.target0_int_ena().set_bit());
     let next = read_counter().wrapping_add(TICK_DELTA);
     set_alarm(next);
 
-    // SAFETY: install direct trap handler and enable machine interrupts.
+    // Route SYSTIMER_TARGET0 peripheral source -> CPU interrupt line, enable it.
+    // WIP: ESP32-C3 interrupt matrix (direct mtvec mode owned by RTOS).
+    let intc = unsafe { hasard_esp32_c3_pac::InterruptCore0::steal() };
+    intc.cpu_int_enable().modify(|r, w| unsafe { w.bits(r.bits() & !(1u32 << CPU_INT)) });
+    intc.cpu_int_clear().write(|w| unsafe { w.bits(1u32 << CPU_INT) });
+    intc.systimer_target0_int_map().write(|w| unsafe { w.systimer_target0_int_map().bits(CPU_INT as u8) });
+    intc.cpu_int_pri_1().write(|w| unsafe { w.cpu_pri_1_map().bits(15) }); // max priority
+    intc.cpu_int_type().modify(|r, w| unsafe { w.bits(r.bits() & !(1u32 << CPU_INT)) }); // level
+    intc.cpu_int_thresh().write(|w| unsafe { w.cpu_int_thresh().bits(0) });
+    intc.cpu_int_enable().modify(|r, w| unsafe { w.bits(r.bits() | (1u32 << CPU_INT)) });
+
+    // SAFETY: install vectored trap handler. ESP32-C3 mtvec mode is vectored (bit0 hardwired on some configs).
+    // Table is 256-byte aligned: exceptions go to BASE, interrupts to BASE+4*cause.
     unsafe {
-        let entry = hasard_rtos_trap_entry as *const () as usize;
+        let base = (hasard_rtos_trap_entry as *const () as usize) & !0xFFusize;
+        let entry = base | 1; // vectored
         asm!("csrw mtvec, {0}", in(reg) entry, options(nostack, nomem));
-        // enable external + machine interrupts (MEIE/MTIE/MSIE bits 11/7/3) conservatively
-        asm!("csrs mie, {0}", in(reg) (1usize << 11) | (1usize << 7) | (1usize << 3), options(nomem, nostack));
-        // mstatus.MIE will be enabled by start_first frame / mret
+        let back: usize; asm!("csrr {}, mtvec", out(reg) back, options(nomem, nostack));
     }
 }
 
@@ -321,4 +408,7 @@ pub fn irq_restore(prev: usize) { cs_exit(prev) }
 pub fn bind_irq(_line: usize, _handler: unsafe extern "C" fn(), _priority: u8) {}
 pub fn enable_irq(_line: usize, _en: bool) {}
 
-pub fn trace_byte(_uart_base: usize, _b: u8) {}
+
+
+
+pub fn trace_byte(_uart_base: usize, b: u8) { dbg_putc(b); }

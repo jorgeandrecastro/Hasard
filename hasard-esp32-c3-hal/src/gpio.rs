@@ -84,8 +84,8 @@ impl<const NUMBER: u8> Pin<NUMBER> {
     pub fn set_drive_mode(&mut self, mode: DriveMode) {
         let gpio = Self::gpio();
         gpio.pin(NUMBER as usize).modify(|_, w| match mode {
-            DriveMode::PushPull => w.pad_driver().clear_bit(),
-            DriveMode::OpenDrain => w.pad_driver().set_bit(),
+            DriveMode::PushPull => w.pad_driver().bit(false),
+            DriveMode::OpenDrain => w.pad_driver().bit(true),
         });
     }
 

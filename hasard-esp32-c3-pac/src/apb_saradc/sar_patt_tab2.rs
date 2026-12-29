@@ -1,0 +1,35 @@
+#[doc = "Register `SAR_PATT_TAB2` reader"]
+pub type R = crate::R<SarPattTab2Spec>;
+#[doc = "Register `SAR_PATT_TAB2` writer"]
+pub type W = crate::W<SarPattTab2Spec>;
+#[doc = "Field `SARADC_SAR_PATT_TAB2` reader - Item 4 ~ 7 for pattern table 1 (each item one byte)"]
+pub type SaradcSarPattTab2R = crate::FieldReader<u32>;
+#[doc = "Field `SARADC_SAR_PATT_TAB2` writer - Item 4 ~ 7 for pattern table 1 (each item one byte)"]
+pub type SaradcSarPattTab2W<'a, REG> = crate::FieldWriter<'a, REG, 24, u32>;
+impl R {
+    #[doc = "Bits 0:23 - Item 4 ~ 7 for pattern table 1 (each item one byte)"]
+    #[inline(always)]
+    pub fn saradc_sar_patt_tab2(&self) -> SaradcSarPattTab2R {
+        SaradcSarPattTab2R::new(self.bits & 0x00ff_ffff)
+    }
+}
+impl W {
+    #[doc = "Bits 0:23 - Item 4 ~ 7 for pattern table 1 (each item one byte)"]
+    #[inline(always)]
+    pub fn saradc_sar_patt_tab2(&mut self) -> SaradcSarPattTab2W<'_, SarPattTab2Spec> {
+        SaradcSarPattTab2W::new(self, 0)
+    }
+}
+#[doc = "digital saradc configure register\n\nYou can [`read`](crate::Reg::read) this register and get [`sar_patt_tab2::R`](R). You can [`reset`](crate::Reg::reset), [`write`](crate::Reg::write), [`write_with_zero`](crate::Reg::write_with_zero) this register using [`sar_patt_tab2::W`](W). You can also [`modify`](crate::Reg::modify) this register. See [API](https://docs.rs/svd2rust/#read--modify--write-api)."]
+pub struct SarPattTab2Spec;
+impl crate::RegisterSpec for SarPattTab2Spec {
+    type Ux = u32;
+}
+#[doc = "`read()` method returns [`sar_patt_tab2::R`](R) reader structure"]
+impl crate::Readable for SarPattTab2Spec {}
+#[doc = "`write(|w| ..)` method takes [`sar_patt_tab2::W`](W) writer structure"]
+impl crate::Writable for SarPattTab2Spec {
+    type Safety = crate::Unsafe;
+}
+#[doc = "`reset()` method sets SAR_PATT_TAB2 to value 0"]
+impl crate::Resettable for SarPattTab2Spec {}

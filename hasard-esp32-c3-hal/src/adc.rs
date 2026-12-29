@@ -3,7 +3,7 @@
 //! Single, software-triggered conversions on the digital SAR controller
 //! (`APB_SARADC`), following the same register sequence as `esp-hal`: force
 //! the SAR clocks on in `CTRL`, arm one channel in `ONETIME_SAMPLE`, pulse
-//! `onetime_start`, then wait for the `ADC1_DONE` interrupt bit.
+//! `saradc_onetime_start`, then wait for the `ADC1_DONE` interrupt bit.
 //!
 //! * Channels 0-5 are GPIO0-GPIO5. Call [`configure_analog_pin`] for the pin
 //!   once before reading it (floating GPIO input, no pull-ups).
@@ -209,10 +209,10 @@ impl Adc {
         };
         adc.enable_peripheral();
         regs().ctrl().modify(|_, w| unsafe {
-            w.start_force().set_bit();
-            w.start().set_bit();
-            w.sar_clk_gated().set_bit();
-            w.xpd_sar_force().bits(0b11);
+            w.saradc_start_force().set_bit();
+            w.saradc_start().set_bit();
+            w.saradc_sar_clk_gated().set_bit();
+            w.saradc_xpd_sar_force().bits(0b11);
             w
         });
 
@@ -238,37 +238,37 @@ impl Adc {
     /// Arms one conversion of `channel` and starts it.
     fn start_conversion(&self, channel: Channel) {
         // Drop any stale completion flag from an earlier conversion.
-        regs().int_clr().write(|w| w.adc1_done().clear_bit_by_one());
+        regs().int_clr().write(|w| w.apb_saradc1_done_int_clr().set_bit());
         #[cfg(feature = "adc-irq")]
         irq::reset();
 
         regs().onetime_sample().modify(|_, w| unsafe {
             w.saradc1_onetime_sample().set_bit();
-            w.onetime_channel().bits(channel.code());
-            w.onetime_atten().bits(self.attenuation.code());
-            w.onetime_start().set_bit();
+            w.saradc_onetime_channel().bits(channel.code());
+            w.saradc_onetime_atten().bits(self.attenuation.code());
+            w.saradc_onetime_start().set_bit();
             w
         });
     }
 
     fn is_done() -> bool {
-        regs().int_raw().read().adc1_done().bit_is_set()
+        regs().int_raw().read().apb_saradc1_done_int_raw().bit_is_set()
     }
 
     /// Stops the conversion engine and returns the 12-bit result.
     fn finish_conversion() -> u16 {
-        let data = regs().sar1data_status().read().saradc1_data().bits() & DATA_MASK;
-        regs().int_clr().write(|w| w.adc1_done().clear_bit_by_one());
+        let data = regs().sar1data_status().read().apb_saradc1_data().bits() & DATA_MASK;
+        regs().int_clr().write(|w| w.apb_saradc1_done_int_clr().set_bit());
         regs()
             .onetime_sample()
-            .modify(|_, w| w.onetime_start().clear_bit());
+            .modify(|_, w| w.saradc_onetime_start().clear_bit());
         data as u16
     }
 
     /// Aborts a conversion that will never be read (timeout path).
     fn abort_conversion(&self) {
-        regs().onetime_sample().modify(|_, w| w.onetime_start().clear_bit());
-        regs().int_clr().write(|w| w.adc1_done().clear_bit_by_one());
+        regs().onetime_sample().modify(|_, w| w.saradc_onetime_start().clear_bit());
+        regs().int_clr().write(|w| w.apb_saradc1_done_int_clr().set_bit());
         #[cfg(feature = "adc-irq")]
         irq::disarm();
     }
@@ -388,16 +388,16 @@ mod irq {
         critical_section::with(|cs| {
             STATE.borrow_ref_mut(cs).done = false;
         });
-        regs().int_clr().write(|w| w.adc1_done().clear_bit_by_one());
+        regs().int_clr().write(|w| w.apb_saradc1_done_int_clr().set_bit());
     }
 
     /// Masks `ADC1_DONE`, clears its raw flag and forgets the waker/event.
     pub(super) fn disarm() {
         critical_section::with(|cs| {
-            regs().int_ena().modify(|_, w| w.adc1_done().clear_bit());
+            regs().int_ena().modify(|_, w| w.apb_saradc1_done_int_clr().clear_bit());
             regs()
                 .int_clr()
-                .write(|w| w.adc1_done().clear_bit_by_one());
+                .write(|w| w.apb_saradc1_done_int_clr().set_bit());
             let mut state = STATE.borrow_ref_mut(cs);
             state.done = false;
             state.waker = None;
@@ -408,11 +408,11 @@ mod irq {
     extern "C" fn adc_interrupt_handler() {
         critical_section::with(|cs| {
             let r = regs();
-            if r.int_st().read().adc1_done().bit_is_clear() {
+            if r.int_st().read().apb_saradc1_done_int_clr().bit_is_clear() {
                 return;
             }
-            r.int_clr().write(|w| w.adc1_done().clear_bit_by_one());
-            r.int_ena().modify(|_, w| w.adc1_done().clear_bit());
+            r.int_clr().write(|w| w.apb_saradc1_done_int_clr().set_bit());
+            r.int_ena().modify(|_, w| w.apb_saradc1_done_int_clr().clear_bit());
             let mut state = STATE.borrow_ref_mut(cs);
             state.done = true;
             if let Some(waker) = state.waker.take() {
@@ -450,7 +450,7 @@ mod irq {
                         Some(w) if w.will_wake(cx.waker()) => {}
                         _ => state.waker = Some(cx.waker().clone()),
                     }
-                    regs().int_ena().modify(|_, w| w.adc1_done().set_bit());
+                    regs().int_ena().modify(|_, w| w.apb_saradc1_done_int_clr().set_bit());
                     false
                 }
             });

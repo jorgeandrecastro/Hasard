@@ -487,8 +487,8 @@ impl I2c0 {
 
         let i2c = Self::regs();
         i2c.ctr().write(|w| {
-            w.sda_force_out().open_drain();
-            w.scl_force_out().open_drain();
+            w.sda_force_out().set_bit();
+            w.scl_force_out().set_bit();
             w.ms_mode().set_bit();
             w.arbitration_en().set_bit();
             w.clk_en().set_bit();
@@ -629,27 +629,25 @@ impl I2c0 {
         i2c.data().read().fifo_rdata().bits()
     }
 
+    fn cmd_word(opcode: u16, byte_num: u16, ack_check_en: bool, ack_exp: bool, ack_value: bool) -> u16 {
+        (byte_num & 0xff)
+            | ((ack_check_en as u16) << 8)
+            | ((ack_exp as u16) << 9)
+            | ((ack_value as u16) << 10)
+            | ((opcode & 0x7) << 11)
+    }
+
     fn program(i2c: &pac::I2C0, cmds: &[Cmd]) {
         debug_assert!(cmds.len() <= MAX_CMDS);
         for (idx, cmd) in cmds.iter().enumerate() {
-            match *cmd {
-                Cmd::Start => i2c.comd(idx).write(|w| w.opcode().rstart()),
-                Cmd::Write(n) => i2c.comd(idx).write(|w| unsafe {
-                    w.byte_num().bits(n);
-                    w.ack_check_en().set_bit();
-                    w.opcode().write();
-                    w
-                }),
-                Cmd::Read { len, nack } => i2c.comd(idx).write(|w| unsafe {
-                    w.byte_num().bits(len);
-                    w.ack_check_en().clear_bit();
-                    w.ack_value().bit(nack); // 0 = ACK, 1 = NACK
-                    w.opcode().read();
-                    w
-                }),
-                Cmd::Stop => i2c.comd(idx).write(|w| w.opcode().stop()),
-                Cmd::End => i2c.comd(idx).write(|w| w.opcode().end()),
+            let word = match *cmd {
+                Cmd::Start => Self::cmd_word(6, 0, false, false, false),
+                Cmd::Write(n) => Self::cmd_word(1, n as u16, true, false, false),
+                Cmd::Read { len, nack } => Self::cmd_word(3, len as u16, false, false, nack),
+                Cmd::Stop => Self::cmd_word(2, 0, false, false, false),
+                Cmd::End => Self::cmd_word(4, 0, false, false, false),
             };
+            i2c.comd(idx).write(|w| unsafe { w.command().bits(word) });
         }
     }
 
@@ -677,24 +675,24 @@ impl I2c0 {
     /// Checks the controller status once. Errors are tested before completion.
     fn poll_status(i2c: &pac::I2C0, stop: bool, addr_phase: bool) -> Option<Result<(), Error>> {
         let raw = i2c.int_raw().read();
-        if raw.nack().bit_is_set() {
+        if raw.nack_int_raw().bit_is_set() {
             return Some(Err(Error::NoAcknowledge(nack_source(addr_phase))));
         }
-        if raw.arbitration_lost().bit_is_set() {
+        if raw.arbitration_lost_int_raw().bit_is_set() {
             return Some(Err(Error::Arbitration));
         }
-        if raw.time_out().bit_is_set() {
+        if raw.time_out_int_raw().bit_is_set() {
             return Some(Err(Error::Timeout));
         }
         let finished = if stop {
-            raw.trans_complete().bit_is_set()
+            raw.trans_complete_int_raw().bit_is_set()
         } else {
-            raw.end_detect().bit_is_set()
+            raw.end_detect_int_raw().bit_is_set()
         };
         if finished {
             i2c.int_clr().write(|w| {
-                w.trans_complete().clear_bit_by_one();
-                w.end_detect().clear_bit_by_one();
+                w.trans_complete_int_clr().set_bit();
+                w.end_detect_int_clr().set_bit();
                 w
             });
             return Some(Ok(()));

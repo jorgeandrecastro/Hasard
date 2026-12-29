@@ -1,0 +1,35 @@
+#[doc = "Register `MAC_INTR_MAP` reader"]
+pub type R = crate::R<MacIntrMapSpec>;
+#[doc = "Register `MAC_INTR_MAP` writer"]
+pub type W = crate::W<MacIntrMapSpec>;
+#[doc = "Field `MAC_INTR_MAP` reader - core0_mac_intr_map"]
+pub type MacIntrMapR = crate::FieldReader;
+#[doc = "Field `MAC_INTR_MAP` writer - core0_mac_intr_map"]
+pub type MacIntrMapW<'a, REG> = crate::FieldWriter<'a, REG, 5>;
+impl R {
+    #[doc = "Bits 0:4 - core0_mac_intr_map"]
+    #[inline(always)]
+    pub fn mac_intr_map(&self) -> MacIntrMapR {
+        MacIntrMapR::new((self.bits & 0x1f) as u8)
+    }
+}
+impl W {
+    #[doc = "Bits 0:4 - core0_mac_intr_map"]
+    #[inline(always)]
+    pub fn mac_intr_map(&mut self) -> MacIntrMapW<'_, MacIntrMapSpec> {
+        MacIntrMapW::new(self, 0)
+    }
+}
+#[doc = "mac intr map register\n\nYou can [`read`](crate::Reg::read) this register and get [`mac_intr_map::R`](R). You can [`reset`](crate::Reg::reset), [`write`](crate::Reg::write), [`write_with_zero`](crate::Reg::write_with_zero) this register using [`mac_intr_map::W`](W). You can also [`modify`](crate::Reg::modify) this register. See [API](https://docs.rs/svd2rust/#read--modify--write-api)."]
+pub struct MacIntrMapSpec;
+impl crate::RegisterSpec for MacIntrMapSpec {
+    type Ux = u32;
+}
+#[doc = "`read()` method returns [`mac_intr_map::R`](R) reader structure"]
+impl crate::Readable for MacIntrMapSpec {}
+#[doc = "`write(|w| ..)` method takes [`mac_intr_map::W`](W) writer structure"]
+impl crate::Writable for MacIntrMapSpec {
+    type Safety = crate::Unsafe;
+}
+#[doc = "`reset()` method sets MAC_INTR_MAP to value 0"]
+impl crate::Resettable for MacIntrMapSpec {}

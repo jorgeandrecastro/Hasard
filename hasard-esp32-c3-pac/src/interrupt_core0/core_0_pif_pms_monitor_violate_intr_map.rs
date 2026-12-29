@@ -1,0 +1,37 @@
+#[doc = "Register `CORE_0_PIF_PMS_MONITOR_VIOLATE_INTR_MAP` reader"]
+pub type R = crate::R<Core0PifPmsMonitorViolateIntrMapSpec>;
+#[doc = "Register `CORE_0_PIF_PMS_MONITOR_VIOLATE_INTR_MAP` writer"]
+pub type W = crate::W<Core0PifPmsMonitorViolateIntrMapSpec>;
+#[doc = "Field `CORE_0_PIF_PMS_MONITOR_VIOLATE_INTR_MAP` reader - reg_core0_core_0_pif_pms_monitor_violate_intr_map"]
+pub type Core0PifPmsMonitorViolateIntrMapR = crate::FieldReader;
+#[doc = "Field `CORE_0_PIF_PMS_MONITOR_VIOLATE_INTR_MAP` writer - reg_core0_core_0_pif_pms_monitor_violate_intr_map"]
+pub type Core0PifPmsMonitorViolateIntrMapW<'a, REG> = crate::FieldWriter<'a, REG, 5>;
+impl R {
+    #[doc = "Bits 0:4 - reg_core0_core_0_pif_pms_monitor_violate_intr_map"]
+    #[inline(always)]
+    pub fn core_0_pif_pms_monitor_violate_intr_map(&self) -> Core0PifPmsMonitorViolateIntrMapR {
+        Core0PifPmsMonitorViolateIntrMapR::new((self.bits & 0x1f) as u8)
+    }
+}
+impl W {
+    #[doc = "Bits 0:4 - reg_core0_core_0_pif_pms_monitor_violate_intr_map"]
+    #[inline(always)]
+    pub fn core_0_pif_pms_monitor_violate_intr_map(
+        &mut self,
+    ) -> Core0PifPmsMonitorViolateIntrMapW<'_, Core0PifPmsMonitorViolateIntrMapSpec> {
+        Core0PifPmsMonitorViolateIntrMapW::new(self, 0)
+    }
+}
+#[doc = "mac intr map register\n\nYou can [`read`](crate::Reg::read) this register and get [`core_0_pif_pms_monitor_violate_intr_map::R`](R). You can [`reset`](crate::Reg::reset), [`write`](crate::Reg::write), [`write_with_zero`](crate::Reg::write_with_zero) this register using [`core_0_pif_pms_monitor_violate_intr_map::W`](W). You can also [`modify`](crate::Reg::modify) this register. See [API](https://docs.rs/svd2rust/#read--modify--write-api)."]
+pub struct Core0PifPmsMonitorViolateIntrMapSpec;
+impl crate::RegisterSpec for Core0PifPmsMonitorViolateIntrMapSpec {
+    type Ux = u32;
+}
+#[doc = "`read()` method returns [`core_0_pif_pms_monitor_violate_intr_map::R`](R) reader structure"]
+impl crate::Readable for Core0PifPmsMonitorViolateIntrMapSpec {}
+#[doc = "`write(|w| ..)` method takes [`core_0_pif_pms_monitor_violate_intr_map::W`](W) writer structure"]
+impl crate::Writable for Core0PifPmsMonitorViolateIntrMapSpec {
+    type Safety = crate::Unsafe;
+}
+#[doc = "`reset()` method sets CORE_0_PIF_PMS_MONITOR_VIOLATE_INTR_MAP to value 0"]
+impl crate::Resettable for Core0PifPmsMonitorViolateIntrMapSpec {}

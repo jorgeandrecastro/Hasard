@@ -1,0 +1,30 @@
+[package]
+name = "hasard-esp32-c3-pac"
+version = "0.1.0"
+edition = "2021"
+description = "Peripheral Access Crate (PAC) for the Espressif ESP32-C3 (RISC-V RV32IMC), part of the Hasard ecosystem"
+authors = ["jorgeandrecastro"]
+license = "MIT OR Apache-2.0"
+repository = "https://github.com/jorgeandrecastro/Hasard"
+documentation = "https://docs.rs/hasard-esp32-c3-pac"
+readme = "README.md"
+keywords = ["esp32c3", "esp32", "espressif", "riscv", "pac"]
+categories = ["embedded", "no-std", "hardware-support"]
+exclude = ["target/", "Cargo.lock", "*.svd.patched"]
+
+[dependencies]
+critical-section = { version = "1.1", optional = true }
+riscv = "0.13.0"
+riscv-rt = { version = "0.16.0", optional = true }
+vcell = "0.1"
+
+[features]
+default = []
+rt = ["dep:riscv-rt"]
+critical-section = ["dep:critical-section", "riscv/critical-section-single-hart"]
+
+[package.metadata.docs.rs]
+targets = ["riscv32imc-unknown-none-elf"]
+
+[lints.cargo]
+unused_dependencies = "allow"

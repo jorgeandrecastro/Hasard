@@ -1,0 +1,22 @@
+#[doc = "Register `COMP1_LOAD` writer"]
+pub type W = crate::W<Comp1LoadSpec>;
+#[doc = "Field `TIMER_COMP1_LOAD` writer - timer comp1 load value"]
+pub type TimerComp1LoadW<'a, REG> = crate::BitWriter<'a, REG>;
+impl W {
+    #[doc = "Bit 0 - timer comp1 load value"]
+    #[inline(always)]
+    pub fn timer_comp1_load(&mut self) -> TimerComp1LoadW<'_, Comp1LoadSpec> {
+        TimerComp1LoadW::new(self, 0)
+    }
+}
+#[doc = "SYSTIMER_COMP1_LOAD.\n\nYou can [`reset`](crate::Reg::reset), [`write`](crate::Reg::write), [`write_with_zero`](crate::Reg::write_with_zero) this register using [`comp1_load::W`](W). See [API](https://docs.rs/svd2rust/#read--modify--write-api)."]
+pub struct Comp1LoadSpec;
+impl crate::RegisterSpec for Comp1LoadSpec {
+    type Ux = u32;
+}
+#[doc = "`write(|w| ..)` method takes [`comp1_load::W`](W) writer structure"]
+impl crate::Writable for Comp1LoadSpec {
+    type Safety = crate::Unsafe;
+}
+#[doc = "`reset()` method sets COMP1_LOAD to value 0"]
+impl crate::Resettable for Comp1LoadSpec {}

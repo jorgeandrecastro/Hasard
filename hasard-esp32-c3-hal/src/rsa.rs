@@ -27,7 +27,7 @@ fn enable_clock() {
 fn wait_idle() {
     let r = regs();
     while r.query_idle().read().query_idle().bit_is_clear() {}
-    r.int_clr().write(|w| w.int_clr().set_bit());
+    r.int_clr().write(|w| w.clear_interrupt().set_bit());
 }
 
 fn check_len(words: usize) -> Result<u32, Error> {
@@ -46,7 +46,7 @@ pub fn modexp(base: &[u32], exponent: &[u32], modulus: &[u32], rparam: &[u32], m
     enable_clock();
     let rr = regs();
     wait_idle();
-    rr.int_clr().write(|w| w.int_clr().set_bit());
+    rr.int_clr().write(|w| w.clear_interrupt().set_bit());
     rr.mode().write(|w| unsafe { w.mode().bits(mode as u8) });
     for (i, &w) in exponent.iter().enumerate() { unsafe { rr.y_mem(i).write(|reg| reg.bits(w)); } } // exponent
     for (i, &w) in modulus.iter().enumerate() { unsafe { rr.m_mem(i).write(|reg| reg.bits(w)); } }  // modulus

@@ -122,8 +122,7 @@ impl Timer {
         match self.group {
             TimerGroup::Timg0 => {
                 let regs = self.regs0();
-                let t = regs.t(0);
-                t.config().modify(|_, w| unsafe {
+                regs.t0config().modify(|_, w| unsafe {
                     w.en().clear_bit();
                     w.increase().set_bit();
                     w.autoreload().clear_bit();
@@ -132,15 +131,14 @@ impl Timer {
                     w.divcnt_rst().set_bit();
                     w
                 });
-                t.loadlo().write(|w| unsafe { w.load_lo().bits(0) });
-                t.loadhi().write(|w| unsafe { w.load_hi().bits(0) });
-                t.load().write(|w| unsafe { w.load().bits(0) });
-                t.config().modify(|_, w| w.en().set_bit());
+                regs.t0loadlo().write(|w| unsafe { w.bits(0) });
+                regs.t0loadhi().write(|w| unsafe { w.load_hi().bits(0) });
+                regs.t0load().write(|w| unsafe { w.bits(0) });
+                regs.t0config().modify(|_, w| w.en().set_bit());
             }
             TimerGroup::Timg1 => {
                 let regs = self.regs1();
-                let t = regs.t(0);
-                t.config().modify(|_, w| unsafe {
+                regs.t0config().modify(|_, w| unsafe {
                     w.en().clear_bit();
                     w.increase().set_bit();
                     w.autoreload().clear_bit();
@@ -149,10 +147,10 @@ impl Timer {
                     w.divcnt_rst().set_bit();
                     w
                 });
-                t.loadlo().write(|w| unsafe { w.load_lo().bits(0) });
-                t.loadhi().write(|w| unsafe { w.load_hi().bits(0) });
-                t.load().write(|w| unsafe { w.load().bits(0) });
-                t.config().modify(|_, w| w.en().set_bit());
+                regs.t0loadlo().write(|w| unsafe { w.bits(0) });
+                regs.t0loadhi().write(|w| unsafe { w.load_hi().bits(0) });
+                regs.t0load().write(|w| unsafe { w.bits(0) });
+                regs.t0config().modify(|_, w| w.en().set_bit());
             }
         }
         Ok(())
@@ -163,20 +161,16 @@ impl Timer {
         match self.group {
             TimerGroup::Timg0 => {
                 let regs = self.regs0();
-                let t = regs.t(0);
-                t.update().write(|w| w.update().set_bit());
-                while t.update().read().update().bit_is_set() {}
-                let lo = t.lo().read().bits() as u64;
-                let hi = t.hi().read().bits() as u64;
+                regs.t0update().write(|w| w.update().bit(true));
+                let lo = regs.t0lo().read().bits() as u64;
+                let hi = regs.t0hi().read().bits() as u64;
                 (hi << 32) | lo
             }
             TimerGroup::Timg1 => {
                 let regs = self.regs1();
-                let t = regs.t(0);
-                t.update().write(|w| w.update().set_bit());
-                while t.update().read().update().bit_is_set() {}
-                let lo = t.lo().read().bits() as u64;
-                let hi = t.hi().read().bits() as u64;
+                regs.t0update().write(|w| w.update().bit(true));
+                let lo = regs.t0lo().read().bits() as u64;
+                let hi = regs.t0hi().read().bits() as u64;
                 (hi << 32) | lo
             }
         }
@@ -186,11 +180,11 @@ impl Timer {
         match self.group {
             TimerGroup::Timg0 => {
                 let regs = self.regs0();
-                regs.t(0).config().modify(|_, w| w.en().clear_bit());
+                regs.t0config().modify(|_, w| w.en().clear_bit());
             }
             TimerGroup::Timg1 => {
                 let regs = self.regs1();
-                regs.t(0).config().modify(|_, w| w.en().clear_bit());
+                regs.t0config().modify(|_, w| w.en().clear_bit());
             }
         }
     }

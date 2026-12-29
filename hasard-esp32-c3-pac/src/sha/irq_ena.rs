@@ -1,0 +1,35 @@
+#[doc = "Register `IRQ_ENA` reader"]
+pub type R = crate::R<IrqEnaSpec>;
+#[doc = "Register `IRQ_ENA` writer"]
+pub type W = crate::W<IrqEnaSpec>;
+#[doc = "Field `INTERRUPT_ENA` reader - Sha interrupt enable register. 1'b0: disable(default). 1'b1: enable."]
+pub type InterruptEnaR = crate::BitReader;
+#[doc = "Field `INTERRUPT_ENA` writer - Sha interrupt enable register. 1'b0: disable(default). 1'b1: enable."]
+pub type InterruptEnaW<'a, REG> = crate::BitWriter<'a, REG>;
+impl R {
+    #[doc = "Bit 0 - Sha interrupt enable register. 1'b0: disable(default). 1'b1: enable."]
+    #[inline(always)]
+    pub fn interrupt_ena(&self) -> InterruptEnaR {
+        InterruptEnaR::new((self.bits & 1) != 0)
+    }
+}
+impl W {
+    #[doc = "Bit 0 - Sha interrupt enable register. 1'b0: disable(default). 1'b1: enable."]
+    #[inline(always)]
+    pub fn interrupt_ena(&mut self) -> InterruptEnaW<'_, IrqEnaSpec> {
+        InterruptEnaW::new(self, 0)
+    }
+}
+#[doc = "Interrupt enable register.\n\nYou can [`read`](crate::Reg::read) this register and get [`irq_ena::R`](R). You can [`reset`](crate::Reg::reset), [`write`](crate::Reg::write), [`write_with_zero`](crate::Reg::write_with_zero) this register using [`irq_ena::W`](W). You can also [`modify`](crate::Reg::modify) this register. See [API](https://docs.rs/svd2rust/#read--modify--write-api)."]
+pub struct IrqEnaSpec;
+impl crate::RegisterSpec for IrqEnaSpec {
+    type Ux = u32;
+}
+#[doc = "`read()` method returns [`irq_ena::R`](R) reader structure"]
+impl crate::Readable for IrqEnaSpec {}
+#[doc = "`write(|w| ..)` method takes [`irq_ena::W`](W) writer structure"]
+impl crate::Writable for IrqEnaSpec {
+    type Safety = crate::Unsafe;
+}
+#[doc = "`reset()` method sets IRQ_ENA to value 0"]
+impl crate::Resettable for IrqEnaSpec {}

@@ -246,7 +246,7 @@ impl Ledc {
         }
 
         let r = regs();
-        r.timer(timer.idx()).conf().modify(|_, w| unsafe {
+        r.timer_conf(timer.idx()).modify(|_, w| unsafe {
             w.rst().clear_bit();
             w.pause().clear_bit();
             w.clk_div().bits(divisor as u32);
@@ -254,7 +254,7 @@ impl Ledc {
             // 0 = APB_CLK (80 MHz), 1 = REF_TICK.
             w.tick_sel().clear_bit()
         });
-        r.timer(timer.idx()).conf().modify(|_, w| w.para_up().set_bit());
+        r.timer_conf(timer.idx()).modify(|_, w| w.para_up().set_bit());
         self.duty_bits[timer.idx()] = duty_bits as u8;
         Ok(())
     }
@@ -275,47 +275,49 @@ impl Ledc {
         configure_output_pin(pin, channel.signal());
 
         let r = regs();
-        let ch = r.ch(channel.idx());
-        ch.hpoint().write(|w| unsafe { w.hpoint().bits(0) });
-        ch.conf0().modify(|_, w| unsafe {
+        let idx = channel.idx();
+        r.ch_hpoint(idx).write(|w| unsafe { w.hpoint().bits(0) });
+        r.ch_conf0(idx).modify(|_, w| unsafe {
             w.sig_out_en().set_bit();
             w.idle_lv().clear_bit();
             w.timer_sel().bits(timer.idx() as u8)
         });
-        ch.conf0().modify(|_, w| w.para_up().set_bit());
+        r.ch_conf0(idx).modify(|_, w| w.para_up().set_bit());
         Ok(())
     }
 
     /// Sets the raw duty in ticks (`0..=2^duty_bits` of the channel's timer).
     pub fn set_duty(&mut self, channel: Channel, duty: u32) -> Result<(), Error> {
-        let timer_sel = regs().ch(channel.idx()).conf0().read().timer_sel().bits() as usize;
+        let idx = channel.idx();
+        let timer_sel = regs().ch_conf0(idx).read().timer_sel().bits() as usize;
         let max = 1u32 << self.duty_bits[timer_sel];
         if duty > max {
             return Err(Error::InvalidArgument);
         }
         let r = regs();
-        r.ch(channel.idx()).duty().write(|w| unsafe { w.duty().bits(duty) });
-        r.ch(channel.idx()).conf0().modify(|_, w| w.para_up().set_bit());
+        r.ch_duty(channel.idx()).write(|w| unsafe { w.duty().bits(duty as u32) });
+        r.ch_conf0(channel.idx()).modify(|_, w| w.para_up().set_bit());
         Ok(())
     }
 
     /// Sets duty as a percentage (0-100) of the timer's range.
     pub fn set_duty_percent(&mut self, channel: Channel, percent: u8) -> Result<(), Error> {
-        let timer_sel = regs().ch(channel.idx()).conf0().read().timer_sel().bits() as usize;
+        let idx = channel.idx();
+        let timer_sel = regs().ch_conf0(idx).read().timer_sel().bits() as usize;
         let max = 1u32 << self.duty_bits[timer_sel];
         let pct = percent.min(100) as u32;
         let duty = (max * pct) / 100;
         let r = regs();
-        r.ch(channel.idx()).duty().write(|w| unsafe { w.duty().bits(duty) });
-        r.ch(channel.idx()).conf0().modify(|_, w| w.para_up().set_bit());
+        r.ch_duty(channel.idx()).write(|w| unsafe { w.duty().bits(duty as u32) });
+        r.ch_conf0(channel.idx()).modify(|_, w| w.para_up().set_bit());
         Ok(())
     }
 
     /// Sets the idle level driven when the channel is idle.
     pub fn set_idle_level(&mut self, channel: Channel, high: bool) {
         let r = regs();
-        r.ch(channel.idx()).conf0().modify(|_, w| w.idle_lv().bit(high));
-        r.ch(channel.idx()).conf0().modify(|_, w| w.para_up().set_bit());
+        r.ch_conf0(channel.idx()).modify(|_, w| w.idle_lv().bit(high));
+        r.ch_conf0(channel.idx()).modify(|_, w| w.para_up().set_bit());
     }
 }
 

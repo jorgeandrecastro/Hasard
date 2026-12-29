@@ -24,18 +24,25 @@ fn enable_clock() {
 
 fn write_text_in(src: &[u8; 16]) {
     let r = regs();
-    for (i, chunk) in src.chunks(4).enumerate() {
-        let mut b = [0u8; 4];
-        b.copy_from_slice(chunk);
-        unsafe { r.text_in(i).write(|w| w.bits(u32::from_le_bytes(b))); }
+    let words = [
+        u32::from_le_bytes(src[0..4].try_into().unwrap()),
+        u32::from_le_bytes(src[4..8].try_into().unwrap()),
+        u32::from_le_bytes(src[8..12].try_into().unwrap()),
+        u32::from_le_bytes(src[12..16].try_into().unwrap()),
+    ];
+    unsafe {
+        r.text_in_0().write(|w| w.bits(words[0]));
+        r.text_in_1().write(|w| w.bits(words[1]));
+        r.text_in_2().write(|w| w.bits(words[2]));
+        r.text_in_3().write(|w| w.bits(words[3]));
     }
 }
 
 fn read_text_out(dst: &mut [u8; 16]) {
     let r = regs();
-    for i in 0..4 {
-        let w = r.text_out(i).read().bits().to_le_bytes();
-        dst[i * 4..i * 4 + 4].copy_from_slice(&w);
+    let ws = [r.text_out_0().read().bits(), r.text_out_1().read().bits(), r.text_out_2().read().bits(), r.text_out_3().read().bits()];
+    for (i, w) in ws.into_iter().enumerate() {
+        dst[i * 4..i * 4 + 4].copy_from_slice(&w.to_le_bytes());
     }
 }
 
@@ -48,13 +55,21 @@ fn process(block: &mut [u8; 16], key: &[u8], mode: u8) -> Result<(), Error> {
     enable_clock();
     let r = regs();
     r.mode().write(|w| unsafe { w.mode().bits(mode) });
+    let mut words = [0u32; 8];
     for (i, chunk) in key.chunks(4).enumerate() {
         let mut b = [0u8; 4];
         b.copy_from_slice(chunk);
-        unsafe { r.key(i).write(|w| w.bits(u32::from_le_bytes(b))); }
+        words[i] = u32::from_le_bytes(b);
     }
-    for i in (key.len() / 4)..8 {
-        unsafe { r.key(i).write(|w| w.bits(0)); }
+    unsafe {
+        r.key_0().write(|w| w.bits(words[0]));
+        r.key_1().write(|w| w.bits(words[1]));
+        r.key_2().write(|w| w.bits(words[2]));
+        r.key_3().write(|w| w.bits(words[3]));
+        r.key_4().write(|w| w.bits(words[4]));
+        r.key_5().write(|w| w.bits(words[5]));
+        r.key_6().write(|w| w.bits(words[6]));
+        r.key_7().write(|w| w.bits(words[7]));
     }
     write_text_in(block);
     r.trigger().write(|w| w.trigger().set_bit());
@@ -76,6 +91,7 @@ fn xor_block(dst: &mut [u8; 16], src: &[u8; 16]) {
     for i in 0..16 { dst[i] ^= src[i]; }
 }
 
+#[allow(dead_code)]
 fn inc32(block: &mut [u8; 16]) {
     for i in (12..16).rev() {
         let (v, c) = block[i].overflowing_add(1);
@@ -84,6 +100,7 @@ fn inc32(block: &mut [u8; 16]) {
     }
 }
 
+#[allow(dead_code)]
 fn ghash_mul(x: &mut [u8; 16], h: &[u8; 16]) {
     let mut z = [0u8; 16];
     let mut v = *h;
@@ -102,6 +119,7 @@ fn ghash_mul(x: &mut [u8; 16], h: &[u8; 16]) {
     *x = z;
 }
 
+#[allow(dead_code)]
 fn ghash(h: &[u8; 16], aad: &[u8], ct: &[u8]) -> [u8; 16] {
     let mut y = [0u8; 16];
     // AAD
@@ -135,6 +153,7 @@ fn ghash(h: &[u8; 16], aad: &[u8], ct: &[u8]) -> [u8; 16] {
     y
 }
 
+#[allow(dead_code)]
 fn ctr_crypt(key: &[u8], mut counter: [u8;16], data: &mut [u8]) {
     let mut i = 0;
     while i < data.len() {
@@ -147,6 +166,7 @@ fn ctr_crypt(key: &[u8], mut counter: [u8;16], data: &mut [u8]) {
     }
 }
 
+#[allow(dead_code)]
 fn gcm_encrypt(key: &[u8], nonce: &[u8;12], aad: &[u8], buf: &mut [u8], tag: &mut [u8;16]) {
     let mut h = [0u8;16];
     encrypt_block_raw(&mut h, key);
@@ -162,6 +182,7 @@ fn gcm_encrypt(key: &[u8], nonce: &[u8;12], aad: &[u8], buf: &mut [u8], tag: &mu
     for i in 0..16 { tag[i] = t[i] ^ s[i]; }
 }
 
+#[allow(dead_code)]
 fn gcm_decrypt(key: &[u8], nonce: &[u8;12], aad: &[u8], buf: &mut [u8], tag: &[u8;16]) -> bool {
     let mut h = [0u8;16];
     encrypt_block_raw(&mut h, key);
@@ -183,6 +204,7 @@ fn gcm_decrypt(key: &[u8], nonce: &[u8;12], aad: &[u8], buf: &mut [u8], tag: &[u
     true
 }
 
+#[allow(dead_code)]
 fn ccm_encrypt(key: &[u8], nonce: &[u8], aad: &[u8], buf: &mut [u8], tag: &mut [u8]) -> Result<(), ()> {
     let tlen = tag.len();
     let nlen = nonce.len();
@@ -259,6 +281,7 @@ fn ccm_encrypt(key: &[u8], nonce: &[u8], aad: &[u8], buf: &mut [u8], tag: &mut [
     Ok(())
 }
 
+#[allow(dead_code)]
 fn ccm_decrypt(key: &[u8], nonce: &[u8], aad: &[u8], buf: &mut [u8], tag: &[u8]) -> Result<(), ()> {
     // decrypt then recompute tag
     let tlen = tag.len();

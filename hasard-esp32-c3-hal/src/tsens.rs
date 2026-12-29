@@ -47,16 +47,16 @@ impl Tsens {
 
         let regs = unsafe { pac::APB_SARADC::steal() };
         regs.tsens_ctrl2().modify(|_, w| {
-            w.clk_sel().bit(matches!(clock, ClockSource::Xtal))
+            w.tsens_clk_sel().bit(matches!(clock, ClockSource::Xtal))
         });
-        regs.tsens_ctrl().modify(|_, w| w.pu().set_bit());
+        regs.apb_tsens_ctrl().modify(|_, w| w.tsens_pu().set_bit());
         Self { _private: () }
     }
 
     /// Raw sensor value.
     pub fn read_raw(&self) -> u8 {
         let regs = unsafe { pac::APB_SARADC::steal() };
-        regs.tsens_ctrl().read().out().bits()
+        regs.apb_tsens_ctrl().read().tsens_out().bits()
     }
 
     /// Temperature in degrees Celsius (uncalibrated estimate).
@@ -69,13 +69,13 @@ impl Tsens {
     /// Powers the sensor down.
     pub fn power_down(&self) {
         let regs = unsafe { pac::APB_SARADC::steal() };
-        regs.tsens_ctrl().modify(|_, w| w.pu().clear_bit());
+        regs.apb_tsens_ctrl().modify(|_, w| w.tsens_pu().clear_bit());
     }
 
     /// Powers the sensor back up.
     pub fn power_up(&self) {
         let regs = unsafe { pac::APB_SARADC::steal() };
-        regs.tsens_ctrl().modify(|_, w| w.pu().set_bit());
+        regs.apb_tsens_ctrl().modify(|_, w| w.tsens_pu().set_bit());
     }
 }
 

@@ -23,9 +23,9 @@
 use core::arch::{asm, global_asm};
 use core::cell::UnsafeCell;
 #[cfg(not(feature = "portable-atomic"))]
-use core::sync::atomic::{AtomicBool, AtomicU32, Ordering};
+use core::sync::atomic::{AtomicU32, Ordering};
 #[cfg(feature = "portable-atomic")]
-use portable_atomic::{AtomicBool, AtomicU32, Ordering};
+use portable_atomic::{AtomicU32, Ordering};
 
 use hasard_bl61x_pac as pac;
 
@@ -92,7 +92,7 @@ pub struct SyncCell<T>(UnsafeCell<T>);
 unsafe impl<T> Sync for SyncCell<T> {}
 impl<T> SyncCell<T> {
     pub const fn new(v: T) -> Self { Self(UnsafeCell::new(v)) }
-    pub fn with<R>(&self, _lock: &AtomicBool, f: impl FnOnce(&mut T) -> R) -> R {
+    pub fn with<R, L>(&self, _lock: &L, f: impl FnOnce(&mut T) -> R) -> R {
         let m = cs_enter();
         // SAFETY: interrupts disabled on this hart; exclusive access.
         let r = unsafe { f(&mut *self.0.get()) };

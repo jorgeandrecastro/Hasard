@@ -10,9 +10,16 @@ compile_error!("hasard-esp32-c3-hal supports only RISC-V targets");
 compile_error!("select the esp32c3 feature");
 
 #[cfg(feature = "unstable-pac")]
-pub use esp32c3 as pac;
+pub use hasard_esp32_c3_pac as pac;
 #[cfg(not(feature = "unstable-pac"))]
-pub(crate) use esp32c3 as pac;
+pub(crate) mod pac {
+    pub use hasard_esp32_c3_pac::{
+        Aes as AES, ApbSaradc as APB_SARADC, Efuse as EFUSE, Gpio as GPIO, Hmac as HMAC,
+        I2c0 as I2C0, IoMux as IO_MUX, Ledc as LEDC, Rng as RNG, Rsa as RSA, Sha as SHA,
+        Spi2 as SPI2, System as SYSTEM, Systimer as SYSTIMER, Timg0 as TIMG0, Timg1 as TIMG1,
+        Uart1 as UART1,
+    };
+}
 
 pub mod adc;
 pub mod aes;
