@@ -1,4 +1,7 @@
+#[cfg(not(feature = "portable-atomic"))]
 use core::sync::atomic::{AtomicBool, AtomicUsize, Ordering};
+#[cfg(feature = "portable-atomic")]
+use portable_atomic::{AtomicBool, AtomicUsize, Ordering};
 
 use crate::port::{self, Context, STACK_CANARY, STACK_WORDS, SyncCell};
 
@@ -175,8 +178,9 @@ pub fn sleep_ticks(ticks: u32) {
 }
 
 pub fn sleep_ms(ms: u32) {
-    let t = (ms + 9) / 10; // 10ms tick
-    sleep_ticks(t);
+    let hz = crate::port::TICK_HZ;
+    let t = (ms.saturating_mul(hz) + 999) / 1000;
+    sleep_ticks(t.max(1));
 }
 
 pub fn current_task_id() -> TaskId {
@@ -198,7 +202,8 @@ pub fn task_notify(task: TaskId) {
 
 pub fn task_wait_notification(timeout_ms: i32) -> u32 {
     let start = port::ticks();
-    let timeout_ticks = if timeout_ms < 0 { u32::MAX } else { ((timeout_ms as u32) + 9) / 10 };
+    let hz = crate::port::TICK_HZ as u32;
+    let timeout_ticks = if timeout_ms < 0 { u32::MAX } else { (((timeout_ms as u32).saturating_mul(hz) + 999) / 1000).max(1) };
     loop {
         let got = SCHED.with(&SCHED_LOCK, |s| {
             let cur = s.current;
@@ -219,8 +224,8 @@ fn idle_task() -> ! {
 }
 
 /// Start scheduler on current hart. Never returns.
-pub fn start(cfg: crate::Config) -> ! {
-    set_trace_uart(cfg.trace_uart_base);
+pub fn start(_cfg: crate::Config) -> ! {
+    // cfg reserved for future ports (core_hz/tick_hz).
     // spawn idle task at lowest priority (0)
     let _ = spawn_prio(idle_task, 0);
     let sp = SCHED.with(&SCHED_LOCK, |s| {
@@ -231,7 +236,7 @@ pub fn start(cfg: crate::Config) -> ! {
         s.tasks[0].ctx.sp
     });
     trace_str("\n[rtos] start\n");
-    port::init_clic_timer();
+    port::init_tick();
     // SAFETY: sp points to a prepared context frame for task 0 on its static stack.
     unsafe { port::start_first(sp) }
 }

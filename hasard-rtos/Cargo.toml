@@ -10,6 +10,7 @@ readme = "README.md"
 [features]
 default = ["bl616"]
 bl616 = ["dep:hasard-bl61x-pac"]
+esp32c3 = ["dep:esp32c3","portable-atomic"]
 # optional Hasard ecosystem integrations (no_std)
 sync = ["dep:hasard-sync"]
 time = ["dep:hasard-time-driver", "dep:hasard-time-queue-utils", "dep:critical-section", "hasard-time-driver/tick-hz-100"]
@@ -20,3 +21,6 @@ hasard-sync = { version = "0.3.2", path = "../hasard-sync", optional = true, def
 hasard-time-driver = { version = "0.3.1", path = "../hasard-time-driver", optional = true, default-features = false }
 hasard-time-queue-utils = { version = "0.3.1", path = "../hasard-time-queue-utils", optional = true, default-features = false }
 critical-section = { version = "1.2", optional = true }
+portable-atomic = { version = "1", optional = true, default-features = false, features = ["require-cas", "unsafe-assume-single-core"] }
+
+esp32c3 = { version = "0.34.0", optional = true }

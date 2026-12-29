@@ -1,5 +1,8 @@
 use core::cell::UnsafeCell;
+#[cfg(not(feature = "portable-atomic"))]
 use core::sync::atomic::{AtomicBool, Ordering};
+#[cfg(feature = "portable-atomic")]
+use portable_atomic::{AtomicBool, Ordering};
 
 use crate::sched::yield_now;
 

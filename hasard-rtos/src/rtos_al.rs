@@ -5,7 +5,10 @@
 
 use core::ffi::c_void;
 use core::ptr;
+#[cfg(not(feature = "portable-atomic"))]
 use core::sync::atomic::{AtomicBool, AtomicU32, Ordering};
+#[cfg(feature = "portable-atomic")]
+use portable_atomic::{AtomicBool, AtomicU32, Ordering};
 
 pub static DBG_TASK_CREATE: AtomicU32 = AtomicU32::new(0);
 pub static DBG_SEM_WAIT: AtomicU32 = AtomicU32::new(0);
@@ -55,12 +58,12 @@ static TASK_USED: AtomicU32 = AtomicU32::new(0);
 
 unsafe extern "C" fn trampoline_empty(_: *mut c_void) {}
 
-fn now_ms() -> u32 { port::ticks() * 10 } // tick is 10ms
+fn now_ms() -> u32 { crate::now_ms() }
 
 #[unsafe(no_mangle)]
-pub extern "C" fn rtos_al_ms2tick(ms: i32) -> u32 { (ms.max(0) as u32 + 9) / 10 }
+pub extern "C" fn rtos_al_ms2tick(ms: i32) -> u32 { let hz = port::TICK_HZ; ((ms.max(0) as u32).saturating_mul(hz) + 999) / 1000 }
 #[unsafe(no_mangle)]
-pub extern "C" fn rtos_al_tick2ms(ticks: u32) -> u32 { ticks * 10 }
+pub extern "C" fn rtos_al_tick2ms(ticks: u32) -> u32 { ticks.saturating_mul(1000 / port::TICK_HZ) }
 #[unsafe(no_mangle)]
 pub extern "C" fn rtos_now(_isr: bool) -> rtos_time_t { now_ms() }
 #[unsafe(no_mangle)]

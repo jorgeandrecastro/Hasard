@@ -27,10 +27,10 @@ pub fn bind_irq(line: usize, handler: unsafe extern "C" fn(), priority: u8) {
 }
 pub fn enable_irq(line: usize, en: bool) { port::enable_irq(line, en); }
 
-/// Monotonic tick count (10ms per tick).
+/// Monotonic tick count (port-defined rate, `port::TICK_HZ`).
 pub fn now_ticks() -> u32 { port::ticks() }
 /// Monotonic milliseconds (wraps at u32).
-pub fn now_ms() -> u32 { port::ticks().wrapping_mul(10) }
+pub fn now_ms() -> u32 { port::ticks().wrapping_mul(1000 / port::TICK_HZ) }
 
 #[cfg(feature = "time")]
 pub mod time_driver;

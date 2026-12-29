@@ -22,7 +22,10 @@
 
 use core::arch::{asm, global_asm};
 use core::cell::UnsafeCell;
+#[cfg(not(feature = "portable-atomic"))]
 use core::sync::atomic::{AtomicBool, AtomicU32, Ordering};
+#[cfg(feature = "portable-atomic")]
+use portable_atomic::{AtomicBool, AtomicU32, Ordering};
 
 use hasard_bl61x_pac as pac;
 
@@ -49,7 +52,7 @@ const TIMER0_CH0_LINE: usize = 52;
 const TIMER_CLKSRC_XTAL: u8 = 3; // time_driver.rs
 const XTAL_HZ: u32 = 40_000_000;
 const TICK_DIV: u32 = 1_000_000; // 1MHz counter (XTAL_HZ/TICK_DIV-1 == 39)
-const TICK_HZ: u32 = 100;        // 10ms tick
+pub const TICK_HZ: u32 = 100;        // 10ms tick
 const TICK_DELTA: u32 = TICK_DIV / TICK_HZ;
 
 static TICKS: AtomicU32 = AtomicU32::new(0);
@@ -449,7 +452,7 @@ pub extern "C" fn hasard_rtos_trap_dispatch(sp: usize, mcause: usize) -> usize {
     loop { core::hint::spin_loop(); }
 }
 
-pub fn init_clic_timer() {
+pub fn init_tick() {
     // SAFETY: configures CLIC/TIMER0/CSRs for RTOS-owned mode (exclusive; no HAL _clic/time-driver active).
     unsafe {
         // Enable timer clock gate (as time_driver.rs init)
