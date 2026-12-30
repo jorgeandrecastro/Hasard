@@ -5,10 +5,10 @@ Build metadata targets `riscv32imac-unknown-none-elf`.
 USB implementation of the `log` crate for the Hasard ecosystem. This logger can be used by any device that implements the compatible `hasard-usb` stack. When running,
 it will output all logging done through the `log` facade to the USB serial peripheral.
 
-Add `hasard-usb-logger = "0.3"` to your application's `Cargo.toml` and use the
+Add `hasard-usb-logger = "0.4"` to your application's `Cargo.toml` and use the
 `hasard_usb_logger` crate name. Pair it with `hasard-sync` and `hasard-futures`
 to use compatible Hasard dependencies without duplicate copies.
-Version 0.3 uses `hasard-usb` 0.3.
+Version 0.4 uses `hasard-usb` 0.4.
 
 ## Usage
 

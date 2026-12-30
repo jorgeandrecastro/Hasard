@@ -5,7 +5,7 @@ edition = "2024"
 publish = false
 
 [dependencies]
-hasard-ch32 = { version = "0.20.0", features = ["rt", "ch32v203c8t6"] }
+hasard-ch32 = { version = "0.21.0", features = ["rt", "ch32v203c8t6"] }
 panic-halt = "1.0"
 riscv-rt = "0.18"
 

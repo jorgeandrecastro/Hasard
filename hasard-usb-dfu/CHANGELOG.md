@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.4.0 - 2026-12-30
+
+### Changed
+
+- Aligned `hasard-boot` to `0.4.0` and `hasard-usb` to `0.4.0`.
+
 ## Ecosystem rename - 2026-12-09
 
 ### Changed

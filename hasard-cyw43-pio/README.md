@@ -46,7 +46,7 @@ current releases, add the package directly without a `package` alias:
 
 ```toml
 [dependencies]
-hasard-cyw43-pio = "0.9"
+hasard-cyw43-pio = "0.10"
 ```
 
 ## ESP-NOW RISC-V transport

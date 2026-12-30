@@ -4,8 +4,8 @@ version = "0.1.0"
 edition = "2024"
 
 [dependencies]
-hasard-rp = { version = "0.9.4", features = ["rp235xa", "critical-section-impl", "imagedef-none"] }
-hasard-rtos = { version = "0.3.0", default-features = false, features = ["rp2350", "sync", "time"] }
+hasard-rp = { version = "0.11.0", features = ["rp235xa", "critical-section-impl", "imagedef-none"] }
+hasard-rtos = { version = "0.4.0", default-features = false, features = ["rp2350", "sync", "time"] }
 panic-halt = "1.0"
 riscv-rt = "0.18"
 rp2350-riscv-linker = "1.0"

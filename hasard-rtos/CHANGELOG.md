@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.4.0 - 2026-12-30
+
+### Changed
+
+- Aligned `hasard-time-queue-utils` to `0.3.3`.
+
 ## 0.3.0
 
 ### Added

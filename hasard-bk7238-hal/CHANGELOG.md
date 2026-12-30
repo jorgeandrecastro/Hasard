@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.2.0 - 2026-12-30
+
+### Changed
+
+- Aligned `hasard-time` dependency constraints with the current `0.5.2` release.
+
 ## 0.1.0
 
 - Initial minimal HAL for the Beken BK7238, companion of

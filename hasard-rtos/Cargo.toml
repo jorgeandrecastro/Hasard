@@ -1,6 +1,6 @@
 [package]
 name = "hasard-rtos"
-version = "0.3.0"
+version = "0.4.0"
 edition = "2024"
 license = "MIT OR Apache-2.0"
 repository = "https://github.com/jorgeandrecastro/Hasard"
@@ -21,7 +21,7 @@ time = ["dep:hasard-time-driver", "dep:hasard-time-queue-utils", "dep:critical-s
 hasard-bl61x-pac = { version = "0.4.0", path = "../hasard-bl61x-pac", default-features = false, features = ["bl616", "rt", "critical-section"], optional = true }
 hasard-sync = { version = "0.3.2", path = "../hasard-sync", optional = true, default-features = false }
 hasard-time-driver = { version = "0.3.1", path = "../hasard-time-driver", optional = true, default-features = false }
-hasard-time-queue-utils = { version = "0.3.1", path = "../hasard-time-queue-utils", optional = true, default-features = false }
+hasard-time-queue-utils = { version = "0.3.3", path = "../hasard-time-queue-utils", optional = true, default-features = false }
 critical-section = { version = "1.2", optional = true }
 portable-atomic = { version = "1", optional = true, default-features = false, features = ["require-cas", "unsafe-assume-single-core"] }
 

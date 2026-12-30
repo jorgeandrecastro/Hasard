@@ -12,7 +12,7 @@ Thumb-capable 32-bit core of an older generation (classic exception
 vectors, per-mode stacks, IRQ/FIQ routing through ICU). Existing
 executor backends cover newer core profiles and reject this one, so
 nothing here depends on an executor. The register definitions are
-executor-independent; the companion crate `hasard-bk7238-hal` 0.1.0
+executor-independent; the companion crate `hasard-bk7238-hal` 0.2.0
 provides the boot runtime and polling drivers (GPIO, I2C2, UART1/UART2,
 TIMER0 time driver, watchdog refresh) used by the `quirky` example,
 validated on a NiceMCU XH-WB3S board. Async/interrupt support would
@@ -32,8 +32,8 @@ this repository beyond sharing the crate layout.
 | `svd2rust` generation | done, `./generate.sh` (svd2rust 0.37.1 + form; interrupt-stripped SVD copy for codegen, see `tools/strip_interrupts.py` and `tools/drop_interrupt_module.py`) |
 | TODO placeholders | done, no `todo` register or module; `tools/check_todos.py` in CI |
 | Release build (default / no-default-features, bare-metal check target and host) | done |
-| Runtime (vectors, boot, linker) | not included in this crate (register definitions only): the companion `hasard-bk7238-hal` 0.1.0 provides the classic vector table, reset handler and `bk7238.x`, built for `thumbv5te-none-eabi` with nightly + `build-std=core` |
-| Test on real hardware | **validated** through the companion `hasard-bk7238-hal` 0.1.0 on NiceMCU XH-WB3S: the `quirky` SSD1306 OLED demo runs over I2C2 on P24/P26, logs on UART2 P0/P1, uses the TIMER0 tick and feeds the bootloader-enabled watchdog |
+| Runtime (vectors, boot, linker) | not included in this crate (register definitions only): the companion `hasard-bk7238-hal` 0.2.0 provides the classic vector table, reset handler and `bk7238.x`, built for `thumbv5te-none-eabi` with nightly + `build-std=core` |
+| Test on real hardware | **validated** through the companion `hasard-bk7238-hal` 0.2.0 on NiceMCU XH-WB3S: the `quirky` SSD1306 OLED demo runs over I2C2 on P24/P26, logs on UART2 P0/P1, uses the TIMER0 tick and feeds the bootloader-enabled watchdog |
 
 See `svd/README.md` for the generation details, the SDK quirks worked
 around in `tools/sdk2svd.py`, and the known limitations.

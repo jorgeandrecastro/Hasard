@@ -26,9 +26,9 @@ The generated directory contains:
 - a `README.md` with the wiring table and build/flash instructions;
 - `flash.sh` for boards that support scripted flashing.
 
-The templates require `hasard-bl61x-hal` up to 0.17.0, `hasard-esp32-c3-hal`
-0.24.0, `hasard-ch32` 0.20.0, `hasard-rp` 0.9.4 or `hasard-bk7238-hal`
-0.1.0 (with `hasard-bk7238-pac` 0.1.0), depending on the chip.
+The templates require `hasard-bl61x-hal` up to 0.26.0, `hasard-esp32-c3-hal`
+0.25.0, `hasard-ch32` 0.21.0, `hasard-rp` 0.11.0 or `hasard-bk7238-hal`
+0.2.0 (with `hasard-bk7238-pac` 0.2.0), depending on the chip.
 - CH32V203C8T6: `crc-test` (hardware CRC, PA15 blink PASS).
 - CH32V203C8T6: `i2c-irq-ssd1306` (async I2C driven by PFIC interrupts, shows IRQ count on OLED)
 
@@ -333,7 +333,7 @@ Reads LD2410C 24 GHz presence radar frames over USART1 and displays the target
 state, moving/stationary distance and energy on a 128x64 SSD1306 over I2C1.
 The radar default UART is 256000 baud, 8N1, which USART1 produces from the
 8 MHz HSI clock within the 1 % tolerance. USART1 reads collect each burst
-until the line goes idle (`hasard-ch32` 0.20.0), so frames are not cut by
+until the line goes idle (`hasard-ch32` 0.21.0), so frames are not cut by
 overruns. The firmware reassembles normal and engineering-mode frames from a
 ring buffer, keeps the display on a shared
 asynchronous I2C bus and updates

@@ -1,5 +1,19 @@
 # Changelog
 
+## 0.113.0
+
+### Changed
+
+- Aligned all generated project templates with the new minor-release versions of
+  the Hasard HALs, RTOS and radio crates.
+
+## 0.112.0
+
+### Added
+
+- `pico2` `sha256` template: RP2350 SHA-256 HW accelerator demo + SSD1306 (I2C0 GP4/GP5), NIST vectors. HW-validated.
+- `pico2` `trng` template: RP2350 TRNG demo + SSD1306. HW-validated.
+
 ## 0.111.0
 
 ### Added

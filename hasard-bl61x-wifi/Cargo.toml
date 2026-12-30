@@ -1,6 +1,6 @@
 [package]
 name = "hasard-bl61x-wifi"
-version = "0.1.0"
+version = "0.2.0"
 edition = "2024"
 license = "MIT OR Apache-2.0"
 repository = "https://github.com/jorgeandrecastro/Hasard"
@@ -20,9 +20,9 @@ native-rtos = ["blobs", "dep:hasard-rtos"]
 
 [dependencies]
 hasard-net-driver = { version = "0.3.2", path = "../hasard-net/hasard-net-driver" }
-hasard-net-driver-channel = { version = "0.5.1", path = "../hasard-net-driver-channel" }
+hasard-net-driver-channel = { version = "0.5.2", path = "../hasard-net-driver-channel" }
 hasard-bl61x-rtos-ffi = { version = "0.1.0", path = "../hasard-bl61x-rtos-ffi", optional = true, default-features = false }
-hasard-rtos = { version = "0.0.1", path = "../hasard-rtos", optional = true, default-features = false, features = ["bl616"] }
+hasard-rtos = { version = "0.4.0", path = "../hasard-rtos", optional = true, default-features = false, features = ["bl616"] }
 hasard-sync = { version = "0.3.2", path = "../hasard-sync" }
 
 [build-dependencies]

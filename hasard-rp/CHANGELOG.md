@@ -1,5 +1,11 @@
 # Changelog for hasard-rp
 
+## 0.11.0 - 2026-12-30
+
+### Changed
+
+- Aligned `hasard-embedded-hal` to `0.5.3`.
+
 ## 0.10.0
 
 ### Added

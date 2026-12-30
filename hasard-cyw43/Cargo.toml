@@ -1,6 +1,6 @@
 [package]
 name = "hasard-cyw43"
-version = "0.7.3"
+version = "0.8.0"
 edition = "2024"
 description = "Async Rust driver for the CYW43439 Wi-Fi and Bluetooth chip in RISC-V embedded systems."
 keywords = ["embedded", "cyw43", "embassy-net", "embedded-hal-async", "wifi"]
@@ -29,7 +29,7 @@ action-frames = []
 hasard-time = { version = "0.5.2", path = "../hasard-time"}
 hasard-sync = { version = "0.3.2", path = "../hasard-sync"}
 hasard-futures = { version = "0.1.3", path = "../hasard-futures"}
-hasard-net-driver-channel = { version = "0.5.1", path = "../hasard-net-driver-channel" }
+hasard-net-driver-channel = { version = "0.5.2", path = "../hasard-net-driver-channel" }
 
 defmt = { version = "1.0.1", optional = true }
 log = { version = "0.4.17", optional = true }

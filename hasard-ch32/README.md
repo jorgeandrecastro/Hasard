@@ -22,14 +22,14 @@ Examples available: `ssd1306`, `i2c-irq-ssd1306`, `aht10`, `lm75a`, `apds9960`,
 
 ```toml
 [dependencies]
-hasard-ch32 = { version = "0.20.0", features = ["ch32v203c8t6", "rt", "critical-section-impl"] }
+hasard-ch32 = { version = "0.21.0", features = ["ch32v203c8t6", "rt", "critical-section-impl"] }
 ```
 
 Common feature sets:
 
 ```toml
 # async I2C/UART/EXTI/ADC/SPI on PFIC IRQs + Hasard time driver
-hasard-ch32 = { version = "0.20.0", features = [
+hasard-ch32 = { version = "0.21.0", features = [
   "ch32v203c8t6", "rt", "critical-section-impl",
   "time", "time-driver",
   "i2c-irq", "uart-irq", "gpio-irq", "adc-irq", "spi-irq",

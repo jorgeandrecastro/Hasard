@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.4.0 - 2026-12-30
+
+### Changed
+
+- Aligned `hasard-embedded-hal` to `0.5.3`.
+
 ## Ecosystem rename - 2026-12-09
 
 ### Changed

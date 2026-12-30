@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.21.0 - 2026-12-30
+
+### Changed
+
+- Aligned `hasard-executor` to `0.6.0`.
+
 ## 0.20.0
 
 ### Added

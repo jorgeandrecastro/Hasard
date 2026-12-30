@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.18.0 - 2026-12-30
+
+### Changed
+
+- Aligned `hasard-gd32vw553-pac` to `0.1.3`.
+
 ## 0.17.0
 
 - TRNG (`trng` module): hardware random number generator driver

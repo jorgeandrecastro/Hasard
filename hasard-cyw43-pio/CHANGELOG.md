@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.10.0 - 2026-12-30
+
+### Changed
+
+- Aligned `hasard-cyw43` to `0.8.0` and `hasard-rp` to `0.11.0`.
+
 ## Ecosystem rename - 2026-12-09
 
 ### Changed

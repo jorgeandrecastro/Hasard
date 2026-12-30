@@ -10,10 +10,10 @@ A lightweight bootloader supporting firmware updates in a power-fail-safe way, w
 Add the crate to your `Cargo.toml`:
 
 ```toml
-hasard-boot = "0.3"
+hasard-boot = "0.4"
 ```
 
-Version 0.3 uses `hasard-embedded-hal` 0.5.
+Version 0.4 uses `hasard-embedded-hal` 0.5.3.
 
 The bootloader can be used either as a library or be flashed directly with the default configuration derived from linker scripts.
 

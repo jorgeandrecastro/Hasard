@@ -8,7 +8,7 @@ build = "build.rs"
 hasard-bl61x-hal = { version = "0.26.0", default-features = false, features = ["bl616", "rt", "critical-section-impl", "executor-thread", "time-driver", "crypto-rng"] }
 hasard-crypto = "0.1.2"
 hasard-executor = { version = "0.6.0", features = ["platform-riscv32-e907", "executor-thread"] }
-hasard-time = "0.5"
+hasard-time = "0.5.2"
 hasard-time-driver = { version = "0.3.1", features = ["tick-hz-1_000_000"] }
 panic-halt = "1.0"
 riscv-rt = "0.18"

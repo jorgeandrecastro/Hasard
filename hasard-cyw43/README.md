@@ -23,7 +23,7 @@ The Rust library is now `hasard_cyw43` instead of `cyw43`. Update imports and ma
 
 ```toml
 [dependencies]
-hasard-cyw43 = "0.7"
+hasard-cyw43 = "0.8"
 ```
 
 Use compatible versions of the other Hasard crates together; older releases may use different library names.
