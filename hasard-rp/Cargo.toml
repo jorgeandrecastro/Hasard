@@ -113,6 +113,9 @@ crypto-rng = ["_rp235x", "dep:hasard-crypto"]
 # Register RP2350 SHA-256 HW accelerator as the global `hasard_crypto` SHA-256 driver.
 crypto-sha256 = ["_rp235x", "dep:hasard-crypto"]
 
+# Register RP2350 HMAC-SHA-256 (built on SHA-256 HW accelerator) as global driver.
+crypto-hmac-sha256 = ["_rp235x", "dep:hasard-crypto", "crypto-sha256"]
+
 [dependencies]
 hasard-crypto = { version = "0.1.2", path = "../hasard-crypto", optional = true }
 hasard-sync = { version = "0.3.2", path = "../hasard-sync" }
