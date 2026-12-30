@@ -97,15 +97,13 @@ impl Channel {
 pub fn configure_analog_pin(pin: u8) -> Result<(), Error> {
     Channel::from_gpio(pin).ok_or(Error::InvalidArgument)?;
     let io_mux = unsafe { pac::IO_MUX::steal() };
-    io_mux
-        .gpio(pin as usize)
-        .modify(|_, w| unsafe {
-            w.mcu_sel().bits(1);
-            w.fun_ie().clear_bit();
-            w.fun_wpu().clear_bit();
-            w.fun_wpd().clear_bit();
-            w
-        });
+    io_mux.gpio(pin as usize).modify(|_, w| unsafe {
+        w.mcu_sel().bits(1);
+        w.fun_ie().clear_bit();
+        w.fun_wpu().clear_bit();
+        w.fun_wpd().clear_bit();
+        w
+    });
     Ok(())
 }
 
@@ -224,15 +222,9 @@ impl Adc {
 
     fn enable_peripheral(&self) {
         let system = unsafe { pac::SYSTEM::steal() };
-        system
-            .perip_clk_en0()
-            .modify(|_, w| w.apb_saradc_clk_en().set_bit());
-        system
-            .perip_rst_en0()
-            .modify(|_, w| w.apb_saradc_rst().set_bit());
-        system
-            .perip_rst_en0()
-            .modify(|_, w| w.apb_saradc_rst().clear_bit());
+        system.perip_clk_en0().modify(|_, w| w.apb_saradc_clk_en().set_bit());
+        system.perip_rst_en0().modify(|_, w| w.apb_saradc_rst().set_bit());
+        system.perip_rst_en0().modify(|_, w| w.apb_saradc_rst().clear_bit());
     }
 
     /// Arms one conversion of `channel` and starts it.
@@ -267,7 +259,9 @@ impl Adc {
 
     /// Aborts a conversion that will never be read (timeout path).
     fn abort_conversion(&self) {
-        regs().onetime_sample().modify(|_, w| w.saradc_onetime_start().clear_bit());
+        regs()
+            .onetime_sample()
+            .modify(|_, w| w.saradc_onetime_start().clear_bit());
         regs().int_clr().write(|w| w.apb_saradc1_done_int_clr().set_bit());
         #[cfg(feature = "adc-irq")]
         irq::disarm();
@@ -347,9 +341,7 @@ impl Drop for Adc {
         irq::disarm();
 
         let system = unsafe { pac::SYSTEM::steal() };
-        system
-            .perip_clk_en0()
-            .modify(|_, w| w.apb_saradc_clk_en().clear_bit());
+        system.perip_clk_en0().modify(|_, w| w.apb_saradc_clk_en().clear_bit());
 
         IN_USE.store(false, Ordering::Release);
     }
@@ -395,9 +387,7 @@ mod irq {
     pub(super) fn disarm() {
         critical_section::with(|cs| {
             regs().int_ena().modify(|_, w| w.apb_saradc1_done_int_ena().clear_bit());
-            regs()
-                .int_clr()
-                .write(|w| w.apb_saradc1_done_int_clr().set_bit());
+            regs().int_clr().write(|w| w.apb_saradc1_done_int_clr().set_bit());
             let mut state = STATE.borrow_ref_mut(cs);
             state.done = false;
             state.waker = None;

@@ -13,9 +13,15 @@ pub enum Error {
     KeyPurposeMismatch,
 }
 
-fn regs() -> pac::HMAC { unsafe { pac::HMAC::steal() } }
-fn busy() -> bool { regs().query_busy().read().busy_state().bit_is_set() }
-fn wait_idle() { while busy() {} }
+fn regs() -> pac::HMAC {
+    unsafe { pac::HMAC::steal() }
+}
+fn busy() -> bool {
+    regs().query_busy().read().busy_state().bit_is_set()
+}
+fn wait_idle() {
+    while busy() {}
+}
 
 fn enable_clocks() {
     let system = unsafe { pac::SYSTEM::steal() };
@@ -33,16 +39,26 @@ fn write_msg_block(block: &[u8; 64]) {
     for i in 0..16 {
         let mut b = [0u8; 4];
         b.copy_from_slice(&block[i * 4..i * 4 + 4]);
-        unsafe { regs().wr_message_mem(i).write(|w| w.bits(u32::from_le_bytes(b))); }
+        unsafe {
+            regs().wr_message_mem(i).write(|w| w.bits(u32::from_le_bytes(b)));
+        }
     }
 }
 
 #[derive(Clone, Copy)]
-enum Next { None, Ing, Pad }
+enum Next {
+    None,
+    Ing,
+    Pad,
+}
 fn apply_next(next: &mut Next) {
     match *next {
-        Next::Ing => { regs().set_message_ing().write(|w| w.set_text_ing().set_bit()); }
-        Next::Pad => { regs().set_message_pad().write(|w| w.set_text_pad().set_bit()); }
+        Next::Ing => {
+            regs().set_message_ing().write(|w| w.set_text_ing().set_bit());
+        }
+        Next::Pad => {
+            regs().set_message_pad().write(|w| w.set_text_pad().set_bit());
+        }
         Next::None => {}
     }
     *next = Next::None;
@@ -101,7 +117,9 @@ pub fn hmac_sha256(key_id: u8, msg: &[u8], out: &mut [u8; 32]) -> Result<(), Err
     pos += 1;
 
     if pos > 56 {
-        for b in block[pos..64].iter_mut() { *b = 0; }
+        for b in block[pos..64].iter_mut() {
+            *b = 0;
+        }
         write_msg_block(&block);
         r.set_message_one().write(|w| w.set_text_one().set_bit());
         wait_idle();
@@ -111,7 +129,9 @@ pub fn hmac_sha256(key_id: u8, msg: &[u8], out: &mut [u8; 32]) -> Result<(), Err
         pos = 0;
     }
 
-    for b in block[pos..56].iter_mut() { *b = 0; }
+    for b in block[pos..56].iter_mut() {
+        *b = 0;
+    }
     block[56..64].copy_from_slice(&(total_len * 8).to_be_bytes());
     write_msg_block(&block);
     r.set_message_one().write(|w| w.set_text_one().set_bit());

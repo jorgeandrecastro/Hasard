@@ -10,7 +10,9 @@ pub enum Error {
     InvalidOperandLen,
 }
 
-fn regs() -> pac::RSA { unsafe { pac::RSA::steal() } }
+fn regs() -> pac::RSA {
+    unsafe { pac::RSA::steal() }
+}
 
 fn enable_clock() {
     let system = unsafe { pac::SYSTEM::steal() };
@@ -32,30 +34,58 @@ fn wait_idle() {
 
 fn check_len(words: usize) -> Result<u32, Error> {
     // ESP32-C3 RSA uses 32-bit operand size increments (1 word).
-    if words == 0 || words > 96 { return Err(Error::InvalidOperandLen); }
+    if words == 0 || words > 96 {
+        return Err(Error::InvalidOperandLen);
+    }
     Ok((words - 1) as u32)
 }
 
 /// Modular exponentiation: `out = base^exponent mod modulus`.
 /// - `m_prime = (-modinv(modulus[0], 2^32)) mod 2^32`
 /// - `r = 2^(bitlen*2) mod modulus`
-pub fn modexp(base: &[u32], exponent: &[u32], modulus: &[u32], rparam: &[u32], m_prime: u32, out: &mut [u32]) -> Result<(), Error> {
+pub fn modexp(
+    base: &[u32],
+    exponent: &[u32],
+    modulus: &[u32],
+    rparam: &[u32],
+    m_prime: u32,
+    out: &mut [u32],
+) -> Result<(), Error> {
     let n = base.len();
-    if exponent.len() != n || modulus.len() != n || rparam.len() != n || out.len() != n { return Err(Error::InvalidOperandLen); }
+    if exponent.len() != n || modulus.len() != n || rparam.len() != n || out.len() != n {
+        return Err(Error::InvalidOperandLen);
+    }
     let mode = check_len(n)?;
     enable_clock();
     let rr = regs();
     wait_idle();
     rr.int_clr().write(|w| w.clear_interrupt().set_bit());
     rr.mode().write(|w| unsafe { w.mode().bits(mode as u8) });
-    for (i, &w) in exponent.iter().enumerate() { unsafe { rr.y_mem(i).write(|reg| reg.bits(w)); } } // exponent
-    for (i, &w) in modulus.iter().enumerate() { unsafe { rr.m_mem(i).write(|reg| reg.bits(w)); } }  // modulus
+    for (i, &w) in exponent.iter().enumerate() {
+        unsafe {
+            rr.y_mem(i).write(|reg| reg.bits(w));
+        }
+    } // exponent
+    for (i, &w) in modulus.iter().enumerate() {
+        unsafe {
+            rr.m_mem(i).write(|reg| reg.bits(w));
+        }
+    } // modulus
     rr.m_prime().write(|w| unsafe { w.m_prime().bits(m_prime) });
-    for (i, &w) in rparam.iter().enumerate() { unsafe { rr.z_mem(i).write(|reg| reg.bits(w)); } }   // r
-    for (i, &w) in base.iter().enumerate() { unsafe { rr.x_mem(i).write(|reg| reg.bits(w)); } }     // base
+    for (i, &w) in rparam.iter().enumerate() {
+        unsafe {
+            rr.z_mem(i).write(|reg| reg.bits(w));
+        }
+    } // r
+    for (i, &w) in base.iter().enumerate() {
+        unsafe {
+            rr.x_mem(i).write(|reg| reg.bits(w));
+        }
+    } // base
     rr.set_start_modexp().write(|w| w.set_start_modexp().set_bit());
     wait_idle();
-    for (i, w) in out.iter_mut().enumerate() { *w = rr.z_mem(i).read().bits(); }
+    for (i, w) in out.iter_mut().enumerate() {
+        *w = rr.z_mem(i).read().bits();
+    }
     Ok(())
 }
-

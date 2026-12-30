@@ -295,7 +295,8 @@ impl Ledc {
             return Err(Error::InvalidArgument);
         }
         let r = regs();
-        r.ch_duty(channel.idx()).write(|w| unsafe { w.duty().bits(duty as u32) });
+        r.ch_duty(channel.idx())
+            .write(|w| unsafe { w.duty().bits(duty as u32) });
         r.ch_conf0(channel.idx()).modify(|_, w| w.para_up().set_bit());
         Ok(())
     }
@@ -308,7 +309,8 @@ impl Ledc {
         let pct = percent.min(100) as u32;
         let duty = (max * pct) / 100;
         let r = regs();
-        r.ch_duty(channel.idx()).write(|w| unsafe { w.duty().bits(duty as u32) });
+        r.ch_duty(channel.idx())
+            .write(|w| unsafe { w.duty().bits(duty as u32) });
         r.ch_conf0(channel.idx()).modify(|_, w| w.para_up().set_bit());
         Ok(())
     }

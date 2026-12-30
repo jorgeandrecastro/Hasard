@@ -63,4 +63,3 @@ pub const fn divider(sclk_hz: u32, baud: u32) -> Option<Divider> {
     }
     Some(result)
 }
-

@@ -42,11 +42,19 @@ struct Engine<const N: usize> {
 
 impl<const N: usize> Engine<N> {
     const fn new(mode: u8) -> Self {
-        Self { buf: [0; 64], buflen: 0, bit_len: 0, h: None, mode }
+        Self {
+            buf: [0; 64],
+            buflen: 0,
+            bit_len: 0,
+            h: None,
+            mode,
+        }
     }
 
     fn update(&mut self, mut data: &[u8]) {
-        if data.is_empty() { return; }
+        if data.is_empty() {
+            return;
+        }
         self.bit_len = self.bit_len.wrapping_add((data.len() as u64) * 8);
         if self.buflen > 0 {
             let need = 64 - self.buflen;
@@ -102,7 +110,9 @@ impl<const N: usize> Engine<N> {
         sha.mode().write(|w| unsafe { w.mode().bits(self.mode) });
         if let Some(h) = self.h {
             for i in 0..8 {
-                unsafe { sha.h_mem(i).write(|r| r.bits(h[i])); }
+                unsafe {
+                    sha.h_mem(i).write(|r| r.bits(h[i]));
+                }
             }
         }
         // write M (native LE word mapping, as validated on hardware)
@@ -110,7 +120,9 @@ impl<const N: usize> Engine<N> {
             let mut w = [0u8; 4];
             w.copy_from_slice(&block[i * 4..i * 4 + 4]);
             let word = u32::from_le_bytes(w);
-            unsafe { sha.m_mem(i).write(|r| r.bits(word)); }
+            unsafe {
+                sha.m_mem(i).write(|r| r.bits(word));
+            }
         }
         if self.h.is_some() {
             sha.continue_().write(|w| unsafe { w.bits(1) });
@@ -133,13 +145,21 @@ macro_rules! impl_sha {
         pub struct $name(Engine<$n>);
 
         impl $name {
-            pub fn new() -> Self { Self(Engine::new($mode)) }
-            pub fn update(&mut self, data: &[u8]) { self.0.update(data) }
-            pub fn finish(self) -> $digest { self.0.finish() }
+            pub fn new() -> Self {
+                Self(Engine::new($mode))
+            }
+            pub fn update(&mut self, data: &[u8]) {
+                self.0.update(data)
+            }
+            pub fn finish(self) -> $digest {
+                self.0.finish()
+            }
         }
 
         impl Default for $name {
-            fn default() -> Self { Self::new() }
+            fn default() -> Self {
+                Self::new()
+            }
         }
 
         #[doc = $doc]
@@ -152,8 +172,22 @@ macro_rules! impl_sha {
 }
 
 impl_sha!(Sha1, Digest160, 20, 0, sha1, "Streaming SHA-1 (hardware-accelerated).");
-impl_sha!(Sha224, Digest224, 28, 1, sha224, "Streaming SHA-224 (hardware-accelerated).");
-impl_sha!(Sha256, Digest256, 32, 2, sha256, "Streaming SHA-256 (hardware-accelerated).");
+impl_sha!(
+    Sha224,
+    Digest224,
+    28,
+    1,
+    sha224,
+    "Streaming SHA-224 (hardware-accelerated)."
+);
+impl_sha!(
+    Sha256,
+    Digest256,
+    32,
+    2,
+    sha256,
+    "Streaming SHA-256 (hardware-accelerated)."
+);
 
 #[derive(Clone, Copy)]
 pub struct HmacSha256 {
@@ -171,12 +205,17 @@ impl HmacSha256 {
         }
         let mut ipad = [0u8; 64];
         let mut opad = [0u8; 64];
-        for i in 0..64 { ipad[i] = k[i] ^ 0x36; opad[i] = k[i] ^ 0x5c; }
+        for i in 0..64 {
+            ipad[i] = k[i] ^ 0x36;
+            opad[i] = k[i] ^ 0x5c;
+        }
         let mut inner = Sha256::new();
         inner.update(&ipad);
         Self { inner, opad_key: opad }
     }
-    pub fn update(&mut self, data: &[u8]) { self.inner.update(data); }
+    pub fn update(&mut self, data: &[u8]) {
+        self.inner.update(data);
+    }
     pub fn finalize(self) -> [u8; 32] {
         let inner = self.inner.finish();
         let mut outer = Sha256::new();
@@ -202,12 +241,17 @@ impl HmacSha1 {
         }
         let mut ipad = [0u8; 64];
         let mut opad = [0u8; 64];
-        for i in 0..64 { ipad[i] = k[i] ^ 0x36; opad[i] = k[i] ^ 0x5c; }
+        for i in 0..64 {
+            ipad[i] = k[i] ^ 0x36;
+            opad[i] = k[i] ^ 0x5c;
+        }
         let mut inner = Sha1::new();
         inner.update(&ipad);
         Self { inner, opad_key: opad }
     }
-    pub fn update(&mut self, data: &[u8]) { self.inner.update(data); }
+    pub fn update(&mut self, data: &[u8]) {
+        self.inner.update(data);
+    }
     pub fn finalize(self) -> [u8; 20] {
         let inner = self.inner.finish();
         let mut outer = Sha1::new();
@@ -233,12 +277,17 @@ impl HmacSha224 {
         }
         let mut ipad = [0u8; 64];
         let mut opad = [0u8; 64];
-        for i in 0..64 { ipad[i] = k[i] ^ 0x36; opad[i] = k[i] ^ 0x5c; }
+        for i in 0..64 {
+            ipad[i] = k[i] ^ 0x36;
+            opad[i] = k[i] ^ 0x5c;
+        }
         let mut inner = Sha224::new();
         inner.update(&ipad);
         Self { inner, opad_key: opad }
     }
-    pub fn update(&mut self, data: &[u8]) { self.inner.update(data); }
+    pub fn update(&mut self, data: &[u8]) {
+        self.inner.update(data);
+    }
     pub fn finalize(self) -> [u8; 28] {
         let inner = self.inner.finish();
         let mut outer = Sha224::new();
@@ -255,54 +304,90 @@ mod crypto_driver {
     struct Sha1Driver;
     impl hasard_crypto::driver::Sha1 for Sha1Driver {
         type Context = Sha1;
-        fn init() -> Self::Context { Sha1::new() }
-        fn update(ctx: &mut Self::Context, data: &[u8]) { ctx.update(data); }
-        fn finalize(ctx: Self::Context, out: &mut [u8; 20]) { out.copy_from_slice(&ctx.finish()); }
+        fn init() -> Self::Context {
+            Sha1::new()
+        }
+        fn update(ctx: &mut Self::Context, data: &[u8]) {
+            ctx.update(data);
+        }
+        fn finalize(ctx: Self::Context, out: &mut [u8; 20]) {
+            out.copy_from_slice(&ctx.finish());
+        }
     }
     hasard_crypto::sha1_impl!(Sha1Driver);
 
     struct Sha224Driver;
     impl hasard_crypto::driver::Sha224 for Sha224Driver {
         type Context = Sha224;
-        fn init() -> Self::Context { Sha224::new() }
-        fn update(ctx: &mut Self::Context, data: &[u8]) { ctx.update(data); }
-        fn finalize(ctx: Self::Context, out: &mut [u8; 28]) { out.copy_from_slice(&ctx.finish()); }
+        fn init() -> Self::Context {
+            Sha224::new()
+        }
+        fn update(ctx: &mut Self::Context, data: &[u8]) {
+            ctx.update(data);
+        }
+        fn finalize(ctx: Self::Context, out: &mut [u8; 28]) {
+            out.copy_from_slice(&ctx.finish());
+        }
     }
     hasard_crypto::sha224_impl!(Sha224Driver);
 
     struct Sha256Driver;
     impl hasard_crypto::driver::Sha256 for Sha256Driver {
         type Context = Sha256;
-        fn init() -> Self::Context { Sha256::new() }
-        fn update(ctx: &mut Self::Context, data: &[u8]) { ctx.update(data); }
-        fn finalize(ctx: Self::Context, out: &mut [u8; 32]) { out.copy_from_slice(&ctx.finish()); }
+        fn init() -> Self::Context {
+            Sha256::new()
+        }
+        fn update(ctx: &mut Self::Context, data: &[u8]) {
+            ctx.update(data);
+        }
+        fn finalize(ctx: Self::Context, out: &mut [u8; 32]) {
+            out.copy_from_slice(&ctx.finish());
+        }
     }
     hasard_crypto::sha256_impl!(Sha256Driver);
 
     struct HmacSha1Driver;
     impl hasard_crypto::driver::HmacSha1 for HmacSha1Driver {
         type Context = super::HmacSha1;
-        fn init(key: &[u8]) -> Self::Context { super::HmacSha1::new(key) }
-        fn update(ctx: &mut Self::Context, data: &[u8]) { ctx.update(data); }
-        fn finalize(ctx: Self::Context, out: &mut [u8; 20]) { out.copy_from_slice(&ctx.finalize()); }
+        fn init(key: &[u8]) -> Self::Context {
+            super::HmacSha1::new(key)
+        }
+        fn update(ctx: &mut Self::Context, data: &[u8]) {
+            ctx.update(data);
+        }
+        fn finalize(ctx: Self::Context, out: &mut [u8; 20]) {
+            out.copy_from_slice(&ctx.finalize());
+        }
     }
     hasard_crypto::hmac_sha1_impl!(HmacSha1Driver);
 
     struct HmacSha224Driver;
     impl hasard_crypto::driver::HmacSha224 for HmacSha224Driver {
         type Context = super::HmacSha224;
-        fn init(key: &[u8]) -> Self::Context { super::HmacSha224::new(key) }
-        fn update(ctx: &mut Self::Context, data: &[u8]) { ctx.update(data); }
-        fn finalize(ctx: Self::Context, out: &mut [u8; 28]) { out.copy_from_slice(&ctx.finalize()); }
+        fn init(key: &[u8]) -> Self::Context {
+            super::HmacSha224::new(key)
+        }
+        fn update(ctx: &mut Self::Context, data: &[u8]) {
+            ctx.update(data);
+        }
+        fn finalize(ctx: Self::Context, out: &mut [u8; 28]) {
+            out.copy_from_slice(&ctx.finalize());
+        }
     }
     hasard_crypto::hmac_sha224_impl!(HmacSha224Driver);
 
     struct HmacSha256Driver;
     impl hasard_crypto::driver::HmacSha256 for HmacSha256Driver {
         type Context = super::HmacSha256;
-        fn init(key: &[u8]) -> Self::Context { super::HmacSha256::new(key) }
-        fn update(ctx: &mut Self::Context, data: &[u8]) { ctx.update(data); }
-        fn finalize(ctx: Self::Context, out: &mut [u8; 32]) { out.copy_from_slice(&ctx.finalize()); }
+        fn init(key: &[u8]) -> Self::Context {
+            super::HmacSha256::new(key)
+        }
+        fn update(ctx: &mut Self::Context, data: &[u8]) {
+            ctx.update(data);
+        }
+        fn finalize(ctx: Self::Context, out: &mut [u8; 32]) {
+            out.copy_from_slice(&ctx.finalize());
+        }
     }
     hasard_crypto::hmac_sha256_impl!(HmacSha256Driver);
 

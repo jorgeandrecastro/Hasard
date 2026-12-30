@@ -225,8 +225,7 @@ mod irq {
         }
     }
 
-    static STATE: Mutex<RefCell<[PinState; 22]>> =
-        Mutex::new(RefCell::new([const { PinState::new() }; 22]));
+    static STATE: Mutex<RefCell<[PinState; 22]>> = Mutex::new(RefCell::new([const { PinState::new() }; 22]));
     static BOUND: AtomicBool = AtomicBool::new(false);
 
     fn bind_once() {
@@ -365,8 +364,7 @@ mod irq {
                     let mut st = STATE.borrow_ref_mut(cs);
                     if st[pin].fired || (status & (1u32 << pin)) != 0 {
                         st[pin].fired = false;
-                        g.pin(self.pin as usize)
-                            .modify(|_, w| unsafe { w.int_ena().bits(0) });
+                        g.pin(self.pin as usize).modify(|_, w| unsafe { w.int_ena().bits(0) });
                         unsafe {
                             g.status_w1tc().write(|w| w.bits(1u32 << self.pin));
                         }

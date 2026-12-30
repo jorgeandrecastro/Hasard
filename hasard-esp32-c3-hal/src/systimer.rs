@@ -2,7 +2,9 @@
 
 use crate::pac;
 
-fn regs() -> pac::SYSTIMER { unsafe { pac::SYSTIMER::steal() } }
+fn regs() -> pac::SYSTIMER {
+    unsafe { pac::SYSTIMER::steal() }
+}
 
 fn enable_clock() {
     let system = unsafe { pac::SYSTEM::steal() };

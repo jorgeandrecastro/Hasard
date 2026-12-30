@@ -269,17 +269,14 @@ fn divider_for(config: Config) -> Result<crate::spi_clock::Divider, Error> {
         return Err(Error::InvalidArgument);
     }
 
-    crate::spi_clock::calculate(crate::spi_clock::SOURCE_HZ, config.frequency)
-        .ok_or(Error::InvalidArgument)
+    crate::spi_clock::calculate(crate::spi_clock::SOURCE_HZ, config.frequency).ok_or(Error::InvalidArgument)
 }
 
 fn configure_output_pin(pin: u8, signal: u8) {
     let io_mux = unsafe { pac::IO_MUX::steal() };
     let gpio = unsafe { pac::GPIO::steal() };
 
-    io_mux
-        .gpio(pin as usize)
-        .modify(|_, w| unsafe { w.mcu_sel().bits(1) });
+    io_mux.gpio(pin as usize).modify(|_, w| unsafe { w.mcu_sel().bits(1) });
 
     // Output enable is driven by the GPIO enable register (set below),
     // not by the peripheral.
@@ -330,9 +327,7 @@ fn release_input_pin(pin: u8, signal: u8) {
         w.sel().clear_bit()
     });
 
-    io_mux
-        .gpio(pin as usize)
-        .modify(|_, w| w.fun_ie().clear_bit());
+    io_mux.gpio(pin as usize).modify(|_, w| w.fun_ie().clear_bit());
 }
 
 /// ESP32-C3 GP-SPI2 master.
@@ -406,17 +401,11 @@ impl Spi2 {
     fn enable_peripheral() {
         let system = unsafe { pac::SYSTEM::steal() };
 
-        system
-            .perip_clk_en0()
-            .modify(|_, w| w.spi2_clk_en().set_bit());
+        system.perip_clk_en0().modify(|_, w| w.spi2_clk_en().set_bit());
 
-        system
-            .perip_rst_en0()
-            .modify(|_, w| w.spi2_rst().set_bit());
+        system.perip_rst_en0().modify(|_, w| w.spi2_rst().set_bit());
 
-        system
-            .perip_rst_en0()
-            .modify(|_, w| w.spi2_rst().clear_bit());
+        system.perip_rst_en0().modify(|_, w| w.spi2_rst().clear_bit());
 
         let clk_gate = read_reg(REG_CLK_GATE);
         write_reg(REG_CLK_GATE, clk_gate | CLK_GATE_ENABLE_MASTER);
@@ -703,9 +692,7 @@ impl Drop for Spi2 {
         }
 
         let system = unsafe { pac::SYSTEM::steal() };
-        system
-            .perip_clk_en0()
-            .modify(|_, w| w.spi2_clk_en().clear_bit());
+        system.perip_clk_en0().modify(|_, w| w.spi2_clk_en().clear_bit());
 
         IN_USE.store(false, Ordering::Release);
     }

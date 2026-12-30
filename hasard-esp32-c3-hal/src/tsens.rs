@@ -34,21 +34,14 @@ impl Tsens {
     /// reading for the sensor to stabilize.
     pub fn new(clock: ClockSource) -> Self {
         let system = unsafe { pac::SYSTEM::steal() };
-        system
-            .perip_clk_en0()
-            .modify(|_, w| w.apb_saradc_clk_en().set_bit());
+        system.perip_clk_en0().modify(|_, w| w.apb_saradc_clk_en().set_bit());
         // Do not reset APB_SARADC here: it would disturb an active ADC user.
-        system
-            .perip_clk_en1()
-            .modify(|_, w| w.tsens_clk_en().set_bit());
-        system
-            .perip_rst_en1()
-            .modify(|_, w| w.tsens_rst().clear_bit());
+        system.perip_clk_en1().modify(|_, w| w.tsens_clk_en().set_bit());
+        system.perip_rst_en1().modify(|_, w| w.tsens_rst().clear_bit());
 
         let regs = unsafe { pac::APB_SARADC::steal() };
-        regs.tsens_ctrl2().modify(|_, w| {
-            w.tsens_clk_sel().bit(matches!(clock, ClockSource::Xtal))
-        });
+        regs.tsens_ctrl2()
+            .modify(|_, w| w.tsens_clk_sel().bit(matches!(clock, ClockSource::Xtal)));
         regs.apb_tsens_ctrl().modify(|_, w| w.tsens_pu().set_bit());
         Self { _private: () }
     }

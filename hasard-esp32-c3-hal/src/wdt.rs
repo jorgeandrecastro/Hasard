@@ -4,8 +4,12 @@ use crate::pac;
 
 const WDT_UNLOCK: u32 = 0x50D8_3AA1;
 
-fn regs0() -> pac::TIMG0 { unsafe { pac::TIMG0::steal() } }
-fn regs1() -> pac::TIMG1 { unsafe { pac::TIMG1::steal() } }
+fn regs0() -> pac::TIMG0 {
+    unsafe { pac::TIMG0::steal() }
+}
+fn regs1() -> pac::TIMG1 {
+    unsafe { pac::TIMG1::steal() }
+}
 
 fn enable_clocks() {
     let system = unsafe { pac::SYSTEM::steal() };
@@ -16,10 +20,22 @@ fn enable_clocks() {
     });
 }
 
-fn unlock0() { regs0().wdtwprotect().write(|w| unsafe { w.wdt_wkey().bits(WDT_UNLOCK) }); }
-fn lock0() { regs0().wdtwprotect().write(|w| unsafe { w.bits(0) }); }
-fn unlock1() { regs1().wdtwprotect().write(|w| unsafe { w.wdt_wkey().bits(WDT_UNLOCK) }); }
-fn lock1() { regs1().wdtwprotect().write(|w| unsafe { w.bits(0) }); }
+fn unlock0() {
+    regs0()
+        .wdtwprotect()
+        .write(|w| unsafe { w.wdt_wkey().bits(WDT_UNLOCK) });
+}
+fn lock0() {
+    regs0().wdtwprotect().write(|w| unsafe { w.bits(0) });
+}
+fn unlock1() {
+    regs1()
+        .wdtwprotect()
+        .write(|w| unsafe { w.wdt_wkey().bits(WDT_UNLOCK) });
+}
+fn lock1() {
+    regs1().wdtwprotect().write(|w| unsafe { w.bits(0) });
+}
 
 /// Disable the TIMG0 MWDT (often enabled by bootloader).
 pub fn disable_timg0() {
@@ -72,7 +88,8 @@ pub fn enable_timg0(prescaler: u16, timeout: u32) {
         }
         w
     });
-    r.wdtconfig1().modify(|_, w| unsafe { w.wdt_clk_prescale().bits(prescaler) });
+    r.wdtconfig1()
+        .modify(|_, w| unsafe { w.wdt_clk_prescale().bits(prescaler) });
     r.wdtconfig2().write(|w| unsafe { w.bits(timeout) });
     r.wdtconfig0().modify(|_, w| {
         w.wdt_en().set_bit();
@@ -83,4 +100,6 @@ pub fn enable_timg0(prescaler: u16, timeout: u32) {
 }
 
 /// Read TIMG0 WDT enabled state.
-pub fn timg0_enabled() -> bool { regs0().wdtconfig0().read().wdt_en().bit_is_set() }
+pub fn timg0_enabled() -> bool {
+    regs0().wdtconfig0().read().wdt_en().bit_is_set()
+}

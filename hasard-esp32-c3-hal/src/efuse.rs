@@ -2,7 +2,9 @@
 
 use crate::pac;
 
-fn regs() -> pac::EFUSE { unsafe { pac::EFUSE::steal() } }
+fn regs() -> pac::EFUSE {
+    unsafe { pac::EFUSE::steal() }
+}
 
 /// Factory MAC address (6 bytes).
 pub fn mac_address() -> [u8; 6] {
@@ -21,7 +23,9 @@ pub fn mac_address() -> [u8; 6] {
 }
 
 /// Chip package/revision info from eFuse (raw word).
-pub fn rd_repeat_data3() -> u32 { regs().rd_repeat_data3().read().bits() }
+pub fn rd_repeat_data3() -> u32 {
+    regs().rd_repeat_data3().read().bits()
+}
 
 /// Key purpose for key block `n` (0..=5). Returns raw 4-bit purpose value.
 pub fn key_purpose(n: u8) -> u8 {

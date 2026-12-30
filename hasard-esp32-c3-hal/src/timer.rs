@@ -76,16 +76,12 @@ impl Timer {
         let system = unsafe { pac::SYSTEM::steal() };
         match self.group {
             TimerGroup::Timg0 => {
-                system
-                    .perip_clk_en0()
-                    .modify(|_, w| {
-                        w.timergroup_clk_en().set_bit();
-                        w.timers_clk_en().set_bit();
-                        w
-                    });
-                system
-                    .perip_rst_en0()
-                    .modify(|_, w| w.timergroup_rst().clear_bit());
+                system.perip_clk_en0().modify(|_, w| {
+                    w.timergroup_clk_en().set_bit();
+                    w.timers_clk_en().set_bit();
+                    w
+                });
+                system.perip_rst_en0().modify(|_, w| w.timergroup_rst().clear_bit());
                 let regs = self.regs0();
                 regs.regclk().modify(|_, w| {
                     w.clk_en().set_bit();
@@ -94,16 +90,12 @@ impl Timer {
                 });
             }
             TimerGroup::Timg1 => {
-                system
-                    .perip_clk_en0()
-                    .modify(|_, w| {
-                        w.timergroup1_clk_en().set_bit();
-                        w.timers_clk_en().set_bit();
-                        w
-                    });
-                system
-                    .perip_rst_en0()
-                    .modify(|_, w| w.timergroup1_rst().clear_bit());
+                system.perip_clk_en0().modify(|_, w| {
+                    w.timergroup1_clk_en().set_bit();
+                    w.timers_clk_en().set_bit();
+                    w
+                });
+                system.perip_rst_en0().modify(|_, w| w.timergroup1_rst().clear_bit());
                 let regs = self.regs1();
                 regs.regclk().modify(|_, w| {
                     w.clk_en().set_bit();
