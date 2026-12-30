@@ -20,7 +20,7 @@ struct Cli {
 enum Command {
     /// Generate a new embedded project.
     #[command(
-        after_help = "Supported combinations:\n  esp32-c3:       ld2410c, ssd1306, quirky, gc9a01, adc1, pwm-led-fade, gpio-irq-button, temp-sensor, rng, timer, sha256, rtos-hasard-smoke\n  bl616:          quirky, ld2410c, gc9a01, boot-button, servo, flame-ssd1306, wdg-dma-ssd1306, trng, sha256, aes128, crypto, ssd1306-counter, rtos-ssd1306-counter, rtos-hasard-smoke, wifi-sdk-rust (WiFi/RTOS require Bouffalo Lab SDK)\n  pico2:          quirky\n  pico2-w:        quirky, quirky-pio\n  bk7238:         quirky\n  ch32v203c8t6:   ssd1306, aht10, lm75a, apds9960, apds9930, vl53l0x, ld2410c, uart-irq-ld2410c, uart-dma-tx, uart-dma-rx, uart-dma-irq, iwdg-reset, crc-test, tim2-capture, gpio-irq-button, adc1-pot, adc1-dma, spi1-loopback, pwm-led-fade, dma-mem2mem, spi1-dma-tx, spi1-dma-irq, spi1-dma-loopback, gc9a01-quirky\n  gd32vw553:      quirky, quirky-async, st7789v, iwdg-reset, pwm-led-fade, adc-temp, gpio-irq-button, uart-dma-rx, uart-dma-tx, uart-dma-async, rtos-hasard-smoke"
+        after_help = "Supported combinations:\n  esp32-c3:       ld2410c, ssd1306, quirky, gc9a01, adc1, pwm-led-fade, gpio-irq-button, temp-sensor, rng, timer, sha256, rtos-hasard-smoke\n  bl616:          quirky, ld2410c, gc9a01, boot-button, servo, flame-ssd1306, wdg-dma-ssd1306, trng, sha256, aes128, crypto, ssd1306-counter, rtos-ssd1306-counter, rtos-hasard-smoke, wifi-sdk-rust (WiFi/RTOS require Bouffalo Lab SDK)\n  pico2:          quirky, sha256, trng, rtos-hasard-smoke\n  pico2-w:        quirky, quirky-pio\n  bk7238:         quirky\n  ch32v203c8t6:   ssd1306, aht10, lm75a, apds9960, apds9930, vl53l0x, ld2410c, uart-irq-ld2410c, uart-dma-tx, uart-dma-rx, uart-dma-irq, iwdg-reset, crc-test, tim2-capture, gpio-irq-button, adc1-pot, adc1-dma, spi1-loopback, pwm-led-fade, dma-mem2mem, spi1-dma-tx, spi1-dma-irq, spi1-dma-loopback, gc9a01-quirky\n  gd32vw553:      quirky, quirky-async, st7789v, iwdg-reset, pwm-led-fade, adc-temp, gpio-irq-button, uart-dma-rx, uart-dma-tx, uart-dma-async, rtos-hasard-smoke"
     )]
     New(NewArgs),
     /// Display Quirky, the Hasard mascot.
@@ -1953,6 +1953,40 @@ fn generate_project(args: NewArgs) -> Result<(), Box<dyn Error>> {
                 ("src/main.rs", include_str!("../templates/pico2/quirky/src/main.rs")),
             ],
         ),
+        (Chip::Pico2, Example::Sha256) => (
+            "pico2",
+            "sha256",
+            vec![
+                (
+                    "Cargo.toml",
+                    include_str!("../templates/pico2/sha256/Cargo.toml.template"),
+                ),
+                ("README.md", include_str!("../templates/pico2/sha256/README.md")),
+                (
+                    ".cargo/config.toml",
+                    include_str!("../templates/pico2/sha256/cargo-config.toml"),
+                ),
+                ("src/main.rs", include_str!("../templates/pico2/sha256/src/main.rs")),
+                ("flash.sh", include_str!("../templates/pico2/sha256/flash.sh")),
+            ],
+        ),
+        (Chip::Pico2, Example::Trng) => (
+            "pico2",
+            "trng",
+            vec![
+                (
+                    "Cargo.toml",
+                    include_str!("../templates/pico2/trng/Cargo.toml.template"),
+                ),
+                ("README.md", include_str!("../templates/pico2/trng/README.md")),
+                (
+                    ".cargo/config.toml",
+                    include_str!("../templates/pico2/trng/cargo-config.toml"),
+                ),
+                ("src/main.rs", include_str!("../templates/pico2/trng/src/main.rs")),
+                ("flash.sh", include_str!("../templates/pico2/trng/flash.sh")),
+            ],
+        ),
         (Chip::Pico2, Example::RtosHasardSmoke) => (
             "pico2",
             "rtos-hasard-smoke",
@@ -2203,7 +2237,6 @@ fn generate_project(args: NewArgs) -> Result<(), Box<dyn Error>> {
         | (Chip::Pico2, Example::UartDmaRx)
         | (Chip::Pico2, Example::UartDmaAsync)
         | (Chip::Pico2, Example::TimCapture)
-        | (Chip::Pico2, Example::Trng)
         | (Chip::Pico2W, Example::UartDmaRx)
         | (Chip::Pico2W, Example::UartDmaAsync)
         | (Chip::Pico2W, Example::TimCapture)
@@ -2391,7 +2424,7 @@ fn generate_project(args: NewArgs) -> Result<(), Box<dyn Error>> {
             .into());
         }
         (Chip::Pico2, _) => {
-            return Err(io::Error::new(io::ErrorKind::InvalidInput, "pico2 supports only the quirky and rtos-hasard-smoke examples").into());
+            return Err(io::Error::new(io::ErrorKind::InvalidInput, "pico2 supports only the quirky, sha256, trng and rtos-hasard-smoke examples").into());
         }
         (Chip::Pico2W, _) => {
             return Err(io::Error::new(
@@ -2571,10 +2604,15 @@ fn generate_project(args: NewArgs) -> Result<(), Box<dyn Error>> {
         let script = root.join("flash.sh");
         let contents = match (args.chip, args.example) {
             (Chip::Pico2, Example::RtosHasardSmoke) => include_str!("../templates/pico2/rtos-hasard-smoke/flash.sh"),
+            (Chip::Pico2, Example::Sha256) => include_str!("../templates/pico2/sha256/flash.sh"),
+            (Chip::Pico2, Example::Trng) => include_str!("../templates/pico2/trng/flash.sh"),
             (Chip::Pico2, _) => include_str!("../templates/pico2/flash.sh"),
             (Chip::Pico2W, Example::QuirkyPio) => include_str!("../templates/pico2-w/quirky-pio/flash.sh"),
             _ => include_str!("../templates/pico2-w/quirky/flash.sh"),
         };
+        let contents = contents
+            .replace("{{project-name}}", &args.project_name)
+            .replace("{{project_name}}", &args.project_name);
         fs::write(&script, contents)?;
         #[cfg(unix)]
         {
