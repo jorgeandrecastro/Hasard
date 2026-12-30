@@ -163,6 +163,7 @@ supports the Arm cores. This fork targets **only** the Hazard3 cores; use upstre
 | `crypto-rng` | Register the RP2350 TRNG as the global `hasard-crypto` RNG |
 | `crypto-sha256` | Register the SHA-256 HW accelerator as the global `hasard-crypto` SHA-256 driver |
 | `crypto-hmac-sha256` | Register HMAC-SHA-256 on the SHA-256 HW accelerator (implies `crypto-sha256`) |
+| `low-power-idle` | Execute `WFI` in the thread executor idle loop (opt-in, default off) |
 
 You must select exactly one chip feature (`rp235xa` or `rp235xb`).
 
@@ -178,6 +179,8 @@ rp2350-riscv-linker = "1.0.0"
 
 Add `crypto-rng`, `crypto-sha256` and/or `crypto-hmac-sha256` to register the
 RP2350 TRNG and SHA-256 accelerator as `hasard-crypto` global drivers.
+Enable `low-power-idle` to make the thread executor wait in `WFI` instead of
+the default Hazard3 `h3.block` idle (opt-in, keeps existing behavior by default).
 
 Build for the Hazard3 target (`riscv32imac-unknown-none-elf`):
 

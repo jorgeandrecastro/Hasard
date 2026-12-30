@@ -34,7 +34,7 @@ jobs:
           - name: rp235xa-minimal
             features: rp235xa,rt
           - name: rp235xa-full
-            features: rp235xa,rt,time-driver,critical-section-impl,crypto-rng,crypto-sha256,crypto-hmac-sha256,unstable-pac
+            features: rp235xa,rt,time-driver,critical-section-impl,crypto-rng,crypto-sha256,crypto-hmac-sha256,unstable-pac,low-power-idle
           - name: rp235xb
             features: rp235xb,rt,time-driver
           - name: rp235xa-mtime

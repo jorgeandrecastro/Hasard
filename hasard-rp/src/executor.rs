@@ -103,6 +103,9 @@ mod thread {
                 unsafe {
                     self.inner.poll();
                     hasard_executor::trace_idle();
+                    #[cfg(feature = "low-power-idle")]
+                    core::arch::asm!("wfi");
+                    #[cfg(not(feature = "low-power-idle"))]
                     crate::cpu::wfe();
                 };
             }
