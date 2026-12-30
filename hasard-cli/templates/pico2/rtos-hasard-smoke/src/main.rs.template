@@ -11,15 +11,30 @@ static COUNTER: Mutex<u32> = Mutex::new(0);
 static TICKS_SEEN: AtomicU32 = AtomicU32::new(0);
 
 fn work_task() -> ! {
-    // GPIO25 (Pico 2 onboard LED), SIO-controlled output.
-    // SIO base (RP2350) - direct MMIO for a minimal no-HAL GPIO toggle.
+    // GPIO25 (Pico 2 onboard LED). Configure pad + IO mux to SIO, then toggle via SIO.
     const SIO_BASE: usize = 0xd000_0000;
     const GPIO_OUT_SET: usize = SIO_BASE + 0x018;
     const GPIO_OUT_CLR: usize = SIO_BASE + 0x020;
     const GPIO_OE_SET: usize = SIO_BASE + 0x038;
+    const IO_BANK0_BASE: usize = 0x4002_8000;
+    const PADS_BANK0_BASE: usize = 0x4003_8000;
+    const PIN: usize = 25;
+    const FUNCSEL_SIOB_PROC_0: u32 = 5;
     unsafe fn w(addr: usize, v: u32) { unsafe { core::ptr::write_volatile(addr as *mut u32, v); } }
-    let mask = 1u32 << 25;
-    unsafe { w(GPIO_OE_SET, mask); }
+    unsafe fn r(addr: usize) -> u32 { unsafe { core::ptr::read_volatile(addr as *const u32) } }
+    let mask = 1u32 << PIN;
+    unsafe {
+        // PAD: clear OD/ISO, keep input enabled.
+        let pad = PADS_BANK0_BASE + 0x04 + PIN * 4;
+        let mut pv = r(pad);
+        pv &= !((1 << 7) | (1 << 8)); // OD=0, ISO=0
+        pv |= 1 << 6; // IE=1
+        w(pad, pv);
+        // IO mux -> SIOB_PROC_0.
+        w(IO_BANK0_BASE + PIN * 8 + 0x04, FUNCSEL_SIOB_PROC_0);
+        w(GPIO_OE_SET, mask);
+        w(GPIO_OUT_CLR, mask);
+    }
     let mut on = false;
     loop {
         on = !on;
