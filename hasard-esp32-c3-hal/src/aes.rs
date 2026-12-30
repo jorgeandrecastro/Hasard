@@ -249,7 +249,7 @@ fn gcm_decrypt(key: &[u8], nonce: &[u8; 12], aad: &[u8], buf: &mut [u8], tag: &[
 fn ccm_encrypt(key: &[u8], nonce: &[u8], aad: &[u8], buf: &mut [u8], tag: &mut [u8]) -> Result<(), ()> {
     let tlen = tag.len();
     let nlen = nonce.len();
-    if !(4..=14).contains(&tlen) || tlen % 2 != 0 {
+    if !(4..=14).contains(&tlen) || !tlen.is_multiple_of(2) {
         return Err(());
     }
     if !(7..=13).contains(&nlen) {
@@ -348,7 +348,7 @@ fn ccm_decrypt(key: &[u8], nonce: &[u8], aad: &[u8], buf: &mut [u8], tag: &[u8])
     // decrypt then recompute tag
     let tlen = tag.len();
     let nlen = nonce.len();
-    if !(4..=14).contains(&tlen) || tlen % 2 != 0 {
+    if !(4..=14).contains(&tlen) || !tlen.is_multiple_of(2) {
         return Err(());
     }
     if !(7..=13).contains(&nlen) {
@@ -613,8 +613,7 @@ impl Aes128CbcEnc {
         Self { key: *key, iv: *iv }
     }
     pub fn encrypt_blocks(&mut self, blocks: &mut [u8]) {
-        for chunk in blocks.chunks_exact_mut(16) {
-            let b: &mut [u8; 16] = chunk.try_into().unwrap();
+        for b in blocks.as_chunks_mut::<16>().0 {
             xor_block(b, &self.iv);
             encrypt_block_raw(b, &self.key);
             self.iv = *b;
@@ -631,8 +630,7 @@ impl Aes128CbcDec {
         Self { key: *key, iv: *iv }
     }
     pub fn decrypt_blocks(&mut self, blocks: &mut [u8]) {
-        for chunk in blocks.chunks_exact_mut(16) {
-            let b: &mut [u8; 16] = chunk.try_into().unwrap();
+        for b in blocks.as_chunks_mut::<16>().0 {
             let next_iv = *b;
             decrypt_block_raw(b, &self.key);
             xor_block(b, &self.iv);
@@ -652,8 +650,7 @@ impl Aes256CbcEnc {
         Self { key: *key, iv: *iv }
     }
     pub fn encrypt_blocks(&mut self, blocks: &mut [u8]) {
-        for chunk in blocks.chunks_exact_mut(16) {
-            let b: &mut [u8; 16] = chunk.try_into().unwrap();
+        for b in blocks.as_chunks_mut::<16>().0 {
             xor_block(b, &self.iv);
             encrypt_block_raw(b, &self.key);
             self.iv = *b;
@@ -670,8 +667,7 @@ impl Aes256CbcDec {
         Self { key: *key, iv: *iv }
     }
     pub fn decrypt_blocks(&mut self, blocks: &mut [u8]) {
-        for chunk in blocks.chunks_exact_mut(16) {
-            let b: &mut [u8; 16] = chunk.try_into().unwrap();
+        for b in blocks.as_chunks_mut::<16>().0 {
             let next_iv = *b;
             decrypt_block_raw(b, &self.key);
             xor_block(b, &self.iv);
@@ -774,15 +770,13 @@ mod crypto_driver {
         }
         fn encrypt_blocks(ctx: &Self::Context, blocks: InOutBuf<'_, '_, u8>) {
             let out = blocks.into_out_with_copied_in();
-            for chunk in out.chunks_exact_mut(16) {
-                let b: &mut [u8; 16] = chunk.try_into().unwrap();
+            for b in out.as_chunks_mut::<16>().0 {
                 Aes128::new(&ctx.key).encrypt_block(b);
             }
         }
         fn decrypt_blocks(ctx: &Self::Context, blocks: InOutBuf<'_, '_, u8>) {
             let out = blocks.into_out_with_copied_in();
-            for chunk in out.chunks_exact_mut(16) {
-                let b: &mut [u8; 16] = chunk.try_into().unwrap();
+            for b in out.as_chunks_mut::<16>().0 {
                 Aes128::new(&ctx.key).decrypt_block(b);
             }
         }
@@ -801,15 +795,13 @@ mod crypto_driver {
         }
         fn encrypt_blocks(ctx: &Self::Context, blocks: InOutBuf<'_, '_, u8>) {
             let out = blocks.into_out_with_copied_in();
-            for chunk in out.chunks_exact_mut(16) {
-                let b: &mut [u8; 16] = chunk.try_into().unwrap();
+            for b in out.as_chunks_mut::<16>().0 {
                 Aes256::new(&ctx.key).encrypt_block(b);
             }
         }
         fn decrypt_blocks(ctx: &Self::Context, blocks: InOutBuf<'_, '_, u8>) {
             let out = blocks.into_out_with_copied_in();
-            for chunk in out.chunks_exact_mut(16) {
-                let b: &mut [u8; 16] = chunk.try_into().unwrap();
+            for b in out.as_chunks_mut::<16>().0 {
                 Aes256::new(&ctx.key).decrypt_block(b);
             }
         }

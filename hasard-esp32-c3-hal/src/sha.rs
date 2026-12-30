@@ -109,9 +109,9 @@ impl<const N: usize> Engine<N> {
         // Mode + (for continue) restore previous state, before loading M and starting.
         sha.mode().write(|w| unsafe { w.mode().bits(self.mode) });
         if let Some(h) = self.h {
-            for i in 0..8 {
+            for (i, &word) in h.iter().enumerate() {
                 unsafe {
-                    sha.h_mem(i).write(|r| r.bits(h[i]));
+                    sha.h_mem(i).write(|r| r.bits(word));
                 }
             }
         }
@@ -131,8 +131,8 @@ impl<const N: usize> Engine<N> {
         }
         while sha.busy().read().bits() != 0 {}
         let mut h = [0u32; 8];
-        for i in 0..8 {
-            h[i] = sha.h_mem(i).read().bits();
+        for (i, word) in h.iter_mut().enumerate() {
+            *word = sha.h_mem(i).read().bits();
         }
         self.h = Some(h);
     }
