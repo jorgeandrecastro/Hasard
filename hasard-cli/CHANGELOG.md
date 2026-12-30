@@ -1,6 +1,26 @@
 # Changelog
 
+## 0.117.0
+
+### Added
+
+- `pico2` `otp-crypto` template: clé dérivée de l'UID OTP (SHA-256 HW) + AES-128-GCM (SW) pour secrets au repos, demo SSD1306.
+
+## 0.116.0
+
+### Added
+
+- `pico2/crypto` also validates HMAC-SHA-256 (RP2350 SHA-256 HW) via `hasard-crypto`.
+
+### Changed
+
+- Bumped pico2 crypto templates to `hasard-rp 0.13.0` (`crypto-hmac-sha256`).
+
 ## 0.115.0
+
+### Added
+
+- `pico2/crypto` also validates HMAC-SHA-256 (RP2350 SHA-256 HW) via `hasard-crypto`.
 
 ### Fixed
 

@@ -4,7 +4,7 @@
 use core::fmt::Write as _;
 use core::sync::atomic::{AtomicU8, Ordering};
 
-use hasard_crypto::{rng_fill_bytes, Aes128Gcm, Sha256};
+use hasard_crypto::{rng_fill_bytes, Aes128Gcm, HmacSha256, Sha256};
 use hasard_crypto_rustcrypto as _; // registers AES-128-GCM software driver
 use hasard_executor::Spawner;
 use hasard_rp as hal;
@@ -106,7 +106,11 @@ async fn main(spawner: Spawner) {
     rng_fill_bytes(&mut r);
     let rng_ok = r != [0, 0, 0, 0];
 
-    STATUS.store(if sha_ok && gcm_ok && rng_ok { 2 } else { 1 }, Ordering::Relaxed);
+    // RFC 4231 case 2
+    let mac = HmacSha256::mac(b"Jefe", b"what do ya want for nothing?");
+    let mac_ok = mac[0] == 0x5b && mac[1] == 0xdc && mac[2] == 0xc1 && mac[3] == 0x46;
+
+    STATUS.store(if sha_ok && gcm_ok && rng_ok && mac_ok { 2 } else { 1 }, Ordering::Relaxed);
 
     let mut line = LineBuf::new();
     loop {
@@ -119,10 +123,10 @@ async fn main(spawner: Spawner) {
         push_hex(&mut line, &d[..8]);
         let _ = oled.draw_str(0, 3, line.as_str().as_bytes());
         line.clear();
-        let _ = write!(&mut line, "rng {}", if rng_ok { "OK" } else { "BAD" });
+        let _ = write!(&mut line, "rng {} mac {}", if rng_ok { "OK" } else { "BAD" }, if mac_ok { "OK" } else { "BAD" });
         let _ = oled.draw_str(0, 5, line.as_str().as_bytes());
         line.clear();
-        push_hex(&mut line, &r);
+        push_hex(&mut line, &mac[..8]);
         let _ = oled.draw_str(0, 6, line.as_str().as_bytes());
         let _ = oled.flush().await;
         Timer::after(Duration::from_millis(1000)).await;

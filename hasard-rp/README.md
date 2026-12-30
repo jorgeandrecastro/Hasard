@@ -41,7 +41,7 @@ complete operations in low power mode and handling interrupts, so that applicati
 * [Examples](https://github.com/jorgeandrecastro/Hasard/tree/main/examples/rp/src/bin)
 * [Changelog](./CHANGELOG.md)
 
-## Version 0.12.0
+## Version 0.13.0
 
 The README includes a `hasard-cli` quickstart for Pico 2 projects.
 

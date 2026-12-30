@@ -1,5 +1,11 @@
 # Changelog for hasard-rp
 
+## 0.13.0
+
+### Added
+
+- `crypto-hmac-sha256` global driver (HMAC-SHA-256 on RP2350 SHA-256 HW accelerator).
+
 ## 0.12.0
 
 ### Added
