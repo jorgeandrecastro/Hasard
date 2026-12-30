@@ -1,4 +1,4 @@
-//! RP2350 Hazard3 (RV32IMAC) port - WIP.
+//! RP2350 Hasard (RV32IMAC) port - WIP.
 //!
 //! Sources (no invented registers/symbols):
 //! - SIO MTIME/MTIMECMP/MTIME_CTRL offsets and 1us tick generator:

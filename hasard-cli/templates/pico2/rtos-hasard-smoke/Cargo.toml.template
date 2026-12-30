@@ -5,7 +5,7 @@ edition = "2024"
 
 [dependencies]
 hasard-rp = { version = "0.13.3", features = ["rp235xa", "critical-section-impl", "imagedef-none"] }
-hasard-rtos = { version = "0.4.1", default-features = false, features = ["rp2350", "sync", "time"] }
+hasard-rtos = { version = "0.4.2", default-features = false, features = ["rp2350", "sync", "time"] }
 panic-halt = "1.0"
 riscv-rt = "0.18"
 rp2350-riscv-linker = "1.0"

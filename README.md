@@ -31,7 +31,7 @@ port for the Beken BK7238; this port is separate from the RISC-V async stack.
 
 ## Why Hasard
 
-- RISC-V-first support for RP2350 Hazard3 and three additional RISC-V HAL families.
+- RISC-V-first support for RP2350 Hasard and three additional RISC-V HAL families.
 - Shared `hasard-*` packages for executors, timers, synchronization, futures,
   networking, USB, crypto and embedded-HAL integration.
 - Project templates that generate dependencies, targets, linker configuration,
@@ -44,7 +44,7 @@ port for the Beken BK7238; this port is separate from the RISC-V async stack.
 
 | Platform | Target | Main packages | Current status |
 |---|---|---|---|
-| RP235x: Pico 2 / Pico 2 W | RP2350 Hazard3, RV32IMAC with B extension | [`hasard-rp`](hasard-rp/), [`hasard-rp-pac`](hasard-rp-pac/) | HAL 0.13.3 / PAC 0.4.1; hardware-tested (incl. SHA-256, TRNG, crypto, OTP crypto) |
+| RP235x: Pico 2 / Pico 2 W | RP2350 Hasard, RV32IMAC with B extension | [`hasard-rp`](hasard-rp/), [`hasard-rp-pac`](hasard-rp-pac/) | HAL 0.13.3 / PAC 0.4.1; hardware-tested (incl. SHA-256, TRNG, crypto, OTP crypto) |
 | ESP32-C3 | RV32IMC | [`hasard-esp32-c3-hal`](hasard-esp32-c3-hal/) | HAL 0.26.0; GPIO, I2C, UART, SPI, ADC, LEDC, timers, WDT, eFuse and crypto validation |
 | Bouffalo Lab BL616 / BL618 | T-Head E907, RV32IMAFC, CLIC | [`hasard-bl61x-pac`](hasard-bl61x-pac/), [`hasard-bl61x-hal`](hasard-bl61x-hal/) | PAC 0.4.0 / HAL 0.26.0; peripherals, CLIC, crypto and SDK/FreeRTOS integrations |
 | GD32VW553 | Nuclei N307, RV32IMAFC | [`hasard-gd32vw553-pac`](hasard-gd32vw553-pac/), [`hasard-gd32vw553-hal`](hasard-gd32vw553-hal/) | PAC 0.1.4 / HAL 0.18.1; hardware-tested I2C, UART, GPIO, SPI/DMA, timers, ADC and TRNG |
@@ -240,8 +240,8 @@ complete bring-up and flashing procedure.
   `hasard-crypto-rustcrypto`, `hasard-crypto-test`
 - **Boot and USB:** `hasard-boot`, `hasard-usb`, `hasard-usb-dfu`,
   `hasard-usb-driver`, `hasard-usb-logger`, `hasard-usb-synopsys-otg`
-- **Native RTOS:** [`hasard-rtos`](hasard-rtos/) 0.4.1 (WIP,
-  smoke HW-validated on BL61x/ESP32-C3/GD32VW55x/RP2350 Hazard3)
+- **Native RTOS:** [`hasard-rtos`](hasard-rtos/) 0.4.2 (WIP,
+  smoke HW-validated on BL61x/ESP32-C3/GD32VW55x/RP2350 Hasard)
 
 Use compatible `hasard-*` crates together to avoid duplicate or incompatible
 versions of the shared dependencies.
@@ -254,10 +254,10 @@ state on 2026-12-30. Crates are versioned independently.
 | Area | Packages |
 |---|---|
 | Platforms | `hasard-rp` 0.13.3, `hasard-rp-pac` 0.4.1; `hasard-esp32-c3-hal` 0.26.0; `hasard-bl61x-pac` 0.4.0, `hasard-bl61x-hal` 0.26.0; `hasard-gd32vw553-pac` 0.1.4, `hasard-gd32vw553-hal` 0.18.1; `hasard-ch32` 0.21.0 |
-| CLI | `hasard-cli` 0.123.3 |
+| CLI | `hasard-cli` 0.123.4 |
 | BK7238 | `hasard-bk7238-pac` 0.1.0, `hasard-bk7238-hal` 0.2.1 |
-| Core | `hasard-executor` 0.6.0, `hasard-time` 0.5.2, `hasard-sync` 0.3.2, `hasard-futures` 0.1.3 |
-| RTOS | `hasard-rtos` 0.4.1 |
+| Core | `hasard-executor` 0.6.0, `hasard-time` 0.5.3, `hasard-sync` 0.3.2, `hasard-futures` 0.1.3 |
+| RTOS | `hasard-rtos` 0.4.2 |
 | Radio/network/crypto | `hasard-cyw43` 0.8.0, `hasard-cyw43-pio` 0.10.1, `hasard-net-async` 0.9.3, `hasard-crypto` 0.1.2 |
 
 For setup or feature requirements, use the versioned crate README rather than
@@ -270,14 +270,14 @@ bidirectional ESP-NOW communication on Pico 2 W.
 
 ![CYW43-RISC-V ESP-NOW validation](hasard-cyw43/cyw43-riscv-espnow.png)
 
-Hardware validation uses PING/PONG frames between a Pico 2 W/RP2350 Hazard3
+Hardware validation uses PING/PONG frames between a Pico 2 W/RP2350 Hasard
 and an ESP32-C3 Mini. A 1,000-exchange benchmark completed without transmission
 errors, invalid PONGs, unexpected PONGs or timeouts.
 
 ## Native RTOS status
 
-`hasard-rtos` 0.4.1 is a native no-std RTOS implementation with ports for
-BL616/BL618, ESP32-C3, GD32VW553 and RP2350 Hazard3.
+`hasard-rtos` 0.4.2 is a native no-std RTOS implementation with ports for
+BL616/BL618, ESP32-C3, GD32VW553 and RP2350 Hasard.
 The implementation includes:
 
 - preemptive TIMER0/CLIC tick;
@@ -291,7 +291,7 @@ The implementation includes:
   with timer wakes drained on RTOS ticks.
 
 Hardware smoke tests have been performed on BL616DK, ESP32-C3, GD32VW553 and
-Pico 2/RP2350 Hazard3, including OLED/LED, GPIO, preemption, synchronization,
+Pico 2/RP2350 Hasard, including OLED/LED, GPIO, preemption, synchronization,
 TRNG/SHA-256 and async timer integration where applicable. The crate remains
 WIP and not production-ready. WiFi is not supported by native RTOS yet.
 

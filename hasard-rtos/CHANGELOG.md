@@ -1,5 +1,12 @@
 # Changelog
 
+## 0.4.2 - 2026-12-30
+
+### Documentation
+
+- Harmonized RP2350 Hasard RISC-V branding across the README and source
+  documentation. No scheduler API or implementation change.
+
 ## 0.4.1 - 2026-12-30
 
 ### Documentation
@@ -19,7 +26,7 @@
 
 ### Added
 
-- `rp2350` port: RP2350 Hazard3 (RV32IMAC) using SIO `MTIME/MTIMECMP` (1 MHz) 10 ms tick, direct `mtvec` + `ecall` yield. HW-validated smoke on Pico 2 (2 tasks + mutex + `sleep/yield` + tick progression + GPIO25 LED blink).
+- `rp2350` port: RP2350 Hasard (RV32IMAC) using SIO `MTIME/MTIMECMP` (1 MHz) 10 ms tick, direct `mtvec` + `ecall` yield. HW-validated smoke on Pico 2 (2 tasks + mutex + `sleep/yield` + tick progression + GPIO25 LED blink).
 - `pico2` `rtos-hasard-smoke` template wiring in `hasard-cli` (separate release).
 
 ### Changed

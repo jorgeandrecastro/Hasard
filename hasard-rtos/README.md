@@ -8,9 +8,9 @@ Ports (mutually exclusive features):
 - `bl616` (default): BL61x / T-Head E907 (RV32IMAFC, CLIC), 10 ms tick via TIMER0/CLIC
 - `esp32c3`: ESP32-C3 (RV32IMC, SYSTIMER target0), 10 ms tick
 - `gd32vw55x`: GD32VW55x / Nuclei (RV32IMAFC, ECLIC + SysTimer MTIMER), 10 ms tick
-- `rp2350`: RP2350 Hazard3 (RV32IMAC, SIO MTIME/MTIMECMP), 10 ms tick
+- `rp2350`: RP2350 Hasard (RV32IMAC, SIO MTIME/MTIMECMP), 10 ms tick
 
-Status: WIP / not production-ready. Core scheduler smoke is HW-validated for BL61x/ESP32-C3/GD32VW55x/RP2350 Hazard3 (2 tasks + mutex + `sleep/yield` + tick/time progression).
+Status: WIP / not production-ready. Core scheduler smoke is HW-validated for BL61x/ESP32-C3/GD32VW55x/RP2350 Hasard (2 tasks + mutex + `sleep/yield` + tick/time progression).
 
 ## What works (HW smoke)
 - Preemptive tick (10 ms, `TICK_HZ=100`) + cooperative `yield_now()`.
@@ -33,7 +33,7 @@ Status: WIP / not production-ready. Core scheduler smoke is HW-validated for BL6
 - Smoke validated on GD32VW553-IOT-V2 style board (PC13 LED, UART1 PB15 AF7 logs).
 
 ## RP2350 notes
-- Uses RP2350 Hazard3 machine timer (`SIO` `MTIME`/`MTIMECMP`, 1 MHz tick generator started by `hasard-rp` clock init).
+- Uses RP2350 Hasard machine timer (`SIO` `MTIME`/`MTIMECMP`, 1 MHz tick generator started by `hasard-rp` clock init).
 - Trap is direct `mtvec` + `ecall` yield (RV32, no FPU context save).
 - Template: `hasard-cli new ... --chip pico2 --example rtos-hasard-smoke` (GPIO25 LED). Core scheduler, mutex, sleep/yield and tick progression have been hardware smoke-tested on Pico 2.
 

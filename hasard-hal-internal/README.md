@@ -11,7 +11,7 @@
 > **Unofficial, RISC-V-first fork.** This crate is part of Hasard, an independent
 > fork of selected [Embassy](https://github.com/embassy-rs/embassy) crates, maintained by
 > [Jorge Andre Castro](https://github.com/jorgeandrecastro) at <https://github.com/jorgeandrecastro/Hasard>.
-> It focuses on RISC-V support, including RP2350 Hazard3 cores. Credit for the original
+> It focuses on RISC-V support, including RP2350 Hasard cores. Credit for the original
 > work belongs to Embassy and its contributors; the MIT OR Apache-2.0 terms and original
 > copyright notices are retained. Hasard is not affiliated with or endorsed by Embassy.
 
@@ -24,14 +24,14 @@ The Rust library is now `hasard_hal_internal` instead of `embassy_hal_internal`.
 
 ```toml
 [dependencies]
-hasard-hal-internal = "0.5.0"
+hasard-hal-internal = "0.5.1"
 ```
 
 Use compatible versions of the other Hasard crates together; older releases may use different library names.
 
 ## RISC-V support
 
-The `interrupt` module unconditionally provides interrupt handling for the RP2350 Hazard3 RISC-V cores
+The `interrupt` module unconditionally provides interrupt handling for the RP2350 Hasard RISC-V cores
 using the `Xh3irq` extension. Architecture selection and interrupt priority-bit features are no longer available.
 
 * The `interrupt` module offers `irq_enable`, `irq_disable`, `irq_is_enabled`,

@@ -1,5 +1,13 @@
 # Changelog for hasard-time
 
+## 0.5.3 - 2026-12-30
+
+### Documentation
+
+- Harmonized RP2350 RISC-V branding to Hasard in the crate description,
+  README and machine-timer driver documentation. No timer API or
+  implementation change.
+
 ## Ecosystem rename - 2026-12-09
 
 ### Changed
@@ -33,7 +41,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Added
 
-- Add the `driver-riscv` feature and the `driver_riscv` module: a time driver for the Hazard3 machine timer
+- Add the `driver-riscv` feature and the `driver_riscv` module: a time driver for the Hasard machine timer
   (`MTIME` / `MTIMECMP` of the RP2350 SIO block), with a 64-bit counter, no period handling and a lock-free `now()`.
 - Set the minimum supported Rust version to 1.85.
 - Add `keywords` to the crate metadata.

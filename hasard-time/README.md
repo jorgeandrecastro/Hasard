@@ -29,6 +29,7 @@ purposes and allows not having to worry about overflows.
 
 ## Version 0.5.2
 
+Version 0.5.3 is a documentation-only patch release for Hasard branding.
 Version 0.5.2 updates `hasard-time-queue-utils` to 0.3.3.
 
 ## Version 0.5.0
@@ -37,7 +38,7 @@ This release makes the crate RISC-V only.
 
 - **Breaking:** the ARM CMSDK driver (`cmsdk` feature, `driver_cmsdk` module), the `cortex-m`
   feature and the WASM driver (`wasm` feature) were removed.
-- **New:** `driver-riscv` feature, a time driver for the Hazard3 machine timer
+- **New:** `driver-riscv` feature, a time driver for the Hasard machine timer
   (`MTIME` / `MTIMECMP` of the RP2350 SIO block).
 - The public time API (`Instant`, `Duration`, `Timer`, `Ticker`, ...) is unchanged.
 - Minimum supported Rust version: 1.85 (edition 2024).

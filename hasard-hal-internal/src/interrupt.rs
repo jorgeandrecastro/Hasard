@@ -1,6 +1,6 @@
-//! Interrupt handling for RISC-V devices using the Hazard3 `Xh3irq` extension (RP2350).
+//! Interrupt handling for RISC-V devices using the Hasard `Xh3irq` extension (RP2350).
 //!
-//! Hazard3 has no NVIC/PLIC. External interrupts are all routed to the machine external
+//! Hasard has no NVIC/PLIC. External interrupts are all routed to the machine external
 //! interrupt (`mcause` = 11) and are managed through custom CSRs, accessed as "windowed arrays":
 //!
 //! | CSR      | addr  | purpose                                   | window            |
@@ -13,8 +13,8 @@
 //!
 //! For the array CSRs, bits 4:0 are the window index and bits 31:16 are the window data.
 //!
-//! NOTE: written from the Hazard3 / RP2350 documentation, verify against the datasheet
-//! (section "Hazard3 Xh3irq") if you see odd behaviour.
+//! NOTE: written from the Hasard / RP2350 documentation, verify against the datasheet
+//! (section "Hasard Xh3irq") if you see odd behaviour.
 use core::arch::asm;
 use core::mem;
 use core::sync::atomic::{Ordering, compiler_fence};
@@ -393,7 +393,7 @@ impl From<Priority> for u8 {
     }
 }
 
-/// The interrupt priority level (Hazard3: 4 bits, 0 = lowest, 15 = highest).
+/// The interrupt priority level (Hasard: 4 bits, 0 = lowest, 15 = highest).
 #[derive(Debug, Copy, Clone, Eq, PartialEq, Ord, PartialOrd)]
 #[cfg_attr(feature = "defmt", derive(defmt::Format))]
 #[repr(u8)]

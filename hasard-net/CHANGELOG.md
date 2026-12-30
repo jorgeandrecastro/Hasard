@@ -1,5 +1,12 @@
 # Changelog
 
+## 0.4.3 - 2026-12-30
+
+### Documentation
+
+- Harmonized RP2350 RISC-V branding to Hasard. No network stack API or
+  implementation change.
+
 ## Ecosystem rename - 2026-12-09
 
 ### Changed

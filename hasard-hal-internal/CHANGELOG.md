@@ -1,5 +1,12 @@
 # Changelog
 
+## 0.5.1 - 2026-12-30
+
+### Documentation
+
+- Harmonized the RP2350 Hasard RISC-V branding and interrupt documentation.
+  No API or implementation change.
+
 ## Ecosystem rename - 2026-12-09
 
 ### Changed

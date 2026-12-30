@@ -1,4 +1,4 @@
-//! # Embassy time driver for the Hazard3 RISC-V machine timer
+//! # Embassy time driver for the Hasard RISC-V machine timer
 //!
 //! Uses the 64-bit `MTIME` / `MTIMECMP` pair of the RP2350 SIO block.
 //! Because the counter is 64 bits wide, there is no overflow/period handling,

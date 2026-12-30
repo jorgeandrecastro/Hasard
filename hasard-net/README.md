@@ -35,7 +35,7 @@ Use compatible versions of the other Hasard crates together; older releases may 
 - [Design goals](#design-goals)
 - [Getting started](#getting-started)
 - [Packet pools](#packet-pools)
-- [RISC-V and Hazard3](#risc-v-and-hazard3)
+- [RISC-V and Hasard](#risc-v-and-hasard)
 - [Reducing code size and RAM](#reducing-code-size-and-ram)
 - [Xarxa vs. smoltcp](#xarxa-vs-smoltcp)
 - [Features](#features)
@@ -113,9 +113,9 @@ storage, so it is fast, takes constant time and does not fragment the heap.
   latency is bounded. Your firmware **must provide a `critical-section` implementation**; the
   HAL of your chip usually does.
 
-## RISC-V and Hazard3
+## RISC-V and Hasard
 
-- **Target.** The RP2350 Hazard3 cores use `riscv32imac-unknown-none-elf`.
+- **Target.** The RP2350 Hasard cores use `riscv32imac-unknown-none-elf`.
 - **Atomics.** On targets with atomic read-modify-write (the `A` extension), the pools use
   atomics. On targets without it (for example `riscv32imc` or `thumbv6m`), they use a critical
   section instead.
@@ -123,7 +123,7 @@ storage, so it is fast, takes constant time and does not fragment the heap.
   implementation of your HAL, which must also protect against the other core. Do **not** use
   `critical-section-single-hart` on a multi-core chip.
 - **Congestion control.** Avoid `tcp-cubic` on cores without a floating-point unit, such as
-  Hazard3: it uses `f64` and pulls in slow soft-float code. Use `tcp-reno`, or none.
+  Hasard: it uses `f64` and pulls in slow soft-float code. Use `tcp-reno`, or none.
 
 ## Reducing code size and RAM
 

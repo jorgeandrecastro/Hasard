@@ -1,6 +1,6 @@
 # {{project-name}}
 
-Native `hasard-rtos` smoke for RP2350 (Pico 2, Hazard3 RISC-V core, no SDK/FreeRTOS).
+Native `hasard-rtos` smoke for RP2350 (Pico 2, Hasard RISC-V core, no SDK/FreeRTOS).
 
 - 2 tasks (LED + heartbeat counter)
 - mutex-protected counter
