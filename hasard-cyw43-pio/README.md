@@ -26,7 +26,7 @@ dependency moves to 0.9.2.
 
 ## Version 0.9.0
 
-Version 0.9.0 requires `hasard-rp` 0.9.0. Use the same HAL version throughout
+Version 0.10.2 requires `hasard-rp` 0.9.0. Use the same HAL version throughout
 the application to avoid incompatible peripheral types.
 
 ## Version 0.8.3
@@ -86,7 +86,7 @@ Use the matching forked packages together:
 [dependencies]
 hasard-cyw43 = { version = "0.8" }
 hasard-cyw43-pio = { version = "0.10" }
-hasard-rp = { version = "0.13", features = ["rp235xa"] }
+hasard-rp = { version = "0.14", features = ["rp235xa"] }
 ```
 
 Select `rp235xb` instead for an RP2350B. The current `PioSpi::new` takes

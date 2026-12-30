@@ -254,11 +254,11 @@ state on 2026-12-30. Crates are versioned independently.
 | Area | Packages |
 |---|---|
 | Platforms | `hasard-rp` 0.14.0, `hasard-rp-pac` 0.4.1; `hasard-esp32-c3-hal` 0.26.0; `hasard-bl61x-pac` 0.4.0, `hasard-bl61x-hal` 0.26.0; `hasard-gd32vw553-pac` 0.1.4, `hasard-gd32vw553-hal` 0.18.1; `hasard-ch32` 0.21.0 |
-| CLI | `hasard-cli` 0.124.0 |
+| CLI | `hasard-cli` 0.124.1 |
 | BK7238 | `hasard-bk7238-pac` 0.1.0, `hasard-bk7238-hal` 0.2.1 |
 | Core | `hasard-executor` 0.6.0, `hasard-time` 0.5.3, `hasard-sync` 0.3.2, `hasard-futures` 0.1.3 |
 | RTOS | `hasard-rtos` 0.4.2 |
-| Radio/network/crypto | `hasard-cyw43` 0.8.0, `hasard-cyw43-pio` 0.10.1, `hasard-net-async` 0.9.3, `hasard-crypto` 0.1.2 |
+| Radio/network/crypto | `hasard-cyw43` 0.8.0, `hasard-cyw43-pio` 0.10.2, `hasard-net-async` 0.9.3, `hasard-crypto` 0.1.2 |
 
 For setup or feature requirements, use the versioned crate README rather than
 assuming that every HAL exposes the same feature set.

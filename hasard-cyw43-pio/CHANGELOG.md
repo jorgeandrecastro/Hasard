@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.10.2 - 2026-12-30
+
+### Changed
+
+- Aligned `hasard-rp` to `0.14.0` (adds opt-in `low-power-idle` feature).
+
 ## 0.10.1 - 2026-12-30
 
 ### Changed

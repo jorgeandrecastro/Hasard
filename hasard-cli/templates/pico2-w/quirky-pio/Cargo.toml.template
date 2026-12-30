@@ -8,7 +8,7 @@ hasard-rp = { version = "0.14.0", features = ["rp235xa", "time-driver", "critica
 hasard-executor = { version = "0.6.0", features = ["platform-riscv32", "executor-thread"] }
 hasard-time = "0.5.2"
 hasard-cyw43 = "0.8.0"
-hasard-cyw43-pio = "0.10.1"
+hasard-cyw43-pio = "0.10.2"
 cyw43-setup = "1.0"
 embedded-sprites-macro = "0.2"
 static_cell = "2"
