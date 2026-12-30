@@ -1,10 +1,22 @@
 # Changelog for hasard-rp
 
+## 0.12.0
+
+### Added
+
+- `hasard-crypto` driver glue: `crypto-rng` (RP2350 TRNG as global RNG) and `crypto-sha256` (SHA-256 HW accelerator as global SHA-256). (re-release to ensure inclusion)
+
 ## 0.11.0 - 2026-12-30
 
 ### Changed
 
 - Aligned `hasard-embedded-hal` to `0.5.3`.
+
+## 0.11.0
+
+### Added
+
+- `hasard-crypto` driver glue: `crypto-rng` (RP2350 TRNG as global RNG) and `crypto-sha256` (SHA-256 HW accelerator as global SHA-256).
 
 ## 0.10.0
 

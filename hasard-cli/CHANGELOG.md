@@ -1,9 +1,20 @@
 # Changelog
 
-## 0.113.0
+## 0.115.0
+
+### Fixed
+
+- `pico2/crypto` template: register AES-128-GCM RustCrypto driver (`use hasard_crypto_rustcrypto as _`).
+
+## 0.114.0
+
+### Added
+
+- `pico2` `crypto` template: `hasard-crypto` demo (RP2350 SHA-256 HW + TRNG HW + AES-128-GCM SW via RustCrypto) + SSD1306. HW-validated.
 
 ### Changed
 
+- Bumped pico2 crypto templates to `hasard-rp 0.11.0`.
 - Aligned all generated project templates with the new minor-release versions of
   the Hasard HALs, RTOS and radio crates.
 

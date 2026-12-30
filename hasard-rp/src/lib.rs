@@ -70,6 +70,9 @@ pub mod time_driver;
 pub mod time_driver;
 #[cfg(feature = "_rp235x")]
 pub mod sha256;
+
+#[cfg(any(feature = "crypto-rng", feature = "crypto-sha256"))]
+pub mod crypto_driver;
 #[cfg(feature = "_rp235x")]
 pub mod trng;
 pub mod uart;

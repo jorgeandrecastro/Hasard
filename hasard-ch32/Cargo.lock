@@ -200,7 +200,7 @@ dependencies = [
 
 [[package]]
 name = "hasard-ch32"
-version = "0.20.0"
+version = "0.21.0"
 dependencies = [
  "ch32-metapac",
  "critical-section",
@@ -217,7 +217,7 @@ dependencies = [
 
 [[package]]
 name = "hasard-executor"
-version = "0.5.1"
+version = "0.6.0"
 dependencies = [
  "cordyceps",
  "critical-section",
