@@ -18,6 +18,18 @@ already-used page 3 and shows `OTP KEY ERR` instead.
 ./flash.sh
 ```
 
+## Hardware validation
+
+Validated on a Pico 2 (RP2350, RISC-V) with `hasard-rp 0.13.2` and an SSD1306
+on I2C0 (GP4/GP5):
+
+- First boot shows `KEY PROVISIONED`, `PAGE3 LOCK OK`, `dec OK msg OK` and
+  `SECRET OK!`.
+- After a reset without BOOTSEL it shows `KEY LOADED`, `PAGE3 LOCK OK`, the same
+  `id`, `dec OK msg OK` and `SECRET OK!`.
+
+This validation permanently consumed OTP page 3 on the test board.
+
 ## Pitfalls and troubleshooting
 
 - **The screen freezes and the LED stops**: a Rust panic, not an SHA-256 or I2C

@@ -1,5 +1,15 @@
 # Changelog
 
+## 0.120.2
+
+### Changed
+
+- `pico2/otp-crypto` hardware-validated on a Pico 2 (RP2350): first boot
+  provisions and locks OTP page 3 (`KEY PROVISIONED`, `PAGE3 LOCK OK`), and a
+  reset without BOOTSEL reloads the key (`KEY LOADED`, same fingerprint,
+  `dec OK msg OK`, `SECRET OK!`). Documented the validation in the template
+  and CLI docs.
+
 ## 0.120.1
 
 ### Changed
