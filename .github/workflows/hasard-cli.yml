@@ -1,0 +1,57 @@
+name: hasard-cli
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - "hasard-cli/**"
+      - "hasard-rp/**"
+      - "hasard-cyw43/**"
+      - "hasard-cyw43-pio/**"
+      - "hasard-crypto/**"
+      - "hasard-executor/**"
+      - "hasard-time/**"
+      - "hasard-rtos/**"
+      - "hasard-net*/**"
+      - ".github/scripts/check-pico-templates.sh"
+      - ".github/workflows/hasard-cli.yml"
+  pull_request:
+    paths:
+      - "hasard-cli/**"
+      - "hasard-rp/**"
+      - "hasard-cyw43/**"
+      - "hasard-cyw43-pio/**"
+      - "hasard-crypto/**"
+      - "hasard-executor/**"
+      - "hasard-time/**"
+      - "hasard-rtos/**"
+      - "hasard-net*/**"
+      - ".github/scripts/check-pico-templates.sh"
+      - ".github/workflows/hasard-cli.yml"
+
+env:
+  CARGO_TERM_COLOR: always
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  test-and-templates:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: dtolnay/rust-toolchain@stable
+        with:
+          targets: riscv32imac-unknown-none-elf
+      - uses: Swatinem/rust-cache@v2
+        with:
+          workspaces: |
+            hasard-cli
+            hasard-rp
+      - name: cargo test
+        run: env -u CARGO_BUILD_TARGET cargo test --manifest-path hasard-cli/Cargo.toml
+      - name: cargo build --release
+        run: env -u CARGO_BUILD_TARGET cargo build --release --manifest-path hasard-cli/Cargo.toml
+      - name: Check generated Pico 2 templates
+        run: .github/scripts/check-pico-templates.sh

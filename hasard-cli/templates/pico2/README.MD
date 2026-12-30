@@ -1,9 +1,9 @@
-# Quirky sur Pico 2 (écran SSD1306 I2C)
+# Quirky on Pico 2 (SSD1306 I2C display)
 
-Affiche le sprite Quirky fourni sur un écran OLED **SSD1306 128x64 en I2C** et
-fait clignoter la LED embarquée (GP25). Ce projet est pour une **Pico 2**, pas
-une Pico 2 W : sur la Pico 2 W, la LED est reliée à la puce CYW43 et GP25 ne
-l'allume pas.
+Displays the bundled Quirky sprite on a **128x64 SSD1306 OLED over I2C** and
+blinks the onboard LED (GP25). This project is for a **Pico 2**, not a Pico 2 W:
+on a Pico 2 W the LED is connected to the CYW43 chip and GP25 will not turn it
+on.
 
 | SSD1306 | Pico 2 |
 |---|---|
@@ -12,35 +12,34 @@ l'allume pas.
 | SDA | GP4 (pin 6) |
 | SCL | GP5 (pin 7) |
 
-Utilisez un écran compatible 3.3V. Le projet suppose un SSD1306 128x64 à
-l'adresse I2C `0x3C`, avec l'I2C0 à 400 kHz (repassez à 100 kHz en cas de
-problème).
+Use a 3.3V-compatible display. The project assumes a 128x64 SSD1306 at I2C
+address `0x3C`, with I2C0 at 400 kHz (drop back to 100 kHz if you have issues).
 
 ```sh
 rustup target add riscv32imac-unknown-none-elf
 ./flash.sh
 ```
 
-Installez Rust et Cargo, la cible RISC-V ci-dessus et
-[picotool](https://github.com/raspberrypi/picotool) avant de lancer le script.
-Il nécessite Bash et `sudo`. Branchez la Pico 2 en mode BOOTSEL avant de
-flasher. Le script compile le firmware, crée `quirky.uf2`, puis le flashe et le
-démarre avec picotool.
+Install Rust and Cargo, the RISC-V target above, and
+[picotool](https://github.com/raspberrypi/picotool) before running the script.
+It requires Bash and `sudo`. Put the Pico 2 in BOOTSEL mode before flashing.
+The script builds the firmware, creates `quirky.uf2`, flashes it, and starts it
+with picotool.
 
-Vous pouvez aussi compiler avec `cargo build --release` et utiliser
-`cargo run --release` avec `elf2uf2-rs` installé.
+You can also build with `cargo build --release` and use `cargo run --release`
+with `elf2uf2-rs` installed.
 
-## Dépannage
+## Troubleshooting
 
-- **Écran noir** : vérifiez le câblage SDA/SCL et les résistances de pull-up.
-- **Adresse** : certains modules utilisent `0x3D` au lieu de `0x3C`.
-- **Image absente** : `assets/quirky.png` doit exister et faire 64x64 pixels.
-- **LED immobile** : vérifiez que c'est bien une Pico 2 et non une Pico 2 W.
+- **Blank screen**: check the SDA/SCL wiring and pull-up resistors.
+- **Address**: some modules use `0x3D` instead of `0x3C`.
+- **Missing image**: `assets/quirky.png` must exist and be 64x64 pixels.
+- **LED stays off**: make sure it is a Pico 2 and not a Pico 2 W.
 
-## Différences avec l'exemple d'origine
+## Differences from the original example
 
-- Suppression de `hasard-cyw43`, `hasard-cyw43-pio`, `cyw43-setup` (donc plus
-  de firmware CYW43 ni de licence associée), `hasard-st7789v` et
+- Removed `hasard-cyw43`, `hasard-cyw43-pio`, `cyw43-setup` (and therefore the
+  CYW43 firmware and its associated license), `hasard-st7789v`, and
   `embedded-hal-bus`.
-- Écran SPI ST7789V (240x320) remplacé par un SSD1306 I2C (128x64).
-- LED pilotée directement sur GP25.
+- Replaced the ST7789V SPI display (240x320) with an I2C SSD1306 (128x64).
+- LED driven directly on GP25.

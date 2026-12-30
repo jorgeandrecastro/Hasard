@@ -1,5 +1,13 @@
 # Changelog
 
+## 0.120.1
+
+### Changed
+
+- Translated the generated Pico 2 `README.md` template to English.
+- Added GitHub Actions regression workflows for `hasard-cli`/Pico 2 templates,
+  `hasard-rp`, and documentation English checks.
+
 ## 0.120.0
 
 ### Added

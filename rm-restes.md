@@ -1,2 +1,2 @@
-PSRAM non testé sur matériel : notez-le dans le CHANGELOG de hasard-rp à la prochaine release. Le test d'assembleur avant/après reste votre meilleur filet.
-Modules ROM publics conservés par prudence : si vous voulez un jour retirer les variantes ARM restantes de rom_data, ce sera un changement d'API à faire dans une version dédiée.
+PSRAM has not been tested on hardware: note this in the `hasard-rp` CHANGELOG at the next release. The before/after assembly test remains your best safety net.
+Publicly retained ROM modules, as a precaution: if you ever want to remove the remaining ARM variants from `rom_data`, that will be an API change for a dedicated release.

@@ -5,23 +5,17 @@ cargo build \
   --target riscv32imc-unknown-none-elf \
   --bin async_timer
 
-
 espflash flash --monitor \
   examples/esp32-c3-blinky/target/riscv32imc-unknown-none-elf/debug/async_timer
 
-
-
-## hazard-ssd1306 exemple 
+## hasard-ssd1306 example
 
 cargo build --release \
   --manifest-path examples/esp32-c3-blinky/Cargo.toml \
   --target riscv32imc-unknown-none-elf \
   --bin ssd1306
 
-
-
-## BMP280 exemple 
-
+## BMP280 example
 
 cargo build --release \
   --manifest-path examples/esp32-c3-blinky/Cargo.toml \
@@ -31,10 +25,7 @@ cargo build --release \
 espflash flash --monitor \
   examples/esp32-c3-blinky/target/riscv32imc-unknown-none-elf/release/bmp280_oled
 
-
-## Bmp280 stress test
-
-
+## BMP280 stress test
 
 cargo build --release \
   --manifest-path examples/esp32-c3-blinky/Cargo.toml \
@@ -44,9 +35,6 @@ cargo build --release \
 espflash flash --monitor \
   examples/esp32-c3-blinky/target/riscv32imc-unknown-none-elf/release/bmp280_oled_test_solidity
 
-
-
-
 ## ld2410c
 
 cargo build --release \
@@ -54,34 +42,30 @@ cargo build --release \
   --target riscv32imc-unknown-none-elf \
   --bin ld2410c
 
-  espflash flash --monitor   examples/esp32-c3-blinky/target/riscv32imc-unknown-none-elf/release/ld2410c
+espflash flash --monitor \
+  examples/esp32-c3-blinky/target/riscv32imc-unknown-none-elf/release/ld2410c
 
-
-## uart_loopback solidity test for uart 
-
+## uart_loopback solidity test for UART
 
 cargo build --release \
   --manifest-path examples/esp32-c3-blinky/Cargo.toml \
   --target riscv32imc-unknown-none-elf \
   --bin uart_loopback
 
-  espflash flash --monitor \
+espflash flash --monitor \
   examples/esp32-c3-blinky/target/riscv32imc-unknown-none-elf/release/uart_loopback
 
-
-
-
-  cargo build --release \
+cargo build --release \
   --manifest-path examples/esp32-c3-blinky/Cargo.toml \
   --target riscv32imc-unknown-none-elf \
   --bin uart_loopback \
   --features uart-irq
 
-
-  espflash flash --monitor \
-  examples/esp32-c3-blinky/target/riscv32imc-unknown-none-elf/release/uart_loopbac
+espflash flash --monitor \
+  examples/esp32-c3-blinky/target/riscv32imc-unknown-none-elf/release/uart_loopback
 
 ## spi_loopback
+
 cd hasard-esp32-c3-hal
 cargo build --release \
   --manifest-path examples/esp32-c3-blinky/Cargo.toml \
@@ -91,16 +75,16 @@ cargo build --release \
 espflash flash --monitor \
   examples/esp32-c3-blinky/target/riscv32imc-unknown-none-elf/release/spi_loopback
 
-Relier **GPIO7 (`MOSI`)** a **GPIO2 (`MISO`)** et utiliser **GPIO6** comme
-horloge. Le test passe les modes 0 a 3 a 1, 4, 10, 20 et 40 MHz, avec des
-longueurs de 1 a 200 octets. Il verifie aussi les transferts in-place,
-`write`/`flush`, l'instance unique, `Drop` et le mode TX-only.
+Connect **GPIO7 (`MOSI`)** to **GPIO2 (`MISO`)** and use **GPIO6** as clock.
+The test covers modes 0 to 3 at 1, 4, 10, 20 and 40 MHz, with lengths from 1 to
+200 bytes. It also checks in-place transfers, `write`/`flush`, the single
+instance, `Drop` and TX-only mode.
 
 ## GC9A01 SPI display
 
-Binary: `gc9a01`. SPI **mode 0**, **MSB first**, vitesse initiale
-`10_000_000` Hz. Le bus utilise `new_tx_only` : aucune broche MISO n'est
-necessaire. `SCL` et `SDA` sont le clock SPI et la sortie de donnees, pas I2C.
+Binary: `gc9a01`. SPI **mode 0**, **MSB first**, initial speed `10_000_000` Hz.
+The bus uses `new_tx_only`: no MISO pin is needed. `SCL` and `SDA` are the SPI
+clock and data output, not I2C.
 
 | GC9A01 pin | ESP32-C3 connection |
 |---|---|
@@ -128,5 +112,3 @@ cargo build --release \
 espflash flash --monitor \
   examples/esp32-c3-blinky/target/riscv32imc-unknown-none-elf/release/gc9a01
 ```
-
-

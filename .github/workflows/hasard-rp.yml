@@ -1,0 +1,45 @@
+name: hasard-rp
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - "hasard-rp/**"
+      - "hasard-rp-pac/**"
+      - ".github/workflows/hasard-rp.yml"
+  pull_request:
+    paths:
+      - "hasard-rp/**"
+      - "hasard-rp-pac/**"
+      - ".github/workflows/hasard-rp.yml"
+
+env:
+  CARGO_TERM_COLOR: always
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - name: rp235xa-minimal
+            features: rp235xa,rt
+          - name: rp235xa-full
+            features: rp235xa,rt,time-driver,critical-section-impl,crypto-rng,crypto-sha256,crypto-hmac-sha256,unstable-pac
+          - name: rp235xb
+            features: rp235xb,rt,time-driver
+    steps:
+      - uses: actions/checkout@v4
+      - uses: dtolnay/rust-toolchain@stable
+        with:
+          targets: riscv32imac-unknown-none-elf
+      - uses: Swatinem/rust-cache@v2
+        with:
+          workspaces: hasard-rp
+      - name: cargo check (${{ matrix.name }})
+        run: env -u CARGO_BUILD_TARGET cargo check --manifest-path hasard-rp/Cargo.toml --target riscv32imac-unknown-none-elf --no-default-features --features "${{ matrix.features }}"
