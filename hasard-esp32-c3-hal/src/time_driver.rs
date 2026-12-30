@@ -29,13 +29,13 @@ fn read_counter() -> u64 {
     let timer = systimer();
     let unit = timer.unit0_op();
 
-    unit.write(|w| w.update().set_bit());
-    while !unit.read().value_valid().bit_is_set() {}
+    unit.write(|w| w.timer_unit0_update().set_bit());
+    while !unit.read().timer_unit0_value_valid().bit_is_set() {}
 
     loop {
-        let lo = timer.unit0_value().lo().read().bits();
-        let hi = timer.unit0_value().hi().read().bits();
-        let lo2 = timer.unit0_value().lo().read().bits();
+        let lo = timer.unit0_value_lo().read().timer_unit0_value_lo().bits();
+        let hi = timer.unit0_value_hi().read().timer_unit0_value_hi().bits();
+        let lo2 = timer.unit0_value_lo().read().timer_unit0_value_lo().bits();
         if lo == lo2 {
             return (((hi as u64) << 32) | lo as u64) & COUNTER_MASK;
         }
@@ -56,9 +56,13 @@ impl Esp32C3TimeDriver {
         }
 
         let raw = read_counter().wrapping_add((timestamp - now) * TICKS_TO_SYSTIMER) & COUNTER_MASK;
-        timer.trgt(0).hi().write(|w| unsafe { w.hi().bits((raw >> 32) as u32) });
-        timer.trgt(0).lo().write(|w| unsafe { w.lo().bits(raw as u32) });
-        timer.comp_load(0).write(|w| w.load().set_bit());
+        timer
+            .target0_hi()
+            .write(|w| unsafe { w.timer_target0_hi().bits((raw >> 32) as u32) });
+        timer
+            .target0_lo()
+            .write(|w| unsafe { w.timer_target0_lo().bits(raw as u32) });
+        timer.comp0_load().write(|w| w.timer_comp0_load().set_bit());
         timer.conf().modify(|_, w| w.target0_work_en().set_bit());
         true
     }
@@ -99,13 +103,13 @@ pub fn init() {
         w
     });
     timer.target0_conf().write(|w| unsafe {
-        w.timer_unit_sel().clear_bit();
-        w.period_mode().clear_bit();
-        w.period().bits(0);
+        w.target0_timer_unit_sel().clear_bit();
+        w.target0_period_mode().clear_bit();
+        w.target0_period().bits(0);
         w
     });
-    timer.int_clr().write(|w| w.target0().clear_bit_by_one());
-    timer.int_ena().write(|w| w.target0().set_bit());
+    timer.int_clr().write(|w| w.target0_int_clr().set_bit());
+    timer.int_ena().write(|w| w.target0_int_ena().set_bit());
 
     esp_hal::interrupt::bind_handler(
         esp_hal::peripherals::Interrupt::SYSTIMER_TARGET0,
@@ -119,7 +123,7 @@ pub fn init() {
 
 extern "C" fn systimer_target0_handler() {
     let timer = systimer();
-    timer.int_clr().write(|w| w.target0().clear_bit_by_one());
+    timer.int_clr().write(|w| w.target0_int_clr().set_bit());
 
     critical_section::with(|cs| {
         TIME_DRIVER.reprogram(cs);

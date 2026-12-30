@@ -5,28 +5,16 @@ on:
     branches: [main]
     paths:
       - "hasard-cli/**"
-      - "hasard-rp/**"
-      - "hasard-cyw43/**"
-      - "hasard-cyw43-pio/**"
-      - "hasard-crypto/**"
-      - "hasard-executor/**"
-      - "hasard-time/**"
-      - "hasard-rtos/**"
-      - "hasard-net*/**"
+      - "hasard-*/**"
       - ".github/scripts/check-pico-templates.sh"
+      - ".github/scripts/check-templates.sh"
       - ".github/workflows/hasard-cli.yml"
   pull_request:
     paths:
       - "hasard-cli/**"
-      - "hasard-rp/**"
-      - "hasard-cyw43/**"
-      - "hasard-cyw43-pio/**"
-      - "hasard-crypto/**"
-      - "hasard-executor/**"
-      - "hasard-time/**"
-      - "hasard-rtos/**"
-      - "hasard-net*/**"
+      - "hasard-*/**"
       - ".github/scripts/check-pico-templates.sh"
+      - ".github/scripts/check-templates.sh"
       - ".github/workflows/hasard-cli.yml"
 
 env:
@@ -37,7 +25,7 @@ concurrency:
   cancel-in-progress: true
 
 jobs:
-  test-and-templates:
+  test:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
@@ -53,5 +41,43 @@ jobs:
         run: env -u CARGO_BUILD_TARGET cargo test --manifest-path hasard-cli/Cargo.toml
       - name: cargo build --release
         run: env -u CARGO_BUILD_TARGET cargo build --release --manifest-path hasard-cli/Cargo.toml
-      - name: Check generated Pico 2 templates
-        run: .github/scripts/check-pico-templates.sh
+
+  templates:
+    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - chip: pico2
+            target: riscv32imac-unknown-none-elf
+          - chip: pico2-w
+            target: riscv32imac-unknown-none-elf
+          - chip: ch32v203c8t6
+            target: riscv32imac-unknown-none-elf
+          - chip: bl616
+            target: riscv32imafc-unknown-none-elf
+          - chip: gd32vw553
+            target: riscv32imafc-unknown-none-elf
+          - chip: esp32-c3
+            target: riscv32imc-unknown-none-elf
+          - chip: bk7238
+            target: thumbv5te-none-eabi
+    steps:
+      - uses: actions/checkout@v4
+      - name: Install stable toolchain
+        if: matrix.chip != 'bk7238'
+        uses: dtolnay/rust-toolchain@stable
+        with:
+          targets: ${{ matrix.target }}
+      - name: Install stable toolchain
+        if: matrix.chip == 'bk7238'
+        uses: dtolnay/rust-toolchain@stable
+      - name: Install nightly toolchain
+        if: matrix.chip == 'bk7238'
+        uses: dtolnay/rust-toolchain@nightly
+        with:
+          components: rust-src
+      - name: cargo build --release
+        run: env -u CARGO_BUILD_TARGET cargo +stable build --release --manifest-path hasard-cli/Cargo.toml
+      - name: Check generated ${{ matrix.chip }} templates
+        run: .github/scripts/check-templates.sh ${{ matrix.chip }}

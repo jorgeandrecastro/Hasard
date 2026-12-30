@@ -17,7 +17,7 @@ the Espressif ESP32-C3 SVD) as its PAC. It does not fork `esp-hal`.
 
 ```toml
 [dependencies]
-hasard-esp32-c3-hal = { version = "0.22.0", features = ["esp32c3", "rt"] }
+hasard-esp32-c3-hal = { version = "0.26.0", features = ["esp32c3", "rt"] }
 ```
 
 See [CHANGELOG.md](CHANGELOG.md) for the changes in each release.
@@ -63,7 +63,7 @@ The crate exposes optional integration with the shared Hasard runtime:
 
 ```toml
 hasard-esp32-c3-hal = {
-    version = "0.5.0",
+    version = "0.26.0",
     features = [
         "esp32c3",
         "rt",

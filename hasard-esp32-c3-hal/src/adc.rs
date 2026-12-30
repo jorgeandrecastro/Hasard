@@ -394,7 +394,7 @@ mod irq {
     /// Masks `ADC1_DONE`, clears its raw flag and forgets the waker/event.
     pub(super) fn disarm() {
         critical_section::with(|cs| {
-            regs().int_ena().modify(|_, w| w.apb_saradc1_done_int_clr().clear_bit());
+            regs().int_ena().modify(|_, w| w.apb_saradc1_done_int_ena().clear_bit());
             regs()
                 .int_clr()
                 .write(|w| w.apb_saradc1_done_int_clr().set_bit());
@@ -408,11 +408,11 @@ mod irq {
     extern "C" fn adc_interrupt_handler() {
         critical_section::with(|cs| {
             let r = regs();
-            if r.int_st().read().apb_saradc1_done_int_clr().bit_is_clear() {
+            if r.int_st().read().apb_saradc1_done_int_st().bit_is_clear() {
                 return;
             }
             r.int_clr().write(|w| w.apb_saradc1_done_int_clr().set_bit());
-            r.int_ena().modify(|_, w| w.apb_saradc1_done_int_clr().clear_bit());
+            r.int_ena().modify(|_, w| w.apb_saradc1_done_int_ena().clear_bit());
             let mut state = STATE.borrow_ref_mut(cs);
             state.done = true;
             if let Some(waker) = state.waker.take() {
@@ -450,7 +450,7 @@ mod irq {
                         Some(w) if w.will_wake(cx.waker()) => {}
                         _ => state.waker = Some(cx.waker().clone()),
                     }
-                    regs().int_ena().modify(|_, w| w.apb_saradc1_done_int_clr().set_bit());
+                    regs().int_ena().modify(|_, w| w.apb_saradc1_done_int_ena().set_bit());
                     false
                 }
             });

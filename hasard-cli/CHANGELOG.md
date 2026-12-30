@@ -1,5 +1,17 @@
 # Changelog
 
+## 0.122.0
+
+### Changed
+
+- All `esp32-c3` templates now require `hasard-esp32-c3-hal` 0.26.0. That
+  release completes the breaking `hasard-esp32-c3-pac` 0.1.0 register API
+  migration for the SYSTIMER time driver, ADC1 interrupts and I2C interrupts;
+  generated `esp32-c3` projects compile again, including interrupt-driven
+  `adc1`, `i2c-irq` (`ssd1306`, `quirky`, `ld2410c`) and time-driver examples.
+- Extended template regression coverage to every supported chip: `pico2`,
+  `pico2-w`, `ch32v203c8t6`, `bl616`, `gd32vw553`, `esp32-c3` and `bk7238`.
+
 ## 0.121.0
 
 ### Changed

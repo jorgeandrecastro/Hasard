@@ -27,14 +27,16 @@ The generated directory contains:
 - `flash.sh` for boards that support scripted flashing.
 
 The templates require `hasard-bl61x-hal` up to 0.26.0, `hasard-esp32-c3-hal`
-0.25.0, `hasard-ch32` 0.21.0, `hasard-rp` 0.13.2 (and `hasard-cyw43-pio` 0.10.1
+0.26.0, `hasard-ch32` 0.21.0, `hasard-rp` 0.13.2 (and `hasard-cyw43-pio` 0.10.1
 for `pico2-w`) or `hasard-bk7238-hal` 0.2.0 (with `hasard-bk7238-pac` 0.2.0),
 depending on the chip.
 - CH32V203C8T6: `crc-test` (hardware CRC, PA15 blink PASS).
 - CH32V203C8T6: `i2c-irq-ssd1306` (async I2C driven by PFIC interrupts, shows IRQ count on OLED)
 
 These versions must be published before the generated projects can resolve them
-from crates.io.
+from crates.io. `hasard-esp32-c3-hal` 0.26.0 is a breaking HAL/PAC alignment
+release; every generated `esp32-c3` template requires it so SYSTIMER, ADC1-IRQ
+and I2C-IRQ examples compile.
 
 To see the available chips and examples:
 

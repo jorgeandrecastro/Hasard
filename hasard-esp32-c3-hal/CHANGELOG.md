@@ -1,5 +1,19 @@
 # Changelog
 
+## [0.26.0] - 2026-12-30
+
+### Changed
+
+- **Breaking:** completed the migration to the `hasard-esp32-c3-pac` 0.1.0
+  register API in the SYSTIMER time driver and the ADC1/I2C interrupt paths.
+  The HAL now uses the PAC's register-specific fields and accessors:
+  `timer_unit0_update`, `timer_unit0_value_valid`, `unit0_value_lo`/`hi`,
+  `target0_hi`/`lo`, `comp0_load`, `target0_conf`, `target0_int_ena`/`clr`,
+  `int_status`, and `apb_saradc1_done_int_ena`/`st`/`clr`. W1C interrupt
+  acknowledges use `set_bit()`.
+- This restores compilation of the ESP32-C3 time driver, ADC-IRQ and I2C-IRQ
+  paths against the generated PAC; all `esp32-c3` CLI templates build again.
+
 ## [0.25.0] - 2026-12-30
 
 ### Changed

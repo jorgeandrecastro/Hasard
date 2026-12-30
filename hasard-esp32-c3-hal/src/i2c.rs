@@ -983,7 +983,7 @@ mod irq {
     /// `I2C_EXT0` interrupt handler.
     extern "C" fn i2c0_interrupt_handler() {
         let i2c = I2c0::regs();
-        let st = i2c.int_st().read().bits();
+        let st = i2c.int_status().read().bits();
         if st == 0 {
             return;
         }
