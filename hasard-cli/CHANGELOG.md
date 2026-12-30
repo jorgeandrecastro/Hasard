@@ -1,5 +1,13 @@
 # Changelog
 
+## 0.123.1
+
+### Fixed
+
+- Fixed Pico 2 `rng` and `hmac-sha256` templates: use the standard RP2350
+  RISC-V `.cargo/config.toml` (`-Tembassy_rp_irq.x`, no `device.x`/`defmt.x`),
+  matching the other `pico2` templates.
+
 ## 0.123.0
 
 ### Changed

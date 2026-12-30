@@ -2,18 +2,10 @@
 target = "riscv32imac-unknown-none-elf"
 
 [target.riscv32imac-unknown-none-elf]
+runner = "elf2uf2-rs -d --family rp2350-riscv"
 rustflags = [
-  "-C", "target-feature=+zicsr,+zifencei",
-  "-C", "link-arg=-Tmemory.x",
-  "-C", "link-arg=-Tdevice.x",
-  "-C", "link-arg=-Tlink.x",
-  "-C", "link-arg=-Thasard_rp_irq.x",
-  "-C", "link-arg=-Tdefmt.x",
-  "-C", "link-arg=--nmagic",
-  "-C", "llvm-args=--inline-threshold=5",
-  "-C", "no-vectorize-loops",
+    "-C", "link-arg=--nmagic",
+    "-C", "link-arg=-Tmemory.x",
+    "-C", "link-arg=-Tlink.x",
+    "-C", "link-arg=-Tembassy_rp_irq.x",
 ]
-runner = "picotool load -u -v -x -t elf"
-
-[env]
-DEFMT_LOG = "info"
