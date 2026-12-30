@@ -22,6 +22,7 @@ use portable_atomic::AtomicUsize;
 
 pub const STACK_WORDS: usize = 2048; // 8 KiB per task
 pub const STACK_CANARY: usize = 0xDEAD_C0DE;
+pub const MAX_TASKS: usize = 12;
 
 pub const TICK_HZ: u32 = 100; // 10ms
 const SYSTIMER_HZ: u64 = 16_000_000; // reset IRC16M, MTIMECTL.CLKSRC=1

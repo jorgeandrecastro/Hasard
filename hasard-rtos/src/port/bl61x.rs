@@ -31,6 +31,7 @@ use hasard_bl61x_pac as pac;
 
 pub const STACK_WORDS: usize = 2048; // 8 KiB per task
 pub const STACK_CANARY: usize = 0xDEAD_C0DE;
+pub const MAX_TASKS: usize = 12;
 
 const UART_FIFO_WDATA_OFFSET: usize = 0x88;
 const UART_FIFO_CFG1_OFFSET: usize = 0x84;

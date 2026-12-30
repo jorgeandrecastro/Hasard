@@ -5,7 +5,7 @@ use portable_atomic::{AtomicBool, AtomicUsize, Ordering};
 
 use crate::port::{self, Context, STACK_CANARY, STACK_WORDS, SyncCell};
 
-pub const MAX_TASKS: usize = 12;
+pub const MAX_TASKS: usize = port::MAX_TASKS;
 pub type TaskId = usize;
 pub type Priority = u8;
 

@@ -1953,6 +1953,25 @@ fn generate_project(args: NewArgs) -> Result<(), Box<dyn Error>> {
                 ("src/main.rs", include_str!("../templates/pico2/quirky/src/main.rs")),
             ],
         ),
+        (Chip::Pico2, Example::RtosHasardSmoke) => (
+            "pico2",
+            "rtos-hasard-smoke",
+            vec![
+                (
+                    "Cargo.toml",
+                    include_str!("../templates/pico2/rtos-hasard-smoke/Cargo.toml.template"),
+                ),
+                ("README.md", include_str!("../templates/pico2/rtos-hasard-smoke/README.md")),
+                (
+                    ".cargo/config.toml",
+                    include_str!("../templates/pico2/rtos-hasard-smoke/cargo-config.toml"),
+                ),
+                (
+                    "src/main.rs",
+                    include_str!("../templates/pico2/rtos-hasard-smoke/src/main.rs.template"),
+                ),
+            ],
+        ),
         (Chip::Pico2W, Example::QuirkyPio) => (
             "pico2-w",
             "quirky-pio",
@@ -2285,12 +2304,11 @@ fn generate_project(args: NewArgs) -> Result<(), Box<dyn Error>> {
             )
             .into());
         }
-        (Chip::Pico2, Example::RtosHasardSmoke)
-        | (Chip::Pico2W, Example::RtosHasardSmoke)
+        (Chip::Pico2W, Example::RtosHasardSmoke)
         | (Chip::Ch32v203c8t6, Example::RtosHasardSmoke) => {
             return Err(io::Error::new(
                 io::ErrorKind::InvalidInput,
-                "rtos-hasard-smoke is only available for bl616, esp32-c3 and gd32vw553",
+                "rtos-hasard-smoke is only available for bl616, esp32-c3, gd32vw553 and pico2",
             )
             .into());
         }
@@ -2372,7 +2390,7 @@ fn generate_project(args: NewArgs) -> Result<(), Box<dyn Error>> {
             .into());
         }
         (Chip::Pico2, _) => {
-            return Err(io::Error::new(io::ErrorKind::InvalidInput, "pico2 supports only the quirky example").into());
+            return Err(io::Error::new(io::ErrorKind::InvalidInput, "pico2 supports only the quirky and rtos-hasard-smoke examples").into());
         }
         (Chip::Pico2W, _) => {
             return Err(io::Error::new(

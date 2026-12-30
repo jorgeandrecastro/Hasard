@@ -1,0 +1,56 @@
+#![no_std]
+#![no_main]
+
+use core::sync::atomic::{AtomicU32, Ordering};
+use hasard_rp as hal;
+use hasard_rtos::{spawn_prio, start, Config, Mutex};
+use panic_halt as _;
+use rp2350_riscv_linker as _;
+
+static COUNTER: Mutex<u32> = Mutex::new(0);
+static TICKS_SEEN: AtomicU32 = AtomicU32::new(0);
+
+fn work_task() -> ! {
+    // GPIO25 (Pico 2 onboard LED), SIO-controlled output.
+    // SIO base (RP2350) - direct MMIO for a minimal no-HAL GPIO toggle.
+    const SIO_BASE: usize = 0xd000_0000;
+    const GPIO_OUT_SET: usize = SIO_BASE + 0x018;
+    const GPIO_OUT_CLR: usize = SIO_BASE + 0x020;
+    const GPIO_OE_SET: usize = SIO_BASE + 0x038;
+    unsafe fn w(addr: usize, v: u32) { unsafe { core::ptr::write_volatile(addr as *mut u32, v); } }
+    let mask = 1u32 << 25;
+    unsafe { w(GPIO_OE_SET, mask); }
+    let mut on = false;
+    loop {
+        on = !on;
+        unsafe {
+            if on { w(GPIO_OUT_SET, mask); } else { w(GPIO_OUT_CLR, mask); }
+        }
+        {
+            let mut v = COUNTER.lock();
+            *v = v.wrapping_add(1);
+        }
+        hasard_rtos::sleep_ms(500);
+    }
+}
+
+fn log_task() -> ! {
+    let mut _n: u32 = 0;
+    loop {
+        let _count = *COUNTER.lock();
+        let _ms = hasard_rtos::now_ms();
+        let tk = hasard_rtos::now_ticks();
+        TICKS_SEEN.store(tk, Ordering::Relaxed);
+        _n = _n.wrapping_add(1);
+        hasard_rtos::sleep_ms(500);
+    }
+}
+
+#[riscv_rt::entry]
+fn main() -> ! {
+    // Initializes clocks (including RP2350 RISC-V MTIME tick generator) and peripherals.
+    let _p = hal::init(Default::default());
+    spawn_prio(work_task, 2);
+    spawn_prio(log_task, 1);
+    start(Config::default())
+}

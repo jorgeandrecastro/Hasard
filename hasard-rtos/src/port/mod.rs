@@ -7,7 +7,10 @@
 #[cfg(any(
     all(feature = "bl616", feature = "esp32c3"),
     all(feature = "bl616", feature = "gd32vw55x"),
+    all(feature = "bl616", feature = "rp2350"),
     all(feature = "esp32c3", feature = "gd32vw55x"),
+    all(feature = "esp32c3", feature = "rp2350"),
+    all(feature = "gd32vw55x", feature = "rp2350"),
 ))]
 compile_error!("Select exactly one hasard-rtos port feature");
 
@@ -25,3 +28,9 @@ pub use esp32c3::*;
 mod gd32vw55x;
 #[cfg(feature = "gd32vw55x")]
 pub use gd32vw55x::*;
+
+
+#[cfg(feature = "rp2350")]
+mod rp2350;
+#[cfg(feature = "rp2350")]
+pub use rp2350::*;

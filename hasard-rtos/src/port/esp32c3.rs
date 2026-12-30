@@ -18,6 +18,7 @@ use hasard_esp32_c3_pac::Systimer as SYSTIMER;
 
 pub const STACK_WORDS: usize = 2048; // 8 KiB per task
 pub const STACK_CANARY: usize = 0xDEAD_C0DE;
+pub const MAX_TASKS: usize = 12;
 
 pub const TICK_HZ: u32 = 100; // 10ms
 const SYSTIMER_HZ: u32 = 16_000_000; // UNIT0 ticks at 16MHz from XTAL (HAL)
