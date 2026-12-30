@@ -1970,6 +1970,7 @@ fn generate_project(args: NewArgs) -> Result<(), Box<dyn Error>> {
                     "src/main.rs",
                     include_str!("../templates/pico2/rtos-hasard-smoke/src/main.rs.template"),
                 ),
+                ("flash.sh", include_str!("../templates/pico2/rtos-hasard-smoke/flash.sh")),
             ],
         ),
         (Chip::Pico2W, Example::QuirkyPio) => (
@@ -2569,6 +2570,7 @@ fn generate_project(args: NewArgs) -> Result<(), Box<dyn Error>> {
     if matches!(args.chip, Chip::Pico2 | Chip::Pico2W) {
         let script = root.join("flash.sh");
         let contents = match (args.chip, args.example) {
+            (Chip::Pico2, Example::RtosHasardSmoke) => include_str!("../templates/pico2/rtos-hasard-smoke/flash.sh"),
             (Chip::Pico2, _) => include_str!("../templates/pico2/flash.sh"),
             (Chip::Pico2W, Example::QuirkyPio) => include_str!("../templates/pico2-w/quirky-pio/flash.sh"),
             _ => include_str!("../templates/pico2-w/quirky/flash.sh"),

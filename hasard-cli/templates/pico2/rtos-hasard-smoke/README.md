@@ -10,9 +10,9 @@ Native `hasard-rtos` smoke for RP2350 (Pico 2, Hazard3 RISC-V core, no SDK/FreeR
 
 ```sh
 rustup target add riscv32imac-unknown-none-elf
-cargo build --release
-# or with elf2uf2-rs runner configured:
-cargo run --release
+./flash.sh
 ```
 
-Default LED is GPIO25 (Pico 2 onboard LED).
+Le script build en release, convertit en UF2 (RP2350 RISC-V) et flash via `picotool` (Pico en BOOTSEL).
+
+LED par défaut : GPIO25 (LED onboard Pico 2).
