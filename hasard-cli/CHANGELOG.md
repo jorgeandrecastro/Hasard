@@ -1,5 +1,12 @@
 # Changelog
 
+## 0.123.2
+
+### Fixed
+
+- Fixed Pico 2 `hmac-sha256` template: corrected RFC 4231 case 2 expected prefix
+  (test vector constant), so the OLED now reports `c2 OK`.
+
 ## 0.123.1
 
 ### Fixed

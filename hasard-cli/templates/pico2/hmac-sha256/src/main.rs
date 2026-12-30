@@ -73,7 +73,7 @@ async fn main(spawner: Spawner) {
 
     // RFC 4231 test cases.
     let mac2 = HmacSha256::mac(b"Jefe", b"what do ya want for nothing?");
-    let ok2 = mac2.starts_with(&[0x5b, 0xdc, 0xc1, 0x46, 0xbf, 0x6d, 0xed, 0x00]);
+    let ok2 = mac2.starts_with(&[0x5b, 0xdc, 0xc1, 0x46, 0xbf, 0x60, 0x75, 0x4e]);
     let mac1 = HmacSha256::mac(&[0x0b; 20], b"Hi There");
     let ok1 = mac1.starts_with(&[0xb0, 0x34, 0x4c, 0x61, 0xd8, 0xdb, 0x38, 0x53]);
     STATUS.store(if ok1 && ok2 { 2 } else { 1 }, Ordering::Relaxed);
