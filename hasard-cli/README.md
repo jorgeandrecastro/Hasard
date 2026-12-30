@@ -27,7 +27,7 @@ The generated directory contains:
 - `flash.sh` for boards that support scripted flashing.
 
 The templates require `hasard-bl61x-hal` up to 0.26.0, `hasard-esp32-c3-hal`
-0.26.0, `hasard-ch32` 0.21.0, `hasard-rp` 0.13.2 (and `hasard-cyw43-pio` 0.10.1
+0.26.0, `hasard-ch32` 0.21.0, `hasard-rp` 0.13.3 (and `hasard-cyw43-pio` 0.10.1
 for `pico2-w`) or `hasard-bk7238-hal` 0.2.0 (with `hasard-bk7238-pac` 0.2.0),
 depending on the chip.
 - CH32V203C8T6: `crc-test` (hardware CRC, PA15 blink PASS).
@@ -626,10 +626,12 @@ Use a 3.3V-compatible display. Flashing requires Bash, `picotool` and `sudo`;
 connect the board in BOOTSEL mode.
 
 Pico 2 crypto examples (all use the same SSD1306 wiring, GP25 LED and
-`hasard-rp` 0.13.2):
+`hasard-rp` 0.13.3):
 
 - `--example sha256`: NIST SHA-256 vectors on the RP2350 HW accelerator.
 - `--example trng`: RP2350 TRNG output on screen.
+- `--example rng`: global `hasard-crypto` RNG backed by the RP2350 TRNG.
+- `--example hmac-sha256`: HMAC-SHA256 hardware-accelerated demo (`crypto-hmac-sha256`).
 - `--example crypto`: SHA-256 HW + TRNG HW + AES-128-GCM SW + HMAC-SHA-256 HW.
 - `--example otp-crypto`: provisions a random AES-128 key into OTP page 3 on
   first boot, locks page 3 (secure read-only, non-secure/bootloader

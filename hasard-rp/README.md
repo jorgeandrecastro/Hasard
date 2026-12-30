@@ -215,6 +215,16 @@ alongside the runtime linker scripts. The HAL supplies this script on the linker
 * Global `hasard-crypto` drivers: enable `crypto-rng` (TRNG as global RNG),
   `crypto-sha256` (HW SHA-256 as global SHA-256) or `crypto-hmac-sha256`
   (HMAC-SHA-256 on the SHA-256 accelerator).
+
+```rust,ignore
+use hasard_crypto::{rng_fill_bytes, HmacSha256, Sha256};
+
+let mut rnd = [0u8; 16];
+rng_fill_bytes(&mut rnd);
+
+let digest = Sha256::digest(b"abc");
+let mac = HmacSha256::mac(b"key", b"message");
+```
 * The SHA-256 accelerator is out of reset at boot. Do **not** assert its reset
   from application code while I2C/timer peripherals are active; `hasard-rp`
   0.13.1 no longer touches `RESETS` in the SHA-256 drivers and `reset()` only

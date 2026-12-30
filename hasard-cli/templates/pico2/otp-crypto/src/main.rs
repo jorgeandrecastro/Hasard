@@ -29,9 +29,6 @@ const OTP_MAGIC_ROW: usize = OTP_PAGE * otp::NUM_ROWS_PER_PAGE;
 const OTP_KEY_ROW: usize = OTP_MAGIC_ROW + 1;
 const OTP_KEY_ROWS: usize = 8;
 const OTP_MAGIC: u16 = 0x4853;
-const PAGE_LOCK1_ROW: usize = (otp::NUM_ROWS - 2 * otp::NUM_PAGES) + 2 * OTP_PAGE + 1;
-const LOCK_POLICY_NS_BL: u32 = 0x3C;
-const LOCK_POLICY_LOCKED: u32 = 0x3D;
 
 bind_interrupts!(struct Irqs {
     I2C0_IRQ => i2c::InterruptHandler<I2C0>;
