@@ -1,8 +1,8 @@
 //! Pulse Width Modulation (PWM)
 
-use hasard_hal_internal::{Peri, PeripheralType};
 pub use embedded_hal_1::pwm::SetDutyCycle;
 use embedded_hal_1::pwm::{Error, ErrorKind, ErrorType};
+use hasard_hal_internal::{Peri, PeripheralType};
 use pac::pwm::regs::{ChDiv, Intr};
 use pac::pwm::vals::Divmode;
 

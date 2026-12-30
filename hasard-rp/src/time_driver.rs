@@ -107,7 +107,9 @@ impl TimerDriver {
     }
 }
 
-/// safety: must be called exactly once at bootup
+/// # Safety
+///
+/// Must be called exactly once at bootup.
 pub unsafe fn init() {
     // init alarms
     critical_section::with(|cs| {

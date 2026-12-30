@@ -6,10 +6,10 @@ use core::marker::PhantomData;
 use core::mem::DropGuard;
 use core::task::Poll;
 
+pub use embedded_hal_1::i2c::Operation;
 use hasard_hal_internal::{Peri, PeripheralType};
 use hasard_sync::waitqueue::AtomicWaker;
 use hasard_time::{Duration, Instant, Timer};
-pub use embedded_hal_1::i2c::Operation;
 use pac::i2c;
 
 use crate::gpio::{Flex, SIO_FUNCSEL};

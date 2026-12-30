@@ -65,11 +65,11 @@ pub mod time;
 #[cfg(feature = "time-driver")]
 pub mod time_driver;
 // Alternative time driver: RISC-V machine timer (MTIME / MTIMECMP), leaves TIMER0 free.
+#[cfg(feature = "_rp235x")]
+pub mod sha256;
 #[cfg(feature = "time-driver-mtime")]
 #[path = "time_driver_mtime.rs"]
 pub mod time_driver;
-#[cfg(feature = "_rp235x")]
-pub mod sha256;
 
 #[cfg(any(feature = "crypto-rng", feature = "crypto-sha256", feature = "crypto-hmac-sha256"))]
 pub mod crypto_driver;

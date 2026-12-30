@@ -2,9 +2,9 @@
 
 use core::marker::PhantomData;
 
+use embedded_hal_02::spi::{Phase, Polarity};
 use hasard_futures::join::join;
 use hasard_hal_internal::Peri;
-use embedded_hal_02::spi::{Phase, Polarity};
 
 use crate::clocks::clk_sys_freq;
 use crate::gpio::Level;

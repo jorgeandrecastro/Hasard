@@ -4,11 +4,11 @@ use core::marker::PhantomData;
 use core::pin::Pin;
 use core::task::{Context, Poll};
 
-use hasard_hal_internal::{Peri, PeripheralType};
 use embedded_storage::nor_flash::{
     ErrorType, MultiwriteNorFlash, NorFlash, NorFlashError, NorFlashErrorKind, ReadNorFlash, check_erase, check_read,
     check_write,
 };
+use hasard_hal_internal::{Peri, PeripheralType};
 
 use crate::mode::{Async, Blocking, Mode};
 use crate::peripherals::FLASH;

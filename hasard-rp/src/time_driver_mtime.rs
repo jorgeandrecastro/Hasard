@@ -4,8 +4,9 @@
 //! It leaves `TIMER0` and its IRQs free for the application.
 //! Enabled with the `time-driver-mtime` feature. Experimental: use it from a single core.
 
-/// safety: must be called exactly once at bootup, after `clocks::init`
-/// (which starts the 1 µs RISC-V tick generator).
+/// # Safety
+///
+/// Must be called exactly once at bootup, after `clocks::init` (which starts the 1 µs RISC-V tick generator).
 pub unsafe fn init() {
     // `MTIME` counts at 1 MHz (tick generator), which matches the 1 MHz embassy tick rate.
     hasard_time::driver_riscv::init(1_000_000, false);

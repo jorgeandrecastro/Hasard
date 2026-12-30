@@ -6,11 +6,15 @@ on:
     paths:
       - "hasard-rp/**"
       - "hasard-rp-pac/**"
+      - "hasard-crypto/**"
+      - "hasard-hal-internal/**"
       - ".github/workflows/hasard-rp.yml"
   pull_request:
     paths:
       - "hasard-rp/**"
       - "hasard-rp-pac/**"
+      - "hasard-crypto/**"
+      - "hasard-hal-internal/**"
       - ".github/workflows/hasard-rp.yml"
 
 env:
@@ -33,6 +37,8 @@ jobs:
             features: rp235xa,rt,time-driver,critical-section-impl,crypto-rng,crypto-sha256,crypto-hmac-sha256,unstable-pac
           - name: rp235xb
             features: rp235xb,rt,time-driver
+          - name: rp235xa-mtime
+            features: rp235xa,rt,time-driver-mtime
     steps:
       - uses: actions/checkout@v4
       - uses: dtolnay/rust-toolchain@stable
@@ -43,3 +49,26 @@ jobs:
           workspaces: hasard-rp
       - name: cargo check (${{ matrix.name }})
         run: env -u CARGO_BUILD_TARGET cargo check --manifest-path hasard-rp/Cargo.toml --target riscv32imac-unknown-none-elf --no-default-features --features "${{ matrix.features }}"
+
+  lint:
+    name: fmt + clippy
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: dtolnay/rust-toolchain@stable
+        with:
+          targets: riscv32imac-unknown-none-elf
+          components: rustfmt, clippy
+      - uses: Swatinem/rust-cache@v2
+        with:
+          workspaces: hasard-rp
+      - name: cargo fmt
+        run: env -u CARGO_BUILD_TARGET cargo fmt --manifest-path hasard-rp/Cargo.toml --check
+      - name: cargo clippy (rp235xa minimal)
+        run: env -u CARGO_BUILD_TARGET cargo clippy --manifest-path hasard-rp/Cargo.toml --target riscv32imac-unknown-none-elf --no-default-features --features rp235xa,rt -- -D warnings
+      - name: cargo clippy (rp235xa full)
+        run: env -u CARGO_BUILD_TARGET cargo clippy --manifest-path hasard-rp/Cargo.toml --target riscv32imac-unknown-none-elf --no-default-features --features rp235xa,rt,time-driver,critical-section-impl,crypto-rng,crypto-sha256,crypto-hmac-sha256,unstable-pac -- -D warnings
+      - name: cargo clippy (rp235xb)
+        run: env -u CARGO_BUILD_TARGET cargo clippy --manifest-path hasard-rp/Cargo.toml --target riscv32imac-unknown-none-elf --no-default-features --features rp235xb,rt,time-driver -- -D warnings
+      - name: cargo clippy (rp235xa mtime)
+        run: env -u CARGO_BUILD_TARGET cargo clippy --manifest-path hasard-rp/Cargo.toml --target riscv32imac-unknown-none-elf --no-default-features --features rp235xa,rt,time-driver-mtime -- -D warnings

@@ -78,8 +78,8 @@ mod sha256 {
     fn hw_write_block(block: &[u8; 64]) {
         let r = regs();
         while !r.csr().read().wdata_rdy() {}
-        for chunk in block.chunks_exact(4) {
-            let word = u32::from_le_bytes([chunk[0], chunk[1], chunk[2], chunk[3]]);
+        for chunk in block.as_chunks::<4>().0 {
+            let word = u32::from_le_bytes(*chunk);
             while !r.csr().read().wdata_rdy() {}
             r.wdata().write_value(word);
         }
@@ -225,8 +225,8 @@ mod hmac_sha256 {
     fn hw_write_block(block: &[u8; 64]) {
         let r = regs();
         while !r.csr().read().wdata_rdy() {}
-        for chunk in block.chunks_exact(4) {
-            let word = u32::from_le_bytes([chunk[0], chunk[1], chunk[2], chunk[3]]);
+        for chunk in block.as_chunks::<4>().0 {
+            let word = u32::from_le_bytes(*chunk);
             while !r.csr().read().wdata_rdy() {}
             r.wdata().write_value(word);
         }

@@ -51,10 +51,10 @@ use core::mem::ManuallyDrop;
 use core::sync::atomic::{AtomicBool, Ordering, compiler_fence};
 
 #[cfg(all(feature = "_rp235x", any(feature = "rt", feature = "executor-interrupt")))]
+use crate::interrupt;
+#[cfg(all(feature = "_rp235x", any(feature = "rt", feature = "executor-interrupt")))]
 use crate::interrupt::InterruptExt;
 use crate::peripherals::CORE1;
-#[cfg(all(feature = "_rp235x", any(feature = "rt", feature = "executor-interrupt")))]
-use crate::interrupt;
 use crate::{Peri, install_stack_guard, pac};
 
 const PAUSE_TOKEN: u32 = 0xDEADBEEF;

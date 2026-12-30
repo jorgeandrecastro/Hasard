@@ -1,10 +1,10 @@
 //! Serial Peripheral Interface
 use core::marker::PhantomData;
 
+pub use embedded_hal_02::spi::{Phase, Polarity};
 use hasard_embedded_hal::SetConfig;
 use hasard_futures::join::join;
 use hasard_hal_internal::{Peri, PeripheralType};
-pub use embedded_hal_02::spi::{Phase, Polarity};
 
 use crate::dma::{Channel, ChannelInstance};
 use crate::gpio::{Flex, Pin as GpioPin};

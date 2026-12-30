@@ -61,7 +61,9 @@ impl<'d, T: Instance> Sha256<'d, T> {
         let rem = data.len() - offset;
         block[..rem].copy_from_slice(&data[offset..]);
         block[rem] = 0x80;
-        for b in &mut block[rem + 1..] { *b = 0; }
+        for b in &mut block[rem + 1..] {
+            *b = 0;
+        }
         if rem + 1 > 56 {
             self.write_block(&block);
             total += 64;
@@ -76,8 +78,14 @@ impl<'d, T: Instance> Sha256<'d, T> {
 
         let mut out = [0u8; 32];
         let words = [
-            regs.sum0().read(), regs.sum1().read(), regs.sum2().read(), regs.sum3().read(),
-            regs.sum4().read(), regs.sum5().read(), regs.sum6().read(), regs.sum7().read(),
+            regs.sum0().read(),
+            regs.sum1().read(),
+            regs.sum2().read(),
+            regs.sum3().read(),
+            regs.sum4().read(),
+            regs.sum5().read(),
+            regs.sum6().read(),
+            regs.sum7().read(),
         ];
         for (i, w) in words.iter().enumerate() {
             out[i * 4..i * 4 + 4].copy_from_slice(&w.to_be_bytes());
@@ -88,8 +96,8 @@ impl<'d, T: Instance> Sha256<'d, T> {
     fn write_block(&mut self, block: &[u8; 64]) {
         let regs = T::regs();
         while !regs.csr().read().wdata_rdy() {}
-        for chunk in block.chunks_exact(4) {
-            let word = u32::from_le_bytes([chunk[0], chunk[1], chunk[2], chunk[3]]);
+        for chunk in block.as_chunks::<4>().0 {
+            let word = u32::from_le_bytes(*chunk);
             while !regs.csr().read().wdata_rdy() {}
             regs.wdata().write_value(word);
         }
