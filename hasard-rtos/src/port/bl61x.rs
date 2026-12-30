@@ -56,7 +56,6 @@ pub const TICK_HZ: u32 = 100;        // 10ms tick
 const TICK_DELTA: u32 = TICK_DIV / TICK_HZ;
 
 static TICKS: AtomicU32 = AtomicU32::new(0);
-static PREEMPT_COUNT: AtomicU32 = AtomicU32::new(0);
 
 type IrqHandler = unsafe extern "C" fn();
 static mut IRQ_HANDLERS: [usize; CLIC_LINES] = [0; CLIC_LINES];
@@ -113,7 +112,6 @@ unsafe fn read32(addr: usize) -> u32 { unsafe { core::ptr::read_volatile(addr as
 fn clicint(line: usize, offset: usize) -> usize { CLICINT_BASE + line * 4 + offset }
 
 pub fn ticks() -> u32 { TICKS.load(Ordering::Relaxed) }
-pub fn preempt_count() -> u32 { PREEMPT_COUNT.load(Ordering::Relaxed) }
 
 fn cs_enter() -> usize {
     let m: usize;
@@ -419,7 +417,6 @@ pub extern "C" fn hasard_rtos_trap_dispatch(sp: usize, mcause: usize) -> usize {
                 t.timer_ticr0().write(|w| w.timer_tclr0_0().set_bit());
             }
             let now = TICKS.fetch_add(1, Ordering::Relaxed).wrapping_add(1);
-            PREEMPT_COUNT.fetch_add(1, Ordering::Relaxed);
             // SAFETY: CLIC MMIO line 52.
             unsafe { write8(clicint(TIMER0_CH0_LINE, CLICINT_IP), 0); }
             #[cfg(feature = "time")]

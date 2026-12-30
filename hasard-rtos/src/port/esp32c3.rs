@@ -24,7 +24,6 @@ const SYSTIMER_HZ: u32 = 16_000_000; // UNIT0 ticks at 16MHz from XTAL (HAL)
 const TICK_DELTA: u64 = (SYSTIMER_HZ / TICK_HZ) as u64; // 160_000
 
 static TICKS: AtomicU32 = AtomicU32::new(0);
-static PREEMPT_COUNT: AtomicU32 = AtomicU32::new(0);
 
 #[repr(C)]
 #[derive(Clone, Copy)]
@@ -46,7 +45,6 @@ impl<T> SyncCell<T> {
 }
 
 pub fn ticks() -> u32 { TICKS.load(Ordering::Relaxed) }
-pub fn preempt_count() -> u32 { PREEMPT_COUNT.load(Ordering::Relaxed) }
 
 fn cs_enter() -> usize {
     let m: usize;
@@ -70,18 +68,6 @@ fn enable_systimer_clock() {
     system.perip_rst_en0().modify(|_, w| w.systimer_rst().clear_bit());
 }
 
-fn dbg_putc(b: u8) {
-    // ESP32-C3 USB Serial/JTAG EP1 (best-effort, non-blocking).
-    let conf = 0x6004_3004usize as *const u32;
-    let fifo = 0x6004_3000usize as *mut u32;
-    unsafe {
-        let mut n = 0u32;
-        while (core::ptr::read_volatile(conf) & (1 << 1)) == 0 && n < 20_000 { n += 1; }
-        if n >= 20_000 { return; }
-        core::ptr::write_volatile(fifo, b as u32);
-        core::ptr::write_volatile(0x6004_3004usize as *mut u32, 1 << 2);
-    }
-}
 
 fn read_counter() -> u64 {
     let t = systimer();
@@ -308,7 +294,6 @@ pub extern "C" fn hasard_rtos_trap_dispatch(sp: usize, mcause: usize) -> usize {
             let intc = unsafe { hasard_esp32_c3_pac::InterruptCore0::steal() };
             intc.cpu_int_clear().write(|w| unsafe { w.bits(1u32 << CPU_INT) });
             let now = TICKS.fetch_add(1, Ordering::Relaxed).wrapping_add(1);
-            PREEMPT_COUNT.fetch_add(1, Ordering::Relaxed);
             #[cfg(feature = "time")]
             crate::time_driver::on_tick(now as u64);
             return crate::sched::schedule_on_trap(sp, true);
@@ -326,20 +311,6 @@ pub extern "C" fn hasard_rtos_trap_dispatch(sp: usize, mcause: usize) -> usize {
             core::ptr::write(frame.add(0), mepc.wrapping_add(4));
         }
         return crate::sched::schedule_on_trap(sp, false);
-    }
-    // unexpected trap: report mcause/mepc over UART0+USB-JTAG then park
-    unsafe {
-        let mepc: usize; asm!("csrr {}, mepc", out(reg) mepc, options(nomem, nostack));
-        for &b in b"\n[trap] mcause=" { dbg_putc(b); }
-        let mut v = mcause;
-        for _ in 0..8 { let n = ((v >> 28) & 0xf) as u8; let c = if n < 10 { b'0'+n } else { b'a'+n-10 }; dbg_putc(c); v <<= 4; }
-        for &b in b" mepc=" { dbg_putc(b); }
-        v = mepc;
-        for _ in 0..8 { let n = ((v >> 28) & 0xf) as u8; let c = if n < 10 { b'0'+n } else { b'a'+n-10 }; dbg_putc(c); v <<= 4; }
-        for &b in b" sp=" { dbg_putc(b); }
-        v = sp;
-        for _ in 0..8 { let n = ((v >> 28) & 0xf) as u8; let c = if n < 10 { b'0'+n } else { b'a'+n-10 }; dbg_putc(c); v <<= 4; }
-        for &b in b"\n" { dbg_putc(b); }
     }
     loop { core::hint::spin_loop(); }
 }
@@ -411,4 +382,4 @@ pub fn enable_irq(_line: usize, _en: bool) {}
 
 
 
-pub fn trace_byte(_uart_base: usize, b: u8) { dbg_putc(b); }
+pub fn trace_byte(_uart_base: usize, _b: u8) {}

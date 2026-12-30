@@ -1,0 +1,51 @@
+#![no_std]
+#![no_main]
+
+use core::fmt::Write as _;
+use hasard_gd32vw553_hal::gpio::{Pin, PORT_C};
+use hasard_gd32vw553_hal::uart::{Config, Uart1};
+use hasard_gd32vw553_hal::{entry, pac};
+use hasard_rtos::{spawn_prio, start, Config as RtosConfig, Mutex};
+use panic_halt as _;
+
+static COUNTER: Mutex<u32> = Mutex::new(0);
+
+fn report_task() -> ! {
+    let per = unsafe { pac::Peripherals::steal() };
+    per.rcu.apb1en().modify(|_r, w| w.uart1en().set_bit());
+    let _tx = Pin::<{ hasard_gd32vw553_hal::gpio::PORT_B }, 15>::new().into_alternate_function(7);
+    let mut uart = Uart1::new(per.uart1, Config::new(115_200, 16_000_000));
+    let mut n: u32 = 0;
+    loop {
+        let count = *COUNTER.lock();
+        let ms = hasard_rtos::now_ms();
+        let tk = hasard_rtos::now_ticks();
+        let _ = writeln!(uart, "gd32vw553 rtos smoke n={} count={} ms={} ticks={}", n, count, ms, tk);
+        n = n.wrapping_add(1);
+        hasard_rtos::sleep_ms(500);
+    }
+}
+
+fn work_task() -> ! {
+    let mut led = Pin::<PORT_C, 13>::new().into_output(false);
+    loop {
+        {
+            let mut v = COUNTER.lock();
+            *v = v.wrapping_add(1);
+        }
+        let c = *COUNTER.lock();
+        if c % 2 == 0 {
+            let _ = embedded_hal::digital::OutputPin::set_low(&mut led);
+        } else {
+            let _ = embedded_hal::digital::OutputPin::set_high(&mut led);
+        }
+        hasard_rtos::sleep_ms(250);
+    }
+}
+
+#[entry]
+fn main() -> ! {
+    spawn_prio(report_task, 3);
+    spawn_prio(work_task, 2);
+    start(RtosConfig::default())
+}

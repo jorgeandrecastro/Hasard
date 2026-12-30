@@ -20,7 +20,7 @@ struct Cli {
 enum Command {
     /// Generate a new embedded project.
     #[command(
-        after_help = "Supported combinations:\n  esp32-c3:       ld2410c, ssd1306, quirky, gc9a01, adc1, pwm-led-fade, gpio-irq-button, temp-sensor, rng, timer, sha256\n  bl616:          quirky, ld2410c, gc9a01, boot-button, servo, flame-ssd1306, wdg-dma-ssd1306, trng, sha256, aes128, crypto, ssd1306-counter, rtos-ssd1306-counter, rtos-hasard-smoke, wifi-sdk-rust (WiFi/RTOS require Bouffalo Lab SDK)\n  pico2:          quirky\n  pico2-w:        quirky, quirky-pio\n  bk7238:         quirky\n  ch32v203c8t6:   ssd1306, aht10, lm75a, apds9960, apds9930, vl53l0x, ld2410c, uart-irq-ld2410c, uart-dma-tx, uart-dma-rx, uart-dma-irq, iwdg-reset, crc-test, tim2-capture, gpio-irq-button, adc1-pot, adc1-dma, spi1-loopback, pwm-led-fade, dma-mem2mem, spi1-dma-tx, spi1-dma-irq, spi1-dma-loopback, gc9a01-quirky\n  gd32vw553:      quirky, quirky-async, st7789v, iwdg-reset, pwm-led-fade, adc-temp, gpio-irq-button, uart-dma-rx, uart-dma-tx, uart-dma-async"
+        after_help = "Supported combinations:\n  esp32-c3:       ld2410c, ssd1306, quirky, gc9a01, adc1, pwm-led-fade, gpio-irq-button, temp-sensor, rng, timer, sha256, rtos-hasard-smoke\n  bl616:          quirky, ld2410c, gc9a01, boot-button, servo, flame-ssd1306, wdg-dma-ssd1306, trng, sha256, aes128, crypto, ssd1306-counter, rtos-ssd1306-counter, rtos-hasard-smoke, wifi-sdk-rust (WiFi/RTOS require Bouffalo Lab SDK)\n  pico2:          quirky\n  pico2-w:        quirky, quirky-pio\n  bk7238:         quirky\n  ch32v203c8t6:   ssd1306, aht10, lm75a, apds9960, apds9930, vl53l0x, ld2410c, uart-irq-ld2410c, uart-dma-tx, uart-dma-rx, uart-dma-irq, iwdg-reset, crc-test, tim2-capture, gpio-irq-button, adc1-pot, adc1-dma, spi1-loopback, pwm-led-fade, dma-mem2mem, spi1-dma-tx, spi1-dma-irq, spi1-dma-loopback, gc9a01-quirky\n  gd32vw553:      quirky, quirky-async, st7789v, iwdg-reset, pwm-led-fade, adc-temp, gpio-irq-button, uart-dma-rx, uart-dma-tx, uart-dma-async, rtos-hasard-smoke"
     )]
     New(NewArgs),
     /// Display Quirky, the Hasard mascot.
@@ -1803,6 +1803,58 @@ fn generate_project(args: NewArgs) -> Result<(), Box<dyn Error>> {
                 ),
             ],
         ),
+        (Chip::Esp32C3, Example::RtosHasardSmoke) => (
+            "esp32-c3",
+            "rtos-hasard-smoke",
+            vec![
+                (
+                    "Cargo.toml",
+                    include_str!("../templates/esp32-c3/rtos-hasard-smoke/Cargo.toml.template"),
+                ),
+                (
+                    "README.md",
+                    include_str!("../templates/esp32-c3/rtos-hasard-smoke/README.md"),
+                ),
+                (
+                    ".cargo/config.toml",
+                    include_str!("../templates/esp32-c3/rtos-hasard-smoke/.cargo/config.toml"),
+                ),
+                (
+                    "src/main.rs",
+                    include_str!("../templates/esp32-c3/rtos-hasard-smoke/src/main.rs.template"),
+                ),
+            ],
+        ),
+        (Chip::Gd32vw553, Example::RtosHasardSmoke) => (
+            "gd32vw553",
+            "rtos-hasard-smoke",
+            vec![
+                (
+                    "Cargo.toml",
+                    include_str!("../templates/gd32vw553/rtos-hasard-smoke/Cargo.toml.template"),
+                ),
+                (
+                    "README.md",
+                    include_str!("../templates/gd32vw553/rtos-hasard-smoke/README.md"),
+                ),
+                (
+                    ".cargo/config.toml",
+                    include_str!("../templates/gd32vw553/rtos-hasard-smoke/.cargo/config.toml"),
+                ),
+                (
+                    "build.rs",
+                    include_str!("../templates/gd32vw553/rtos-hasard-smoke/build.rs"),
+                ),
+                (
+                    "flash.sh",
+                    include_str!("../templates/gd32vw553/rtos-hasard-smoke/flash.sh"),
+                ),
+                (
+                    "src/main.rs",
+                    include_str!("../templates/gd32vw553/rtos-hasard-smoke/src/main.rs.template"),
+                ),
+            ],
+        ),
         (Chip::Bl616, Example::RtosSyncCrypto) => (
             "bl616",
             "rtos-sync-crypto",
@@ -1982,8 +2034,7 @@ fn generate_project(args: NewArgs) -> Result<(), Box<dyn Error>> {
             )
             .into());
         }
-        (Chip::Esp32C3, Example::GpioIrqButton)
-        | (Chip::Pico2, Example::GpioIrqButton)
+        (Chip::Pico2, Example::GpioIrqButton)
         | (Chip::Pico2W, Example::GpioIrqButton)
         | (Chip::Bl616, Example::GpioIrqButton) => {
             return Err(io::Error::new(
@@ -2234,13 +2285,12 @@ fn generate_project(args: NewArgs) -> Result<(), Box<dyn Error>> {
             )
             .into());
         }
-        (Chip::Esp32C3, Example::RtosHasardSmoke)
-        | (Chip::Pico2, Example::RtosHasardSmoke)
+        (Chip::Pico2, Example::RtosHasardSmoke)
         | (Chip::Pico2W, Example::RtosHasardSmoke)
         | (Chip::Ch32v203c8t6, Example::RtosHasardSmoke) => {
             return Err(io::Error::new(
                 io::ErrorKind::InvalidInput,
-                "rtos-hasard-smoke is only available for bl616",
+                "rtos-hasard-smoke is only available for bl616, esp32-c3 and gd32vw553",
             )
             .into());
         }
@@ -2310,7 +2360,7 @@ fn generate_project(args: NewArgs) -> Result<(), Box<dyn Error>> {
         (Chip::Gd32vw553, _) => {
             return Err(io::Error::new(
                 io::ErrorKind::InvalidInput,
-                "gd32vw553 supports only the quirky, quirky-async, st7789v, iwdg-reset, pwm-led-fade, adc-temp, gpio-irq-button, uart-dma-tx, uart-dma-rx, uart-dma-async and tim-capture examples",
+                "gd32vw553 supports only the quirky, quirky-async, st7789v, iwdg-reset, pwm-led-fade, adc-temp, gpio-irq-button, uart-dma-tx, uart-dma-rx, uart-dma-async, tim-capture and rtos-hasard-smoke examples",
             )
             .into());
         }

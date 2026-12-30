@@ -1,0 +1,23 @@
+[package]
+name = "{{project-name}}"
+version = "0.1.0"
+edition = "2024"
+build = "build.rs"
+
+[dependencies]
+hasard-gd32vw553-hal = { version = "0.2.0", default-features = false, features = ["gd32vw553", "rt", "memory-x", "critical-section-impl"] }
+hasard-rtos = { version = "0.2.0", default-features = false, features = ["gd32vw55x", "sync", "time"] }
+embedded-hal = "1.0"
+panic-halt = "1.0"
+portable-atomic = { version = "1", features = ["unsafe-assume-single-core"] }
+
+[[bin]]
+name = "{{project-name}}"
+path = "src/main.rs"
+
+[profile.release]
+opt-level = "z"
+lto = true
+codegen-units = 1
+panic = "abort"
+strip = true

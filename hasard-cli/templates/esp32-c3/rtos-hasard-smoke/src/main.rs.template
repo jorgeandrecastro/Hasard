@@ -1,0 +1,53 @@
+#![no_std]
+#![no_main]
+
+use core::sync::atomic::{AtomicU32, Ordering};
+use esp_backtrace as _;
+use esp_hal::gpio::{Level, Output, OutputConfig};
+use esp_hal::main;
+use esp_println::println;
+use hasard_rtos::{spawn_prio, start, Config, Mutex};
+
+esp_bootloader_esp_idf::esp_app_desc!();
+
+static COUNTER: Mutex<u32> = Mutex::new(0);
+static TICKS_SEEN: AtomicU32 = AtomicU32::new(0);
+
+fn work_task() -> ! {
+    let mut led = Output::new(
+        unsafe { esp_hal::peripherals::GPIO8::steal() },
+        Level::Low,
+        OutputConfig::default(),
+    );
+    let mut on = false;
+    loop {
+        on = !on;
+        if on { led.set_high(); } else { led.set_low(); }
+        {
+            let mut v = COUNTER.lock();
+            *v = v.wrapping_add(1);
+        }
+        hasard_rtos::sleep_ms(500);
+    }
+}
+
+fn log_task() -> ! {
+    let mut n: u32 = 0;
+    loop {
+        let count = *COUNTER.lock();
+        let ms = hasard_rtos::now_ms();
+        let tk = hasard_rtos::now_ticks();
+        TICKS_SEEN.store(tk, Ordering::Relaxed);
+        println!("esp32c3 rtos smoke n={} count={} ms={} ticks={}", n, count, ms, tk);
+        n = n.wrapping_add(1);
+        hasard_rtos::sleep_ms(500);
+    }
+}
+
+#[main]
+fn main() -> ! {
+    let _p = esp_hal::init(esp_hal::Config::default());
+    spawn_prio(work_task, 2);
+    spawn_prio(log_task, 3);
+    start(Config::default())
+}

@@ -34,5 +34,3 @@ pub fn now_ms() -> u32 { port::ticks().wrapping_mul(1000 / port::TICK_HZ) }
 
 #[cfg(feature = "time")]
 pub mod time_driver;
-
-

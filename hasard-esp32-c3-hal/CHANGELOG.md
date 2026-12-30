@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.25.0] - 2026-12-30
+
+### Changed
+
+- Switched PAC dependency to local `hasard-esp32-c3-pac` (generated from Espressif SVD) for Hasard ecosystem integration; `unstable-pac` now exports `hasard_esp32_c3_pac`.
+- I2C: rebuilt COMD register encoding manually for the generated PAC field layout (compile-checked).
+
 ## [0.24.0] - 2026-12-27
 
 ### Added

@@ -64,25 +64,6 @@ impl Scheduler {
 
 static SCHED: SyncCell<Scheduler> = SyncCell::new(Scheduler::new());
 static SCHED_LOCK: AtomicBool = AtomicBool::new(false);
-static TRACE_UART: AtomicUsize = AtomicUsize::new(0x2000_A000);
-
-pub fn set_trace_uart(base: usize) {
-    TRACE_UART.store(base, Ordering::Relaxed);
-}
-
-pub fn trace_byte(b: u8) {
-    let base = TRACE_UART.load(Ordering::Relaxed);
-    port::trace_byte(base, b);
-}
-
-pub fn trace_str(s: &str) {
-    for &b in s.as_bytes() {
-        if b == b'\n' {
-            trace_byte(b'\r');
-        }
-        trace_byte(b);
-    }
-}
 
 /// Spawn a task that never returns (priority 1).
 pub fn spawn(entry: fn() -> !) -> TaskId { spawn_prio(entry, 1) }
@@ -226,7 +207,6 @@ fn idle_task() -> ! {
 /// Start scheduler on current hart. Never returns.
 pub fn start(_cfg: crate::Config) -> ! {
     // cfg reserved for future ports (core_hz/tick_hz).
-    // spawn idle task at lowest priority (0)
     let _ = spawn_prio(idle_task, 0);
     let sp = SCHED.with(&SCHED_LOCK, |s| {
         assert!(s.count >= 1, "rtos: no tasks");
@@ -235,24 +215,7 @@ pub fn start(_cfg: crate::Config) -> ! {
         s.started = true;
         s.tasks[0].ctx.sp
     });
-    trace_str("\n[rtos] start\n");
-    // debug: print sp
-    let mut v = sp; let mut hex=[0u8;8];
-    for i in (0..8).rev(){ let n=(v&0xf) as u8; hex[i]=if n<10{b'0'+n}else{b'a'+n-10}; v>>=4; }
-    trace_str("[rtos] sp="); for b in hex { trace_byte(b);} trace_str("\n");
     port::init_tick();
-    trace_str("[rtos] tick init ok\n");
-    {
-        let frame = sp as *const u32;
-        let mepc = unsafe { core::ptr::read(frame.add(0)) };
-        let mstatus = unsafe { core::ptr::read(frame.add(1)) };
-        trace_str("[rtos] mepc=");
-        let mut v=mepc; for _ in 0..8 { let n=((v>>28)&0xf) as u8; trace_byte(if n<10{b'0'+n}else{b'a'+n-10}); v<<=4; }
-        trace_str(" mstatus=");
-        v=mstatus; for _ in 0..8 { let n=((v>>28)&0xf) as u8; trace_byte(if n<10{b'0'+n}else{b'a'+n-10}); v<<=4; }
-        trace_str("\n");
-    }
-    trace_str("[rtos] start_first\n");
     // SAFETY: sp points to a prepared context frame for task 0 on its static stack.
     unsafe { port::start_first(sp) }
 }
@@ -262,5 +225,4 @@ pub fn yield_now() {
 }
 
 pub fn ticks() -> u32 { port::ticks() }
-pub fn preempt_count() -> u32 { port::preempt_count() }
 

@@ -48,7 +48,6 @@ const CLICINT_CTL: usize = 3;
 const ECLIC_LINES: usize = 116;
 
 static TICKS: AtomicU32 = AtomicU32::new(0);
-static PREEMPT_COUNT: AtomicU32 = AtomicU32::new(0);
 
 type IrqHandler = unsafe extern "C" fn();
 static HANDLERS: [AtomicUsize; ECLIC_LINES] = [const { AtomicUsize::new(0) }; ECLIC_LINES];
@@ -79,7 +78,6 @@ impl<T> SyncCell<T> {
 #[inline(always)] fn clicint(line: usize, offset: usize) -> usize { CLICINT_BASE + line * 4 + offset }
 
 pub fn ticks() -> u32 { TICKS.load(Ordering::Relaxed) }
-pub fn preempt_count() -> u32 { PREEMPT_COUNT.load(Ordering::Relaxed) }
 
 fn cs_enter() -> usize {
     let m: usize;
@@ -176,6 +174,7 @@ hasard_rtos_vector_table:
     .endr
     .option pop
 
+.balign 64
 hasard_rtos_trap_entry:
     addi sp, sp, -272
     sw ra,   8(sp)
@@ -406,7 +405,6 @@ fn dispatch_line(code: usize) {
         let next = cycles_now().wrapping_add(TICK_DELTA);
         unsafe { write_compare(next); }
         let now = TICKS.fetch_add(1, Ordering::Relaxed).wrapping_add(1);
-        PREEMPT_COUNT.fetch_add(1, Ordering::Relaxed);
         #[cfg(feature = "time")]
         crate::time_driver::on_tick(now as u64);
         // clear pending bit for timer line

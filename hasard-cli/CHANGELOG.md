@@ -1,5 +1,16 @@
 # Changelog
 
+## 0.110.0
+
+### Added
+
+- `esp32-c3` `rtos-hasard-smoke` template: native `hasard-rtos` (SYSTIMER tick, no SDK/FreeRTOS) + 2 tasks + mutex counter + `now_ms/ticks` logs + GPIO8 LED blink. HW-validated on ESP32-C3.
+- `gd32vw553` `rtos-hasard-smoke` template: native `hasard-rtos` (ECLIC + SysTimer MTIMER tick, no SDK/FreeRTOS) + 2 tasks + mutex counter + UART logs + PC13 LED blink. HW-validated on GD32VW553.
+
+### Changed
+
+- Bumped RTOS smoke templates to `hasard-rtos 0.2.0` (multi-port: BL61x/ESP32-C3/GD32VW55x).
+
 ## 0.109.0
 
 ### Added

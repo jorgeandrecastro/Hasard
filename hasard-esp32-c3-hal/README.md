@@ -12,9 +12,8 @@ hasard-cli new my-esp32c3 --chip esp32-c3 --example quirky
 cd my-esp32c3
 ```
 
-This crate uses the official [`esp32c3`](https://crates.io/crates/esp32c3)
-Peripheral Access Crate directly. It does not fork `esp-hal` or create a
-replacement PAC.
+This crate uses [`hasard-esp32-c3-pac`](../hasard-esp32-c3-pac) (generated from
+the Espressif ESP32-C3 SVD) as its PAC. It does not fork `esp-hal`.
 
 ```toml
 [dependencies]

@@ -1,0 +1,23 @@
+[package]
+name = "{{project-name}}"
+version = "0.1.0"
+edition = "2024"
+
+[dependencies]
+hasard-rtos = { version = "0.2.0", default-features = false, features = ["esp32c3", "sync", "time"] }
+esp-hal = { version = "1.2.3", features = ["esp32c3", "unstable"] }
+esp-backtrace = { version = "0.20", features = ["esp32c3", "panic-handler", "println"] }
+esp-println = { version = "0.18", default-features = false, features = ["esp32c3", "auto"] }
+esp-bootloader-esp-idf = { version = "0.6", features = ["esp32c3"] }
+esp-riscv-rt = { version = "0.15", features = ["no-mie-mip", "rtc-ram"] }
+
+[[bin]]
+name = "{{project-name}}"
+path = "src/main.rs"
+
+[profile.release]
+opt-level = "z"
+lto = true
+codegen-units = 1
+panic = "abort"
+strip = true
