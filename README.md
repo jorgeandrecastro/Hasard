@@ -92,9 +92,9 @@ The CLI is the fastest way to obtain a complete, target-specific project:
 
 | Chip | Available example families |
 |---|---|
-| `esp32-c3` | displays, LD2410C radar, ADC1, LEDC PWM, GPIO IRQ, temperature, RNG, timer and SHA-256 |
-| `bl616` | displays, radar, GPIO/PWM/ADC, TRNG, SHA-256, AES-128, combined crypto, FreeRTOS, native RTOS smoke/sync/crypto/async-timer and WiFi SDK paths |
-| `gd32vw553` | displays, async I/O, DMA, PWM, watchdog, ADC, timer capture and TRNG |
+| `esp32-c3` | displays, LD2410C radar, ADC1, LEDC PWM, GPIO IRQ, temperature, RNG, timer, SHA-256 and native RTOS smoke |
+| `bl616` | displays, radar, GPIO/PWM/ADC, TRNG, SHA-256, AES-128, combined crypto, FreeRTOS, native RTOS smoke/sync/crypto/async-timer/executor and WiFi SDK paths |
+| `gd32vw553` | displays, async I/O, DMA, PWM, watchdog, ADC, timer capture, TRNG and native RTOS smoke |
 | `pico2` | Quirky SSD1306 example |
 | `pico2-w` | Quirky, CYW43 PIO and ESP-NOW examples |
 | `bk7238` | Quirky SSD1306 example |
@@ -146,6 +146,7 @@ The HAL supports:
 Crypto limitations are intentional and documented in the HAL:
 
 - crypto is blocking;
+- GPADC is blocking one-shot only; async/DMA IRQ ADC support is not available;
 - AES-GCM uses a 96-bit nonce;
 - AES-GCM AAD and data lengths require 16-byte alignment;
 - PKA/ECC/RSA is not exposed as a supported API;
@@ -160,7 +161,7 @@ Two distinct runtime approaches are available:
   templates run in the Bouffalo SDK environment. FreeRTOS owns scheduling and
   WiFi/lwIP integration.
 - **Native `hasard-rtos`:** a no-std scheduler for non-SDK applications.
-  It is currently a 0.1.0 WIP.
+  It is currently a 0.2.0 WIP.
 
 The native RTOS is hardware-smoke-tested on BL616DK, but WiFi is not yet
 supported by that path. Native RTOS has a fixed task set and stack allocation,
@@ -171,7 +172,8 @@ The CLI includes dedicated native RTOS templates:
 
 - `rtos-hasard-smoke`: preemption, OLED/LED and monotonic time;
 - `rtos-sync-crypto`: `hasard-sync::Signal`/`Mutex` plus SEC_ENG TRNG/SHA-256;
-- `rtos-async-timer`: `hasard-time::Timer::after_millis().await` in an RTOS task.
+- `rtos-async-timer`: `hasard-time::Timer::after_millis().await` in an RTOS task;
+- `rtos-executor`: `hasard-executor` and async timers running inside RTOS tasks.
 
 Use the SDK/FreeRTOS path for WiFi. Use native RTOS only for workloads that
 do not require proprietary RF/PHY/MAC bring-up.
@@ -238,7 +240,7 @@ complete bring-up and flashing procedure.
   `hasard-crypto-rustcrypto`, `hasard-crypto-test`
 - **Boot and USB:** `hasard-boot`, `hasard-usb`, `hasard-usb-dfu`,
   `hasard-usb-driver`, `hasard-usb-logger`, `hasard-usb-synopsys-otg`
-- **Native BL61x RTOS:** [`hasard-rtos`](hasard-rtos/) 0.1.0, WIP and
+- **Native RTOS:** [`hasard-rtos`](hasard-rtos/) 0.2.0, WIP and
   unpublished
 
 Use compatible `hasard-*` crates together to avoid duplicate or incompatible
@@ -247,14 +249,15 @@ versions of the shared dependencies.
 ## Published versions
 
 The versions below reflect the checked-in package manifests and local release
-state on 2026-12-28. Crates are versioned independently.
+state on 2026-12-30. Crates are versioned independently.
 
 | Area | Packages |
 |---|---|
 | Platforms | `hasard-rp` 0.9.4, `hasard-rp-pac` 0.4.1; `hasard-esp32-c3-hal` 0.24.0; `hasard-bl61x-pac` 0.4.0, `hasard-bl61x-hal` 0.26.0; `hasard-gd32vw553-pac` 0.1.3, `hasard-gd32vw553-hal` 0.17.0; `hasard-ch32` 0.20.0 |
-| CLI | `hasard-cli` 0.108.0 |
+| CLI | `hasard-cli` 0.110.0 |
 | BK7238 | `hasard-bk7238-pac` 0.1.0, `hasard-bk7238-hal` 0.1.0 |
 | Core | `hasard-executor` 0.6.0, `hasard-time` 0.5.2, `hasard-sync` 0.3.2, `hasard-futures` 0.1.3 |
+| RTOS | `hasard-rtos` 0.2.0 |
 | Radio/network/crypto | `hasard-cyw43` 0.7.3, `hasard-cyw43-pio` 0.9.2, `hasard-net-async` 0.9.3, `hasard-crypto` 0.1.2 |
 
 For setup or feature requirements, use the versioned crate README rather than
@@ -273,7 +276,8 @@ errors, invalid PONGs, unexpected PONGs or timeouts.
 
 ## Native RTOS status
 
-`hasard-rtos` 0.1.0 is a native no-std RTOS implementation for BL616/BL618.
+`hasard-rtos` 0.2.0 is a native no-std RTOS implementation with ports for
+BL616/BL618, ESP32-C3 and GD32VW553.
 The implementation includes:
 
 - preemptive TIMER0/CLIC tick;
@@ -286,9 +290,10 @@ The implementation includes:
 - a tick-hz-100 time driver for `hasard-time::Timer::after_*().await`,
   with timer wakes drained on RTOS ticks.
 
-Hardware smoke tests have been performed on BL616DK, including OLED/LED,
-preemption, synchronization, TRNG/SHA-256 and async timer integration.
-The crate remains WIP and unpublished. WiFi is not supported by native RTOS yet.
+Hardware smoke tests have been performed on BL616DK, ESP32-C3 and GD32VW553,
+including OLED/LED, GPIO, preemption, synchronization, TRNG/SHA-256 and async
+timer integration. The crate remains WIP and unpublished. WiFi is not supported
+by native RTOS yet.
 
 The SDK-backed FreeRTOS path remains the supported option for WiFi and SDK
 platform integration.
