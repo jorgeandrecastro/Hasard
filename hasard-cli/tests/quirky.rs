@@ -724,6 +724,8 @@ fn pico_templates_use_compatible_rp_dependencies() {
         ("pico", "pico2", "quirky", false),
         ("pico-sha256", "pico2", "sha256", false),
         ("pico-trng", "pico2", "trng", false),
+        ("pico-rng", "pico2", "rng", false),
+        ("pico-hmac", "pico2", "hmac-sha256", false),
         ("pico-crypto", "pico2", "crypto", false),
         ("pico-otp", "pico2", "otp-crypto", false),
         ("pico-rtos", "pico2", "rtos-hasard-smoke", false),
@@ -737,7 +739,7 @@ fn pico_templates_use_compatible_rp_dependencies() {
             .unwrap();
         assert!(output.status.success(), "{}", String::from_utf8_lossy(&output.stderr));
         let manifest = fs::read_to_string(dir.join(name).join("Cargo.toml")).unwrap();
-        assert!(manifest.contains("hasard-rp = { version = \"0.13.2\""));
+        assert!(manifest.contains("hasard-rp = { version = \"0.13.3\""));
         if example != "rtos-hasard-smoke" {
             assert!(manifest.contains("hasard-executor = { version = \"0.6.0\""));
         }

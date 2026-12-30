@@ -26,7 +26,7 @@ or factory-reset path for page 3.
 
 ## Hardware validation
 
-Validated on a Pico 2 (RP2350, RISC-V) with `hasard-rp 0.13.2` and an SSD1306
+Validated on a Pico 2 (RP2350, RISC-V) with `hasard-rp 0.13.3` and an SSD1306
 on I2C0 (GP4/GP5):
 
 - First boot shows `KEY PROVISIONED`, `PAGE3 LOCK OK`, `dec OK msg OK` and

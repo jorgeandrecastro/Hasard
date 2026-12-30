@@ -1,6 +1,17 @@
 # Changelog for hasard-rp
 
-## 0.13.2
+## 0.13.3
+
+### Added
+
+- OTP API helpers for user-page provisioning: `PageLockPolicy`/`LockPermission`,
+  page/row helpers (`page_row`, `page_lock1_row`, `FIRST_USER_PAGE`), decoded
+  lock reads (`read_page_lock_policy`), and validated lock programming
+  (`write_page_lock_policy`, `lock_page_secure_read_only`) with 0->1 bit checks.
+
+### Changed
+
+- `otp-crypto` template uses the new OTP helpers for page-3 lock programming.
 
 ### Documentation
 
@@ -8,8 +19,6 @@
   `PAGEn_LOCK1` row encoding and permanent page-lock policy byte fields
   (`LOCK_S`, `LOCK_NS`, `LOCK_BL`), plus the `unstable-pac` `OTP.sw_lock`
   runtime lock.
-- Added the `pico2/otp-crypto` random OTP key provisioning/locking example in
-  `hasard-cli` 0.120.0.
 
 ## 0.13.1
 

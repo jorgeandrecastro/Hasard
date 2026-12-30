@@ -44,7 +44,7 @@ port for the Beken BK7238; this port is separate from the RISC-V async stack.
 
 | Platform | Target | Main packages | Current status |
 |---|---|---|---|
-| RP235x: Pico 2 / Pico 2 W | RP2350 Hazard3, RV32IMAC with B extension | [`hasard-rp`](hasard-rp/), [`hasard-rp-pac`](hasard-rp-pac/) | HAL 0.13.2 / PAC 0.4.1; hardware-tested (incl. SHA-256, TRNG, crypto, OTP crypto) |
+| RP235x: Pico 2 / Pico 2 W | RP2350 Hazard3, RV32IMAC with B extension | [`hasard-rp`](hasard-rp/), [`hasard-rp-pac`](hasard-rp-pac/) | HAL 0.13.3 / PAC 0.4.1; hardware-tested (incl. SHA-256, TRNG, crypto, OTP crypto) |
 | ESP32-C3 | RV32IMC | [`hasard-esp32-c3-hal`](hasard-esp32-c3-hal/) | HAL 0.26.0; GPIO, I2C, UART, SPI, ADC, LEDC, timers, WDT, eFuse and crypto validation |
 | Bouffalo Lab BL616 / BL618 | T-Head E907, RV32IMAFC, CLIC | [`hasard-bl61x-pac`](hasard-bl61x-pac/), [`hasard-bl61x-hal`](hasard-bl61x-hal/) | PAC 0.4.0 / HAL 0.26.0; peripherals, CLIC, crypto and SDK/FreeRTOS integrations |
 | GD32VW553 | Nuclei N307, RV32IMAFC | [`hasard-gd32vw553-pac`](hasard-gd32vw553-pac/), [`hasard-gd32vw553-hal`](hasard-gd32vw553-hal/) | PAC 0.1.3 / HAL 0.18.0; hardware-tested I2C, UART, GPIO, SPI/DMA, timers, ADC and TRNG |
@@ -253,7 +253,7 @@ state on 2026-12-30. Crates are versioned independently.
 
 | Area | Packages |
 |---|---|
-| Platforms | `hasard-rp` 0.13.2, `hasard-rp-pac` 0.4.1; `hasard-esp32-c3-hal` 0.26.0; `hasard-bl61x-pac` 0.4.0, `hasard-bl61x-hal` 0.26.0; `hasard-gd32vw553-pac` 0.1.3, `hasard-gd32vw553-hal` 0.18.0; `hasard-ch32` 0.21.0 |
+| Platforms | `hasard-rp` 0.13.3, `hasard-rp-pac` 0.4.1; `hasard-esp32-c3-hal` 0.26.0; `hasard-bl61x-pac` 0.4.0, `hasard-bl61x-hal` 0.26.0; `hasard-gd32vw553-pac` 0.1.3, `hasard-gd32vw553-hal` 0.18.0; `hasard-ch32` 0.21.0 |
 | CLI | `hasard-cli` 0.122.0 |
 | BK7238 | `hasard-bk7238-pac` 0.1.0, `hasard-bk7238-hal` 0.2.0 |
 | Core | `hasard-executor` 0.6.0, `hasard-time` 0.5.2, `hasard-sync` 0.3.2, `hasard-futures` 0.1.3 |

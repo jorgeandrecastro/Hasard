@@ -33,10 +33,6 @@ const PAGE_LOCK1_ROW: usize = (otp::NUM_ROWS - 2 * otp::NUM_PAGES) + 2 * OTP_PAG
 const LOCK_POLICY_NS_BL: u32 = 0x3C;
 const LOCK_POLICY_LOCKED: u32 = 0x3D;
 
-const fn triple(byte: u32) -> u32 {
-    byte | (byte << 8) | (byte << 16)
-}
-
 bind_interrupts!(struct Irqs {
     I2C0_IRQ => i2c::InterruptHandler<I2C0>;
 });
@@ -69,13 +65,6 @@ fn push_hex(line: &mut LineBuf, bytes: &[u8]) {
     for &b in bytes { hex_byte(&mut hb, b); let _ = line.write_str(core::str::from_utf8(&hb).unwrap()); }
 }
 
-fn majority_byte(raw: u32) -> u8 {
-    let a = raw as u8;
-    let b = (raw >> 8) as u8;
-    let c = (raw >> 16) as u8;
-    (a & b) | (a & c) | (b & c)
-}
-
 fn read_key() -> Result<[u8; 16], otp::Error> {
     let mut key = [0u8; 16];
     for i in 0..OTP_KEY_ROWS {
@@ -101,20 +90,9 @@ fn apply_sw_lock() -> Result<(), otp::Error> {
 }
 
 fn lock_page() -> Result<(), otp::Error> {
-    let mut policy = majority_byte(otp::read_raw_word(PAGE_LOCK1_ROW)?);
-    if policy & LOCK_POLICY_LOCKED as u8 != LOCK_POLICY_LOCKED as u8 {
-        if policy & LOCK_POLICY_NS_BL as u8 != LOCK_POLICY_NS_BL as u8 {
-            otp::write_raw_word(PAGE_LOCK1_ROW, triple(LOCK_POLICY_NS_BL))?;
-            policy = majority_byte(otp::read_raw_word(PAGE_LOCK1_ROW)?);
-            if policy & LOCK_POLICY_NS_BL as u8 != LOCK_POLICY_NS_BL as u8 {
-                return Err(otp::Error::UnexpectedFailure(-1));
-            }
-        }
-        otp::write_raw_word(PAGE_LOCK1_ROW, triple(LOCK_POLICY_LOCKED))?;
-        policy = majority_byte(otp::read_raw_word(PAGE_LOCK1_ROW)?);
-        if policy & LOCK_POLICY_LOCKED as u8 != LOCK_POLICY_LOCKED as u8 {
-            return Err(otp::Error::UnexpectedFailure(-1));
-        }
+    let policy = otp::lock_page_secure_read_only(OTP_PAGE)?;
+    if policy != otp::PageLockPolicy::SECURE_READ_ONLY {
+        return Err(otp::Error::UnexpectedFailure(-1));
     }
     apply_sw_lock()
 }

@@ -41,7 +41,7 @@ complete operations in low power mode and handling interrupts, so that applicati
 * [Examples](https://github.com/jorgeandrecastro/Hasard/tree/main/examples/rp/src/bin)
 * [Changelog](./CHANGELOG.md)
 
-## Version 0.13.2
+## Version 0.13.3
 
 Documents secure OTP key storage: the `otp` module read/write helpers, the first
 user OTP page (page 3, rows `0xC0..0xFF`), and the page-lock row encoding
@@ -229,7 +229,7 @@ alongside the runtime linker scripts. The HAL supplies this script on the linker
   runtime `OTP.sw_lock(n)` register as well.
 
 ```toml
-hasard-rp = { version = "0.13.2", features = [
+hasard-rp = { version = "0.13.3", features = [
     "rp235xa", "time-driver", "critical-section-impl", "imagedef-none",
     "crypto-rng", "crypto-sha256", "crypto-hmac-sha256",
 ] }

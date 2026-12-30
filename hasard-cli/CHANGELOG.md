@@ -11,6 +11,10 @@
   `adc1`, `i2c-irq` (`ssd1306`, `quirky`, `ld2410c`) and time-driver examples.
 - Extended template regression coverage to every supported chip: `pico2`,
   `pico2-w`, `ch32v203c8t6`, `bl616`, `gd32vw553`, `esp32-c3` and `bk7238`.
+- All `pico2` templates now require `hasard-rp` 0.13.3.
+- Added Pico 2 `rng` and `hmac-sha256` templates (TRNG/HMAC-SHA256 hardware
+  crypto over `hasard-crypto`).
+- `pico2/otp-crypto` now uses the strengthened `hasard-rp` OTP lock helpers.
 
 ## 0.121.0
 
