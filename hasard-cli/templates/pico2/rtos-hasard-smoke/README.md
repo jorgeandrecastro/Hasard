@@ -13,6 +13,6 @@ rustup target add riscv32imac-unknown-none-elf
 ./flash.sh
 ```
 
-Le script build en release, convertit en UF2 (RP2350 RISC-V) et flash via `picotool` (Pico en BOOTSEL).
+The script builds in release mode, converts the binary to UF2 (RP2350 RISC-V) and flashes it with `picotool` (Pico in BOOTSEL mode).
 
-LED par défaut : GPIO25 (LED onboard Pico 2).
+Default LED: GPIO25 (onboard LED on Pico 2).

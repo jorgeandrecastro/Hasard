@@ -41,6 +41,15 @@ complete operations in low power mode and handling interrupts, so that applicati
 * [Examples](https://github.com/jorgeandrecastro/Hasard/tree/main/examples/rp/src/bin)
 * [Changelog](./CHANGELOG.md)
 
+## Version 0.13.2
+
+Documents secure OTP key storage: the `otp` module read/write helpers, the first
+user OTP page (page 3, rows `0xC0..0xFF`), and the page-lock row encoding
+(`PAGE3_LOCK1` at row `0xF87`, 3-way majority vote, `LOCK_S`/`LOCK_NS`/`LOCK_BL`).
+Enable `unstable-pac` to use `OTP.sw_lock(n)` for runtime locking. The
+`pico2/otp-crypto` template in `hasard-cli` 0.120.0 demonstrates provisioning a
+random key and permanently locking the page.
+
 ## Version 0.13.1
 
 Fixes the SHA-256 driver so it no longer touches `RESETS` while other
@@ -210,9 +219,17 @@ alongside the runtime linker scripts. The HAL supplies this script on the linker
   from application code while I2C/timer peripherals are active; `hasard-rp`
   0.13.1 no longer touches `RESETS` in the SHA-256 drivers and `reset()` only
   modifies the requested peripheral bits.
+* OTP: `hasard_rp::otp::{read_ecc_word, write_ecc_word, read_raw_word,
+  write_raw_word}` access OTP rows through the ROM API. Pages 3 through 60 are
+  user pages; page 3 is rows `0xC0..0xFF`. Each page can be permanently locked
+  through its `PAGEn_LOCK1` row (`0xF80 + 2*n + 1`): the policy byte is repeated
+  three times (majority vote) with `LOCK_S` in bits 1:0, `LOCK_NS` in bits 3:2
+  and `LOCK_BL` in bits 5:4; `0` is read-write, `1` read-only and `3`
+  inaccessible. OTP bits only go from 0 to 1. Enable `unstable-pac` to set the
+  runtime `OTP.sw_lock(n)` register as well.
 
 ```toml
-hasard-rp = { version = "0.13.1", features = [
+hasard-rp = { version = "0.13.2", features = [
     "rp235xa", "time-driver", "critical-section-impl", "imagedef-none",
     "crypto-rng", "crypto-sha256", "crypto-hmac-sha256",
 ] }

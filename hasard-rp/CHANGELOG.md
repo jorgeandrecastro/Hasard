@@ -1,5 +1,16 @@
 # Changelog for hasard-rp
 
+## 0.13.2
+
+### Documentation
+
+- Documented secure OTP key storage in the README: first user page (page 3),
+  `PAGEn_LOCK1` row encoding and permanent page-lock policy byte fields
+  (`LOCK_S`, `LOCK_NS`, `LOCK_BL`), plus the `unstable-pac` `OTP.sw_lock`
+  runtime lock.
+- Added the `pico2/otp-crypto` random OTP key provisioning/locking example in
+  `hasard-cli` 0.120.0.
+
 ## 0.13.1
 
 ### Fixed

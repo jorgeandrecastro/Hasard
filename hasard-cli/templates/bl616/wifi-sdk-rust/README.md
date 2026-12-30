@@ -1,11 +1,12 @@
 # {{project-name}} (BL616 WiFi v1, SDK + Rust)
 
-**1 seule carte BL616 + 1 seul SSD1306**. Rien d'autre (pas de 2e carte, pas d'UART à brancher). Le statut WiFi/IP s'affiche sur l'écran, comme les exemples `quirky`.
+**A single BL616 board + a single SSD1306**. Nothing else (no second board, no UART
+needed). WiFi/IP status is shown on the display, like the `quirky` examples.
 
-- WiFi/lwIP: runtime Bouffalo SDK (FreeRTOS = seul scheduler).
-- Ton code Rust: `src/app.rs` (tâche FreeRTOS).
+- WiFi/lwIP: Bouffalo SDK runtime (FreeRTOS is the only scheduler).
+- Your Rust code: `src/app.rs` (FreeRTOS task).
 
-Matériel:
+Hardware:
 - BL616 (BL616DK/Ai-M62)
 - SSD1306 I2C 128x64, addr `0x3C`, 3V3/GND
 - `SCL=GPIO14`, `SDA=GPIO11`
@@ -14,30 +15,30 @@ Matériel:
 
 ```bash
 export BL_SDK_BASE=/path/to/bouffalo_sdk
-export WIFI_SSID="ton-ssid"
-export WIFI_PASS="ton-pass"
+export WIFI_SSID="your-ssid"
+export WIFI_PASS="your-pass"
 export PATH="/path/to/riscv64-unknown-elf/bin:$PATH"
 ./build.sh
 ```
 
 ## Flash
 
-Mettre la carte en bootloader (BOOT tenu au reset), puis:
+Put the board into bootloader mode (hold BOOT at reset), then:
 
 ```bash
 COMX=/dev/ttyUSB0 ./build.sh flash
 ```
 
-Remettre en boot normal (reset sans BOOT). L'écran affiche `booting -> connecting -> GOT IP + IP`.
+Return to normal boot (reset without BOOT). The screen shows `booting -> connecting -> GOT IP + IP`.
 
-## Où mettre ton code
+## Where to put your code
 
-- `src/app.rs` : logique Rust (lit `super::wifi_status()`, affiche via `hasard_oled_set_line`).
-- `c_main.c` : init SDK WiFi + OLED (à modifier seulement si besoin).
-- `build.sh` : build `staticlib` Rust puis link dans l'exemple SDK `wifi_sta`.
+- `src/app.rs`: Rust logic (reads `super::wifi_status()`, displays via `hasard_oled_set_line`).
+- `c_main.c`: SDK WiFi + OLED init (edit only if needed).
+- `build.sh`: builds the Rust `staticlib` then links it into the SDK `wifi_sta` example.
 
 ## Notes
 
-- Clés WiFi lues depuis `WIFI_SSID`/`WIFI_PASS` (ou `ssid`/`pass`) au build ; ne pas hardcoder.
-- v1 = 1 scheduler (FreeRTOS SDK). Pas de `hasard-executor`/smoltcp dans ce binaire.
-- Validation HW: connexion STA + GOT_IP confirmée sur BL616.
+- WiFi credentials are read from `WIFI_SSID`/`WIFI_PASS` (or `ssid`/`pass`) at build time; do not hardcode them.
+- v1 = 1 scheduler (SDK FreeRTOS). No `hasard-executor`/smoltcp in this binary.
+- Hardware validation: STA connection + GOT_IP confirmed on BL616.

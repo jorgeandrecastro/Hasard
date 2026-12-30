@@ -27,7 +27,7 @@ The generated directory contains:
 - `flash.sh` for boards that support scripted flashing.
 
 The templates require `hasard-bl61x-hal` up to 0.26.0, `hasard-esp32-c3-hal`
-0.25.0, `hasard-ch32` 0.21.0, `hasard-rp` 0.13.1 (and `hasard-cyw43-pio` 0.10.1
+0.25.0, `hasard-ch32` 0.21.0, `hasard-rp` 0.13.2 (and `hasard-cyw43-pio` 0.10.1
 for `pico2-w`) or `hasard-bk7238-hal` 0.2.0 (with `hasard-bk7238-pac` 0.2.0),
 depending on the chip.
 - CH32V203C8T6: `crc-test` (hardware CRC, PA15 blink PASS).
@@ -76,7 +76,7 @@ Wiring (SSD1306): `SCL=GPIO14`, `SDA=GPIO11`, `VCC=3V3`, `GND=GND`, addr `0x3C`.
 
 FreeRTOS variant (same wiring/flash command): `--example rtos-ssd1306-counter` uses `hasard-bl61x-rtos-ffi` (FreeRTOS task) instead of `hasard-executor`/`hasard-ssd1306`.
 
-WiFi v1 (HW-validated): `--example wifi-sdk-rust` builds a Rust staticlib linked into a Bouffalo SDK FreeRTOS/lwIP `wifi_sta` app (SDK owns WiFi/blobs; Rust runs as a FreeRTOS task). **1 carte + 1 SSD1306** (SCL=GPIO14 SDA=GPIO11, comme quirky), statut WiFi/IP affiché sur l’écran (pas d’UART). Requires `BL_SDK_BASE`, RISC-V GCC toolchain, and `WIFI_SSID`/`WIFI_PASS` (or `ssid`/`pass`).
+WiFi v1 (HW-validated): `--example wifi-sdk-rust` builds a Rust staticlib linked into a Bouffalo SDK FreeRTOS/lwIP `wifi_sta` app (SDK owns WiFi/blobs; Rust runs as a FreeRTOS task). **1 board + 1 SSD1306** (SCL=GPIO14 SDA=GPIO11, like quirky), WiFi/IP status shown on screen (no UART). Requires `BL_SDK_BASE`, RISC-V GCC toolchain, and `WIFI_SSID`/`WIFI_PASS` (or `ssid`/`pass`).
 
 ```bash
 hasard-cli new bl616-wifi --chip bl616 --example wifi-sdk-rust
@@ -623,26 +623,34 @@ Displays Quirky on a 128x64 SSD1306 and blinks the onboard GP25 LED.
 Use a 3.3V-compatible display. Flashing requires Bash, `picotool` and `sudo`;
 connect the board in BOOTSEL mode.
 
-Hardware-validated Pico 2 crypto examples (all use the same SSD1306 wiring,
-GP25 LED and `hasard-rp` 0.13.1):
+Pico 2 crypto examples (all use the same SSD1306 wiring, GP25 LED and
+`hasard-rp` 0.13.2):
 
 - `--example sha256`: NIST SHA-256 vectors on the RP2350 HW accelerator.
 - `--example trng`: RP2350 TRNG output on screen.
 - `--example crypto`: SHA-256 HW + TRNG HW + AES-128-GCM SW + HMAC-SHA-256 HW.
-- `--example otp-crypto`: key derived from the OTP UID (SHA-256 HW) then
-  AES-128-GCM encrypt/decrypt roundtrip.
+- `--example otp-crypto`: provisions a random AES-128 key into OTP page 3 on
+  first boot, locks page 3 (secure read-only, non-secure/bootloader
+  inaccessible), then performs a SHA-256 KDF and AES-128-GCM encrypt/decrypt
+  roundtrip. The key is never displayed; the OLED shows the provisioning state,
+  lock status, key fingerprint and decrypt result. This secure provisioning and
+  page-locking flow consumes OTP page 3 permanently and should be verified on
+  hardware before relying on it.
 
 Pitfalls when editing the crypto templates (these caused a silent board freeze
 after `UID OK`):
 
-- Size `kdf_in` exactly: 8-byte UID + 13-byte suffix `b"hasard-otp-v1"` =
-  **21 bytes**. A 16-vs-13 `copy_from_slice` length mismatch panics; `panic-halt`
+- Size `kdf_in` exactly: 16-byte OTP key + 13-byte context `b"hasard-otp-v2"`
+  = **29 bytes**. A length mismatch in `copy_from_slice` panics; `panic-halt`
   stops the CPU, the LED stops blinking and the OLED stays on the last frame.
 - AES-128-GCM AAD must be a multiple of 16 bytes (use `&[]` for none); do not
   `unwrap()` the `encrypt` result.
 - Do not reset the SHA-256 accelerator from application code: it is out of
   reset at boot and touching `RESETS` while I2C/timer peripherals are active
-  can wedge them (`hasard-rp` 0.13.1 avoids this in the driver).
+  can wedge them (`hasard-rp` 0.13.1+ avoids this in the driver).
+- OTP page 3 is permanently locked once provisioned; reflashing keeps the same
+  key. If page 3 already holds other data, the template refuses to write it and
+  shows `OTP KEY ERR`.
 
 ## Pico 2 W
 

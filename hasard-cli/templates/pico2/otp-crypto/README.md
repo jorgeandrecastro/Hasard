@@ -1,21 +1,35 @@
 # OTP crypto (RP2350 / Pico 2)
 
-Dérive une clé AES-128 depuis l'UID OTP (SHA-256 HW), chiffre/déchiffre un message (AES-128-GCM SW) et affiche le résultat sur SSD1306 (I2C0, GP4/GP5, addr 0x3C).
+Provisions a random AES-128 key into OTP page 3 on first boot, permanently locks
+the page (secure read-only, non-secure and bootloader inaccessible), derives the
+AES key with the SHA-256 hardware accelerator, encrypts/decrypts a message
+(AES-128-GCM software driver) and displays the status on an SSD1306 (I2C0,
+GP4/GP5, addr 0x3C).
 
-> Démo : la clé dérive de l'UID (unique par puce). Pour des secrets "au repos" réels, provisionne une clé aléatoire dans une page OTP verrouillée et ne l'affiche jamais.
+The key is never displayed. The OLED shows `KEY PROVISIONED` on the first boot
+and `KEY LOADED` on later boots, `PAGE3 LOCK OK`, a short key fingerprint
+(`id`), `dec OK msg OK`, and `SECRET OK!`.
+
+OTP is one-time programmable: page 3 is permanently locked after provisioning
+and cannot be erased or rewritten. The template refuses to overwrite an
+already-used page 3 and shows `OTP KEY ERR` instead.
 
 ```sh
 ./flash.sh
 ```
 
-## Pièges / dépannage
+## Pitfalls and troubleshooting
 
-- **L'écran reste figé sur `UID OK`, la LED s'arrête** : panic Rust, pas un
-  problème SHA/I2C. `kdf_in` doit faire **21 octets** = 8 octets d'UID + 13
-  octets du suffixe `b"hasard-otp-v1"`. Un tableau de 24 octets provoquait un
-  `copy_from_slice` 16 octets ← 13 octets → panic → `panic-halt` fige le CPU.
-- **AAD AES-GCM** : le driver exige une longueur multiple de 16 octets
-  (`&[]` pour aucun AAD). Ne pas `unwrap()` le résultat d'`encrypt`.
-- Ne pas réinitialiser le SHA-256 via `RESETS` dans l'application : il est déjà
-  hors reset au boot et `hasard-rp` 0.13.1 ne touche plus à `RESETS` dans le
-  driver (évite de bloquer I2C/timer actifs).
+- **The screen freezes and the LED stops**: a Rust panic, not an SHA-256 or I2C
+  problem. Slice lengths passed to `copy_from_slice` must match exactly; a
+  mismatch panics, and `panic-halt` freezes the CPU. Here the KDF input is 29
+  bytes = 16-byte OTP key + 13-byte context `b"hasard-otp-v2"`.
+- **AES-GCM AAD**: the driver requires a length that is a multiple of 16 bytes
+  (`&[]` for no AAD). Do not `unwrap()` the result of `encrypt`.
+- Do not reset SHA-256 through `RESETS` in the application: it is already out
+  of reset at boot, and `hasard-rp` 0.13.1+ no longer touches `RESETS` in the
+  driver (avoids disturbing active I2C/timer peripherals).
+- Page 3 is the first free user OTP page (pages 3 through 60 are free for
+  users). Its lock row (`0xF87`) grants secure read-only access and denies
+  non-secure and bootloader access; `SW_LOCK` applies the same restriction
+  immediately until the next reset.

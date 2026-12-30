@@ -1,5 +1,27 @@
 # Changelog
 
+## 0.120.0
+
+### Added
+
+- `pico2/otp-crypto` template now provisions a random 16-byte key into OTP page 3
+  on first boot, verifies it, and permanently locks the page (secure read-only,
+  non-secure and bootloader inaccessible) through the `0xF87` page-lock row.
+- The template applies the same restriction immediately with `SW_LOCK` and
+  displays `KEY PROVISIONED` / `KEY LOADED`, `PAGE3 LOCK OK`, a short key
+  fingerprint, and the decrypt status. The key itself is never displayed.
+- `pico2/otp-crypto` enables the `hasard-rp` `unstable-pac` feature for `SW_LOCK`.
+
+### Changed
+
+- Harmonized `pico2` and `pico2-w` templates on `hasard-rp 0.13.2`.
+- Translated all template READMEs and the CLI documentation to English.
+
+### Fixed
+
+- OTP page 3 is no longer overwritten if it already contains data; the template
+  reports `OTP KEY ERR` and leaves the OTP untouched.
+
 ## 0.119.0
 
 ### Changed
@@ -34,7 +56,7 @@
 
 ### Added
 
-- `pico2` `otp-crypto` template: clé dérivée de l'UID OTP (SHA-256 HW) + AES-128-GCM (SW) pour secrets au repos, demo SSD1306.
+- `pico2` `otp-crypto` template: key derived from the OTP UID (SHA-256 HW) + AES-128-GCM (SW) for secrets at rest, SSD1306 demo.
 
 ## 0.116.0
 
