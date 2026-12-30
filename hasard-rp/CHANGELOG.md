@@ -1,5 +1,20 @@
 # Changelog for hasard-rp
 
+## 0.13.1
+
+### Fixed
+
+- `sha256` / `crypto-sha256` / `crypto-hmac-sha256`: do not touch `RESETS`
+  from the SHA-256 driver. The accelerator is already out of reset at boot;
+  resetting it while I2C/timer peripherals are active could wedge them.
+- `reset()` now asserts only the requested peripheral bits (`modify`) instead
+  of overwriting the whole `RESETS` register.
+
+### Documentation
+
+- Documented why the SHA-256 driver must not reset the accelerator while other
+  peripherals are running.
+
 ## 0.13.0
 
 ### Added

@@ -5,3 +5,9 @@ Demo crypto via `hasard-crypto` : SHA-256 **HW** (accélérateur RP2350) + TRNG 
 ```sh
 ./flash.sh
 ```
+
+Le template valide SHA-256 (vecteur NIST), AES-128-GCM, TRNG et HMAC-SHA-256
+(RFC 4231) et affiche `sha OK gcm OK rng OK hmac OK` sur l'OLED.
+
+Piège : l'AAD AES-128-GCM doit avoir une longueur multiple de 16 octets (utiliser
+`&[]` pour aucun AAD). Ne pas `unwrap()` `encrypt` : remonter l'erreur à l'écran.

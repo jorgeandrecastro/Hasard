@@ -4,7 +4,7 @@
 use core::fmt::Write as _;
 use core::sync::atomic::{AtomicU8, Ordering};
 
-use hasard_crypto::{rng_fill_bytes, Aes128Gcm, Sha256};
+use hasard_crypto::{rng_fill_bytes, Aes128Gcm};
 use hasard_crypto_rustcrypto as _;
 use hasard_executor::Spawner;
 use hasard_rp as hal;
@@ -12,6 +12,7 @@ use hasard_rp::bind_interrupts;
 use hasard_rp::gpio::{Level, Output};
 use hasard_rp::i2c;
 use hasard_rp::peripherals::I2C0;
+use hasard_rp::sha256::Sha256;
 use hasard_rp::time::Hertz;
 use hasard_ssd1306::Ssd1306;
 use hasard_time::{Duration, Timer};
@@ -78,23 +79,30 @@ async fn main(spawner: Spawner) {
     // Derive a device-unique key from OTP UID (read-only). For real secrets-at-rest,
     // provision a random key into a locked OTP page instead of using the UID.
     let uid = *hal::uid::uid();
-    let mut kdf_in = [0u8; 24];
+    // 8-byte UID + 13-byte suffix ("hasard-otp-v1") = 21 bytes. Keep this
+    // length exact: copy_from_slice panics on mismatch, and panic-halt makes
+    // the board freeze silently (LED stopped, OLED stuck after UID OK).
+    let mut kdf_in = [0u8; 21];
     kdf_in[..8].copy_from_slice(&uid);
     kdf_in[8..].copy_from_slice(b"hasard-otp-v1");
-    let kd = Sha256::digest(&kdf_in);
+    let mut sha = Sha256::new(p.SHA256);
+    let kd = sha.digest(&kdf_in);
     let mut key = [0u8; 16];
     key.copy_from_slice(&kd[..16]);
 
     let mut nonce = [0u8; 12];
     rng_fill_bytes(&mut nonce);
     let mut msg = *b"SECRET OK!      ";
-    let aad = b"demo";
+    let aad: &[u8] = &[]; // GCM driver requires aad.len() % 16 == 0
     let g = Aes128Gcm::new(&key);
-    let tag = g.encrypt(&nonce, aad, &mut msg).unwrap();
+    let (tag, enc_ok) = match g.encrypt(&nonce, aad, &mut msg) {
+        Ok(t) => (t, true),
+        Err(_) => ([0u8; 16], false),
+    };
 
     let mut plain = msg;
     let g2 = Aes128Gcm::new(&key);
-    let dec_ok = g2.decrypt(&nonce, aad, &mut plain, &tag).is_ok();
+    let dec_ok = enc_ok && g2.decrypt(&nonce, aad, &mut plain, &tag).is_ok();
     let msg_ok = &plain[..10] == b"SECRET OK!";
 
     let mut r = [0u8; 4];

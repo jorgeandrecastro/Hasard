@@ -27,8 +27,9 @@ The generated directory contains:
 - `flash.sh` for boards that support scripted flashing.
 
 The templates require `hasard-bl61x-hal` up to 0.26.0, `hasard-esp32-c3-hal`
-0.25.0, `hasard-ch32` 0.21.0, `hasard-rp` 0.11.0 or `hasard-bk7238-hal`
-0.2.0 (with `hasard-bk7238-pac` 0.2.0), depending on the chip.
+0.25.0, `hasard-ch32` 0.21.0, `hasard-rp` 0.13.1 (0.11.0 for `pico2-w` /
+`hasard-cyw43-pio` templates) or `hasard-bk7238-hal` 0.2.0 (with
+`hasard-bk7238-pac` 0.2.0), depending on the chip.
 - CH32V203C8T6: `crc-test` (hardware CRC, PA15 blink PASS).
 - CH32V203C8T6: `i2c-irq-ssd1306` (async I2C driven by PFIC interrupts, shows IRQ count on OLED)
 
@@ -51,7 +52,7 @@ hasard-cli help new
 | `ch32v203c8t6` | `ssd1306`, `i2c-irq-ssd1306`, `aht10`, `lm75a`, `apds9960`, `apds9930`, `vl53l0x`, `ld2410c`, `uart-irq-ld2410c`, `uart-dma-*`, `iwdg-reset`, `crc-test`, `tim2-capture`, `gpio-irq-button`, `adc1-*`, `spi1-*`, `pwm-led-fade`, `dma-mem2mem`, `gc9a01-quirky` | `riscv32imac-unknown-none-elf` | `./flash.sh` (`wchisp`) |
 | `esp32-c3` | `ld2410c`, `ssd1306`, `gc9a01`, `quirky`, `adc1`, `pwm-led-fade`, `gpio-irq-button`, `temp-sensor`, `rng`, `timer`, `sha256`, `rtos-hasard-smoke` | `riscv32imc-unknown-none-elf` | `espflash` |
 | `bl616` | `quirky`, `ld2410c`, `gc9a01`, `boot-button`, `servo`, `flame-ssd1306`, `wdg-dma-ssd1306`, `trng`, `sha256`, `aes128`, `ssd1306-counter`, `rtos-ssd1306-counter`, `rtos-hasard-smoke`, `wifi-sdk-rust` | `riscv32imafc-unknown-none-elf` | `./flash.sh` / `./build.sh` (Bouffalo Lab SDK) |
-| `pico2` | `quirky`, `rtos-hasard-smoke` | `riscv32imac-unknown-none-elf` | `./flash.sh` (`picotool`) |
+| `pico2` | `quirky`, `sha256`, `trng`, `crypto`, `otp-crypto`, `rtos-hasard-smoke` | `riscv32imac-unknown-none-elf` | `./flash.sh` (`picotool`) |
 | `pico2-w` | `quirky`, `quirky-pio` | `riscv32imac-unknown-none-elf` | `./flash.sh` (`picotool`) |
 | `bk7238` | `quirky` | `thumbv5te-none-eabi` (nightly + `build-std=core`) | `./flash.sh` (`ltchiptool`) |
 | `gd32vw553` | `quirky`, `quirky-async`, `st7789v`, `iwdg-reset`, `pwm-led-fade`, `adc-temp`, `gpio-irq-button`, `rtos-hasard-smoke` | `riscv32imafc-unknown-none-elf` | `./flash.sh` (`GD_DRIVE=` copy, `OPENOCD_CFG=`, or `TYUTOOL=1` ISP) |
@@ -621,6 +622,27 @@ Displays Quirky on a 128x64 SSD1306 and blinks the onboard GP25 LED.
 
 Use a 3.3V-compatible display. Flashing requires Bash, `picotool` and `sudo`;
 connect the board in BOOTSEL mode.
+
+Hardware-validated Pico 2 crypto examples (all use the same SSD1306 wiring,
+GP25 LED and `hasard-rp` 0.13.1):
+
+- `--example sha256`: NIST SHA-256 vectors on the RP2350 HW accelerator.
+- `--example trng`: RP2350 TRNG output on screen.
+- `--example crypto`: SHA-256 HW + TRNG HW + AES-128-GCM SW + HMAC-SHA-256 HW.
+- `--example otp-crypto`: key derived from the OTP UID (SHA-256 HW) then
+  AES-128-GCM encrypt/decrypt roundtrip.
+
+Pitfalls when editing the crypto templates (these caused a silent board freeze
+after `UID OK`):
+
+- Size `kdf_in` exactly: 8-byte UID + 13-byte suffix `b"hasard-otp-v1"` =
+  **21 bytes**. A 16-vs-13 `copy_from_slice` length mismatch panics; `panic-halt`
+  stops the CPU, the LED stops blinking and the OLED stays on the last frame.
+- AES-128-GCM AAD must be a multiple of 16 bytes (use `&[]` for none); do not
+  `unwrap()` the `encrypt` result.
+- Do not reset the SHA-256 accelerator from application code: it is out of
+  reset at boot and touching `RESETS` while I2C/timer peripherals are active
+  can wedge them (`hasard-rp` 0.13.1 avoids this in the driver).
 
 ## Pico 2 W
 

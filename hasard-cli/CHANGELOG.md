@@ -1,5 +1,28 @@
 # Changelog
 
+## 0.118.0
+
+### Fixed
+
+- `pico2/otp-crypto` template: `kdf_in` was 24 bytes while `kdf_in[8..]` is
+  16 bytes and the suffix `b"hasard-otp-v1"` is 13 bytes. `copy_from_slice`
+  panicked at runtime, halting the CPU right after `UID OK` (LED stopped, OLED
+  stayed on `UID OK`). `kdf_in` is now 21 bytes (8-byte UID + 13-byte suffix).
+- `pico2/otp-crypto` template: AES-128-GCM AAD must be a multiple of 16 bytes;
+  `b"demo"` (4 bytes) made `encrypt().unwrap()` panic. Uses empty AAD and
+  reports errors instead of unwrapping.
+- `pico2` `crypto` / `otp-crypto` generated projects now receive their own
+  `flash.sh` (previously fell back to the `quirky` script with the wrong binary
+  name). Both templates are wired through `hasard-cli new`.
+
+### Changed
+
+- Harmonized all `pico2` templates on `hasard-rp 0.13.1`.
+- `pico2/otp-crypto` derives its key via the HAL `hasard_rp::sha256::Sha256`
+  driver.
+- Documented the `otp-crypto` panic pitfalls and the SHA-256/reset rule in the
+  template README and the CLI README.
+
 ## 0.117.0
 
 ### Added

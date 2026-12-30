@@ -29,12 +29,10 @@ pub struct Sha256<'d, T: Instance> {
 }
 
 impl<'d, T: Instance> Sha256<'d, T> {
-    /// Create a new SHA-256 driver and reset the peripheral.
+    /// Create a new SHA-256 driver.
     pub fn new(_peri: Peri<'d, T>) -> Self {
-        let mut reset = crate::pac::resets::regs::Peripherals::default();
-        reset.set_sha256(true);
-        crate::reset::reset(reset);
-        crate::reset::unreset_wait(reset);
+        // SHA256 is out of reset at boot; avoid touching RESETS while other
+        // peripherals (e.g. I2C) are active.
         Self { _peri: PhantomData }
     }
 
@@ -52,7 +50,6 @@ impl<'d, T: Instance> Sha256<'d, T> {
         let mut total = 0usize;
         let mut block = [0u8; 64];
 
-        // Full blocks
         let mut offset = 0usize;
         while offset + 64 <= data.len() {
             block.copy_from_slice(&data[offset..offset + 64]);
@@ -61,33 +58,28 @@ impl<'d, T: Instance> Sha256<'d, T> {
             total += 64;
         }
 
-        // Final block(s) with padding
         let rem = data.len() - offset;
-        block.fill(0);
         block[..rem].copy_from_slice(&data[offset..]);
         block[rem] = 0x80;
-        if rem >= 56 {
+        for b in &mut block[rem + 1..] { *b = 0; }
+        if rem + 1 > 56 {
             self.write_block(&block);
-            block.fill(0);
+            total += 64;
+            block = [0u8; 64];
         }
         block[56..64].copy_from_slice(&bit_len.to_be_bytes());
         self.write_block(&block);
+        total += 64;
         let _ = total;
 
         while !regs.csr().read().sum_vld() {}
+
         let mut out = [0u8; 32];
         let words = [
-            regs.sum0().read(),
-            regs.sum1().read(),
-            regs.sum2().read(),
-            regs.sum3().read(),
-            regs.sum4().read(),
-            regs.sum5().read(),
-            regs.sum6().read(),
-            regs.sum7().read(),
+            regs.sum0().read(), regs.sum1().read(), regs.sum2().read(), regs.sum3().read(),
+            regs.sum4().read(), regs.sum5().read(), regs.sum6().read(), regs.sum7().read(),
         ];
         for (i, w) in words.iter().enumerate() {
-            // SUM registers present the digest words; RP2350 returns them as 32-bit values.
             out[i * 4..i * 4 + 4].copy_from_slice(&w.to_be_bytes());
         }
         out

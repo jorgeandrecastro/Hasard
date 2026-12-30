@@ -6,7 +6,8 @@ use crate::pac;
 pub const ALL_PERIPHERALS: Peripherals = Peripherals(0x1fff_ffff);
 
 pub(crate) fn reset(peris: Peripherals) {
-    pac::RESETS.reset().write_value(peris);
+    // Assert reset only for the selected peripherals (do not touch others).
+    pac::RESETS.reset().modify(|v| *v = Peripherals(v.0 | peris.0));
 }
 
 pub(crate) fn unreset_wait(peris: Peripherals) {

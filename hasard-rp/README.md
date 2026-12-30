@@ -41,9 +41,21 @@ complete operations in low power mode and handling interrupts, so that applicati
 * [Examples](https://github.com/jorgeandrecastro/Hasard/tree/main/examples/rp/src/bin)
 * [Changelog](./CHANGELOG.md)
 
+## Version 0.13.1
+
+Fixes the SHA-256 driver so it no longer touches `RESETS` while other
+peripherals (I2C, timer) are active; the RP2350 SHA-256 accelerator is already
+out of reset at boot. `reset()` now asserts only the requested peripheral bits
+instead of overwriting the whole `RESETS` register. This fixes a lockup where
+calling `Sha256::new()` during an active I2C/OLED session could freeze the
+display after `UID OK` (the other known cause of that symptom is a Rust
+`copy_from_slice` length panicking in the firmware; see
+`hasard-cli/templates/pico2/otp-crypto/README.md`).
+
 ## Version 0.13.0
 
-The README includes a `hasard-cli` quickstart for Pico 2 projects.
+The README includes a `hasard-cli` quickstart for Pico 2 projects. Adds the
+`crypto-hmac-sha256` global driver.
 
 ## Version 0.9.1
 

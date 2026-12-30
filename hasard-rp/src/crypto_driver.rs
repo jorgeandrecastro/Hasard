@@ -61,16 +61,11 @@ mod sha256 {
     }
 
     fn ensure_unreset() {
-        let mut reset = crate::pac::resets::regs::Peripherals::default();
-        reset.set_sha256(true);
-        crate::reset::unreset_wait(reset);
+        // No-op: SHA256 is out of reset after boot. Avoid touching RESETS while
+        // other peripherals (I2C/timer) are active.
     }
 
     fn hw_start() {
-        let mut reset = crate::pac::resets::regs::Peripherals::default();
-        reset.set_sha256(true);
-        crate::reset::reset(reset);
-        crate::reset::unreset_wait(reset);
         let r = regs();
         r.csr().write(|w| {
             w.set_start(true);
@@ -213,16 +208,11 @@ mod hmac_sha256 {
     }
 
     fn ensure_unreset() {
-        let mut reset = crate::pac::resets::regs::Peripherals::default();
-        reset.set_sha256(true);
-        crate::reset::unreset_wait(reset);
+        // No-op: SHA256 is out of reset after boot. Avoid touching RESETS while
+        // other peripherals (I2C/timer) are active.
     }
 
     fn hw_start() {
-        let mut reset = crate::pac::resets::regs::Peripherals::default();
-        reset.set_sha256(true);
-        crate::reset::reset(reset);
-        crate::reset::unreset_wait(reset);
         let r = regs();
         r.csr().write(|w| {
             w.set_start(true);

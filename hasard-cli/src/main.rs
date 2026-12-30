@@ -2649,6 +2649,8 @@ fn generate_project(args: NewArgs) -> Result<(), Box<dyn Error>> {
             (Chip::Pico2, Example::RtosHasardSmoke) => include_str!("../templates/pico2/rtos-hasard-smoke/flash.sh"),
             (Chip::Pico2, Example::Sha256) => include_str!("../templates/pico2/sha256/flash.sh"),
             (Chip::Pico2, Example::Trng) => include_str!("../templates/pico2/trng/flash.sh"),
+            (Chip::Pico2, Example::Crypto) => include_str!("../templates/pico2/crypto/flash.sh"),
+            (Chip::Pico2, Example::OtpCrypto) => include_str!("../templates/pico2/otp-crypto/flash.sh"),
             (Chip::Pico2, _) => include_str!("../templates/pico2/flash.sh"),
             (Chip::Pico2W, Example::QuirkyPio) => include_str!("../templates/pico2-w/quirky-pio/flash.sh"),
             _ => include_str!("../templates/pico2-w/quirky/flash.sh"),
