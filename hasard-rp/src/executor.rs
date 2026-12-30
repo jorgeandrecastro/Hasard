@@ -60,7 +60,7 @@ mod thread {
 
     use hasard_executor::{Spawner, raw};
 
-    /// Thread mode executor, using the Hazard3 block/unblock instructions.
+    /// Thread mode executor, using the Hasard block/unblock instructions.
     ///
     /// This is the simplest and most common kind of executor. It runs in thread
     /// mode at the lowest priority level.
@@ -103,8 +103,12 @@ mod thread {
                 unsafe {
                     self.inner.poll();
                     hasard_executor::trace_idle();
+                    // Default: Hasard `h3.block` (wfe), paired with `h3.unblock` (sev)
+                    // from the thread pender.
+                    // low-power-idle: standard RISC-V `WFI` (opt-in). Timer/IRQ wakes work
+                    // normally; same-core thread wakes also issue `sev` from the pender.
                     #[cfg(feature = "low-power-idle")]
-                    core::arch::asm!("wfi");
+                    crate::cpu::wfi();
                     #[cfg(not(feature = "low-power-idle"))]
                     crate::cpu::wfe();
                 };

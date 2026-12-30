@@ -20,7 +20,7 @@ struct Cli {
 enum Command {
     /// Generate a new embedded project.
     #[command(
-        after_help = "Supported combinations:\n  esp32-c3:       ld2410c, ssd1306, quirky, gc9a01, adc1, pwm-led-fade, gpio-irq-button, temp-sensor, rng, timer, sha256, rtos-hasard-smoke\n  bl616:          quirky, ld2410c, gc9a01, boot-button, servo, flame-ssd1306, wdg-dma-ssd1306, trng, sha256, aes128, crypto, ssd1306-counter, rtos-ssd1306-counter, rtos-hasard-smoke, wifi-sdk-rust (WiFi/RTOS require Bouffalo Lab SDK)\n  pico2:          quirky, sha256, trng, rng, hmac-sha256, crypto, otp-crypto, rtos-hasard-smoke\n  pico2-w:        quirky, quirky-pio\n  bk7238:         quirky\n  ch32v203c8t6:   ssd1306, aht10, lm75a, apds9960, apds9930, vl53l0x, ld2410c, uart-irq-ld2410c, uart-dma-tx, uart-dma-rx, uart-dma-irq, iwdg-reset, crc-test, tim2-capture, gpio-irq-button, adc1-pot, adc1-dma, spi1-loopback, pwm-led-fade, dma-mem2mem, spi1-dma-tx, spi1-dma-irq, spi1-dma-loopback, gc9a01-quirky\n  gd32vw553:      quirky, quirky-async, st7789v, iwdg-reset, pwm-led-fade, adc-temp, gpio-irq-button, uart-dma-rx, uart-dma-tx, uart-dma-async, rtos-hasard-smoke"
+        after_help = "Supported combinations:\n  esp32-c3:       ld2410c, ssd1306, quirky, gc9a01, adc1, pwm-led-fade, gpio-irq-button, temp-sensor, rng, timer, sha256, rtos-hasard-smoke\n  bl616:          quirky, ld2410c, gc9a01, boot-button, servo, flame-ssd1306, wdg-dma-ssd1306, trng, sha256, aes128, crypto, ssd1306-counter, rtos-ssd1306-counter, rtos-hasard-smoke, wifi-sdk-rust (WiFi/RTOS require Bouffalo Lab SDK)\n  pico2:          quirky, sha256, trng, rng, hmac-sha256, crypto, otp-crypto, low-power-idle, rtos-hasard-smoke\n  pico2-w:        quirky, quirky-pio\n  bk7238:         quirky\n  ch32v203c8t6:   ssd1306, aht10, lm75a, apds9960, apds9930, vl53l0x, ld2410c, uart-irq-ld2410c, uart-dma-tx, uart-dma-rx, uart-dma-irq, iwdg-reset, crc-test, tim2-capture, gpio-irq-button, adc1-pot, adc1-dma, spi1-loopback, pwm-led-fade, dma-mem2mem, spi1-dma-tx, spi1-dma-irq, spi1-dma-loopback, gc9a01-quirky\n  gd32vw553:      quirky, quirky-async, st7789v, iwdg-reset, pwm-led-fade, adc-temp, gpio-irq-button, uart-dma-rx, uart-dma-tx, uart-dma-async, rtos-hasard-smoke"
     )]
     New(NewArgs),
     /// Display Quirky, the Hasard mascot.
@@ -103,6 +103,8 @@ enum Example {
     Crypto,
     #[value(name = "otp-crypto")]
     OtpCrypto,
+    #[value(name = "low-power-idle")]
+    LowPowerIdle,
     #[value(name = "adc1-dma")]
     Adc1Dma,
     #[value(name = "spi1-loopback")]
@@ -2059,6 +2061,23 @@ fn generate_project(args: NewArgs) -> Result<(), Box<dyn Error>> {
                 ("flash.sh", include_str!("../templates/pico2/otp-crypto/flash.sh")),
             ],
         ),
+        (Chip::Pico2, Example::LowPowerIdle) => (
+            "pico2",
+            "low-power-idle",
+            vec![
+                (
+                    "Cargo.toml",
+                    include_str!("../templates/pico2/low-power-idle/Cargo.toml.template"),
+                ),
+                ("README.md", include_str!("../templates/pico2/low-power-idle/README.md")),
+                (
+                    ".cargo/config.toml",
+                    include_str!("../templates/pico2/low-power-idle/cargo-config.toml"),
+                ),
+                ("src/main.rs", include_str!("../templates/pico2/low-power-idle/src/main.rs")),
+                ("flash.sh", include_str!("../templates/pico2/low-power-idle/flash.sh")),
+            ],
+        ),
         (Chip::Pico2, Example::RtosHasardSmoke) => (
             "pico2",
             "rtos-hasard-smoke",
@@ -2496,7 +2515,7 @@ fn generate_project(args: NewArgs) -> Result<(), Box<dyn Error>> {
             .into());
         }
         (Chip::Pico2, _) => {
-            return Err(io::Error::new(io::ErrorKind::InvalidInput, "pico2 supports only the quirky, sha256, trng, rng, hmac-sha256, crypto, otp-crypto and rtos-hasard-smoke examples").into());
+            return Err(io::Error::new(io::ErrorKind::InvalidInput, "pico2 supports only the quirky, sha256, trng, rng, hmac-sha256, crypto, otp-crypto, low-power-idle and rtos-hasard-smoke examples").into());
         }
         (Chip::Pico2W, _) => {
             return Err(io::Error::new(
@@ -2526,6 +2545,13 @@ fn generate_project(args: NewArgs) -> Result<(), Box<dyn Error>> {
             return Err(io::Error::new(
                 io::ErrorKind::InvalidInput,
                 "otp-crypto is currently available for pico2 only",
+            )
+            .into());
+        }
+        (_, Example::LowPowerIdle) => {
+            return Err(io::Error::new(
+                io::ErrorKind::InvalidInput,
+                "low-power-idle is currently available for pico2 only",
             )
             .into());
         }
@@ -2696,6 +2722,7 @@ fn generate_project(args: NewArgs) -> Result<(), Box<dyn Error>> {
             (Chip::Pico2, Example::Rng) => include_str!("../templates/pico2/rng/flash.sh"),
             (Chip::Pico2, Example::HmacSha256) => include_str!("../templates/pico2/hmac-sha256/flash.sh"),
             (Chip::Pico2, Example::OtpCrypto) => include_str!("../templates/pico2/otp-crypto/flash.sh"),
+            (Chip::Pico2, Example::LowPowerIdle) => include_str!("../templates/pico2/low-power-idle/flash.sh"),
             (Chip::Pico2, _) => include_str!("../templates/pico2/flash.sh"),
             (Chip::Pico2W, Example::QuirkyPio) => include_str!("../templates/pico2-w/quirky-pio/flash.sh"),
             _ => include_str!("../templates/pico2-w/quirky/flash.sh"),

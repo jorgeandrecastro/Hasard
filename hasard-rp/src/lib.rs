@@ -9,7 +9,7 @@
 #![doc = document_features::document_features!(feature_label = r#"<span class="stab portability"><code>{feature}</code></span>"#)]
 
 #[cfg(all(not(target_arch = "riscv32"), not(feature = "_test")))]
-compile_error!("hasard-rp supports only the RP235x Hazard3 RISC-V cores");
+compile_error!("hasard-rp supports only the RP235x Hasard RISC-V cores");
 
 // Only one time driver can be active.
 #[cfg(all(feature = "time-driver", feature = "time-driver-mtime"))]
@@ -24,7 +24,7 @@ pub use rp_binary_info as binary_info;
 #[cfg(feature = "critical-section-impl")]
 mod critical_section_impl;
 
-// Hazard3 startup and CPU primitives.
+// Hasard startup and CPU primitives.
 mod arch;
 mod cpu;
 pub use arch::install_core0_stack_guard;

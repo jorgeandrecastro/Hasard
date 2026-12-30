@@ -1,6 +1,6 @@
 //! Multicore support
 //!
-//! This module handles setup of the 2nd Hazard3 core, which we refer to as core1.
+//! This module handles setup of the 2nd Hasard core, which we refer to as core1.
 //! It provides functionality for setting up the stack, and starting core1.
 //!
 //! The entrypoint for core1 can be any function that never returns, including closures.

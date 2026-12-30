@@ -1,5 +1,19 @@
 # Changelog
 
+## 0.124.0 - 2026-12-30
+
+### Added
+
+- Pico 2 `low-power-idle` template (`hasard-cli new ... --chip pico2 --example low-power-idle`) to validate the `hasard-rp` `low-power-idle` feature (WFI thread-idle) with a 1 s LED heartbeat.
+
+### Changed
+
+- Bumped Pico 2/Pico 2 W templates to `hasard-rp 0.14.0`.
+
+### Notes
+
+- `low-power-idle` template is a LED-only smoke test (no OLED/current measurement).
+
 ## 0.123.4 - 2026-12-30
 
 ### Documentation

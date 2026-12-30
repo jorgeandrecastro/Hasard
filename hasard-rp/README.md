@@ -6,7 +6,7 @@
 > applies to future releases.
 
 Part of the [Hasard](https://github.com/jorgeandrecastro/Hasard) ecosystem.
-The fastest way to start a Pico 2 (Hazard3 RISC-V) project is
+The fastest way to start a Pico 2 (Hasard RISC-V) project is
 [`hasard-cli`](../hasard-cli/):
 
 ```sh
@@ -22,7 +22,7 @@ cd my-pico2 && ./flash.sh
 > **Unofficial, RISC-V-first fork.** This is an independent fork of selected
 > [Embassy](https://github.com/embassy-rs/embassy) crates, maintained by
 > [Jorge Andre Castro](https://github.com/jorgeandrecastro) at <https://github.com/jorgeandrecastro/Hasard>.
-> It focuses on RISC-V support, including the RP2350 Hazard3 cores. Credit for the
+> It focuses on RISC-V support, including the RP2350 Hasard cores. Credit for the
 > original work belongs to Embassy and its contributors. The original MIT OR
 > Apache-2.0 license terms and copyright notices are retained. Hasard is not
 > affiliated with or endorsed by Embassy.
@@ -31,7 +31,7 @@ cd my-pico2 && ./flash.sh
 
 HALs implement safe, idiomatic Rust APIs to use the hardware capabilities, so raw register manipulation is not needed.
 
-The hasard-rp HAL targets the RP235x microcontroller's Hazard3 RISC-V cores. The HAL implements both blocking and async APIs
+The hasard-rp HAL targets the RP235x microcontroller's Hasard RISC-V cores. The HAL implements both blocking and async APIs
 for many peripherals. The benefit of using the async APIs is that the HAL takes care of waiting for peripherals to
 complete operations in low power mode and handling interrupts, so that applications can focus on more important matters.
 
@@ -74,7 +74,7 @@ The PSRAM host fallback remains available for host builds.
 ## Version 0.9.0
 
 Version 0.9.0 uses `hasard-hal-internal` 0.5.0 and removes the `riscv`
-feature. Hazard3 RISC-V interrupt support is unconditional. The `executor-interrupt`
+feature. Hasard RISC-V interrupt support is unconditional. The `executor-interrupt`
 feature supports inter-core wakeups without requiring `rt`.
 
 ## Version 0.8.2
@@ -133,17 +133,17 @@ hasard-rp = "0.9"
 Use compatible versions of the other Hasard crates together; older releases may use different library names.
 The HAL now uses `hasard-futures` rather than `embassy-futures`.
 
-## RISC-V support (RP2350 Hazard3)
+## RISC-V support (RP2350 Hasard)
 
-The RP2350 has two Arm Cortex-M33 cores **and** two Hazard3 RISC-V cores (you pick one pair at boot). Upstream `embassy-rp` only
-supports the Arm cores. This fork targets **only** the Hazard3 cores; use upstream `embassy-rp` for Arm and for the RP2040.
+The RP2350 has two Arm Cortex-M33 cores **and** two Hasard RISC-V cores (you pick one pair at boot). Upstream `embassy-rp` only
+supports the Arm cores. This fork targets **only** the Hasard cores; use upstream `embassy-rp` for Arm and for the RP2040.
 
 ### What this fork does
 
 * **RISC-V only (since 0.2.0).** All Cortex-M and RP2040 features, dependencies, CPU primitives and startup code have been removed. The crate rejects RP2040 and non-RISC-V targets at compile time.
-* `cpu.rs`: Hazard3 CPU primitives (`nop`, `delay`, `sev`, `wfe`, interrupt enable/disable...).
-* `arch.rs`: Hazard3 startup code. `install_core0_stack_guard()` is a no-op returning `Ok(())` (no MPU/MSPLIM).
-* Interrupts through the Hazard3 `Xh3irq` extension (custom CSRs `meiea`, `meipa`, `meifa`, `meipra`, `meinext`), provided by [`hasard-hal-internal`](https://crates.io/crates/hasard-hal-internal). `hasard_rp::init()` enables machine external interrupts.
+* `cpu.rs`: Hasard CPU primitives (`nop`, `delay`, `sev`, `wfe`, interrupt enable/disable...).
+* `arch.rs`: Hasard startup code. `install_core0_stack_guard()` is a no-op returning `Ok(())` (no MPU/MSPLIM).
+* Interrupts through the Hasard `Xh3irq` extension (custom CSRs `meiea`, `meipa`, `meifa`, `meipra`, `meinext`), provided by [`hasard-hal-internal`](https://crates.io/crates/hasard-hal-internal). `hasard_rp::init()` enables machine external interrupts.
 * Time driver ported to RISC-V.
 * Multicore ported to RISC-V: `spawn_core1`, `pause_core1` and `resume_core1` rely on the inter-core FIFO, which uses the RISC-V `SIO_IRQ_FIFO` interrupt (the Arm-only `SIO_IRQ_PROC1` reference was removed in 0.2.0).
 
@@ -163,7 +163,7 @@ supports the Arm cores. This fork targets **only** the Hazard3 cores; use upstre
 | `crypto-rng` | Register the RP2350 TRNG as the global `hasard-crypto` RNG |
 | `crypto-sha256` | Register the SHA-256 HW accelerator as the global `hasard-crypto` SHA-256 driver |
 | `crypto-hmac-sha256` | Register HMAC-SHA-256 on the SHA-256 HW accelerator (implies `crypto-sha256`) |
-| `low-power-idle` | Execute `WFI` in the thread executor idle loop (opt-in, default off) |
+| `low-power-idle` | Execute `WFI` in the thread executor idle loop (opt-in, default off; blinky smoke-tested on Pico 2, no current measurement) |
 
 You must select exactly one chip feature (`rp235xa` or `rp235xb`).
 
@@ -180,9 +180,11 @@ rp2350-riscv-linker = "1.0.0"
 Add `crypto-rng`, `crypto-sha256` and/or `crypto-hmac-sha256` to register the
 RP2350 TRNG and SHA-256 accelerator as `hasard-crypto` global drivers.
 Enable `low-power-idle` to make the thread executor wait in `WFI` instead of
-the default Hazard3 `h3.block` idle (opt-in, keeps existing behavior by default).
+the default Hasard `h3.block` idle (opt-in, keeps existing behavior by default).
+Hardware smoke test: regular LED heartbeat on Pico 2 (timer wakeups work). Power
+draw was not measured (no oscilloscope/current probe).
 
-Build for the Hazard3 target (`riscv32imac-unknown-none-elf`):
+Build for the Hasard target (`riscv32imac-unknown-none-elf`):
 
 ```sh
 rustup target add riscv32imac-unknown-none-elf
@@ -251,7 +253,7 @@ hasard-crypto = "0.1.2"
 
 ### Development
 
-Checks used to validate the crate on the Hazard3 target:
+Checks used to validate the crate on the Hasard target:
 
 ```sh
 # RP2350A
@@ -324,7 +326,7 @@ hasard-sync = { version = "0.3" }
   (RP2350 TRNG as global `hasard-crypto` RNG) and the `trng` module.
 * The `pio_programs::st7789v` driver added in 0.8.0 is experimental and has not been validated on hardware yet.
 * 0.8.2 was validated with `cargo check` on `riscv32imac-unknown-none-elf` for both `rp235xa` and `rp235xb` (features `riscv`, `rt`, `time-driver`).
-* The Hazard3 interrupt code was written from the RP2350 datasheet; report odd behaviour in the [issue tracker](https://github.com/jorgeandrecastro/Hasard/issues).
+* The Hasard interrupt code was written from the RP2350 datasheet; report odd behaviour in the [issue tracker](https://github.com/jorgeandrecastro/Hasard/issues).
 
 ## PIO driver and PIO programs
 

@@ -1,5 +1,25 @@
 # Changelog for hasard-rp
 
+## 0.14.0 - 2026-12-30
+
+### Added
+
+- `low-power-idle` feature (opt-in, default off): thread executor idles with
+  standard RISC-V `WFI` instead of Hazard3 `h3.block`, for lower idle power
+  without changing default behavior.
+
+### Notes
+
+- Hardware smoke-tested on Pico 2 (RP2350): onboard LED heartbeat stays regular
+  (timer wakeups work). No oscilloscope/current measurement was performed; power
+  draw improvement is expected from `WFI` but not measured here.
+
+### Documentation
+
+- Removed old public branding from `hasard-rp` user documentation and source
+  comments; retained technical names such as `h3.block`, `h3.unblock` and
+  `Xh3irq` where they identify actual instructions or interfaces.
+
 ## 0.13.3
 
 ### Added
@@ -114,7 +134,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Removed
 
-- The `riscv` feature; Hazard3 RISC-V interrupt support is unconditional.
+- The `riscv` feature; Hasard RISC-V interrupt support is unconditional.
 
 ### Changed
 
@@ -263,7 +283,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - Architecture-specific ARM conditional compilation branches.
 
 ### Preserved
-- RP2350 Hazard3 RISC-V Boot ROM APIs.
+- RP2350 Hasard RISC-V Boot ROM APIs.
 - Flash operations, OTP access and reboot functions.
 - Partition table and system information APIs.
 - RISC-V-specific `set_bootrom_stack`.
@@ -332,7 +352,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Development
 
-The following commands are used to validate the crate on the Hazard3 target (`riscv32imac-unknown-none-elf`):
+The following commands are used to validate the crate on the Hasard target (`riscv32imac-unknown-none-elf`):
 
 ```sh
 # RP2350A
@@ -367,5 +387,5 @@ cargo check \
 ## 0.1.0 - 2026-11-18
 
 - First release of the `embassy-rp-riscv` fork, based on upstream `embassy-rp` 0.10.0 (changelog of upstream versions omitted).
-- Add RISC-V (RP2350 Hazard3) support behind the `riscv` feature.
+- Add RISC-V (RP2350 Hasard) support behind the `riscv` feature.
 - Remove the `embassy-crypto-rng` feature.

@@ -1,4 +1,4 @@
-//! CPU primitives for RISC-V (Hazard3).
+//! CPU primitives for RISC-V (Hasard).
 
 #![allow(dead_code)]
 
@@ -20,18 +20,24 @@ mod imp {
         }
     }
 
-    /// Hazard3 `h3.unblock` (Xh3power): wake harts blocked with `h3.block`.
+    /// Hasard `h3.unblock` (Xh3power): wake harts blocked with `h3.block`.
     /// Encoded as `slt x0, x0, x1`, same as pico-sdk's `__sev()`.
     #[inline(always)]
     pub fn sev() {
         unsafe { asm!("slt x0, x0, x1") }
     }
 
-    /// Hazard3 `h3.block` (Xh3power): sleep until `h3.unblock` or an interrupt.
+    /// Hasard `h3.block` (Xh3power): sleep until `h3.unblock` or an interrupt.
     /// Encoded as `slt x0, x0, x0`, same as pico-sdk's `__wfe()`.
     #[inline(always)]
     pub fn wfe() {
         unsafe { asm!("slt x0, x0, x0") }
+    }
+
+    /// Wait for interrupt. Standard RISC-V low-power idle.
+    #[inline(always)]
+    pub fn wfi() {
+        unsafe { asm!("wfi", options(nomem, nostack, preserves_flags)) }
     }
 
     #[inline(always)]

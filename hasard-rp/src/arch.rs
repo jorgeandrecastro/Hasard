@@ -1,6 +1,6 @@
-//! Hazard3 startup and stack guard support.
+//! Hasard startup and stack guard support.
 
-/// Hazard3 has no MPU or MSPLIM, so no stack guard is installed.
+/// Hasard has no MPU or MSPLIM, so no stack guard is installed.
 pub fn install_core0_stack_guard() -> Result<(), core::convert::Infallible> {
     Ok(())
 }
