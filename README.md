@@ -49,7 +49,7 @@ port for the Beken BK7238; this port is separate from the RISC-V async stack.
 | Bouffalo Lab BL616 / BL618 | T-Head E907, RV32IMAFC, CLIC | [`hasard-bl61x-pac`](hasard-bl61x-pac/), [`hasard-bl61x-hal`](hasard-bl61x-hal/) | PAC 0.4.0 / HAL 0.26.0; peripherals, CLIC, crypto and SDK/FreeRTOS integrations |
 | GD32VW553 | Nuclei N307, RV32IMAFC | [`hasard-gd32vw553-pac`](hasard-gd32vw553-pac/), [`hasard-gd32vw553-hal`](hasard-gd32vw553-hal/) | PAC 0.1.3 / HAL 0.18.0; hardware-tested I2C, UART, GPIO, SPI/DMA, timers, ADC and TRNG |
 | WCH CH32V203C8T6 | QingKe V4B, RV32IMAC | [`hasard-ch32`](hasard-ch32/) | HAL 0.21.0; I2C, UART, EXTI, ADC, SPI/DMA, CRC, watchdog, timer capture and PWM |
-| BK7238 | ARMv5TE Thumb | [`hasard-bk7238-pac`](hasard-bk7238-pac/), [`hasard-bk7238-hal`](hasard-bk7238-hal/) | PAC/HAL 0.2.0; standalone polling port, hardware-tested on NiceMCU XH-WB3S |
+| BK7238 | ARMv5TE Thumb | [`hasard-bk7238-pac`](hasard-bk7238-pac/), [`hasard-bk7238-hal`](hasard-bk7238-hal/) | PAC 0.1.0 / HAL 0.2.0; standalone polling port, hardware-tested on NiceMCU XH-WB3S |
 
 ## Quick start
 
@@ -115,7 +115,7 @@ Generated projects include:
 
 ### ESP32-C3
 
-The HAL 0.24.0 is the current ESP32-C3 package. It provides GPIO, I2C, UART,
+The HAL 0.26.0 is the current ESP32-C3 package. It provides GPIO, I2C, UART,
 SPI, ADC1, LEDC PWM, SYSTIMER, MWDT, eFuse read-only access and hardware crypto.
 
 Hardware-validated features include ADC1 blocking/IRQ reads, LEDC fade,
@@ -240,7 +240,7 @@ complete bring-up and flashing procedure.
   `hasard-crypto-rustcrypto`, `hasard-crypto-test`
 - **Boot and USB:** `hasard-boot`, `hasard-usb`, `hasard-usb-dfu`,
   `hasard-usb-driver`, `hasard-usb-logger`, `hasard-usb-synopsys-otg`
-- **Native RTOS:** [`hasard-rtos`](hasard-rtos/) 0.4.0 (published; WIP,
+- **Native RTOS:** [`hasard-rtos`](hasard-rtos/) 0.4.0 (WIP,
   smoke HW-validated on BL61x/ESP32-C3/GD32VW55x/RP2350 Hazard3)
 
 Use compatible `hasard-*` crates together to avoid duplicate or incompatible
@@ -277,7 +277,7 @@ errors, invalid PONGs, unexpected PONGs or timeouts.
 ## Native RTOS status
 
 `hasard-rtos` 0.4.0 is a native no-std RTOS implementation with ports for
-BL616/BL618, ESP32-C3 and GD32VW553.
+BL616/BL618, ESP32-C3, GD32VW553 and RP2350 Hazard3.
 The implementation includes:
 
 - preemptive TIMER0/CLIC tick;
@@ -290,10 +290,10 @@ The implementation includes:
 - a tick-hz-100 time driver for `hasard-time::Timer::after_*().await`,
   with timer wakes drained on RTOS ticks.
 
-Hardware smoke tests have been performed on BL616DK, ESP32-C3 and GD32VW553,
-including OLED/LED, GPIO, preemption, synchronization, TRNG/SHA-256 and async
-timer integration. The crate remains WIP and unpublished. WiFi is not supported
-by native RTOS yet.
+Hardware smoke tests have been performed on BL616DK, ESP32-C3, GD32VW553 and
+Pico 2/RP2350 Hazard3, including OLED/LED, GPIO, preemption, synchronization,
+TRNG/SHA-256 and async timer integration where applicable. The crate remains
+WIP and not production-ready. WiFi is not supported by native RTOS yet.
 
 The SDK-backed FreeRTOS path remains the supported option for WiFi and SDK
 platform integration.
@@ -393,3 +393,6 @@ that policy.
 - MIT ([LICENSE-MIT](LICENSE-MIT))
 - Apache License 2.0 ([LICENSE-APACHE](LICENSE-APACHE))
 - CC BY-SA 4.0 for project documentation ([LICENSE-CC-BY-SA](LICENSE-CC-BY-SA))
+
+Repository-wide documentation updates are recorded in
+[CHANGELOG.md](CHANGELOG.md).

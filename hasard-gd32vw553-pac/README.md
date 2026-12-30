@@ -10,7 +10,7 @@ from the vendor SDK headers, then `svd2rust` + `form`) and intended as the basis
 for a future `hasard-gd32vw553-hal`, usable with `hasard-executor`, `hasard-time`
 and `hasard-sync`.
 
-## Status: 0.1.0, PAC generated
+## Status: 0.1.3, PAC generated and documented through hardware validation
 
 | Item | State |
 |---|---|

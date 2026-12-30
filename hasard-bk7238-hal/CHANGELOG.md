@@ -5,6 +5,9 @@
 ### Changed
 
 - Aligned `hasard-time` dependency constraints with the current `0.5.2` release.
+- Updated the crate status documentation: this remains a standalone
+  polling HAL for ARM Thumb and its companion PAC is published as
+  `hasard-bk7238-pac` 0.1.0.
 
 ## 0.1.0
 

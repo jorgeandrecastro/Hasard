@@ -33,7 +33,7 @@ Status: WIP / not production-ready. Core scheduler smoke is HW-validated for BL6
 ## RP2350 notes
 - Uses RP2350 Hazard3 machine timer (`SIO` `MTIME`/`MTIMECMP`, 1 MHz tick generator started by `hasard-rp` clock init).
 - Trap is direct `mtvec` + `ecall` yield (RV32, no FPU context save).
-- Template: `hasard-cli new ... --chip pico2 --example rtos-hasard-smoke` (GPIO25 LED). HW validation pending.
+- Template: `hasard-cli new ... --chip pico2 --example rtos-hasard-smoke` (GPIO25 LED). Core scheduler, mutex, sleep/yield and tick progression have been hardware smoke-tested on Pico 2.
 
 ## Optional Hasard integration
 

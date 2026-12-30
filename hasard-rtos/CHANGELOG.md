@@ -5,6 +5,8 @@
 ### Changed
 
 - Aligned `hasard-time-queue-utils` to `0.3.3`.
+- Clarified documentation status: this release is WIP, not
+  production-ready, and remains outside the SDK WiFi bring-up path.
 
 ## 0.3.0
 

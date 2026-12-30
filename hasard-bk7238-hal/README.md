@@ -9,7 +9,7 @@ executor/time crates of this repository — async I2C futures are
 ready-on-first-poll wrappers around busy-wait transfers, driven by a
 noop-waker `block_on` in applications.
 
-## Status: 0.1.0, hardware-validated on NiceMCU XH-WB3S
+## Status: 0.2.0, hardware-validated on NiceMCU XH-WB3S
 
 | Item | State |
 |---|---|

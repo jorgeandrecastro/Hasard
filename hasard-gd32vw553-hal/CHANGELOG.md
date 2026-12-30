@@ -5,6 +5,8 @@
 ### Changed
 
 - Aligned `hasard-gd32vw553-pac` to `0.1.3`.
+- Updated the README status to describe the current HAL release and its
+  documented hardware-validation coverage.
 
 ## 0.17.0
 

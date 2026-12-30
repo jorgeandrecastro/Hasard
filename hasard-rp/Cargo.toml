@@ -80,6 +80,9 @@ time-driver-mtime = [
 executor-thread = ["dep:hasard-executor"]
 executor-interrupt = ["dep:hasard-executor"]
 
+# Low-power idle: execute WFI in the thread executor idle loop (opt-in).
+low-power-idle = []
+
 # ROM and compiler optimizations.
 rom-func-cache = []
 qspi-as-gpio = []

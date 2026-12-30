@@ -6,6 +6,8 @@
 
 - Fixed Pico 2 `hmac-sha256` template: corrected RFC 4231 case 2 expected prefix
   (test vector constant), so the OLED now reports `c2 OK`.
+- Corrected documentation for the BK7238 companion PAC: it is
+  `hasard-bk7238-pac` 0.1.0 with `hasard-bk7238-hal` 0.2.0.
 
 ## 0.123.1
 
