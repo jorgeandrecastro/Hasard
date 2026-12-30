@@ -1,5 +1,11 @@
 # Changelog for hasard-rp
 
+## 0.10.0
+
+### Added
+
+- SHA-256 hardware accelerator driver (`sha256` module, `SHA256` peripheral singleton).
+
 ## 0.9.4
 
 ### Changed

@@ -69,6 +69,8 @@ pub mod time_driver;
 #[path = "time_driver_mtime.rs"]
 pub mod time_driver;
 #[cfg(feature = "_rp235x")]
+pub mod sha256;
+#[cfg(feature = "_rp235x")]
 pub mod trng;
 pub mod uart;
 pub mod uid;
@@ -335,6 +337,7 @@ hasard_hal_internal::peripherals! {
 
     POWMAN,
     TRNG,
+    SHA256,
 }
 
 #[cfg(all(not(feature = "imagedef-none"), feature = "_rp235x"))]
