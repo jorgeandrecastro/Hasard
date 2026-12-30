@@ -1,5 +1,14 @@
 # Changelog
 
+## 0.121.0
+
+### Changed
+
+- `pico2/otp-crypto`: added a prominent **irreversible OTP operation** warning
+  to the generated README and CLI docs. The first boot permanently provisions
+  and locks OTP page 3 with no erase, recovery, or factory-reset path; use a
+  dedicated Pico 2 board for this demo.
+
 ## 0.120.2
 
 ### Changed

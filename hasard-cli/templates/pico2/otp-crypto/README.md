@@ -1,5 +1,10 @@
 # OTP crypto (RP2350 / Pico 2)
 
+> **WARNING: irreversible OTP operation.** The first boot permanently
+> provisions a key into OTP page 3 and locks the page. It cannot be erased or
+> rewritten, and reflashing the firmware does not reset it. Use a dedicated
+> Pico 2 board you can permanently sacrifice for this demo.
+
 Provisions a random AES-128 key into OTP page 3 on first boot, permanently locks
 the page (secure read-only, non-secure and bootloader inaccessible), derives the
 AES key with the SHA-256 hardware accelerator, encrypts/decrypts a message
@@ -12,7 +17,8 @@ and `KEY LOADED` on later boots, `PAGE3 LOCK OK`, a short key fingerprint
 
 OTP is one-time programmable: page 3 is permanently locked after provisioning
 and cannot be erased or rewritten. The template refuses to overwrite an
-already-used page 3 and shows `OTP KEY ERR` instead.
+already-used page 3 and shows `OTP KEY ERR` instead. There is no undo, recovery,
+or factory-reset path for page 3.
 
 ```sh
 ./flash.sh

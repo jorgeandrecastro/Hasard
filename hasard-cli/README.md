@@ -636,8 +636,8 @@ Pico 2 crypto examples (all use the same SSD1306 wiring, GP25 LED and
   lock status, key fingerprint and decrypt result. Hardware-validated on a
   Pico 2 (RP2350): first boot provisions and locks page 3 (`KEY PROVISIONED`,
   `PAGE3 LOCK OK`), and a reset without BOOTSEL reloads the key (`KEY LOADED`,
-  same fingerprint, `dec OK msg OK`, `SECRET OK!`). This flow consumes OTP
-  page 3 permanently.
+  same fingerprint, `dec OK msg OK`, `SECRET OK!`). **Warning: this flow
+  irreversibly consumes OTP page 3; use a dedicated board.**
 
 Pitfalls when editing the crypto templates (these caused a silent board freeze
 after `UID OK`):
