@@ -1,5 +1,12 @@
 # Changelog
 
+## 0.2.1 - 2026-12-30
+
+### Documentation
+
+- Published documentation-only status correction for the standalone ARM
+  Thumb HAL. No runtime or API change.
+
 ## 0.2.0 - 2026-12-30
 
 ### Changed

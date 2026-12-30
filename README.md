@@ -47,9 +47,9 @@ port for the Beken BK7238; this port is separate from the RISC-V async stack.
 | RP235x: Pico 2 / Pico 2 W | RP2350 Hazard3, RV32IMAC with B extension | [`hasard-rp`](hasard-rp/), [`hasard-rp-pac`](hasard-rp-pac/) | HAL 0.13.3 / PAC 0.4.1; hardware-tested (incl. SHA-256, TRNG, crypto, OTP crypto) |
 | ESP32-C3 | RV32IMC | [`hasard-esp32-c3-hal`](hasard-esp32-c3-hal/) | HAL 0.26.0; GPIO, I2C, UART, SPI, ADC, LEDC, timers, WDT, eFuse and crypto validation |
 | Bouffalo Lab BL616 / BL618 | T-Head E907, RV32IMAFC, CLIC | [`hasard-bl61x-pac`](hasard-bl61x-pac/), [`hasard-bl61x-hal`](hasard-bl61x-hal/) | PAC 0.4.0 / HAL 0.26.0; peripherals, CLIC, crypto and SDK/FreeRTOS integrations |
-| GD32VW553 | Nuclei N307, RV32IMAFC | [`hasard-gd32vw553-pac`](hasard-gd32vw553-pac/), [`hasard-gd32vw553-hal`](hasard-gd32vw553-hal/) | PAC 0.1.3 / HAL 0.18.0; hardware-tested I2C, UART, GPIO, SPI/DMA, timers, ADC and TRNG |
+| GD32VW553 | Nuclei N307, RV32IMAFC | [`hasard-gd32vw553-pac`](hasard-gd32vw553-pac/), [`hasard-gd32vw553-hal`](hasard-gd32vw553-hal/) | PAC 0.1.4 / HAL 0.18.1; hardware-tested I2C, UART, GPIO, SPI/DMA, timers, ADC and TRNG |
 | WCH CH32V203C8T6 | QingKe V4B, RV32IMAC | [`hasard-ch32`](hasard-ch32/) | HAL 0.21.0; I2C, UART, EXTI, ADC, SPI/DMA, CRC, watchdog, timer capture and PWM |
-| BK7238 | ARMv5TE Thumb | [`hasard-bk7238-pac`](hasard-bk7238-pac/), [`hasard-bk7238-hal`](hasard-bk7238-hal/) | PAC 0.1.0 / HAL 0.2.0; standalone polling port, hardware-tested on NiceMCU XH-WB3S |
+| BK7238 | ARMv5TE Thumb | [`hasard-bk7238-pac`](hasard-bk7238-pac/), [`hasard-bk7238-hal`](hasard-bk7238-hal/) | PAC 0.1.0 / HAL 0.2.1; standalone polling port, hardware-tested on NiceMCU XH-WB3S |
 
 ## Quick start
 
@@ -161,7 +161,7 @@ Two distinct runtime approaches are available:
   templates run in the Bouffalo SDK environment. FreeRTOS owns scheduling and
   WiFi/lwIP integration.
 - **Native `hasard-rtos`:** a no-std scheduler for non-SDK applications.
-  It is currently a 0.2.0 WIP.
+  It is currently a 0.4.1 WIP.
 
 The native RTOS is hardware-smoke-tested on BL616DK, but WiFi is not yet
 supported by that path. Native RTOS has a fixed task set and stack allocation,
@@ -180,7 +180,7 @@ do not require proprietary RF/PHY/MAC bring-up.
 
 ### GD32VW553
 
-HAL 0.18.0 provides I2C, UART, GPIO, SPI, DMA, PWM, delay, watchdog, ADC,
+HAL 0.18.1 provides I2C, UART, GPIO, SPI, DMA, PWM, delay, watchdog, ADC,
 timer input capture and hardware TRNG. The ECLIC runtime, SysTimer time
 driver and N307 executor integration are available behind the matching features.
 
@@ -240,7 +240,7 @@ complete bring-up and flashing procedure.
   `hasard-crypto-rustcrypto`, `hasard-crypto-test`
 - **Boot and USB:** `hasard-boot`, `hasard-usb`, `hasard-usb-dfu`,
   `hasard-usb-driver`, `hasard-usb-logger`, `hasard-usb-synopsys-otg`
-- **Native RTOS:** [`hasard-rtos`](hasard-rtos/) 0.4.0 (WIP,
+- **Native RTOS:** [`hasard-rtos`](hasard-rtos/) 0.4.1 (WIP,
   smoke HW-validated on BL61x/ESP32-C3/GD32VW55x/RP2350 Hazard3)
 
 Use compatible `hasard-*` crates together to avoid duplicate or incompatible
@@ -253,11 +253,11 @@ state on 2026-12-30. Crates are versioned independently.
 
 | Area | Packages |
 |---|---|
-| Platforms | `hasard-rp` 0.13.3, `hasard-rp-pac` 0.4.1; `hasard-esp32-c3-hal` 0.26.0; `hasard-bl61x-pac` 0.4.0, `hasard-bl61x-hal` 0.26.0; `hasard-gd32vw553-pac` 0.1.3, `hasard-gd32vw553-hal` 0.18.0; `hasard-ch32` 0.21.0 |
-| CLI | `hasard-cli` 0.123.2 |
-| BK7238 | `hasard-bk7238-pac` 0.1.0, `hasard-bk7238-hal` 0.2.0 |
+| Platforms | `hasard-rp` 0.13.3, `hasard-rp-pac` 0.4.1; `hasard-esp32-c3-hal` 0.26.0; `hasard-bl61x-pac` 0.4.0, `hasard-bl61x-hal` 0.26.0; `hasard-gd32vw553-pac` 0.1.4, `hasard-gd32vw553-hal` 0.18.1; `hasard-ch32` 0.21.0 |
+| CLI | `hasard-cli` 0.123.3 |
+| BK7238 | `hasard-bk7238-pac` 0.1.0, `hasard-bk7238-hal` 0.2.1 |
 | Core | `hasard-executor` 0.6.0, `hasard-time` 0.5.2, `hasard-sync` 0.3.2, `hasard-futures` 0.1.3 |
-| RTOS | `hasard-rtos` 0.4.0 |
+| RTOS | `hasard-rtos` 0.4.1 |
 | Radio/network/crypto | `hasard-cyw43` 0.8.0, `hasard-cyw43-pio` 0.10.1, `hasard-net-async` 0.9.3, `hasard-crypto` 0.1.2 |
 
 For setup or feature requirements, use the versioned crate README rather than
@@ -276,7 +276,7 @@ errors, invalid PONGs, unexpected PONGs or timeouts.
 
 ## Native RTOS status
 
-`hasard-rtos` 0.4.0 is a native no-std RTOS implementation with ports for
+`hasard-rtos` 0.4.1 is a native no-std RTOS implementation with ports for
 BL616/BL618, ESP32-C3, GD32VW553 and RP2350 Hazard3.
 The implementation includes:
 

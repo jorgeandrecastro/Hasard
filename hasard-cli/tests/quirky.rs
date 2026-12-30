@@ -946,7 +946,7 @@ fn generates_bk7238_quirky_project() {
     let root = dir.join("my-bk7238");
     let manifest = fs::read_to_string(root.join("Cargo.toml")).unwrap();
     assert!(manifest.contains("name = \"my-bk7238\""));
-    assert!(manifest.contains("hasard-bk7238-hal = { version = \"0.2.0\""));
+    assert!(manifest.contains("hasard-bk7238-hal = { version = \"0.2.1\""));
     assert!(manifest.contains("strip = false"));
     let main_rs = fs::read_to_string(root.join("src/main.rs")).unwrap();
     assert!(main_rs.contains("assets/quirky.png"));

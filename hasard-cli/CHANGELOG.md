@@ -1,5 +1,12 @@
 # Changelog
 
+## 0.123.3 - 2026-12-30
+
+### Fixed
+
+- Corrected documentation for the BK7238 PAC/HAL package pair:
+  `hasard-bk7238-pac` 0.1.0 and `hasard-bk7238-hal` 0.2.1.
+
 ## 0.123.2
 
 ### Fixed

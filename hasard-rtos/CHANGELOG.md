@@ -1,5 +1,12 @@
 # Changelog
 
+## 0.4.1 - 2026-12-30
+
+### Documentation
+
+- Clarified the WIP and hardware-smoke status for the native RTOS ports
+  and the SDK WiFi boundary. No scheduler API change.
+
 ## 0.4.0 - 2026-12-30
 
 ### Changed

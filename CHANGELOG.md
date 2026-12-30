@@ -1,5 +1,18 @@
 # Changelog
 
+## 2026-12-30 - patch documentation releases
+
+### Published releases
+
+- `hasard-bk7238-hal` 0.2.1
+- `hasard-gd32vw553-pac` 0.1.4
+- `hasard-gd32vw553-hal` 0.18.1
+- `hasard-rtos` 0.4.1
+- `hasard-cli` 0.123.3
+
+`hasard-rp` remains unreleased while its low-power feature is under
+development.
+
 ## 2026-12-30
 
 ### Documentation

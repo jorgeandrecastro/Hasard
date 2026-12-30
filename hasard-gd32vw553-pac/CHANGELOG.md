@@ -1,5 +1,10 @@
 # Changelog
 
+## 0.1.4
+
+- Documentation: mark the crate status as the 0.1.4 release and keep the
+  hardware-validation status aligned with the HAL. No register API change.
+
 ## 0.1.3
 
 - Docs: SPI0 path also hardware-validated (CLI `st7789v` template).

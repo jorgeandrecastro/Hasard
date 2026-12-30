@@ -1,6 +1,6 @@
 [package]
 name = "hasard-bk7238-hal"
-version = "0.2.0"
+version = "0.2.1"
 edition = "2021"
 description = "Minimal HAL for the Beken BK7238 (Wi-Fi + BLE): boot runtime, GPIO, polling I2C2, UART1/UART2, TIMER0 time driver and watchdog refresh"
 authors = ["jorgeandrecastro"]

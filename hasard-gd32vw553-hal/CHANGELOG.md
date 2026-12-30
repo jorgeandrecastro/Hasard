@@ -1,5 +1,13 @@
 # Changelog
 
+## 0.18.1 - 2026-12-30
+
+### Changed
+
+- Aligned `hasard-gd32vw553-pac` to `0.1.4`.
+- Published the current HAL status and hardware-validation documentation
+  without changing the HAL API.
+
 ## 0.18.0 - 2026-12-30
 
 ### Changed

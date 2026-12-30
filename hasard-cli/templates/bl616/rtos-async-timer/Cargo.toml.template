@@ -6,7 +6,7 @@ build = "build.rs"
 
 [dependencies]
 hasard-bl61x-hal = { version = "0.26.0", default-features = false, features = ["bl616", "rt", "critical-section-impl"] }
-hasard-rtos = { version = "0.4.0", default-features = false, features = ["bl616", "sync", "time"] }
+hasard-rtos = { version = "0.4.1", default-features = false, features = ["bl616", "sync", "time"] }
 hasard-time = { version = "0.5.2", default-features = false, features = ["tick-hz-100", "generic-queue-8"] }
 embedded-hal = "1.0"
 panic-halt = "1.0"

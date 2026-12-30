@@ -1,5 +1,7 @@
 # hasard-rtos (WIP)
 
+## Status: 0.4.1
+
 Native `no_std` RTOS for RISC-V MCUs (Hasard ecosystem).
 
 Ports (mutually exclusive features):
