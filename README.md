@@ -240,8 +240,8 @@ complete bring-up and flashing procedure.
   `hasard-crypto-rustcrypto`, `hasard-crypto-test`
 - **Boot and USB:** `hasard-boot`, `hasard-usb`, `hasard-usb-dfu`,
   `hasard-usb-driver`, `hasard-usb-logger`, `hasard-usb-synopsys-otg`
-- **Native RTOS:** [`hasard-rtos`](hasard-rtos/) 0.2.0, WIP and
-  unpublished
+- **Native RTOS:** [`hasard-rtos`](hasard-rtos/) 0.4.0 (published; WIP,
+  smoke HW-validated on BL61x/ESP32-C3/GD32VW55x/RP2350 Hazard3)
 
 Use compatible `hasard-*` crates together to avoid duplicate or incompatible
 versions of the shared dependencies.
@@ -254,11 +254,11 @@ state on 2026-12-30. Crates are versioned independently.
 | Area | Packages |
 |---|---|
 | Platforms | `hasard-rp` 0.13.1, `hasard-rp-pac` 0.4.1; `hasard-esp32-c3-hal` 0.25.0; `hasard-bl61x-pac` 0.4.0, `hasard-bl61x-hal` 0.26.0; `hasard-gd32vw553-pac` 0.1.3, `hasard-gd32vw553-hal` 0.18.0; `hasard-ch32` 0.21.0 |
-| CLI | `hasard-cli` 0.118.0 |
+| CLI | `hasard-cli` 0.119.0 |
 | BK7238 | `hasard-bk7238-pac` 0.1.0, `hasard-bk7238-hal` 0.2.0 |
 | Core | `hasard-executor` 0.6.0, `hasard-time` 0.5.2, `hasard-sync` 0.3.2, `hasard-futures` 0.1.3 |
 | RTOS | `hasard-rtos` 0.4.0 |
-| Radio/network/crypto | `hasard-cyw43` 0.8.0, `hasard-cyw43-pio` 0.10.0, `hasard-net-async` 0.9.3, `hasard-crypto` 0.1.2 |
+| Radio/network/crypto | `hasard-cyw43` 0.8.0, `hasard-cyw43-pio` 0.10.1, `hasard-net-async` 0.9.3, `hasard-crypto` 0.1.2 |
 
 For setup or feature requirements, use the versioned crate README rather than
 assuming that every HAL exposes the same feature set.

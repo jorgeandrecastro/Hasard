@@ -1,5 +1,12 @@
 # Changelog
 
+## 0.10.1 - 2026-12-30
+
+### Changed
+
+- Aligned `hasard-rp` to `0.13.1` (same 0.13 API, includes the targeted
+  `RESETS`/SHA-256 driver fixes).
+
 ## 0.10.0 - 2026-12-30
 
 ### Changed

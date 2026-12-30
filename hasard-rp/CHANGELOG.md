@@ -14,6 +14,8 @@
 
 - Documented why the SHA-256 driver must not reset the accelerator while other
   peripherals are running.
+- Documented the crypto feature flags (`crypto-rng`, `crypto-sha256`,
+  `crypto-hmac-sha256`) and the SHA-256, TRNG and `hasard-crypto` APIs.
 
 ## 0.13.0
 

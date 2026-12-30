@@ -151,6 +151,9 @@ supports the Arm cores. This fork targets **only** the Hazard3 cores; use upstre
 | `imagedef-none` | Do not embed an image definition (provided by `rp2350-riscv-linker`) |
 | `defmt` | `defmt` logging support |
 | `unstable-pac` | Expose the PAC |
+| `crypto-rng` | Register the RP2350 TRNG as the global `hasard-crypto` RNG |
+| `crypto-sha256` | Register the SHA-256 HW accelerator as the global `hasard-crypto` SHA-256 driver |
+| `crypto-hmac-sha256` | Register HMAC-SHA-256 on the SHA-256 HW accelerator (implies `crypto-sha256`) |
 
 You must select exactly one chip feature (`rp235xa` or `rp235xb`).
 
@@ -160,9 +163,12 @@ Select the chip:
 
 ```toml
 [dependencies]
-hasard-rp = { version = "0.9", features = ["rp235xa", "time-driver", "critical-section-impl", "imagedef-none"] }
+hasard-rp = { version = "0.13", features = ["rp235xa", "time-driver", "critical-section-impl", "imagedef-none"] }
 rp2350-riscv-linker = "1.0.0"
 ```
+
+Add `crypto-rng`, `crypto-sha256` and/or `crypto-hmac-sha256` to register the
+RP2350 TRNG and SHA-256 accelerator as `hasard-crypto` global drivers.
 
 Build for the Hazard3 target (`riscv32imac-unknown-none-elf`):
 
@@ -190,6 +196,28 @@ On RISC-V, `bind_interrupts!`-style handlers are resolved through a weak-symbol 
 bound calls a default handler that hangs, so it is noticed. There is no Cortex-M vector table: trap and interrupt dispatch is delegated to the RISC-V runtime.
 Add `"-C", "link-arg=-Tembassy_rp_irq.x"` to the target's `rustflags` in `.cargo/config.toml`,
 alongside the runtime linker scripts. The HAL supplies this script on the linker search path.
+
+### SHA-256, TRNG and `hasard-crypto`
+
+* Direct HAL driver: `hasard_rp::sha256::Sha256::new(p.SHA256)` then
+  `digest(&data) -> [u8; 32]` (one-shot SHA-256 on the RP2350 accelerator).
+* TRNG: `hasard_rp::trng::Trng::new_blocking(p.TRNG, Config::default())` with
+  `blocking_fill_bytes(buf)`.
+* Global `hasard-crypto` drivers: enable `crypto-rng` (TRNG as global RNG),
+  `crypto-sha256` (HW SHA-256 as global SHA-256) or `crypto-hmac-sha256`
+  (HMAC-SHA-256 on the SHA-256 accelerator).
+* The SHA-256 accelerator is out of reset at boot. Do **not** assert its reset
+  from application code while I2C/timer peripherals are active; `hasard-rp`
+  0.13.1 no longer touches `RESETS` in the SHA-256 drivers and `reset()` only
+  modifies the requested peripheral bits.
+
+```toml
+hasard-rp = { version = "0.13.1", features = [
+    "rp235xa", "time-driver", "critical-section-impl", "imagedef-none",
+    "crypto-rng", "crypto-sha256", "crypto-hmac-sha256",
+] }
+hasard-crypto = "0.1.2"
+```
 
 ### Development
 
@@ -262,7 +290,8 @@ hasard-sync = { version = "0.3" }
 * RP2040 has no RISC-V cores and is not supported: use upstream `embassy-rp`.
 * Cortex-M33 (Arm) mode of the RP2350 is not supported: use upstream `embassy-rp`.
 * PSRAM support is not implemented yet.
-* The `embassy-crypto-rng` feature of upstream was removed.
+* The upstream `embassy-crypto-rng` feature was replaced by `crypto-rng`
+  (RP2350 TRNG as global `hasard-crypto` RNG) and the `trng` module.
 * The `pio_programs::st7789v` driver added in 0.8.0 is experimental and has not been validated on hardware yet.
 * 0.8.2 was validated with `cargo check` on `riscv32imac-unknown-none-elf` for both `rp235xa` and `rp235xb` (features `riscv`, `rt`, `time-driver`).
 * The Hazard3 interrupt code was written from the RP2350 datasheet; report odd behaviour in the [issue tracker](https://github.com/jorgeandrecastro/Hasard/issues).

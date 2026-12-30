@@ -1,5 +1,12 @@
 # Changelog
 
+## 0.119.0
+
+### Changed
+
+- Harmonized `pico2-w` templates (`quirky`, `quirky-pio`) on `hasard-rp 0.13.1`
+  and `hasard-cyw43-pio 0.10.1`.
+
 ## 0.118.0
 
 ### Fixed

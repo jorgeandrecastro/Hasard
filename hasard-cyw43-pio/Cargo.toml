@@ -1,6 +1,6 @@
 [package]
 name = "hasard-cyw43-pio"
-version = "0.10.0"
+version = "0.10.1"
 edition = "2024"
 description = "RP2350 RISC-V PIO/SPI transport for the CYW43439 async Wi-Fi driver."
 keywords = ["embedded", "cyw43", "embassy-net", "embedded-hal-async", "wifi"]
@@ -15,7 +15,7 @@ exclude = ["target/", "Cargo.lock"]
 
 [dependencies]
 hasard-cyw43 = { version = "0.8.0", path = "../hasard-cyw43" }
-hasard-rp = "0.11.0"
+hasard-rp = "0.13.1"
 hasard-futures = { version = "0.1.3", path = "../hasard-futures" }
 defmt = { version = "1.0.1", optional = true }
 

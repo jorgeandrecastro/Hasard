@@ -8,6 +8,16 @@ Unofficial, RISC-V-first fork of Embassy's PIO driver for the CYW43 half-duplex 
 RP2350, including the Pico 2 W. It uses `hasard-rp` and `hasard-cyw43`;
 it does not support RP2040 or Arm.
 
+## Version 0.10.1
+
+Version 0.10.1 aligns the `hasard-rp` dependency to 0.13.1 (including the
+targeted `RESETS` and SHA-256 driver fixes). `hasard-cyw43` remains 0.8.0 and
+`hasard-futures` 0.1.3, matching the Pico 2 W templates in `hasard-cli` 0.119.0.
+
+## Version 0.10.0
+
+Version 0.10.0 aligns `hasard-cyw43` to 0.8.0 and `hasard-rp` to 0.11.0.
+
 ## Version 0.9.1
 
 Version 0.9.1 requires `hasard-rp` 0.9.1 and `hasard-cyw43` 0.7.2. It
@@ -74,9 +84,9 @@ Use the matching forked packages together:
 
 ```toml
 [dependencies]
-hasard-cyw43 = { version = "0.7" }
-hasard-cyw43-pio = { version = "0.9" }
-hasard-rp = { version = "0.9", features = ["rp235xa"] }
+hasard-cyw43 = { version = "0.8" }
+hasard-cyw43-pio = { version = "0.10" }
+hasard-rp = { version = "0.13", features = ["rp235xa"] }
 ```
 
 Select `rp235xb` instead for an RP2350B. The current `PioSpi::new` takes
