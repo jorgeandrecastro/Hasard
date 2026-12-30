@@ -6,9 +6,9 @@ Ports (mutually exclusive features):
 - `bl616` (default): BL61x / T-Head E907 (RV32IMAFC, CLIC), 10 ms tick via TIMER0/CLIC
 - `esp32c3`: ESP32-C3 (RV32IMC, SYSTIMER target0), 10 ms tick
 - `gd32vw55x`: GD32VW55x / Nuclei (RV32IMAFC, ECLIC + SysTimer MTIMER), 10 ms tick
-- `rp2350`: RP2350 Hazard3 (RV32IMAC, SIO MTIME/MTIMECMP), 10 ms tick (WIP, build-checked)
+- `rp2350`: RP2350 Hazard3 (RV32IMAC, SIO MTIME/MTIMECMP), 10 ms tick
 
-Status: WIP / not production-ready. Core scheduler smoke is HW-validated for BL61x/ESP32-C3/GD32VW55x (2 tasks + mutex + `sleep/yield` + tick/time progression). RP2350 port is build-checked/template-ready, HW validation pending.
+Status: WIP / not production-ready. Core scheduler smoke is HW-validated for BL61x/ESP32-C3/GD32VW55x/RP2350 Hazard3 (2 tasks + mutex + `sleep/yield` + tick/time progression).
 
 ## What works (HW smoke)
 - Preemptive tick (10 ms, `TICK_HZ=100`) + cooperative `yield_now()`.

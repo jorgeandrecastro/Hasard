@@ -1,5 +1,15 @@
 # Changelog
 
+## 0.111.0
+
+### Added
+
+- `pico2` `rtos-hasard-smoke` template: native `hasard-rtos` (RP2350 Hazard3 SIO MTIME/MTIMECMP tick, no SDK/FreeRTOS) + 2 tasks + mutex counter + GPIO25 LED blink. HW-validated on Pico 2 (Hazard3 RISC-V). Includes `flash.sh` (`picotool` UF2).
+
+### Changed
+
+- Bumped RTOS smoke templates to `hasard-rtos 0.3.0` (adds RP2350 Hazard3 port).
+
 ## 0.110.0
 
 ### Added

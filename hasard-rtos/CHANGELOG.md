@@ -1,0 +1,16 @@
+# Changelog
+
+## 0.3.0
+
+### Added
+
+- `rp2350` port: RP2350 Hazard3 (RV32IMAC) using SIO `MTIME/MTIMECMP` (1 MHz) 10 ms tick, direct `mtvec` + `ecall` yield. HW-validated smoke on Pico 2 (2 tasks + mutex + `sleep/yield` + tick progression + GPIO25 LED blink).
+- `pico2` `rtos-hasard-smoke` template wiring in `hasard-cli` (separate release).
+
+### Changed
+
+- `MAX_TASKS` is now per-port (`bl61x/esp32c3/gd32vw55x=12`, `rp2350=4`).
+
+## 0.2.0
+
+- Multi-port core (BL61x/ESP32-C3/GD32VW55x), time-driver integration, HW-validated smokes.
