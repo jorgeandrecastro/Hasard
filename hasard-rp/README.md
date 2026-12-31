@@ -183,7 +183,12 @@ Enable `low-power-idle` to make the thread executor sleep in low-power idle
 (`h3.block`/`wfe`, with a per-core wake flag so same-core software wakes are not
 missed) instead of the default idle loop (opt-in, default behavior unchanged).
 Hardware smoke test: Pico 2 LED heartbeat + SSD1306 tick incremented by timer and
-same-core `Signal` wake. Power draw was not measured (no oscilloscope/current probe).
+same-core `Signal` wake (also validated with `time-driver-mtime` and with two
+thread executors on both cores). Power draw was not measured (no oscilloscope/current probe).
+
+Limitations: thread-executor idle loop only (not `executor-interrupt`); multicore
+requires tasks local to each core executor (no cross-core wake into a thread
+executor); `time-driver-mtime` is experimental/single-core.
 
 Build for the Hasard target (`riscv32imac-unknown-none-elf`):
 
