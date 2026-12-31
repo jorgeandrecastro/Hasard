@@ -4,8 +4,8 @@
 use hasard_rp as hal;
 use hasard_rp::aon_timer::{self, AonTimer, AlarmWakeMode, ClockSource};
 use hasard_rp::bind_interrupts;
-use hasard_rp::dormant::{self, DormantConfig};
-use hasard_rp::gpio::{Level, Output};
+use hasard_rp::dormant::{self, DormantConfig, WakeSource};
+use hasard_rp::gpio::{Level, Output, Pull};
 use hasard_time::Duration;
 use panic_halt as _;
 use rp2350_riscv_linker as _;
@@ -21,20 +21,41 @@ fn delay_cycles(mut n: u32) {
     }
 }
 
+fn blink(led: &mut Output<'static>, n: u8, on: u32, off: u32) {
+    let mut i = 0;
+    while i < n {
+        led.set_high();
+        delay_cycles(on);
+        led.set_low();
+        delay_cycles(off);
+        i += 1;
+    }
+}
+
 #[riscv_rt::entry]
 fn main() -> ! {
     let p = hal::init(Default::default());
     let mut led = Output::new(p.PIN_25, Level::Low);
 
-    let _wake = dormant::last_swcore_pwrup_source();
+    let wake = dormant::last_swcore_wake_source();
+    // Boot marker: 1 = reset/other, 2 = GPIO wake, 3 = alarm wake.
+    match wake {
+        WakeSource::Alarm => blink(&mut led, 3, 120_000, 120_000),
+        WakeSource::Gpio(_) => blink(&mut led, 2, 120_000, 120_000),
+        _ => blink(&mut led, 1, 300_000, 150_000),
+    }
 
-    // Visible boot marker (wake = reboot).
-    led.set_high();
-    delay_cycles(300_000);
-    led.set_low();
-    delay_cycles(150_000);
+    // GPIO wake (optional): pull BOOTSEL-adjacent user wiring is board-specific,
+    // so default demo uses onboard-run-safe GPIO14 pulled up, wake on low.
+    let _btn = hal::gpio::Input::new(p.PIN_14, Pull::Up);
+    let _gpio_wake = dormant::GpioWake::configure_gpio(
+        0,
+        14,
+        dormant::WakeDirection::LowFalling,
+        dormant::WakeMode::Edge,
+    );
 
-    // Configure AON timer for dormant wake (LPOSC required for DORMANT).
+    // AON timer dormant wake (LPOSC required for DORMANT).
     let mut timer = AonTimer::new(
         p.POWMAN,
         Irqs,
@@ -51,7 +72,6 @@ fn main() -> ! {
     timer.start();
     let _ = timer.set_alarm_after(Duration::from_secs(5));
 
-    // Small settle delay before power transition.
     delay_cycles(100_000);
 
     match dormant::go_dormant(DormantConfig::default()) {

@@ -183,11 +183,44 @@ pub enum DormantError {
     NoWakeSource,
 }
 
+/// Decoded switched-core power-up source.
+#[derive(Debug, Clone, Copy, Eq, PartialEq)]
+#[cfg_attr(feature = "defmt", derive(defmt::Format))]
+pub enum WakeSource {
+    /// Chip reset / unknown encoding.
+    ChipReset,
+    /// POWMAN GPIO wake slot 0..=3.
+    Gpio(u8),
+    /// Coresight power-up request.
+    Coresight,
+    /// AON timer alarm.
+    Alarm,
+    /// Other/unrecognized raw value.
+    Other(u8),
+}
+
+impl From<u8> for WakeSource {
+    fn from(v: u8) -> Self {
+        match v {
+            0 => Self::ChipReset,
+            1..=4 => Self::Gpio(v - 1),
+            5 => Self::Coresight,
+            6 => Self::Alarm,
+            _ => Self::Other(v),
+        }
+    }
+}
+
 /// Returns the last switched-core power-up source value.
 ///
 /// Values (from RP2350 POWMAN): 0=chip reset, 1..4=pwrup0..3, 5=coresight, 6=alarm.
 pub fn last_swcore_pwrup_source() -> u8 {
-    pac::POWMAN.last_swcore_pwrup().read().0 as u8
+    pac::POWMAN.last_swcore_pwrup().read().last_swcore_pwrup()
+}
+
+/// Returns the decoded last switched-core power-up source.
+pub fn last_swcore_wake_source() -> WakeSource {
+    WakeSource::from(last_swcore_pwrup_source())
 }
 
 /// Returns the current POWMAN power-up request state value.
