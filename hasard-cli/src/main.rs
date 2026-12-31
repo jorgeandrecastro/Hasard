@@ -113,6 +113,8 @@ enum Example {
     DeepSleepAlarm,
     #[value(name = "deep-sleep-resume")]
     DeepSleepResume,
+    #[value(name = "pio-uart")]
+    PioUart,
     #[value(name = "adc1-dma")]
     Adc1Dma,
     #[value(name = "spi1-loopback")]
@@ -2178,6 +2180,23 @@ fn generate_project(args: NewArgs) -> Result<(), Box<dyn Error>> {
                 ),
             ],
         ),
+        (Chip::Pico2, Example::PioUart) => (
+            "pico2",
+            "pio-uart",
+            vec![
+                (
+                    "Cargo.toml",
+                    include_str!("../templates/pico2/pio-uart/Cargo.toml.template"),
+                ),
+                ("README.md", include_str!("../templates/pico2/pio-uart/README.md")),
+                (
+                    ".cargo/config.toml",
+                    include_str!("../templates/pico2/pio-uart/cargo-config.toml"),
+                ),
+                ("src/main.rs", include_str!("../templates/pico2/pio-uart/src/main.rs")),
+                ("flash.sh", include_str!("../templates/pico2/pio-uart/flash.sh")),
+            ],
+        ),
         (Chip::Pico2, Example::RtosHasardSmoke) => (
             "pico2",
             "rtos-hasard-smoke",
@@ -2618,7 +2637,7 @@ fn generate_project(args: NewArgs) -> Result<(), Box<dyn Error>> {
             .into());
         }
         (Chip::Pico2, _) => {
-            return Err(io::Error::new(io::ErrorKind::InvalidInput, "pico2 supports only the quirky, sha256, trng, rng, hmac-sha256, crypto, otp-crypto, low-power-idle, multicore-low-power, deep-sleep, deep-sleep-alarm, deep-sleep-resume and rtos-hasard-smoke examples").into());
+            return Err(io::Error::new(io::ErrorKind::InvalidInput, "pico2 supports only the quirky, sha256, trng, rng, hmac-sha256, crypto, otp-crypto, low-power-idle, multicore-low-power, deep-sleep, deep-sleep-alarm, deep-sleep-resume, pio-uart and rtos-hasard-smoke examples").into());
         }
         (Chip::Pico2W, _) => {
             return Err(io::Error::new(
@@ -2683,6 +2702,14 @@ fn generate_project(args: NewArgs) -> Result<(), Box<dyn Error>> {
             return Err(io::Error::new(
                 io::ErrorKind::InvalidInput,
                 "deep-sleep-resume is currently available for pico2 only",
+            )
+            .into());
+        }
+
+        (_, Example::PioUart) => {
+            return Err(io::Error::new(
+                io::ErrorKind::InvalidInput,
+                "pio-uart is currently available for pico2 only",
             )
             .into());
         }
@@ -2860,6 +2887,7 @@ fn generate_project(args: NewArgs) -> Result<(), Box<dyn Error>> {
             (Chip::Pico2, Example::DeepSleep) => include_str!("../templates/pico2/deep-sleep/flash.sh"),
             (Chip::Pico2, Example::DeepSleepAlarm) => include_str!("../templates/pico2/deep-sleep-alarm/flash.sh"),
             (Chip::Pico2, Example::DeepSleepResume) => include_str!("../templates/pico2/deep-sleep-resume/flash.sh"),
+            (Chip::Pico2, Example::PioUart) => include_str!("../templates/pico2/pio-uart/flash.sh"),
             (Chip::Pico2, _) => include_str!("../templates/pico2/flash.sh"),
             (Chip::Pico2W, Example::QuirkyPio) => include_str!("../templates/pico2-w/quirky-pio/flash.sh"),
             _ => include_str!("../templates/pico2-w/quirky/flash.sh"),

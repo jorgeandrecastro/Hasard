@@ -44,7 +44,7 @@ port for the Beken BK7238; this port is separate from the RISC-V async stack.
 
 | Platform | Target | Main packages | Current status |
 |---|---|---|---|
-| RP235x: Pico 2 / Pico 2 W | RP2350 Hasard, RV32IMAC with B extension | [`hasard-rp`](hasard-rp/), [`hasard-rp-pac`](hasard-rp-pac/) | HAL 0.14.2 / PAC 0.4.1; hardware-tested (incl. SHA-256, TRNG, crypto, OTP crypto) |
+| RP235x: Pico 2 / Pico 2 W | RP2350 Hasard, RV32IMAC with B extension | [`hasard-rp`](hasard-rp/), [`hasard-rp-pac`](hasard-rp-pac/) | HAL 0.15.2 / PAC 0.4.1; hardware-tested (incl. SHA-256, TRNG, crypto, OTP crypto, low-power/dormant) |
 | ESP32-C3 | RV32IMC | [`hasard-esp32-c3-hal`](hasard-esp32-c3-hal/) | HAL 0.26.0; GPIO, I2C, UART, SPI, ADC, LEDC, timers, WDT, eFuse and crypto validation |
 | Bouffalo Lab BL616 / BL618 | T-Head E907, RV32IMAFC, CLIC | [`hasard-bl61x-pac`](hasard-bl61x-pac/), [`hasard-bl61x-hal`](hasard-bl61x-hal/) | PAC 0.4.0 / HAL 0.26.0; peripherals, CLIC, crypto and SDK/FreeRTOS integrations |
 | GD32VW553 | Nuclei N307, RV32IMAFC | [`hasard-gd32vw553-pac`](hasard-gd32vw553-pac/), [`hasard-gd32vw553-hal`](hasard-gd32vw553-hal/) | PAC 0.1.4 / HAL 0.18.1; hardware-tested I2C, UART, GPIO, SPI/DMA, timers, ADC and TRNG |

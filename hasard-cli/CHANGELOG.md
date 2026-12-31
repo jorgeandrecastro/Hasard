@@ -1,5 +1,15 @@
 # Changelog
 
+## 0.124.8 - 2026-12-30
+
+### Added
+
+- Pico 2 `pio-uart` template (general PIO0 UART 115200, GP0 TX / GP1 RX, loopback test with SSD1306 status).
+
+### Changed
+
+- Bumped Pico 2 templates to `hasard-rp 0.15.2`.
+
 ## 0.124.7 - 2026-12-30
 
 ### Added

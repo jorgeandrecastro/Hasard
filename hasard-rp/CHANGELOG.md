@@ -1,5 +1,11 @@
 # Changelog for hasard-rp
 
+## 0.15.2 - 2026-12-30
+
+### Fixed
+
+- Removed unused dormant alarm/pwrup helper functions (clippy clean).
+
 ## 0.15.1 - 2026-12-30
 
 ### Added

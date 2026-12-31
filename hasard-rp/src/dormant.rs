@@ -272,24 +272,6 @@ fn has_enabled_wake_source() -> bool {
     false
 }
 
-fn disable_alarm() {
-    let powman = pac::POWMAN;
-    powman.timer().modify(|w| {
-        w.0 = (w.0 & 0x0000_FFFF) | POWMAN_PASSWORD;
-        w.set_alarm_enab(false);
-    });
-    powman.intr().write(|w| {
-        w.0 = POWMAN_PASSWORD;
-        w.set_timer(true);
-    });
-}
-
-fn disable_all_pwrup_sources() {
-    for i in 0..4 {
-        disable_gpio_wake(i);
-    }
-}
-
 /// Enter RP2350 POWMAN dormant/deep-sleep (switched-core power down).
 ///
 /// This requests a POWMAN state transition that powers down the switched core.
