@@ -1,5 +1,15 @@
 # Changelog
 
+## 0.124.4 - 2026-12-30
+
+### Added
+
+- Pico 2 `deep-sleep` template (`hasard-cli new ... --chip pico2 --example deep-sleep`) for RP2350 POWMAN dormant smoke test (AON timer wake, reboot-on-wake).
+
+### Changed
+
+- Bumped Pico 2 templates to `hasard-rp 0.14.3`.
+
 ## 0.124.3 - 2026-12-30
 
 ### Fixed

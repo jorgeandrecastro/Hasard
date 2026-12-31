@@ -4,7 +4,7 @@ version = "0.1.0"
 edition = "2024"
 
 [dependencies]
-hasard-rp = { version = "0.14.2", features = ["rp235xa", "time-driver", "critical-section-impl", "imagedef-none", "crypto-rng", "crypto-sha256", "crypto-hmac-sha256"] }
+hasard-rp = { version = "0.14.3", features = ["rp235xa", "time-driver", "critical-section-impl", "imagedef-none", "crypto-rng", "crypto-sha256", "crypto-hmac-sha256"] }
 hasard-crypto = "0.1.2"
 hasard-crypto-rustcrypto = { version = "0.1.2", default-features = false, features = ["hasard-crypto-aes128-gcm"] }
 hasard-executor = { version = "0.6.0", features = ["platform-riscv32", "executor-thread"] }

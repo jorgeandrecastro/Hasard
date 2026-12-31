@@ -1,0 +1,22 @@
+[package]
+name = "{{project-name}}"
+version = "0.1.0"
+edition = "2024"
+
+[dependencies]
+hasard-rp = { version = "0.14.3", features = ["rp235xa", "time-driver", "critical-section-impl", "unstable-pac", "imagedef-none"] }
+hasard-time = "0.5.3"
+panic-halt = "1.0"
+riscv-rt = "0.18"
+rp2350-riscv-linker = "1.0"
+
+[[bin]]
+name = "{{project-name}}"
+path = "src/main.rs"
+
+[profile.release]
+opt-level = "z"
+lto = true
+codegen-units = 1
+panic = "abort"
+strip = true

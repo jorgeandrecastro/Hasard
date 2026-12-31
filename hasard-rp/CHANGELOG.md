@@ -1,5 +1,15 @@
 # Changelog for hasard-rp
 
+## 0.14.3 - 2026-12-30
+
+### Added
+
+- `dormant` module (RP2350 POWMAN, level-2 deep sleep): configure GPIO/QSPI
+  wake sources (`GpioWake`, slot 0..3), read wake source state, and request
+  switched-core dormant power-down via `go_dormant()` with SRAM/XIP retention
+  options. Wake restarts via normal boot flow (no resume). AON timer dormant
+  wake uses existing `aon_timer` `AlarmWakeMode::DormantOnly/Both` (LPOSC).
+
 ## 0.14.2 - 2026-12-30
 
 ### Fixed

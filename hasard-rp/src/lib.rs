@@ -38,6 +38,8 @@ pub mod block;
 pub mod bootsel;
 pub mod clocks;
 pub mod dma;
+#[cfg(feature = "_rp235x")]
+pub mod dormant;
 #[cfg(any(feature = "executor-thread", feature = "executor-interrupt"))]
 pub mod executor;
 pub mod flash;
