@@ -95,7 +95,7 @@ The CLI is the fastest way to obtain a complete, target-specific project:
 | `esp32-c3` | displays, LD2410C radar, ADC1, LEDC PWM, GPIO IRQ, temperature, RNG, timer, SHA-256 and native RTOS smoke |
 | `bl616` | displays, radar, GPIO/PWM/ADC, TRNG, SHA-256, AES-128, combined crypto, FreeRTOS, native RTOS smoke/sync/crypto/async-timer/executor and WiFi SDK paths |
 | `gd32vw553` | displays, async I/O, DMA, PWM, watchdog, ADC, timer capture, TRNG and native RTOS smoke |
-| `pico2` | Quirky SSD1306 example |
+| `pico2` | Quirky SSD1306, SHA-256/TRNG/RNG/HMAC/crypto/OTP, low-power idle, multicore low-power, POWMAN dormant deep-sleep (alarm/GPIO/resume POC), PIO UART and native RTOS smoke |
 | `pico2-w` | Quirky, CYW43 PIO and ESP-NOW examples |
 | `bk7238` | Quirky SSD1306 example |
 | `ch32v203c8t6` | I2C and UART IRQ/DMA, displays, sensors, ADC, SPI, PWM, watchdog, CRC and timer capture |
@@ -112,6 +112,18 @@ Generated projects include:
 - a flash script when the board/toolchain supports it.
 
 ## Platform notes
+
+### RP235x (Pico 2 / Pico 2 W)
+
+`hasard-rp` 0.15.2 provides blocking and async peripheral drivers, PIO, DMA,
+USB, multicore and CYW43 integration. RP2350-specific additions include
+opt-in `low-power-idle` (Hazard3 `wfe`/`sev` thread-executor idle, same-core
+wake-safe) and opt-in `dormant` POWMAN deep sleep (reboot-on-wake; alarm/GPIO
+wake; retained scratch resume POC). Dormant is experimental and not
+power-measured; no CPU/peripheral context resume.
+
+See [`hasard-rp/README.md`](hasard-rp/README.md) and
+[`hasard-rp/CHANGELOG.md`](hasard-rp/CHANGELOG.md).
 
 ### ESP32-C3
 
@@ -249,12 +261,12 @@ versions of the shared dependencies.
 ## Published versions
 
 The versions below reflect the checked-in package manifests and local release
-state on 2026-12-30. Crates are versioned independently.
+state on 2026-12-31. Crates are versioned independently.
 
 | Area | Packages |
 |---|---|
-| Platforms | `hasard-rp` 0.14.2, `hasard-rp-pac` 0.4.1; `hasard-esp32-c3-hal` 0.26.0; `hasard-bl61x-pac` 0.4.0, `hasard-bl61x-hal` 0.26.0; `hasard-gd32vw553-pac` 0.1.4, `hasard-gd32vw553-hal` 0.18.1; `hasard-ch32` 0.21.0 |
-| CLI | `hasard-cli` 0.124.7 |
+| Platforms | `hasard-rp` 0.15.2, `hasard-rp-pac` 0.4.1; `hasard-esp32-c3-hal` 0.26.0; `hasard-bl61x-pac` 0.4.0, `hasard-bl61x-hal` 0.26.0; `hasard-gd32vw553-pac` 0.1.4, `hasard-gd32vw553-hal` 0.18.1; `hasard-ch32` 0.21.0 |
+| CLI | `hasard-cli` 0.124.9 |
 | BK7238 | `hasard-bk7238-pac` 0.1.0, `hasard-bk7238-hal` 0.2.1 |
 | Core | `hasard-executor` 0.6.0, `hasard-time` 0.5.3, `hasard-sync` 0.3.2, `hasard-futures` 0.1.3 |
 | RTOS | `hasard-rtos` 0.4.2 |
