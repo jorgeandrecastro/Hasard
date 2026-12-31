@@ -3,7 +3,8 @@
 Minimal RP2350 deep-sleep example using POWMAN switched-core power-down.
 
 - boots and reads last switched-core wake source
-- LED boot marker: 1 blink = reset/other, 2 = GPIO wake, 3 = AON alarm wake
+- LED marker: 1 blink = reset/other, 2 = GPIO wake, 3 = AON alarm wake
+- shows debug info on SSD1306 (I2C0, SDA=GP4, SCL=GP5): raw/decoded wake source, `current_pwrup_req`, GPIO14 level
 - configures GPIO wake on `GPIO14` (pull-up, falling edge, POWMAN slot 0)
 - programs AON timer alarm (LPOSC, dormant wake) for 5 seconds
 - enters dormant (switched core powers down; SRAM retained by default)
@@ -26,8 +27,8 @@ probe-rs download --chip RP235x --protocol swd target/riscv32imac-unknown-none-e
 ## GPIO wake test
 
 `GPIO14` is configured as wake source (pull-up, falling edge). To wake early,
-momentarily connect `GPIO14` to `GND` during dormant sleep. The next boot should
-show the GPIO wake marker (2 blinks), then re-enter dormant.
+momentarily connect `GPIO14` to `GND` during dormant sleep. After reboot the
+OLED/LED should show the GPIO wake marker (2 blinks), then re-enter dormant.
 
 Notes:
 - Requires `--features rp235xa`.
