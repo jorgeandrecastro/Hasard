@@ -163,7 +163,7 @@ supports the Arm cores. This fork targets **only** the Hasard cores; use upstrea
 | `crypto-rng` | Register the RP2350 TRNG as the global `hasard-crypto` RNG |
 | `crypto-sha256` | Register the SHA-256 HW accelerator as the global `hasard-crypto` SHA-256 driver |
 | `crypto-hmac-sha256` | Register HMAC-SHA-256 on the SHA-256 HW accelerator (implies `crypto-sha256`) |
-| `low-power-idle` | Execute `WFI` in the thread executor idle loop (opt-in, default off; blinky smoke-tested on Pico 2, no current measurement) |
+| `low-power-idle` | Low-power thread-executor idle (`h3.block/wfe` + wake flag, opt-in, default off; LED+OLED smoke-tested on Pico 2, no current measurement) |
 
 You must select exactly one chip feature (`rp235xa` or `rp235xb`).
 
@@ -179,10 +179,11 @@ rp2350-riscv-linker = "1.0.0"
 
 Add `crypto-rng`, `crypto-sha256` and/or `crypto-hmac-sha256` to register the
 RP2350 TRNG and SHA-256 accelerator as `hasard-crypto` global drivers.
-Enable `low-power-idle` to make the thread executor wait in `WFI` instead of
-the default Hasard `h3.block` idle (opt-in, keeps existing behavior by default).
-Hardware smoke test: regular LED heartbeat on Pico 2 (timer wakeups work). Power
-draw was not measured (no oscilloscope/current probe).
+Enable `low-power-idle` to make the thread executor sleep in low-power idle
+(`h3.block`/`wfe`, with a per-core wake flag so same-core software wakes are not
+missed) instead of the default idle loop (opt-in, default behavior unchanged).
+Hardware smoke test: Pico 2 LED heartbeat + SSD1306 tick incremented by timer and
+same-core `Signal` wake. Power draw was not measured (no oscilloscope/current probe).
 
 Build for the Hasard target (`riscv32imac-unknown-none-elf`):
 

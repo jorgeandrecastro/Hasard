@@ -1,5 +1,12 @@
 # Changelog
 
+## Unreleased
+
+### Changed
+
+- Updated `pico2` low-power-idle template (LED + SSD1306 + same-core `Signal` wake validation).
+- Bumped Pico 2/Pico 2 W templates to `hasard-rp 0.14.1`.
+
 ## 0.124.1 - 2026-12-30
 
 ### Fixed

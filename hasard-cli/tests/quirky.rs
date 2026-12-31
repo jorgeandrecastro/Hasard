@@ -740,7 +740,7 @@ fn pico_templates_use_compatible_rp_dependencies() {
             .unwrap();
         assert!(output.status.success(), "{}", String::from_utf8_lossy(&output.stderr));
         let manifest = fs::read_to_string(dir.join(name).join("Cargo.toml")).unwrap();
-        assert!(manifest.contains("hasard-rp = { version = \"0.14.0\""));
+        assert!(manifest.contains("hasard-rp = { version = \"0.14.1\""));
         if example != "rtos-hasard-smoke" {
             assert!(manifest.contains("hasard-executor = { version = \"0.6.0\""));
         }

@@ -1,5 +1,19 @@
 # Changelog for hasard-rp
 
+## 0.14.1 - 2026-12-30
+
+### Fixed
+
+- `low-power-idle`: fixed same-core software wake race in thread executor by
+  using a per-core pending flag around `h3.block` (`wfe`) sleep; timer/IRQ
+  wakeups unchanged.
+
+### Notes
+
+- Hardware smoke-tested on Pico 2 (RP2350): LED heartbeat stays regular and
+  SSD1306 `tick` counter increments from both timer and same-core `Signal` wake.
+  No oscilloscope/current measurement was performed.
+
 ## 0.14.0 - 2026-12-30
 
 ### Added

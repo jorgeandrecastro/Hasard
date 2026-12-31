@@ -10,6 +10,12 @@
 //!
 //! `#[hasard_executor::main(executor = "hasard_rp::executor::Executor", entry = "riscv_rt::entry")]`
 
+#[cfg(all(feature = "executor-thread", feature = "low-power-idle"))]
+static SIGNAL_WORK_THREAD_MODE: [core::sync::atomic::AtomicBool; 2] = [
+    core::sync::atomic::AtomicBool::new(false),
+    core::sync::atomic::AtomicBool::new(false),
+];
+
 #[cfg(any(feature = "executor-thread", feature = "executor-interrupt"))]
 struct RpPender;
 
@@ -28,8 +34,10 @@ impl hasard_executor::pender::Pender for RpPender {
             #[cfg(feature = "executor-thread")]
             // Try to make Rust optimize the branching away if we only use thread mode.
             if !cfg!(feature = "executor-interrupt") || context == THREAD_PENDER {
+                #[cfg(feature = "low-power-idle")]
+                SIGNAL_WORK_THREAD_MODE[crate::multicore::current_core() as usize]
+                    .store(true, core::sync::atomic::Ordering::Release);
                 crate::cpu::sev();
-                return;
             }
 
             #[cfg(feature = "executor-interrupt")]
@@ -71,6 +79,7 @@ mod thread {
 
     impl Executor {
         /// Create a new Executor.
+        #[allow(clippy::new_without_default)]
         pub fn new() -> Self {
             Self {
                 inner: raw::Executor::new(THREAD_PENDER as *mut ()),
@@ -103,12 +112,20 @@ mod thread {
                 unsafe {
                     self.inner.poll();
                     hasard_executor::trace_idle();
-                    // Default: Hasard `h3.block` (wfe), paired with `h3.unblock` (sev)
-                    // from the thread pender.
-                    // low-power-idle: standard RISC-V `WFI` (opt-in). Timer/IRQ wakes work
-                    // normally; same-core thread wakes also issue `sev` from the pender.
                     #[cfg(feature = "low-power-idle")]
-                    crate::cpu::wfi();
+                    {
+                        let core = crate::multicore::current_core() as usize;
+                        if super::SIGNAL_WORK_THREAD_MODE[core].swap(false, core::sync::atomic::Ordering::Acquire) {
+                            continue;
+                        }
+                        // Re-check before sleeping: closes race with a same-core pend.
+                        if super::SIGNAL_WORK_THREAD_MODE[core].load(core::sync::atomic::Ordering::Acquire) {
+                            continue;
+                        }
+                        // `h3.block` (wfe) sleeps until `sev()`/interrupt. Pender issues `sev()`
+                        // and sets the signal flag, so same-core software wakes are reliable.
+                        crate::cpu::wfe();
+                    }
                     #[cfg(not(feature = "low-power-idle"))]
                     crate::cpu::wfe();
                 };
