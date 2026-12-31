@@ -60,7 +60,8 @@ fn blink(led: &mut Output<'static>, n: u8, on_ms: u64, off_ms: u64) {
 }
 
 fn cortex_delay_ms(ms: u64) {
-    let mut n = (ms as u32).saturating_mul(8_000);
+    // crude busy delay (~ms at 150MHz, release build)
+    let mut n = (ms as u32).saturating_mul(150_000);
     while n != 0 {
         core::hint::spin_loop();
         n -= 1;
@@ -87,9 +88,9 @@ async fn main(_spawner: Spawner) {
     let pwrup_req = dormant::current_pwrup_req();
 
     match wake {
-        WakeSource::Alarm => blink(&mut led, 3, 120, 120),
-        WakeSource::Gpio(_) => blink(&mut led, 2, 120, 120),
-        _ => blink(&mut led, 1, 300, 150),
+        WakeSource::Alarm => blink(&mut led, 3, 200, 200),
+        WakeSource::Gpio(_) => blink(&mut led, 2, 200, 200),
+        _ => blink(&mut led, 1, 400, 200),
     }
 
     // GPIO wake input: GPIO14 pull-up, wake when low (connect to GND).

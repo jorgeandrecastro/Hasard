@@ -1,5 +1,15 @@
 # Changelog
 
+## 0.124.6 - 2026-12-30
+
+### Added
+
+- Pico 2 `deep-sleep-alarm` template (AON timer dormant wake only, no GPIO wake).
+
+### Fixed
+
+- Pico 2 deep-sleep templates: visible LED boot/wake blink timing.
+
 ## 0.124.5 - 2026-12-30
 
 ### Changed

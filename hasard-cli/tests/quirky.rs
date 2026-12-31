@@ -928,7 +928,7 @@ fn generates_pico2_quirky_and_rejects_other_examples() {
             .output()
             .unwrap();
         assert!(!output.status.success());
-        assert!(String::from_utf8_lossy(&output.stderr).contains("pico2 supports only the quirky, sha256, trng, rng, hmac-sha256, crypto, otp-crypto, low-power-idle, multicore-low-power, deep-sleep and rtos-hasard-smoke examples"));
+        assert!(String::from_utf8_lossy(&output.stderr).contains("pico2 supports only the quirky, sha256, trng, rng, hmac-sha256, crypto, otp-crypto, low-power-idle, multicore-low-power, deep-sleep, deep-sleep-alarm and rtos-hasard-smoke examples"));
         assert!(!dir.join("unsupported").exists());
     }
     fs::remove_dir_all(dir).unwrap();
