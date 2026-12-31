@@ -1919,10 +1919,7 @@ fn generate_project(args: NewArgs) -> Result<(), Box<dyn Error>> {
                     "Cargo.toml",
                     include_str!("../templates/bl616/rtos-executor/Cargo.toml.template"),
                 ),
-                (
-                    "README.md",
-                    include_str!("../templates/bl616/rtos-executor/README.md"),
-                ),
+                ("README.md", include_str!("../templates/bl616/rtos-executor/README.md")),
                 (
                     ".cargo/config.toml",
                     include_str!("../templates/bl616/rtos-executor/.cargo/config.toml"),
@@ -2020,10 +2017,7 @@ fn generate_project(args: NewArgs) -> Result<(), Box<dyn Error>> {
             "pico2",
             "rng",
             vec![
-                (
-                    "Cargo.toml",
-                    include_str!("../templates/pico2/rng/Cargo.toml.template"),
-                ),
+                ("Cargo.toml", include_str!("../templates/pico2/rng/Cargo.toml.template")),
                 ("README.md", include_str!("../templates/pico2/rng/README.md")),
                 (
                     ".cargo/config.toml",
@@ -2046,7 +2040,10 @@ fn generate_project(args: NewArgs) -> Result<(), Box<dyn Error>> {
                     ".cargo/config.toml",
                     include_str!("../templates/pico2/hmac-sha256/cargo-config.toml"),
                 ),
-                ("src/main.rs", include_str!("../templates/pico2/hmac-sha256/src/main.rs")),
+                (
+                    "src/main.rs",
+                    include_str!("../templates/pico2/hmac-sha256/src/main.rs"),
+                ),
                 ("flash.sh", include_str!("../templates/pico2/hmac-sha256/flash.sh")),
             ],
         ),
@@ -2080,7 +2077,10 @@ fn generate_project(args: NewArgs) -> Result<(), Box<dyn Error>> {
                     ".cargo/config.toml",
                     include_str!("../templates/pico2/low-power-idle/cargo-config.toml"),
                 ),
-                ("src/main.rs", include_str!("../templates/pico2/low-power-idle/src/main.rs")),
+                (
+                    "src/main.rs",
+                    include_str!("../templates/pico2/low-power-idle/src/main.rs"),
+                ),
                 ("flash.sh", include_str!("../templates/pico2/low-power-idle/flash.sh")),
             ],
         ),
@@ -2092,13 +2092,22 @@ fn generate_project(args: NewArgs) -> Result<(), Box<dyn Error>> {
                     "Cargo.toml",
                     include_str!("../templates/pico2/multicore-low-power/Cargo.toml.template"),
                 ),
-                ("README.md", include_str!("../templates/pico2/multicore-low-power/README.md")),
+                (
+                    "README.md",
+                    include_str!("../templates/pico2/multicore-low-power/README.md"),
+                ),
                 (
                     ".cargo/config.toml",
                     include_str!("../templates/pico2/multicore-low-power/cargo-config.toml"),
                 ),
-                ("src/main.rs", include_str!("../templates/pico2/multicore-low-power/src/main.rs")),
-                ("flash.sh", include_str!("../templates/pico2/multicore-low-power/flash.sh")),
+                (
+                    "src/main.rs",
+                    include_str!("../templates/pico2/multicore-low-power/src/main.rs"),
+                ),
+                (
+                    "flash.sh",
+                    include_str!("../templates/pico2/multicore-low-power/flash.sh"),
+                ),
             ],
         ),
         (Chip::Pico2, Example::DeepSleep) => (
@@ -2126,12 +2135,18 @@ fn generate_project(args: NewArgs) -> Result<(), Box<dyn Error>> {
                     "Cargo.toml",
                     include_str!("../templates/pico2/deep-sleep-alarm/Cargo.toml.template"),
                 ),
-                ("README.md", include_str!("../templates/pico2/deep-sleep-alarm/README.md")),
+                (
+                    "README.md",
+                    include_str!("../templates/pico2/deep-sleep-alarm/README.md"),
+                ),
                 (
                     ".cargo/config.toml",
                     include_str!("../templates/pico2/deep-sleep-alarm/cargo-config.toml"),
                 ),
-                ("src/main.rs", include_str!("../templates/pico2/deep-sleep-alarm/src/main.rs")),
+                (
+                    "src/main.rs",
+                    include_str!("../templates/pico2/deep-sleep-alarm/src/main.rs"),
+                ),
                 ("flash.sh", include_str!("../templates/pico2/deep-sleep-alarm/flash.sh")),
             ],
         ),
@@ -2143,7 +2158,10 @@ fn generate_project(args: NewArgs) -> Result<(), Box<dyn Error>> {
                     "Cargo.toml",
                     include_str!("../templates/pico2/rtos-hasard-smoke/Cargo.toml.template"),
                 ),
-                ("README.md", include_str!("../templates/pico2/rtos-hasard-smoke/README.md")),
+                (
+                    "README.md",
+                    include_str!("../templates/pico2/rtos-hasard-smoke/README.md"),
+                ),
                 (
                     ".cargo/config.toml",
                     include_str!("../templates/pico2/rtos-hasard-smoke/cargo-config.toml"),
@@ -2152,7 +2170,10 @@ fn generate_project(args: NewArgs) -> Result<(), Box<dyn Error>> {
                     "src/main.rs",
                     include_str!("../templates/pico2/rtos-hasard-smoke/src/main.rs.template"),
                 ),
-                ("flash.sh", include_str!("../templates/pico2/rtos-hasard-smoke/flash.sh")),
+                (
+                    "flash.sh",
+                    include_str!("../templates/pico2/rtos-hasard-smoke/flash.sh"),
+                ),
             ],
         ),
         (Chip::Pico2W, Example::QuirkyPio) => (
@@ -2486,8 +2507,7 @@ fn generate_project(args: NewArgs) -> Result<(), Box<dyn Error>> {
             )
             .into());
         }
-        (Chip::Pico2W, Example::RtosHasardSmoke)
-        | (Chip::Ch32v203c8t6, Example::RtosHasardSmoke) => {
+        (Chip::Pico2W, Example::RtosHasardSmoke) | (Chip::Ch32v203c8t6, Example::RtosHasardSmoke) => {
             return Err(io::Error::new(
                 io::ErrorKind::InvalidInput,
                 "rtos-hasard-smoke is only available for bl616, esp32-c3, gd32vw553 and pico2",
@@ -2518,11 +2538,9 @@ fn generate_project(args: NewArgs) -> Result<(), Box<dyn Error>> {
         | (Chip::Pico2, Example::RtosExecutor)
         | (Chip::Pico2W, Example::RtosExecutor)
         | (Chip::Ch32v203c8t6, Example::RtosExecutor) => {
-            return Err(io::Error::new(
-                io::ErrorKind::InvalidInput,
-                "rtos-executor is only available for bl616",
-            )
-            .into());
+            return Err(
+                io::Error::new(io::ErrorKind::InvalidInput, "rtos-executor is only available for bl616").into(),
+            );
         }
         (Chip::Esp32C3, Example::WifiSdkRust)
         | (Chip::Pico2, Example::WifiSdkRust)
@@ -2801,7 +2819,9 @@ fn generate_project(args: NewArgs) -> Result<(), Box<dyn Error>> {
             (Chip::Pico2, Example::HmacSha256) => include_str!("../templates/pico2/hmac-sha256/flash.sh"),
             (Chip::Pico2, Example::OtpCrypto) => include_str!("../templates/pico2/otp-crypto/flash.sh"),
             (Chip::Pico2, Example::LowPowerIdle) => include_str!("../templates/pico2/low-power-idle/flash.sh"),
-            (Chip::Pico2, Example::MulticoreLowPower) => include_str!("../templates/pico2/multicore-low-power/flash.sh"),
+            (Chip::Pico2, Example::MulticoreLowPower) => {
+                include_str!("../templates/pico2/multicore-low-power/flash.sh")
+            }
             (Chip::Pico2, Example::DeepSleep) => include_str!("../templates/pico2/deep-sleep/flash.sh"),
             (Chip::Pico2, Example::DeepSleepAlarm) => include_str!("../templates/pico2/deep-sleep-alarm/flash.sh"),
             (Chip::Pico2, _) => include_str!("../templates/pico2/flash.sh"),

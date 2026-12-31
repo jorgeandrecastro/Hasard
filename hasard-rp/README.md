@@ -49,6 +49,11 @@ GPIO/AON-timer wake sources. Wake restarts through normal boot flow (no
 resume). Functional smoke-tested, but **not validated with
 oscilloscope/current measurement**.
 
+Wake mode note (GPIO): `Level` wakes while the pin is already in the selected
+level (but `go_dormant()` refuses if a wake is already pending; release/re-arm
+first). `Edge` wakes only on a transition, so holding the pin low before
+dormant entry will not wake by itself.
+
 ## Version 0.13.3
 
 Documents secure OTP key storage: the `otp` module read/write helpers, the first

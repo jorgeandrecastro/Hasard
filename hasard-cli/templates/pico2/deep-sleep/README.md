@@ -30,6 +30,10 @@ probe-rs download --chip RP235x --protocol swd target/riscv32imac-unknown-none-e
 momentarily connect `GPIO14` to `GND` during dormant sleep. After reboot the
 OLED/LED should show the GPIO wake marker (2 blinks), then re-enter dormant.
 
+Wake mode note: this template uses level-low wake and waits for GPIO14 release
+before arming it. Edge-low wake only triggers on a falling transition (holding
+GPIO14 low before dormant entry will not create an edge).
+
 Notes:
 - Requires `--features rp235xa`.
 - For dormant wake from AON timer, the timer must use LPOSC.
