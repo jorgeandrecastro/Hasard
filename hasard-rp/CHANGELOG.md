@@ -1,5 +1,12 @@
 # Changelog for hasard-rp
 
+## 0.15.3 - 2026-12-31
+
+### Fixed
+
+- `dormant::go_dormant()`: detect rejected POWMAN requests (`bad_sw_req` / `bad_hw_req` / `req_ignored` / `pwrup_while_waiting`) and return `RequestRejected` instead of looping silently.
+- `dormant::current_pwrup_req()`: read typed `current_pwrup_req` field.
+
 ## 0.15.2 - 2026-12-30
 
 ### Fixed

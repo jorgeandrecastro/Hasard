@@ -255,7 +255,7 @@ pub fn last_swcore_wake_source() -> WakeSource {
 
 /// Returns the current POWMAN power-up request state value.
 pub fn current_pwrup_req() -> u8 {
-    pac::POWMAN.current_pwrup_req().read().0 as u8
+    pac::POWMAN.current_pwrup_req().read().current_pwrup_req()
 }
 
 fn has_enabled_wake_source() -> bool {
@@ -333,7 +333,13 @@ pub fn go_dormant(config: DormantConfig) -> Result<core::convert::Infallible, Do
         w.set_req(req);
     });
 
-    // Wait for the power-state machine to accept/complete the transition.
+    // Detect an immediately-rejected request (bad transition / pending pwrup race).
+    let st = powman.state().read();
+    if st.bad_sw_req() || st.bad_hw_req() || st.req_ignored() || st.pwrup_while_waiting() {
+        return Err(DormantError::RequestRejected);
+    }
+
+    // Wait for the power-state machine to complete the transition.
     // If SWCORE is powered down this will not continue executing.
     loop {
         crate::cpu::wfi();
