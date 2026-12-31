@@ -731,7 +731,6 @@ fn pico_templates_use_compatible_rp_dependencies() {
         ("pico-lpi", "pico2", "low-power-idle", false),
         ("pico-mc-lpi", "pico2", "multicore-low-power", false),
         ("pico-pio-uart", "pico2", "pio-uart", false),
-        ("pico-rfid", "pico2", "rfid-rc522", false),
         ("pico-rtos", "pico2", "rtos-hasard-smoke", false),
         ("pico-w", "pico2-w", "quirky", true),
         ("pico-w-pio", "pico2-w", "quirky-pio", true),
@@ -930,7 +929,7 @@ fn generates_pico2_quirky_and_rejects_other_examples() {
             .output()
             .unwrap();
         assert!(!output.status.success());
-        assert!(String::from_utf8_lossy(&output.stderr).contains("pico2 supports only the quirky, sha256, trng, rng, hmac-sha256, crypto, otp-crypto, low-power-idle, multicore-low-power, deep-sleep, deep-sleep-alarm, deep-sleep-resume, pio-uart, rfid-rc522 and rtos-hasard-smoke examples"));
+        assert!(String::from_utf8_lossy(&output.stderr).contains("pico2 supports only the quirky, sha256, trng, rng, hmac-sha256, crypto, otp-crypto, low-power-idle, multicore-low-power, deep-sleep, deep-sleep-alarm, deep-sleep-resume, pio-uart and rtos-hasard-smoke examples"));
         assert!(!dir.join("unsupported").exists());
     }
     fs::remove_dir_all(dir).unwrap();
