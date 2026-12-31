@@ -7,6 +7,7 @@ use core::sync::atomic::{AtomicU32, Ordering};
 use hasard_executor::Spawner;
 use hasard_rp as hal;
 use hasard_rp::bind_interrupts;
+use hasard_rp::executor::Executor;
 use hasard_rp::gpio::{Level, Output};
 use hasard_rp::i2c;
 use hasard_rp::peripherals::I2C0;
@@ -64,7 +65,7 @@ async fn heartbeat(mut led: Output<'static>) {
     }
 }
 
-#[hasard_executor::main(entry = "riscv_rt::entry")]
+#[hasard_executor::main(executor = "hasard_rp::executor::Executor", entry = "riscv_rt::entry")]
 async fn main(spawner: Spawner) {
     let p = hal::init(Default::default());
     let led = Output::new(p.PIN_25, Level::Low);
