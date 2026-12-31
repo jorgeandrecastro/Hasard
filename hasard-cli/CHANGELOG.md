@@ -1,11 +1,15 @@
 # Changelog
 
-## Unreleased
+## 0.124.2 - 2026-12-30
+
+### Added
+
+- Pico 2 `multicore-low-power` template (two thread executors, core0 LED + core1 SSD1306 counters) for `hasard-rp` `low-power-idle` multicore smoke testing.
 
 ### Changed
 
 - Updated `pico2` low-power-idle template (LED + SSD1306 + same-core `Signal` wake validation).
-- Bumped Pico 2/Pico 2 W templates to `hasard-rp 0.14.1`.
+- Bumped Pico 2/Pico 2 W templates to `hasard-rp 0.14.2`.
 
 ## 0.124.1 - 2026-12-30
 

@@ -729,6 +729,7 @@ fn pico_templates_use_compatible_rp_dependencies() {
         ("pico-crypto", "pico2", "crypto", false),
         ("pico-otp", "pico2", "otp-crypto", false),
         ("pico-lpi", "pico2", "low-power-idle", false),
+        ("pico-mc-lpi", "pico2", "multicore-low-power", false),
         ("pico-rtos", "pico2", "rtos-hasard-smoke", false),
         ("pico-w", "pico2-w", "quirky", true),
         ("pico-w-pio", "pico2-w", "quirky-pio", true),
@@ -740,7 +741,7 @@ fn pico_templates_use_compatible_rp_dependencies() {
             .unwrap();
         assert!(output.status.success(), "{}", String::from_utf8_lossy(&output.stderr));
         let manifest = fs::read_to_string(dir.join(name).join("Cargo.toml")).unwrap();
-        assert!(manifest.contains("hasard-rp = { version = \"0.14.1\""));
+        assert!(manifest.contains("hasard-rp = { version = \"0.14.2\""));
         if example != "rtos-hasard-smoke" {
             assert!(manifest.contains("hasard-executor = { version = \"0.6.0\""));
         }
@@ -927,7 +928,7 @@ fn generates_pico2_quirky_and_rejects_other_examples() {
             .output()
             .unwrap();
         assert!(!output.status.success());
-        assert!(String::from_utf8_lossy(&output.stderr).contains("pico2 supports only the quirky, sha256, trng, rng, hmac-sha256, crypto, otp-crypto, low-power-idle and rtos-hasard-smoke examples"));
+        assert!(String::from_utf8_lossy(&output.stderr).contains("pico2 supports only the quirky, sha256, trng, rng, hmac-sha256, crypto, otp-crypto, low-power-idle, multicore-low-power and rtos-hasard-smoke examples"));
         assert!(!dir.join("unsupported").exists());
     }
     fs::remove_dir_all(dir).unwrap();

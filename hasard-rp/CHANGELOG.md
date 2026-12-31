@@ -1,5 +1,16 @@
 # Changelog for hasard-rp
 
+## 0.14.2 - 2026-12-30
+
+### Fixed
+
+- Thread executor pender: return after same-core thread wake when
+  `executor-interrupt` is also enabled (prevents fallthrough).
+
+### Documentation
+
+- Documented that `low-power-idle` applies to the thread executor idle loop.
+
 ## 0.14.1 - 2026-12-30
 
 ### Fixed

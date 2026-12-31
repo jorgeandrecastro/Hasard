@@ -38,6 +38,8 @@ impl hasard_executor::pender::Pender for RpPender {
                 SIGNAL_WORK_THREAD_MODE[crate::multicore::current_core() as usize]
                     .store(true, core::sync::atomic::Ordering::Release);
                 crate::cpu::sev();
+                #[allow(clippy::needless_return)]
+                return;
             }
 
             #[cfg(feature = "executor-interrupt")]
@@ -152,6 +154,8 @@ mod interrupt {
     /// This executor runs tasks in interrupt mode. The interrupt handler is set up
     /// to poll tasks, and when a task is woken the interrupt is pended from software.
     ///
+    /// Note: `low-power-idle` applies to the thread executor idle loop only.
+    ///
     /// This allows running async tasks at a priority higher than thread mode. One
     /// use case is to leave thread mode free for non-async tasks. Another use case is
     /// to run multiple executors: one in thread mode for low priority tasks and another in
@@ -179,6 +183,7 @@ mod interrupt {
     impl InterruptExecutor {
         /// Create a new, not started `InterruptExecutor`.
         #[inline]
+        #[allow(clippy::new_without_default)]
         pub const fn new() -> Self {
             Self {
                 started: Mutex::new(Cell::new(false)),
