@@ -1,5 +1,15 @@
 # Changelog for hasard-rp
 
+## 0.15.4 - 2026-12-31
+
+### Fixed
+
+- `time_driver`: clear stale pending TIMER0 alarm IRQ before enabling (avoids spurious first wake).
+
+### Changed
+
+- Internal: split `i2c`/`i2c_slave` into modular submodules (no public API change).
+
 ## 0.15.3 - 2026-12-31
 
 ### Fixed

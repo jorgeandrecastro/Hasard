@@ -1,5 +1,12 @@
 # Changelog
 
+## 0.124.11 - 2026-12-31
+
+### Changed
+
+- Bumped Pico 2 / Pico 2 W templates to `hasard-rp 0.15.4`.
+
+
 ## 0.124.10 - 2026-12-31
 
 ### Changed

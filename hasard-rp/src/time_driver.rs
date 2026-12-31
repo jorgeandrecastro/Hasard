@@ -117,7 +117,8 @@ pub unsafe fn init() {
         alarm.timestamp.set(u64::MAX);
     });
 
-    // enable irq
+    // clear stale pending alarm irq, then enable it
+    TIMER.intr().write(|w| w.set_alarm(0, true));
     TIMER.inte().write(|w| {
         w.set_alarm(0, true);
     });
