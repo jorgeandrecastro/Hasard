@@ -1,6 +1,11 @@
 # Changelog
 
-## 0.124.2 - 2026-12-30
+## 0.124.3 - 2026-12-30
+
+### Fixed
+
+- `pico2/low-power-idle` template now uses `hasard_rp::executor::Executor`
+  (RP thread executor) so the `low-power-idle` feature is actually exercised.
 
 ### Added
 
