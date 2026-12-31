@@ -1,6 +1,6 @@
 [package]
 name = "hasard-rp"
-version = "0.14.3"
+version = "0.15.0"
 edition = "2024"
 license = "MIT OR Apache-2.0"
 description = "Async and blocking HAL for RP235x RISC-V cores in embedded Rust systems."
@@ -82,6 +82,9 @@ executor-interrupt = ["dep:hasard-executor"]
 
 # Low-power idle: execute WFI in the thread executor idle loop (opt-in).
 low-power-idle = []
+
+# RP2350 POWMAN dormant/deep-sleep API (opt-in, experimental; not power-measured).
+dormant = []
 
 # ROM and compiler optimizations.
 rom-func-cache = []

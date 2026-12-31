@@ -41,6 +41,14 @@ complete operations in low power mode and handling interrupts, so that applicati
 * [Examples](https://github.com/jorgeandrecastro/Hasard/tree/main/examples/rp/src/bin)
 * [Changelog](./CHANGELOG.md)
 
+## Dormant deep sleep (RP2350, experimental)
+
+Enable feature `dormant` (opt-in). `hasard_rp::dormant` provides a minimal
+POWMAN level-2 dormant API (`go_dormant`) with optional SRAM/XIP retention and
+GPIO/AON-timer wake sources. Wake restarts through normal boot flow (no
+resume). Functional smoke-tested, but **not validated with
+oscilloscope/current measurement**.
+
 ## Version 0.13.3
 
 Documents secure OTP key storage: the `otp` module read/write helpers, the first

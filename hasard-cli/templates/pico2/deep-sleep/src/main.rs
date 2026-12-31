@@ -7,9 +7,10 @@ use hasard_executor::Spawner;
 use hasard_rp as hal;
 use hasard_rp::aon_timer::{self, AlarmWakeMode, AonTimer, ClockSource};
 use hasard_rp::bind_interrupts;
-use hasard_rp::dormant::{self, DormantConfig, WakeSource};
+use hasard_rp::dormant::{self, DormantConfig, DormantError, WakeSource};
 use hasard_rp::gpio::{Input, Level, Output, Pull};
 use hasard_rp::i2c;
+use hasard_rp::pac;
 use hasard_rp::peripherals::I2C0;
 use hasard_rp::time::Hertz;
 use hasard_ssd1306::Ssd1306;
@@ -59,7 +60,6 @@ fn blink(led: &mut Output<'static>, n: u8, on_ms: u64, off_ms: u64) {
 }
 
 fn cortex_delay_ms(ms: u64) {
-    // crude busy delay (good enough for markers before timer setup)
     let mut n = (ms as u32).saturating_mul(8_000);
     while n != 0 {
         core::hint::spin_loop();
@@ -86,32 +86,19 @@ async fn main(_spawner: Spawner) {
     let wake = dormant::last_swcore_wake_source();
     let pwrup_req = dormant::current_pwrup_req();
 
-    // LED marker: 1=reset/other, 2=gpio, 3=alarm.
     match wake {
         WakeSource::Alarm => blink(&mut led, 3, 120, 120),
         WakeSource::Gpio(_) => blink(&mut led, 2, 120, 120),
         _ => blink(&mut led, 1, 300, 150),
     }
 
-    // GPIO wake input: GPIO14 pull-up, wake on falling edge (connect to GND).
+    // GPIO wake input: GPIO14 pull-up, wake when low (connect to GND).
     let btn = Input::new(p.PIN_14, Pull::Up);
-    let gpio14_low = btn.is_low();
-    let _gpio_wake = dormant::GpioWake::configure_gpio(
-        0,
-        14,
-        dormant::WakeDirection::LowFalling,
-        dormant::WakeMode::Edge,
-    );
 
-    // OLED debug display.
     let mut config = i2c::Config::default();
     config.frequency = Hertz(100_000);
     let mut i2c = i2c::I2c::new(p.I2C0, p.PIN_5, p.PIN_4, Irqs, config);
-    let addr = if i2c.write(0x3Cu8, &[0x00]).await.is_ok() {
-        0x3C
-    } else {
-        0x3D
-    };
+    let addr = if i2c.write(0x3Cu8, &[0x00]).await.is_ok() { 0x3C } else { 0x3D };
     let mut oled = Ssd1306::new(i2c, addr);
     while oled.init().await.is_err() {
         Timer::after(Duration::from_millis(100)).await;
@@ -122,21 +109,41 @@ async fn main(_spawner: Spawner) {
     let _ = oled.draw_str(0, 0, b"DEEP SLEEP DEBUG");
     line.clear();
     let _ = write!(&mut line, "wake raw={} {}", wake_raw, wake_name(wake));
-    let _ = oled.draw_str(0, 2, line.as_str().as_bytes());
+    let _ = oled.draw_str(0, 1, line.as_str().as_bytes());
     line.clear();
     let _ = write!(
         &mut line,
-        "req={} gpio14={}",
+        "req={:#04x} gpio14={}",
         pwrup_req,
-        if gpio14_low { "LOW" } else { "HIGH" }
+        if btn.is_low() { "LOW" } else { "HIGH" }
     );
-    let _ = oled.draw_str(0, 3, line.as_str().as_bytes());
-    let _ = oled.draw_str(0, 5, b"GPIO14->GND = wake");
-    let _ = oled.draw_str(0, 6, b"or alarm in 5s");
+    let _ = oled.draw_str(0, 2, line.as_str().as_bytes());
+    let _ = oled.draw_str(0, 3, b"GPIO14 low= wake");
+    let _ = oled.draw_str(0, 4, b"alarm in 8s");
     let _ = oled.flush().await;
-
-    // Keep info visible before entering dormant.
     Timer::after(Duration::from_secs(2)).await;
+
+    // If GPIO14 is already low, wait for release before arming level-low wake.
+    // Otherwise the wake condition is already pending and POWMAN blocks power-down.
+    if btn.is_low() {
+        oled.clear();
+        let _ = oled.draw_str(0, 0, b"GPIO14 is LOW");
+        let _ = oled.draw_str(0, 2, b"release to arm");
+        let _ = oled.draw_str(0, 3, b"dormant wake...");
+        let _ = oled.flush().await;
+        while btn.is_low() {
+            Timer::after(Duration::from_millis(50)).await;
+        }
+        Timer::after(Duration::from_millis(100)).await;
+    }
+
+    // Level-low wake: works both for "hold low" and "press to GND" cases.
+    let _gpio_wake = dormant::GpioWake::configure_gpio(
+        0,
+        14,
+        dormant::WakeDirection::LowFalling,
+        dormant::WakeMode::Level,
+    );
 
     // Configure AON timer dormant wake (LPOSC required for DORMANT).
     let mut timer = AonTimer::new(
@@ -153,24 +160,60 @@ async fn main(_spawner: Spawner) {
     }
     timer.set_counter(0);
     timer.start();
-    let _ = timer.set_alarm_after(Duration::from_secs(5));
+    let _ = timer.set_alarm_after(Duration::from_secs(8));
+
+    let t = pac::POWMAN.timer().read();
+    let p0 = pac::POWMAN.pwrup(0).read();
+    let cur = pac::POWMAN.current_pwrup_req().read().0;
 
     oled.clear();
     let _ = oled.draw_str(0, 0, b"DORMANT now...");
     line.clear();
     let _ = write!(&mut line, "last raw={} {}", wake_raw, wake_name(wake));
+    let _ = oled.draw_str(0, 1, line.as_str().as_bytes());
+    line.clear();
+    let _ = write!(
+        &mut line,
+        "run{} al{} pwu{}",
+        t.run() as u8,
+        t.alarm_enab() as u8,
+        t.pwrup_on_alarm() as u8
+    );
     let _ = oled.draw_str(0, 2, line.as_str().as_bytes());
-    let _ = oled.draw_str(0, 4, b"wake: GPIO14/GND");
-    let _ = oled.draw_str(0, 5, b"or 5s alarm");
+    line.clear();
+    let _ = write!(
+        &mut line,
+        "p0 en{} st{} raw{}",
+        p0.enable() as u8,
+        p0.status() as u8,
+        p0.raw_status() as u8
+    );
+    let _ = oled.draw_str(0, 3, line.as_str().as_bytes());
+    line.clear();
+    let _ = write!(&mut line, "cur_req={:#04x}", cur);
+    let _ = oled.draw_str(0, 4, line.as_str().as_bytes());
+    let _ = oled.draw_str(0, 6, b"GPIO14 low / 8s");
     let _ = oled.flush().await;
     Timer::after(Duration::from_millis(200)).await;
 
     match dormant::go_dormant(DormantConfig::default()) {
         Ok(never) => match never {},
-        Err(_e) => {
+        Err(e) => {
             oled.clear();
             let _ = oled.draw_str(0, 0, b"DORMANT REFUSED");
-            let _ = oled.draw_str(0, 2, b"no wake source");
+            line.clear();
+            let msg = match e {
+                DormantError::NoWakeSource => "no wake source",
+                DormantError::WakeAlreadyPending => "wake pending",
+                DormantError::InvalidSlot => "bad slot",
+                DormantError::InvalidSource => "bad source",
+                DormantError::RequestRejected => "rejected",
+            };
+            let _ = write!(&mut line, "{}", msg);
+            let _ = oled.draw_str(0, 2, line.as_str().as_bytes());
+            line.clear();
+            let _ = write!(&mut line, "cur={:#04x}", pac::POWMAN.current_pwrup_req().read().0);
+            let _ = oled.draw_str(0, 3, line.as_str().as_bytes());
             let _ = oled.flush().await;
             loop {
                 led.toggle();

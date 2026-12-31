@@ -1,5 +1,18 @@
 # Changelog for hasard-rp
 
+## 0.15.0 - 2026-12-30
+
+### Changed
+
+- `dormant` module is now behind opt-in feature `dormant` (experimental;
+  not power-measured/oscilloscope-validated).
+
+### Fixed
+
+- `dormant`: decode POWMAN wake source as bitmask/raw values (RP2350 reports
+  bit6=alarm, bit1=pwrup0 etc.), and reject `go_dormant()` when a wake source is
+  already pending (`WakeAlreadyPending`).
+
 ## 0.14.3 - 2026-12-30
 
 ### Added

@@ -254,7 +254,7 @@ state on 2026-12-30. Crates are versioned independently.
 | Area | Packages |
 |---|---|
 | Platforms | `hasard-rp` 0.14.2, `hasard-rp-pac` 0.4.1; `hasard-esp32-c3-hal` 0.26.0; `hasard-bl61x-pac` 0.4.0, `hasard-bl61x-hal` 0.26.0; `hasard-gd32vw553-pac` 0.1.4, `hasard-gd32vw553-hal` 0.18.1; `hasard-ch32` 0.21.0 |
-| CLI | `hasard-cli` 0.124.4 |
+| CLI | `hasard-cli` 0.124.5 |
 | BK7238 | `hasard-bk7238-pac` 0.1.0, `hasard-bk7238-hal` 0.2.1 |
 | Core | `hasard-executor` 0.6.0, `hasard-time` 0.5.3, `hasard-sync` 0.3.2, `hasard-futures` 0.1.3 |
 | RTOS | `hasard-rtos` 0.4.2 |

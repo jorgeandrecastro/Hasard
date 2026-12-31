@@ -181,6 +181,10 @@ pub enum DormantError {
     InvalidSource,
     /// No wake source appears to be enabled.
     NoWakeSource,
+    /// A wake condition is already pending/active (would block or immediately wake).
+    WakeAlreadyPending,
+    /// POWMAN rejected the power-down request.
+    RequestRejected,
 }
 
 /// Decoded switched-core power-up source.
@@ -201,19 +205,26 @@ pub enum WakeSource {
 
 impl From<u8> for WakeSource {
     fn from(v: u8) -> Self {
+        // Observed RP2350 POWMAN reporting uses bitmask-style values:
+        // bit0=chip reset, bit1=pwrup0, bit2=pwrup1, bit3=pwrup2, bit4=pwrup3, bit5=coresight, bit6=alarm.
+        // (Datasheet text names them 1=pwrup0..6=alarm; handle both.)
         match v {
             0 => Self::ChipReset,
-            1..=4 => Self::Gpio(v - 1),
-            5 => Self::Coresight,
             6 => Self::Alarm,
+            5 => Self::Coresight,
+            x if x & (1 << 6) != 0 => Self::Alarm,
+            x if x & (1 << 5) != 0 => Self::Coresight,
+            x if x & (1 << 4) != 0 => Self::Gpio(3),
+            x if x & (1 << 3) != 0 => Self::Gpio(2),
+            x if x & (1 << 2) != 0 => Self::Gpio(1),
+            x if x & (1 << 1) != 0 => Self::Gpio(0),
+            x if x & (1 << 0) != 0 => Self::ChipReset,
             _ => Self::Other(v),
         }
     }
 }
 
-/// Returns the last switched-core power-up source value.
-///
-/// Values (from RP2350 POWMAN): 0=chip reset, 1..4=pwrup0..3, 5=coresight, 6=alarm.
+/// Returns the last switched-core power-up source value (raw).
 pub fn last_swcore_pwrup_source() -> u8 {
     pac::POWMAN.last_swcore_pwrup().read().last_swcore_pwrup()
 }
@@ -242,6 +253,24 @@ fn has_enabled_wake_source() -> bool {
     false
 }
 
+fn disable_alarm() {
+    let powman = pac::POWMAN;
+    powman.timer().modify(|w| {
+        w.0 = (w.0 & 0x0000_FFFF) | POWMAN_PASSWORD;
+        w.set_alarm_enab(false);
+    });
+    powman.intr().write(|w| {
+        w.0 = POWMAN_PASSWORD;
+        w.set_timer(true);
+    });
+}
+
+fn disable_all_pwrup_sources() {
+    for i in 0..4 {
+        disable_gpio_wake(i);
+    }
+}
+
 /// Enter RP2350 POWMAN dormant/deep-sleep (switched-core power down).
 ///
 /// This requests a POWMAN state transition that powers down the switched core.
@@ -268,6 +297,13 @@ pub fn go_dormant(config: DormantConfig) -> Result<core::convert::Infallible, Do
     }
 
     let powman = pac::POWMAN;
+
+    // A pending pwrup request blocks powering up AND down (POWMAN STATE docs).
+    // This happens e.g. when a level-sensitive GPIO wake is already active.
+    let cur = powman.current_pwrup_req().read().current_pwrup_req();
+    if cur != 0 {
+        return Err(DormantError::WakeAlreadyPending);
+    }
 
     // Configure what powers up when switched core is powered up by hardware wake.
     // bits in SEQ_CFG: hw_pwrup_sram0/1: 0=power-up, 1=no change.

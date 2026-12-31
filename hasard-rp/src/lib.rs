@@ -38,7 +38,7 @@ pub mod block;
 pub mod bootsel;
 pub mod clocks;
 pub mod dma;
-#[cfg(feature = "_rp235x")]
+#[cfg(all(feature = "_rp235x", feature = "dormant"))]
 pub mod dormant;
 #[cfg(any(feature = "executor-thread", feature = "executor-interrupt"))]
 pub mod executor;

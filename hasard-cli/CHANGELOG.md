@@ -1,5 +1,14 @@
 # Changelog
 
+## 0.124.5 - 2026-12-30
+
+### Changed
+
+- `pico2/deep-sleep` template: use `hasard-rp 0.15.0` + opt-in feature `dormant`,
+  decode raw POWMAN wake source, and wait for GPIO14 release before arming
+  level-low dormant wake (avoids pending-wake block). Still experimental
+  (not power-measured).
+
 ## 0.124.4 - 2026-12-30
 
 ### Added
