@@ -1,5 +1,13 @@
 # Changelog for hasard-rp
 
+## 0.15.1 - 2026-12-30
+
+### Added
+
+- `dormant` (experimental, opt-in): `woke_from_dormant()` and
+  `read_scratch()`/`write_scratch()` helpers (POWMAN scratch retained across
+  dormant wake reboot) for reboot+state "resume" POC flows.
+
 ## 0.15.0 - 2026-12-30
 
 ### Changed

@@ -1,5 +1,16 @@
 # Changelog
 
+## 0.124.7 - 2026-12-30
+
+### Added
+
+- Pico 2 `deep-sleep-resume` template (POC): reboot-on-wake dormant flow that
+  keeps a counter in POWMAN scratch (`SCRATCH0`).
+
+### Changed
+
+- Bumped Pico 2 templates to `hasard-rp 0.15.1`.
+
 ## 0.124.6 - 2026-12-30
 
 ### Added

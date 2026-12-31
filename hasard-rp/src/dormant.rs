@@ -229,6 +229,25 @@ pub fn last_swcore_pwrup_source() -> u8 {
     pac::POWMAN.last_swcore_pwrup().read().last_swcore_pwrup()
 }
 
+/// Returns true when boot follows a switched-core dormant power-down.
+pub fn woke_from_dormant() -> bool {
+    // POWMAN.CHIP_RESET had_swcore_pd bit is latching; last pwrup source also helps.
+    let had_swcore_pd = pac::POWMAN.chip_reset().read().had_swcore_pd();
+    let src = last_swcore_pwrup_source();
+    had_swcore_pd && src != 0
+}
+
+/// Read a POWMAN scratch register (0..=7), retained in low-power states.
+pub fn read_scratch(index: usize) -> u32 {
+    pac::POWMAN.scratch(index).read()
+}
+
+/// Write a POWMAN scratch register (0..=7), retained in low-power states.
+pub fn write_scratch(index: usize, value: u32) {
+    // scratch regs are plain RW words in PAC; write full value.
+    pac::POWMAN.scratch(index).write_value(value);
+}
+
 /// Returns the decoded last switched-core power-up source.
 pub fn last_swcore_wake_source() -> WakeSource {
     WakeSource::from(last_swcore_pwrup_source())
