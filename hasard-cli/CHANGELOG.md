@@ -1,5 +1,15 @@
 # Changelog
 
+## 0.124.9 - 2026-12-31
+
+### Added
+
+- Pico 2 `rfid-rc522` template (RC522 SPI0 + SSD1306 I2C0, UID display).
+
+### Changed
+
+- Bumped Pico 2 W templates to `hasard-rp 0.15.2`.
+
 ## 0.124.8 - 2026-12-30
 
 ### Added
