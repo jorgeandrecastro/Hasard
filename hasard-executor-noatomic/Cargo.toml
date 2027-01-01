@@ -1,0 +1,15 @@
+[package]
+name = "hasard-executor-noatomic"
+version = "0.1.0"
+edition = "2024"
+license = "MIT OR Apache-2.0"
+description = "Experimental no-atomic executor backend for targets without pointer atomics (e.g. BK7238/thumbv5te). Not published."
+repository = "https://github.com/jorgeandrecastro/Hasard"
+publish = false
+
+[features]
+default = []
+platform-spin = []
+
+[dependencies]
+critical-section = "1.1"
