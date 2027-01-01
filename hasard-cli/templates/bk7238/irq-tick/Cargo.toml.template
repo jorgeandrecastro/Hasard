@@ -5,7 +5,7 @@ edition = "2021"
 build = "build.rs"
 
 [dependencies]
-hasard-bk7238-hal = { version = "0.3.0", features = ["critical-section-impl", "time-driver"] }
+hasard-bk7238-hal = { version = "0.4.0", features = ["critical-section-impl", "time-driver"] }
 hasard-ssd1306 = { version = "0.8", default-features = false, features = ["time-riscv"] }
 hasard-time = { version = "0.5.2", default-features = false }
 hasard-time-driver = { version = "0.3.1", default-features = false, features = ["tick-hz-1_000_000"] }

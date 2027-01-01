@@ -1,5 +1,13 @@
 # Changelog
 
+## 0.126.0 - 2027-01-01
+
+### Changed
+
+- Bumped BK7238 templates (`quirky`, `irq-tick`) to `hasard-bk7238-hal 0.4.0`.
+- `bk7238/irq-tick` template migrated to the shared TIMER IRQ dispatcher API
+  (`timer::start_periodic`); validated on NiceMCU XH-WB3S.
+
 ## 0.125.0 - 2027-01-01
 
 ### Added

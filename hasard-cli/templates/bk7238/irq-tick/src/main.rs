@@ -13,6 +13,7 @@ use hasard_bk7238_hal::i2c::{enable_clocks as i2c_clocks, I2c2};
 use hasard_bk7238_hal::interrupt;
 use hasard_bk7238_hal::pac;
 use hasard_bk7238_hal::time_driver::{init as timer_init, now_micros, TimerDriver};
+use hasard_bk7238_hal::timer::{self, Channel};
 use hasard_bk7238_hal::uart::{enable_clocks as uart_clocks, Uart2};
 use hasard_bk7238_hal::wdt::feed as wdt_feed;
 use hasard_ssd1306::Ssd1306;
@@ -26,10 +27,6 @@ unsafe impl Sync for Tick {}
 static TICKS: Tick = Tick(UnsafeCell::new(0));
 
 fn on_timer_irq() {
-    let timer = unsafe { pac::Timer::steal() };
-    timer
-        .timer0_2_ctl()
-        .modify(|_, w| w.timerctl1_int_bit().set_bit());
     unsafe {
         let p = TICKS.0.get();
         *p = (*p).wrapping_add(1);
@@ -37,11 +34,11 @@ fn on_timer_irq() {
 }
 
 fn ticks() -> u32 {
-    interrupt::mask_irq();
+    let irq = interrupt::save_irq_state();
     compiler_fence(Ordering::SeqCst);
     let v = unsafe { *TICKS.0.get() };
     compiler_fence(Ordering::SeqCst);
-    interrupt::unmask_irq();
+    interrupt::restore_irq_state(irq);
     v
 }
 
@@ -86,18 +83,10 @@ async fn run(mut oled: Ssd1306<I2c2>, mut uart: Uart2) {
     }
 
     let per = unsafe { pac::Peripherals::steal() };
-    interrupt::register(pac::memory_map::IRQ_TIMER, on_timer_irq).unwrap();
-    per.timer
-        .timer1_cnt()
-        .write(|w| unsafe { w.bits(26_000_000 - 1) });
-    per.timer.timer0_2_ctl().modify(|_, w| {
-        w.timerctl1_en_bit().set_bit();
-        w.timerctl1_int_bit().set_bit()
-    });
+    timer::start_periodic(Channel::Timer1, timer::TIMER_CLOCK_HZ, on_timer_irq).unwrap();
     draw_status(&mut oled, 0, 0);
     let _ = oled.flush().await;
 
-    interrupt::enable_line(&per.icu, pac::memory_map::IRQ_TIMER).unwrap();
     interrupt::unmask_irq();
 
     let mut last = 0u32;

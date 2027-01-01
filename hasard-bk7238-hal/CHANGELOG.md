@@ -1,5 +1,24 @@
 # Changelog
 
+## 0.4.0 - 2027-01-01
+
+### Added
+
+- Shared TIMER1/TIMER2 IRQ dispatcher (`timer` module) on `IRQ_TIMER`: periodic
+  and one-shot callbacks, W1C pending-bit clearing for TIMER0..2, channel
+  stop/start and IRQ-safe CPSR save/restore helpers.
+- Real `hasard-time-driver` `schedule_wake` support (feature `time-driver`):
+  TIMER2 one-shot alarm with fixed waker slots for `hasard_time::Timer`/`Ticker`.
+- `examples/async_tick.rs` (hardware-validated on XH-WB3S): async OLED/UART/LED
+  demo showing `Timer::after(500ms)` wake and a 1 Hz TIMER1 IRQ counter.
+
+### Changed
+
+- `time_driver::now_micros()` is IRQ-safe (CPSR masked while reading/updating
+  the TIMER0 high-word state); `time_driver::init()` initialises the shared
+  timer dispatcher.
+- `examples/irq_tick.rs` migrated to the shared `timer` dispatcher API.
+
 ## 0.3.0 - 2027-01-01
 
 ### Added

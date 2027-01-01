@@ -5,9 +5,10 @@
 //! a polling I2C2 master (embedded-hal blocking and async-ready
 //! traits), polling UART2 logs plus a UART1 bootloader-console helper,
 //! a free-running TIMER0 microsecond time driver extended to 64 bits
-//! for `hasard-time` users, and watchdog refresh (`wdt::feed`). Minimal
-//! ICU IRQ dispatch is available via [`interrupt`] (ARM IRQ trampoline in
-//! `rt`, line-based handlers, FIQ kept masked); async transfers still poll.
+//! for `hasard-time` users, a shared TIMER1/TIMER2 IRQ dispatcher
+//! ([`timer`]), and watchdog refresh (`wdt::feed`). Minimal ICU IRQ
+//! dispatch is available via [`interrupt`] (ARM IRQ trampoline in `rt`,
+//! line-based handlers, FIQ kept masked); async transfers still poll.
 //!
 //! Building runnable firmware uses the Tier-3 thumbv5te target:
 //!
@@ -31,6 +32,7 @@ pub mod gpio;
 pub mod i2c;
 pub mod interrupt;
 pub mod time_driver;
+pub mod timer;
 pub mod uart;
 pub mod wdt;
 

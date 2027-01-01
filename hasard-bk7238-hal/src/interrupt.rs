@@ -112,7 +112,19 @@ pub fn unmask_irq() {
 }
 
 pub fn mask_irq() {
-    unsafe { hasard_bk7238_irq_disable(); }
+    unsafe {
+        hasard_bk7238_irq_disable();
+    }
+}
+
+/// Disable IRQs and return the previous CPSR state for [`restore_irq_state`].
+pub fn save_irq_state() -> u32 {
+    unsafe { hasard_bk7238_irq_disable() }
+}
+
+/// Restore the CPSR state returned by [`save_irq_state`].
+pub fn restore_irq_state(state: u32) {
+    unsafe { hasard_bk7238_irq_restore(state) };
 }
 
 #[no_mangle]

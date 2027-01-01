@@ -1,6 +1,6 @@
 [package]
 name = "hasard-bk7238-hal"
-version = "0.3.0"
+version = "0.4.0"
 edition = "2021"
 description = "Minimal HAL for the Beken BK7238 (Wi-Fi + BLE): boot runtime, GPIO, polling I2C2, UART1/UART2, TIMER0 time driver, watchdog refresh and minimal ICU IRQ dispatch"
 authors = ["jorgeandrecastro"]
@@ -27,9 +27,8 @@ rt = []
 # exception model core; no atomics on this generation).
 critical-section-impl = ["dep:critical-section"]
 
-# Free-running TIMER0 time-base driver for hasard-time/timer users
-# (schedule_wake is a no-op: cooperative polling only, like the
-# GD32VW553 quirky template's mcycle stub).
+# TIMER0 microsecond time base plus IRQ-driven TIMER2 one-shot wake
+# support for hasard-time/timer users.
 time-driver = ["dep:hasard-time-driver"]
 
 [dependencies]
@@ -67,6 +66,10 @@ path = "examples/blink.rs"
 [[example]]
 name = "irq_tick"
 path = "examples/irq_tick.rs"
+
+[[example]]
+name = "async_tick"
+path = "examples/async_tick.rs"
 
 [package.metadata.docs.rs]
 targets = ["thumbv7em-none-eabihf"]

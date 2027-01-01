@@ -20,7 +20,7 @@ BK7238 irq-tick example for NiceMCU XH-WB3S (Hasard HAL).
 | SDA | P26 / I2C2 |
 
 ## Build / flash
-Requires `hasard-bk7238-hal` 0.3.0 (or a local path patch during development).
+Requires `hasard-bk7238-hal` 0.4.0 (or a local path patch during development).
 
 ```bash
 ./flash.sh build

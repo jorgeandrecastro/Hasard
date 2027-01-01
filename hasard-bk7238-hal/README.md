@@ -3,23 +3,26 @@
 Minimal HAL for the **Beken BK7238** (Wi-Fi + BLE SoC): boot runtime,
 GPIO pin helpers, polling I2C2 master, polling UART2 logger (plus a UART1
 helper for the P11/P10 bootloader console), a free-running TIMER0 time
-driver, minimal ICU IRQ dispatch and watchdog refresh. Standalone port in
-the Hasard repository layout (companion of `hasard-bk7238-pac`); it does
-not use the RISC-V executor/time crates of this repository — async I2C
-futures are ready-on-first-poll wrappers around busy-wait transfers,
-driven by a noop-waker `block_on` in applications.
+driver, a shared TIMER1/TIMER2 IRQ dispatcher, minimal ICU IRQ dispatch and
+watchdog refresh. Standalone port in the Hasard repository layout (companion
+of `hasard-bk7238-pac`); it does not use the RISC-V executor crates of this
+repository — async I2C futures are ready-on-first-poll wrappers around
+busy-wait transfers.
 
-## Status: 0.3.0, hardware-validated on NiceMCU XH-WB3S
+## Status: 0.4.0, hardware-validated on NiceMCU XH-WB3S
 
 | Item | State |
 |---|---|
 | Boot runtime (`rt` feature): classic vector table, reset handler (stacks, `.data` copy, `.bss` zero), bootloader-compatible low-SRAM exception pointers, `bk7238.x` linker script | done, mirrors the SDK `boot_vectors.S` / `bk7238_bsp.lds` layout (flash XIP at `0x0001_0000`, SRAM at `0x0040_0100`); reset installs the IRQ handler at `0x0040_0000` and traps in the other bootloader pointer slots |
-| IRQ dispatch (`interrupt` + `rt` trampoline) | done: ICU line handlers 0..=15, enable/disable/pending/clear, CPSR mask/unmask, ARM IRQ trampoline; `irq_boot_handler` accounts for the bootloader's `r0`/`r1` push; TIMER1 1 Hz IRQ validated on XH-WB3S (two `hb` beats per `tk` tick) |
+| IRQ dispatch (`interrupt` + `rt` trampoline) | done: ICU line handlers 0..=15, enable/disable/pending/clear, CPSR mask/save/restore, ARM IRQ trampoline; `irq_boot_handler` accounts for the bootloader's `r0`/`r1` push; TIMER1 1 Hz IRQ validated on XH-WB3S (two `hb` beats per `tk` tick) |
+| Shared timer IRQ dispatcher (`timer`) | done: TIMER1/TIMER2 periodic or one-shot callbacks over the shared `IRQ_TIMER` line, W1C pending-bit handling for TIMER0..2, channel stop/start and no clobbering of other channels |
 | `irq-tick` example / CLI template (`bk7238/irq-tick`) | builds, packages and runs on XH-WB3S: TIMER1 periodic IRQ increments `tk` on SSD1306 OLED (with 500 ms `hb` heartbeat), UART2 logs, LED toggle, watchdog feed |
+| `async_tick` example | builds, packages and runs on XH-WB3S: `hasard_time::Timer::after(500ms)` wakes from a real TIMER2 one-shot while TIMER1 increments a 1 Hz counter on the shared dispatcher (OLED/UART/LED) |
 | GPIO | done: per-pin helpers for output, I2C2 on P24 (SCL, function 3) / P26 (SDA, function 2), UART2 on P0/P1, UART1 on P10/P11, LED on P6 |
 | I2C2 | done (polling): SDK `i2c2.c` state machine on the SI bit; fixed STOP after the last byte, `SMBUS_STA`/`SMBUS_ACK` handling, bus-idle wait before START; embedded-hal blocking + async traits; NACK/timeout errors |
 | UART | done (polling): UART2 writer + `fmt::Write` logs on P0/P1 (TX P0, RX P1, 115200 8N1), `enable_uart1_clocks` and `Uart1` for the P11/P10 bootloader console |
-| Time tick | done: TIMER0 free-running at 26 MHz; reads the live count via `TIMER0_2_READ_CTL`/`TIMER0_2_READ_VALUE` (`+0x14`, missing from the generated PAC) and extends it to a monotonic 64-bit microsecond clock across the ~165 s wrap; optional `hasard-time-driver` registration (`schedule_wake` no-op) |
+| Time tick | done: TIMER0 free-running at 26 MHz; reads the live count via `TIMER0_2_READ_CTL`/`TIMER0_2_READ_VALUE` (`+0x14`, missing from the generated PAC) and extends it to a monotonic 64-bit microsecond clock across the ~165 s wrap; `now_micros()` is IRQ-safe |
+| Time driver (`time-driver`) | done: `hasard-time-driver` registration with real `schedule_wake` (TIMER2 one-shot alarm, fixed waker slots) for `hasard-time::Timer`/`Ticker` |
 | Watchdog | done: `wdt::feed` reloads the running watchdog with the SDK two-key sequence (`0x5A` / 200 µs TIMER0 delay / `0xA5`) and the period already programmed in `ctrl_reg` |
 | critical-section | done behind `critical-section-impl`: CPSR IRQ/FIQ masking in native state |
 | `quirky` example (SSD1306 OLED over I2C2 via `hasard-ssd1306`) | builds, packages and **runs on XH-WB3S**: sprite, `Hello Hasard!!` and inverted-sprite screens with counter and 1 s refresh, LED blink on P6, UART2 `frame N` logs, no reset past the watchdog period |
@@ -43,6 +46,10 @@ cargo +nightly build -Z build-std=core --target thumbv5te-none-eabi \
 # IRQ tick example (TIMER1 interrupt + SSD1306 OLED on XH-WB3S):
 cargo +nightly build -Z build-std=core --target thumbv5te-none-eabi \
   --features critical-section-impl,time-driver --example irq_tick --release
+
+# Async tick example (real schedule_wake TIMER2 wake + TIMER1 1 Hz):
+cargo +nightly build -Z build-std=core --target thumbv5te-none-eabi \
+  --features critical-section-impl,time-driver --example async_tick --release
 ```
 
 Notes:
