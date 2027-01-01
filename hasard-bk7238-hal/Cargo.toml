@@ -1,6 +1,6 @@
 [package]
 name = "hasard-bk7238-hal"
-version = "0.4.0"
+version = "0.5.0"
 edition = "2021"
 description = "Minimal HAL for the Beken BK7238 (Wi-Fi + BLE): boot runtime, GPIO, polling I2C2, UART1/UART2, TIMER0 time driver, watchdog refresh and minimal ICU IRQ dispatch"
 authors = ["jorgeandrecastro"]
@@ -70,6 +70,10 @@ path = "examples/irq_tick.rs"
 [[example]]
 name = "async_tick"
 path = "examples/async_tick.rs"
+
+[[example]]
+name = "pwm_oled"
+path = "examples/pwm_oled.rs"
 
 [package.metadata.docs.rs]
 targets = ["thumbv7em-none-eabihf"]

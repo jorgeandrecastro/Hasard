@@ -140,6 +140,13 @@ impl<const N: u8> Pin<N> {
         set_second_function(N, 0);
         self
     }
+
+    /// Select a peripheral second function (func bits 0..=3, BK7238 FUNC_CFG).
+    pub fn into_function(self, func: u32) -> Self {
+        set_second_function(N, func);
+        self
+    }
+
 }
 
 impl<const N: u8> ErrorType for Pin<N> {

@@ -3,13 +3,13 @@
 Minimal HAL for the **Beken BK7238** (Wi-Fi + BLE SoC): boot runtime,
 GPIO pin helpers, polling I2C2 master, polling UART2 logger (plus a UART1
 helper for the P11/P10 bootloader console), a free-running TIMER0 time
-driver, a shared TIMER1/TIMER2 IRQ dispatcher, minimal ICU IRQ dispatch and
-watchdog refresh. Standalone port in the Hasard repository layout (companion
-of `hasard-bk7238-pac`); it does not use the RISC-V executor crates of this
-repository — async I2C futures are ready-on-first-poll wrappers around
-busy-wait transfers.
+driver, a shared TIMER1/TIMER2 IRQ dispatcher, minimal PWM groups, minimal
+ICU IRQ dispatch and watchdog refresh. Standalone port in the Hasard
+repository layout (companion of `hasard-bk7238-pac`); it does not use the
+RISC-V executor crates of this repository — async I2C futures are
+ready-on-first-poll wrappers around busy-wait transfers.
 
-## Status: 0.4.0, hardware-validated on NiceMCU XH-WB3S
+## Status: 0.5.0, hardware-validated on NiceMCU XH-WB3S
 
 | Item | State |
 |---|---|
@@ -23,6 +23,7 @@ busy-wait transfers.
 | UART | done (polling): UART2 writer + `fmt::Write` logs on P0/P1 (TX P0, RX P1, 115200 8N1), `enable_uart1_clocks` and `Uart1` for the P11/P10 bootloader console |
 | Time tick | done: TIMER0 free-running at 26 MHz; reads the live count via `TIMER0_2_READ_CTL`/`TIMER0_2_READ_VALUE` (`+0x14`, missing from the generated PAC) and extends it to a monotonic 64-bit microsecond clock across the ~165 s wrap; `now_micros()` is IRQ-safe |
 | Time driver (`time-driver`) | done: `hasard-time-driver` registration with real `schedule_wake` (TIMER2 one-shot alarm, fixed waker slots) for `hasard-time::Timer`/`Ticker` |
+| PWM (`pwm`) | bring-up: PWM groups 0..2, prescaler/mode/raw timing and `set_duty_ticks`; validated on XH-WB3S P6 PWM0 `f1 G0C0 m1`, P7 PWM1 `f0 G0C1 m1`, P8 PWM2 `f0 G1C0 m1`, P9 PWM3 `f0 G1C1 m1` (1 kHz, `t1=0,t2=duty,t3=0,t4=period`); other pins/modes unconfirmed |
 | Watchdog | done: `wdt::feed` reloads the running watchdog with the SDK two-key sequence (`0x5A` / 200 µs TIMER0 delay / `0xA5`) and the period already programmed in `ctrl_reg` |
 | critical-section | done behind `critical-section-impl`: CPSR IRQ/FIQ masking in native state |
 | `quirky` example (SSD1306 OLED over I2C2 via `hasard-ssd1306`) | builds, packages and **runs on XH-WB3S**: sprite, `Hello Hasard!!` and inverted-sprite screens with counter and 1 s refresh, LED blink on P6, UART2 `frame N` logs, no reset past the watchdog period |
@@ -50,6 +51,10 @@ cargo +nightly build -Z build-std=core --target thumbv5te-none-eabi \
 # Async tick example (real schedule_wake TIMER2 wake + TIMER1 1 Hz):
 cargo +nightly build -Z build-std=core --target thumbv5te-none-eabi \
   --features critical-section-impl,time-driver --example async_tick --release
+
+# PWM OLED example (P7/P8/P9 external LED fade, XH-WB3S validated mapping):
+cargo +nightly build -Z build-std=core --target thumbv5te-none-eabi \
+  --features critical-section-impl,time-driver --example pwm_oled --release
 ```
 
 Notes:

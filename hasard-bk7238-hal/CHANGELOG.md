@@ -1,5 +1,21 @@
 # Changelog
 
+## 0.5.0 - 2027-01-01
+
+### Added
+
+- Minimal PWM support (`pwm` module): PWM groups 0..2, prescaler, mode/raw
+  `t1..t4` timing, `set_duty_ticks` and channel enable/disable.
+- `examples/pwm_oled.rs`: OLED/UART demo fading external LEDs on P7/P8/P9.
+
+### Notes
+
+- PWM timing/mode semantics were reverse-engineered on hardware (no BK7238 PWM
+  driver in the local SDK). Validated on XH-WB3S: P6 PWM0 `func1 G0C0 m1`, P7
+  PWM1 `func0 G0C1 m1`, P8 PWM2 `func0 G1C0 m1`, P9 PWM3 `func0 G1C1 m1`
+  (1 kHz, `t1=0,t2=duty,t3=0,t4=period`, prescaler 25). Other pins/channels
+  remain unconfirmed.
+
 ## 0.4.0 - 2027-01-01
 
 ### Added
