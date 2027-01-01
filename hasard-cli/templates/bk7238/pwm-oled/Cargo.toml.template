@@ -1,0 +1,23 @@
+[package]
+name = "{{project-name}}"
+version = "0.1.0"
+edition = "2021"
+build = "build.rs"
+
+[dependencies]
+hasard-bk7238-hal = { version = "0.5.0", features = ["critical-section-impl", "time-driver"] }
+hasard-ssd1306 = { version = "0.8", default-features = false, features = ["time-riscv"] }
+hasard-time-driver = { version = "0.3.1", default-features = false, features = ["tick-hz-1_000_000"] }
+heapless = { version = "0.9", features = ["portable-atomic-critical-section"] }
+panic-halt = "1.0"
+
+[[bin]]
+name = "{{project-name}}"
+path = "src/main.rs"
+
+[profile.release]
+opt-level = "z"
+lto = true
+codegen-units = 1
+panic = "abort"
+strip = false

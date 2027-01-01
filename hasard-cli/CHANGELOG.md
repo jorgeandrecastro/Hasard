@@ -1,5 +1,18 @@
 # Changelog
 
+## 0.128.0 - 2027-01-01
+
+### Added
+
+- `bk7238/pwm-oled` template: PWM fade demo on P7/P8/P9 (external LED) with
+  SSD1306 status and UART2 logs; mapping validated on XH-WB3S (P7 PWM1 `f0 G0C1
+  m1`, P8 PWM2 `f0 G1C0 m1`, P9 PWM3 `f0 G1C1 m1`).
+
+### Changed
+
+- BK7238 templates/docs bumped to `hasard-bk7238-hal 0.5.0`; help/tests updated
+  for the `pwm-oled` example.
+
 ## 0.127.0 - 2027-01-01
 
 ### Added
