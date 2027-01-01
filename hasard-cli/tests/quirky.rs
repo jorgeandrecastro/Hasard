@@ -1059,7 +1059,7 @@ fn generates_bk7238_quirky_project() {
         .output()
         .unwrap();
     assert!(!output.status.success());
-    assert!(String::from_utf8_lossy(&output.stderr).contains("bk7238 supports only the quirky and irq-tick examples"));
+    assert!(String::from_utf8_lossy(&output.stderr).contains("bk7238 supports only the quirky, irq-tick and async-tick examples"));
     assert!(!dir.join("unsupported").exists());
     fs::remove_dir_all(dir).unwrap();
 }
@@ -1120,5 +1120,29 @@ fn generates_bk7238_irq_tick_project() {
         let script = root.join("flash.sh");
         assert_ne!(fs::metadata(&script).unwrap().permissions().mode() & 0o111, 0);
     }
+    fs::remove_dir_all(dir).unwrap();
+}
+
+#[test]
+fn generates_bk7238_async_tick_project() {
+    let nonce = SystemTime::now().duration_since(UNIX_EPOCH).unwrap().as_nanos();
+    let dir = std::env::temp_dir().join(format!("hasard-cli-bk7238-async-{}-{nonce}", std::process::id()));
+    fs::create_dir(&dir).unwrap();
+    let output = Command::new(env!("CARGO_BIN_EXE_hasard-cli"))
+        .current_dir(&dir)
+        .args(["new", "my-bk7238-async", "--chip", "bk7238", "--example", "async-tick"])
+        .output()
+        .unwrap();
+    assert!(output.status.success(), "{}", String::from_utf8_lossy(&output.stderr));
+    assert!(String::from_utf8_lossy(&output.stdout).contains("bk7238 / async-tick"));
+
+    let root = dir.join("my-bk7238-async");
+    let manifest = fs::read_to_string(root.join("Cargo.toml")).unwrap();
+    assert!(manifest.contains("hasard-bk7238-hal = { version = \"0.4.0\""));
+    let main_rs = fs::read_to_string(root.join("src/main.rs")).unwrap();
+    assert!(main_rs.contains("Timer::after_millis"));
+    assert!(main_rs.contains("timer::start_periodic"));
+    assert!(main_rs.contains("Ssd1306"));
+    assert!(main_rs.contains("BK7238 ASYNC"));
     fs::remove_dir_all(dir).unwrap();
 }

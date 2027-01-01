@@ -1,5 +1,17 @@
 # Changelog
 
+## 0.127.0 - 2027-01-01
+
+### Added
+
+- `bk7238/async-tick` template: `hasard_time::Timer::after(500ms)` (real
+  `schedule_wake` TIMER2 one-shot) plus TIMER1 1 Hz IRQ counter on SSD1306 OLED,
+  LED P6 and UART2 logs; hardware-validated on NiceMCU XH-WB3S.
+
+### Changed
+
+- BK7238 help/tests updated for the `async-tick` example.
+
 ## 0.126.0 - 2027-01-01
 
 ### Changed

@@ -56,7 +56,7 @@ hasard-cli help new
 | `bl616` | `quirky`, `ld2410c`, `gc9a01`, `boot-button`, `servo`, `flame-ssd1306`, `wdg-dma-ssd1306`, `trng`, `sha256`, `aes128`, `ssd1306-counter`, `rtos-ssd1306-counter`, `rtos-hasard-smoke`, `wifi-sdk-rust` | `riscv32imafc-unknown-none-elf` | `./flash.sh` / `./build.sh` (Bouffalo Lab SDK) |
 | `pico2` | `quirky`, `sha256`, `trng`, `rng`, `hmac-sha256`, `crypto`, `otp-crypto`, `rtos-hasard-smoke` | `riscv32imac-unknown-none-elf` | `./flash.sh` (`picotool`) |
 | `pico2-w` | `quirky`, `quirky-pio` | `riscv32imac-unknown-none-elf` | `./flash.sh` (`picotool`) |
-| `bk7238` | `quirky`, `irq-tick` | `thumbv5te-none-eabi` (nightly + `build-std=core`) | `./flash.sh` (`ltchiptool`) |
+| `bk7238` | `quirky`, `irq-tick`, `async-tick` | `thumbv5te-none-eabi` (nightly + `build-std=core`) | `./flash.sh` (`ltchiptool`) |
 | `gd32vw553` | `quirky`, `quirky-async`, `st7789v`, `iwdg-reset`, `pwm-led-fade`, `adc-temp`, `gpio-irq-button`, `rtos-hasard-smoke` | `riscv32imafc-unknown-none-elf` | `./flash.sh` (`GD_DRIVE=` copy, `OPENOCD_CFG=`, or `TYUTOOL=1` ISP) |
 
 ### BL616 quick test (hardware-validated: `ssd1306-counter`)
