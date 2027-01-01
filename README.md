@@ -49,7 +49,7 @@ port for the Beken BK7238; this port is separate from the RISC-V async stack.
 | Bouffalo Lab BL616 / BL618 | T-Head E907, RV32IMAFC, CLIC | [`hasard-bl61x-pac`](hasard-bl61x-pac/), [`hasard-bl61x-hal`](hasard-bl61x-hal/) | PAC 0.4.0 / HAL 0.26.0; peripherals, CLIC, crypto and SDK/FreeRTOS integrations |
 | GD32VW553 | Nuclei N307, RV32IMAFC | [`hasard-gd32vw553-pac`](hasard-gd32vw553-pac/), [`hasard-gd32vw553-hal`](hasard-gd32vw553-hal/) | PAC 0.1.4 / HAL 0.18.1; hardware-tested I2C, UART, GPIO, SPI/DMA, timers, ADC and TRNG |
 | WCH CH32V203C8T6 | QingKe V4B, RV32IMAC | [`hasard-ch32`](hasard-ch32/) | HAL 0.21.0; I2C, UART, EXTI, ADC, SPI/DMA, CRC, watchdog, timer capture and PWM |
-| BK7238 | ARMv5TE Thumb | [`hasard-bk7238-pac`](hasard-bk7238-pac/), [`hasard-bk7238-hal`](hasard-bk7238-hal/) | PAC 0.1.0 / HAL 0.3.0; standalone port with polling peripherals and minimal ICU IRQ dispatch, hardware-tested on NiceMCU XH-WB3S |
+| BK7238 | ARMv5TE Thumb | [`hasard-bk7238-pac`](hasard-bk7238-pac/), [`hasard-bk7238-hal`](hasard-bk7238-hal/) | PAC 0.1.0 / HAL 0.5.0; standalone port (GPIO/I2C2/UART1-2, TIMER0 time driver, shared TIMER1/TIMER2 IRQ + async wake, PWM bring-up) hardware-tested on NiceMCU XH-WB3S |
 
 ## Quick start
 
@@ -85,6 +85,16 @@ hasard-cli new --help
   [`hasard-gd32vw553-pac`](hasard-gd32vw553-pac/README.md)
 - CH32V203C8T6: [`hasard-ch32`](hasard-ch32/README.md)
 - BK7238: [`hasard-bk7238-hal`](hasard-bk7238-hal/README.md)
+
+### Recent changes
+
+- BK7238 (`hasard-bk7238-hal` 0.5.0): shared TIMER1/TIMER2 IRQ dispatcher, real
+  `schedule_wake` (TIMER2 one-shot), PWM group bring-up (P6-P9 mapping validated
+  on XH-WB3S), new `pwm_oled` example; CLI templates `bk7238/async-tick` and
+  `bk7238/pwm-oled` (CLI 0.128.0).
+- `hasard-executor` no-atomic BK7238 port is **experimental/local only** (not
+  published): spawn/poll works on thumbv5te, but timer-wake integration is not
+  validated; keep BK7238 on the `block_on` + time-driver/IRQ pattern for now.
 
 ## `hasard-cli` templates
 
@@ -270,7 +280,7 @@ state on 2027-01-01. Crates are versioned independently.
 |---|---|
 | Platforms | `hasard-rp` 0.15.4, `hasard-rp-pac` 0.4.1; `hasard-esp32-c3-hal` 0.26.0; `hasard-bl61x-pac` 0.4.0, `hasard-bl61x-hal` 0.26.0; `hasard-gd32vw553-pac` 0.1.4, `hasard-gd32vw553-hal` 0.18.1; `hasard-ch32` 0.21.0 |
 | CLI | `hasard-cli` 0.125.0 |
-| BK7238 | `hasard-bk7238-pac` 0.1.0, `hasard-bk7238-hal` 0.3.0 |
+| BK7238 | `hasard-bk7238-pac` 0.1.0, `hasard-bk7238-hal` 0.5.0 |
 | Core | `hasard-executor` 0.6.0, `hasard-time` 0.5.3, `hasard-sync` 0.3.2, `hasard-futures` 0.1.3 |
 | RTOS | `hasard-rtos` 0.4.2 |
 | Radio/network/crypto | `hasard-cyw43` 0.8.0, `hasard-cyw43-pio` 0.10.2, `hasard-net-async` 0.9.3, `hasard-crypto` 0.1.2 |
