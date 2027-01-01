@@ -1,5 +1,27 @@
 # Changelog
 
+## 0.3.0 - 2027-01-01
+
+### Added
+
+- Minimal ICU IRQ dispatch (`interrupt` module): line handlers for IRQ
+  `0..=15`, enable/disable/pending/clear helpers, CPSR IRQ mask/unmask and
+  an ARM IRQ trampoline in `rt`.
+- Bootloader-compatible exception routing: `reset_handler` installs the IRQ
+  entry in the low-SRAM handler table at `0x0040_0000` (matching the SDK
+  `intc_init` convention) and traps in the other bootloader pointer slots;
+  `irq_boot_handler` pops the `r0`/`r1` pushed by the bootloader's low-vector
+  stub before entering the trampoline.
+- `examples/irq_tick.rs` and the CLI `bk7238/irq-tick` template: TIMER1 1 Hz
+  interrupt, SSD1306 OLED heartbeat/tick display, UART2 logs, LED toggle and
+  watchdog feed.
+
+### Fixed
+
+- TIMER1 interrupt clearing uses the W1C bit in `TIMER0_2_CTL`; IRQ dispatch
+  was validated on NiceMCU XH-WB3S after fixing the bootloader low-vector
+  handler pointer at `0x0040_0000`.
+
 ## 0.2.1 - 2026-12-30
 
 ### Documentation

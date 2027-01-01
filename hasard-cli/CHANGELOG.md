@@ -1,5 +1,22 @@
 # Changelog
 
+## 0.125.0 - 2027-01-01
+
+### Added
+
+- BK7238 `irq-tick` template and CLI example: TIMER1 1 Hz interrupt
+  (`IRQ_TIMER = 8`), SSD1306 OLED showing `hb` (500 ms heartbeat) and `tk`
+  (IRQ ticks), LED P6 toggle, UART2 logs and watchdog feed. Hardware-validated
+  on NiceMCU XH-WB3S.
+- CLI help, README documentation and generator regression coverage for the
+  `bk7238` / `irq-tick` combination.
+
+### Changed
+
+- Bumped BK7238 templates (`quirky`, `irq-tick`) to `hasard-bk7238-hal 0.3.0`
+  (bootloader-compatible IRQ handler pointer at `0x0040_0000`, minimal ICU IRQ
+  dispatch and W1C TIMER1 interrupt clearing).
+
 ## 0.124.11 - 2026-12-31
 
 ### Changed

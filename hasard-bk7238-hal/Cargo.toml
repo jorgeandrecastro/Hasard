@@ -1,8 +1,8 @@
 [package]
 name = "hasard-bk7238-hal"
-version = "0.2.1"
+version = "0.3.0"
 edition = "2021"
-description = "Minimal HAL for the Beken BK7238 (Wi-Fi + BLE): boot runtime, GPIO, polling I2C2, UART1/UART2, TIMER0 time driver and watchdog refresh"
+description = "Minimal HAL for the Beken BK7238 (Wi-Fi + BLE): boot runtime, GPIO, polling I2C2, UART1/UART2, TIMER0 time driver, watchdog refresh and minimal ICU IRQ dispatch"
 authors = ["jorgeandrecastro"]
 license = "MIT OR Apache-2.0"
 repository = "https://github.com/jorgeandrecastro/Hasard"
@@ -63,6 +63,10 @@ path = "examples/quirky.rs"
 [[example]]
 name = "blink"
 path = "examples/blink.rs"
+
+[[example]]
+name = "irq_tick"
+path = "examples/irq_tick.rs"
 
 [package.metadata.docs.rs]
 targets = ["thumbv7em-none-eabihf"]

@@ -3,17 +3,19 @@
 Minimal HAL for the **Beken BK7238** (Wi-Fi + BLE SoC): boot runtime,
 GPIO pin helpers, polling I2C2 master, polling UART2 logger (plus a UART1
 helper for the P11/P10 bootloader console), a free-running TIMER0 time
-driver and watchdog refresh. Standalone port in the Hasard repository
-layout (companion of `hasard-bk7238-pac`); it does not use the RISC-V
-executor/time crates of this repository — async I2C futures are
-ready-on-first-poll wrappers around busy-wait transfers, driven by a
-noop-waker `block_on` in applications.
+driver, minimal ICU IRQ dispatch and watchdog refresh. Standalone port in
+the Hasard repository layout (companion of `hasard-bk7238-pac`); it does
+not use the RISC-V executor/time crates of this repository — async I2C
+futures are ready-on-first-poll wrappers around busy-wait transfers,
+driven by a noop-waker `block_on` in applications.
 
-## Status: 0.2.1, hardware-validated on NiceMCU XH-WB3S
+## Status: 0.3.0, hardware-validated on NiceMCU XH-WB3S
 
 | Item | State |
 |---|---|
-| Boot runtime (`rt` feature): classic vector table, reset handler (stacks, `.data` copy, `.bss` zero), `bk7238.x` linker script | done, mirrors the SDK `boot_vectors.S` / `bk7238_bsp.lds` layout (flash XIP at `0x0001_0000`, SRAM at `0x0040_0100`) |
+| Boot runtime (`rt` feature): classic vector table, reset handler (stacks, `.data` copy, `.bss` zero), bootloader-compatible low-SRAM exception pointers, `bk7238.x` linker script | done, mirrors the SDK `boot_vectors.S` / `bk7238_bsp.lds` layout (flash XIP at `0x0001_0000`, SRAM at `0x0040_0100`); reset installs the IRQ handler at `0x0040_0000` and traps in the other bootloader pointer slots |
+| IRQ dispatch (`interrupt` + `rt` trampoline) | done: ICU line handlers 0..=15, enable/disable/pending/clear, CPSR mask/unmask, ARM IRQ trampoline; `irq_boot_handler` accounts for the bootloader's `r0`/`r1` push; TIMER1 1 Hz IRQ validated on XH-WB3S (two `hb` beats per `tk` tick) |
+| `irq-tick` example / CLI template (`bk7238/irq-tick`) | builds, packages and runs on XH-WB3S: TIMER1 periodic IRQ increments `tk` on SSD1306 OLED (with 500 ms `hb` heartbeat), UART2 logs, LED toggle, watchdog feed |
 | GPIO | done: per-pin helpers for output, I2C2 on P24 (SCL, function 3) / P26 (SDA, function 2), UART2 on P0/P1, UART1 on P10/P11, LED on P6 |
 | I2C2 | done (polling): SDK `i2c2.c` state machine on the SI bit; fixed STOP after the last byte, `SMBUS_STA`/`SMBUS_ACK` handling, bus-idle wait before START; embedded-hal blocking + async traits; NACK/timeout errors |
 | UART | done (polling): UART2 writer + `fmt::Write` logs on P0/P1 (TX P0, RX P1, 115200 8N1), `enable_uart1_clocks` and `Uart1` for the P11/P10 bootloader console |
@@ -37,6 +39,10 @@ cargo check --target thumbv7em-none-eabihf --no-default-features --features bk72
 # Firmware example (real target):
 cargo +nightly build -Z build-std=core --target thumbv5te-none-eabi \
   --features critical-section-impl,time-driver --example quirky --release
+
+# IRQ tick example (TIMER1 interrupt + SSD1306 OLED on XH-WB3S):
+cargo +nightly build -Z build-std=core --target thumbv5te-none-eabi \
+  --features critical-section-impl,time-driver --example irq_tick --release
 ```
 
 Notes:
@@ -125,6 +131,18 @@ XH-WB3S:
   `EXTRAL_INT_CFG`.
 - **Bootloader UART1 console**: P11 mux function `0` and UART1 config
   `0x0000E01B` (the previous `0x00E00033` did not transmit).
+- **Exception vectors and IRQ dispatch**: the CPU's low vectors at `0x0`
+  belong to the stock bootloader, not the app vector table at `0x0001_0000`
+  (the bootloader only jumps to the app reset entry there). Its IRQ stub
+  pushes `r0`/`r1` and branches through the handler pointer at
+  `0x0040_0000` (FIQ `0x0040_0004`, SWI `0x0040_0008`, ...), matching the
+  SDK `intc_init` table. `reset_handler` installs `irq_boot_handler`
+  (which pops the bootloader-saved `r0`/`r1` before the HAL trampoline) at
+  `0x0040_0000` and points the remaining slots at a trap. Before this,
+  the first TIMER1 interrupt jumped through uninitialised RAM and hung
+  the core. TIMER interrupt flags (`timerctl1_int_bit` in
+  `TIMER0_2_CTL`) are W1C; the handler clears the source and the
+  dispatcher clears the ICU pending bit.
 - **I2C2**: follow the SDK `i2c2.c` state machine (`SI` polling,
   `SMBUS_STA`/`SMBUS_ACK`, `BUSY` bit 15, STOP generated after the last
   byte, wait for bus idle before START). Without the STOP/ACK handling
@@ -153,8 +171,10 @@ XH-WB3S:
 
 ## Limitations
 
-- Polling only: no IRQ-driven I2C/UART/GPIO, no executor integration.
-  Async futures busy-wait internally.
+- Async transfers still poll: no IRQ-driven I2C/UART/GPIO and no executor
+  integration. Minimal IRQ support covers ICU lines 0..=15 with one
+  handler per line and no nesting; FIQ stays masked and the non-IRQ
+  bootloader pointer slots trap. Async futures busy-wait internally.
 - Clocks: the HAL does not configure the core clock tree (the stock
   bootloader leaves the part running); peripheral muxes are set
   explicitly (I2C2/UART/TIMER0 from the 26 MHz XTAL).

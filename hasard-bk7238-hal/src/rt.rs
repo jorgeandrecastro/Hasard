@@ -7,9 +7,13 @@
 //! `.bss`, and calls the application `main` (a no-mangle
 //! `extern "C" fn main() -> !` provided by the binary crate).
 //!
-//! All exception-entry handlers default to an infinite loop: the
-//! minimal HAL is polling-only and never enables IRQ/FIQ sources in
-//! the ICU. Wiring real handlers is future HAL work.
+//! On the BK7238 boot path the CPU's low exception vectors at `0x0` belong
+//! to the stock bootloader, which routes IRQ/FIQ/abort exceptions through
+//! handler pointers in the reserved low SRAM words at `0x0040_0000`
+//! (`0x0040_0000` = IRQ, `0x0040_0004` = FIQ, ...), matching the SDK
+//! `intc_init`. The reset handler installs our IRQ trampoline there.
+//!
+//! Interrupts remain masked until the application unmasks them.
 
 use core::arch::global_asm;
 
@@ -33,7 +37,7 @@ _software_interrupt:    .word default_handler
 _prefetch_abort:        .word default_handler
 _data_abort:            .word default_handler
 _not_used:              .word default_handler
-_irq:                   .word default_handler
+_irq:                   .word irq_handler
 _fiq:                   .word default_handler
 
     .section .text.reset, "ax"
@@ -75,7 +79,7 @@ reset_handler:
     str r1, [r0, #0x0c]
     @ SVC stack first (reset mode), then the privileged modes that
     @ share the small stack below it. I/F bits set (0xC0) throughout:
-    @ polling only, interrupts stay masked.
+    @ interrupts stay masked until the application enables them.
     ldr sp, =_stack_top
     msr cpsr_c, #0xD2
     ldr sp, =_irq_stack_top
@@ -106,12 +110,70 @@ reset_handler:
     str r0, [r1], #4
     b 3b
 4:
+    @ The bootloader's low vector stubs jump through pointers in the
+    @ reserved low SRAM: 0x400000 IRQ, 0x400004 FIQ, 0x400008 SWI,
+    @ 0x40000c undefined, 0x400010 prefetch abort, 0x400014 data abort,
+    @ 0x400018 reserved. Install our IRQ entry; point the rest at a
+    @ trap so an unexpected exception does not jump through stale RAM.
+    ldr r1, =0x00400000
+    ldr r0, =irq_boot_handler
+    str r0, [r1, #0x00]
+    ldr r0, =default_handler
+    str r0, [r1, #0x04]
+    str r0, [r1, #0x08]
+    str r0, [r1, #0x0c]
+    str r0, [r1, #0x10]
+    str r0, [r1, #0x14]
+    str r0, [r1, #0x18]
+
     bl main
     b 4b
+
+    @ Direct vector entry (used only if our flash vector table at 0x10000
+    @ is consulted). The bootloader's low-vector IRQ stub instead pushes
+    @ r0/r1 before jumping through 0x00400000 to irq_boot_handler.
+    .type irq_handler, %function
+irq_handler:
+    sub lr, lr, #4
+    stmfd sp!, {{r0-r3, r12, lr}}
+    bl hasard_bk7238_irq_dispatch
+    ldmfd sp!, {{r0-r3, r12, pc}}^
+
+    .type irq_boot_handler, %function
+irq_boot_handler:
+    ldmfd sp!, {{r0, r1}}
+    b irq_handler
 
     .type default_handler, %function
 default_handler:
     b default_handler
+
+    .global __sync_synchronize
+    .type __sync_synchronize, %function
+__sync_synchronize:
+    bx lr
+
+    .global hasard_bk7238_irq_disable
+    .type hasard_bk7238_irq_disable, %function
+hasard_bk7238_irq_disable:
+    mrs r0, cpsr
+    orr r1, r0, #0x80
+    msr cpsr_c, r1
+    bx lr
+
+    .global hasard_bk7238_irq_enable
+    .type hasard_bk7238_irq_enable, %function
+hasard_bk7238_irq_enable:
+    mrs r0, cpsr
+    bic r0, r0, #0x80
+    msr cpsr_c, r0
+    bx lr
+
+    .global hasard_bk7238_irq_restore
+    .type hasard_bk7238_irq_restore, %function
+hasard_bk7238_irq_restore:
+    msr cpsr_c, r0
+    bx lr
 
     .thumb
     "#

@@ -28,7 +28,7 @@ The generated directory contains:
 
 The templates require `hasard-bl61x-hal` up to 0.26.0, `hasard-esp32-c3-hal`
 0.26.0, `hasard-ch32` 0.21.0, `hasard-rp` 0.13.3 (and `hasard-cyw43-pio` 0.10.1
-for `pico2-w`) or `hasard-bk7238-hal` 0.2.1 (with `hasard-bk7238-pac` 0.1.0),
+for `pico2-w`) or `hasard-bk7238-hal` 0.3.0 (with `hasard-bk7238-pac` 0.1.0),
 depending on the chip.
 - CH32V203C8T6: `crc-test` (hardware CRC, PA15 blink PASS).
 - CH32V203C8T6: `i2c-irq-ssd1306` (async I2C driven by PFIC interrupts, shows IRQ count on OLED)
@@ -56,7 +56,7 @@ hasard-cli help new
 | `bl616` | `quirky`, `ld2410c`, `gc9a01`, `boot-button`, `servo`, `flame-ssd1306`, `wdg-dma-ssd1306`, `trng`, `sha256`, `aes128`, `ssd1306-counter`, `rtos-ssd1306-counter`, `rtos-hasard-smoke`, `wifi-sdk-rust` | `riscv32imafc-unknown-none-elf` | `./flash.sh` / `./build.sh` (Bouffalo Lab SDK) |
 | `pico2` | `quirky`, `sha256`, `trng`, `rng`, `hmac-sha256`, `crypto`, `otp-crypto`, `rtos-hasard-smoke` | `riscv32imac-unknown-none-elf` | `./flash.sh` (`picotool`) |
 | `pico2-w` | `quirky`, `quirky-pio` | `riscv32imac-unknown-none-elf` | `./flash.sh` (`picotool`) |
-| `bk7238` | `quirky` | `thumbv5te-none-eabi` (nightly + `build-std=core`) | `./flash.sh` (`ltchiptool`) |
+| `bk7238` | `quirky`, `irq-tick` | `thumbv5te-none-eabi` (nightly + `build-std=core`) | `./flash.sh` (`ltchiptool`) |
 | `gd32vw553` | `quirky`, `quirky-async`, `st7789v`, `iwdg-reset`, `pwm-led-fade`, `adc-temp`, `gpio-irq-button`, `rtos-hasard-smoke` | `riscv32imafc-unknown-none-elf` | `./flash.sh` (`GD_DRIVE=` copy, `OPENOCD_CFG=`, or `TYUTOOL=1` ISP) |
 
 ### BL616 quick test (hardware-validated: `ssd1306-counter`)
@@ -581,6 +581,24 @@ the bootloader. Hardware-validated on XH-WB3S.
 | SCL | P24 (I2C2) |
 | SDA | P26 (I2C2) |
 | I2C address | `0x3C` |
+
+### IRQ tick
+
+```sh
+hasard-cli new my-bk7238-irq --chip bk7238 --example irq-tick
+cd my-bk7238-irq
+./flash.sh build        # build + package only -> image_bk7238_app.0x011000.rbl
+PORT=/dev/ttyUSB0 ./flash.sh
+```
+
+Uses TIMER1 as a 1 Hz interrupt (`IRQ_TIMER = 8`); the handler clears the
+W1C timer flag and increments a tick counter. The SSD1306 shows `hb`
+(500 ms loop heartbeat) and `tk` (1 Hz IRQ ticks, two `hb` beats per `tk`),
+toggles LED P6 on each beat, logs `hb`/`tk` on UART2 and feeds the watchdog.
+Hardware-validated on XH-WB3S. Same OLED wiring as `quirky` (SCL P24 / SDA
+P26, address `0x3C`). The reset handler installs the IRQ entry in the
+bootloader's low-SRAM handler table at `0x0040_0000`, matching the SDK
+`intc_init` convention.
 
 Requirements: nightly Rust (`-Z build-std=core`, Tier-3
 `thumbv5te-none-eabi` target), `ltchiptool` (or `pipx`), and

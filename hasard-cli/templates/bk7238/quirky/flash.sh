@@ -4,28 +4,55 @@ set -Eeuo pipefail
 cd -- "$(dirname -- "${BASH_SOURCE[0]}")"
 
 TARGET="thumbv5te-none-eabi"
-BINARY_NAME="quirky"
+BINARY_NAME="{{project-name}}"
 ELF="${CARGO_TARGET_DIR:-target}/$TARGET/release/$BINARY_NAME"
 IMAGE_NAME="image_bk7238_app.0x011000.rbl"
 IMAGE="$PWD/$IMAGE_NAME"
-PORT="${PORT:-/dev/ttyUSB0}"
+
+detect_port() {
+    if [[ -n "${PORT:-}" ]]; then
+        printf '%s\n' "$PORT"
+        return
+    fi
+    local by_id
+    by_id="$(ls /dev/serial/by-id/* 2>/dev/null | head -n1 || true)"
+    if [[ -n "$by_id" ]]; then
+        printf '%s\n' "$by_id"
+        return
+    fi
+    for p in /dev/ttyUSB0 /dev/ttyACM0; do
+        if [[ -e "$p" ]]; then
+            printf '%s\n' "$p"
+            return
+        fi
+    done
+    printf '%s\n' "/dev/ttyUSB0"
+}
+
+MODE="${1:-flash}"
+PORT_ARG="${2:-}"
+if [[ "$MODE" != "flash" && "$MODE" != "build" && "$MODE" != "--help" && "$MODE" != "-h" ]]; then
+    PORT_ARG="$MODE"
+    MODE="flash"
+fi
+PORT="${PORT_ARG:-$(detect_port)}"
 
 if [[ "${1:-}" == "--help" || "${1:-}" == "-h" ]]; then
     cat <<EOF
-Usage: ./flash.sh [flash|build]
+Usage: ./flash.sh [flash|build] [port]
 
   flash  Build, package and flash the firmware (default).
   build  Build and package only (./$IMAGE_NAME).
 
 Environment:
-  PORT=/dev/ttyUSB0  Serial port for flashing.
+  PORT=/dev/ttyUSB0  Serial port for flashing (auto-detected when omitted).
   CARGO_TARGET_DIR   Cargo target directory (default: target).
   LTCHIPTOOL         Path to ltchiptool (default: ltchiptool or pipx run ltchiptool).
 EOF
     exit 0
 fi
-if [[ $# -gt 1 || ( $# -eq 1 && "$1" != "flash" && "$1" != "build" ) ]]; then
-    echo "Usage: ./flash.sh [flash|build]" >&2
+if [[ $# -gt 2 ]]; then
+    echo "Usage: ./flash.sh [flash|build] [port]" >&2
     exit 2
 fi
 
@@ -83,7 +110,7 @@ if [[ "$GENERATED" != "$IMAGE" ]]; then
 fi
 echo "Firmware image: $IMAGE"
 
-if [[ "${1:-flash}" == "build" ]]; then
+if [[ "$MODE" == "build" ]]; then
     echo "Build/package only. Flash with: PORT=$PORT ./flash.sh"
     exit 0
 fi
