@@ -1,5 +1,16 @@
 # Changelog
 
+## 0.8.0 - 2027-01-02
+
+### Added
+
+- Minimal polling SARADC (`adc` module): `Adc::new/read`, channels ADC1-ADC6 (BK7238/XH-WB3S mapping: ADC1=P26, ADC2=P24, ADC3=P20, ADC4=P28, ADC5=P1, ADC6=P10).
+- `Pin::into_analog()` for ADC-capable pins.
+
+### Notes
+
+- ADC validated on BK7238 XH-WB3S with potentiometer on P20 (ADC3): raw ~5..920.
+
 ## 0.7.0 - 2027-01-02
 
 ### Added

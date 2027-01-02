@@ -30,6 +30,7 @@ pub use hasard_bk7238_pac as pac;
 #[cfg(feature = "rt")]
 pub mod rt;
 
+pub mod adc;
 pub mod gpio;
 pub mod i2c;
 pub mod interrupt;

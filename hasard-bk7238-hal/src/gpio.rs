@@ -257,6 +257,12 @@ impl<const N: u8> Pin<N> {
         !self.is_high()
     }
 
+    /// Configure pin for analog/ADC use (digital input/output/function disabled).
+    pub fn into_analog(self) -> Self {
+        write_pin_config(N, 0);
+        self
+    }
+
 }
 
 impl<const N: u8> ErrorType for Pin<N> {
