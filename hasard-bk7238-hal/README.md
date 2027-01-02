@@ -18,6 +18,7 @@ ready-on-first-poll wrappers around busy-wait transfers.
 | Shared timer IRQ dispatcher (`timer`) | done: TIMER1/TIMER2 periodic or one-shot callbacks over the shared `IRQ_TIMER` line, W1C pending-bit handling for TIMER0..2, channel stop/start and no clobbering of other channels |
 | `irq-tick` example / CLI template (`bk7238/irq-tick`) | builds, packages and runs on XH-WB3S: TIMER1 periodic IRQ increments `tk` on SSD1306 OLED (with 500 ms `hb` heartbeat), UART2 logs, LED toggle, watchdog feed |
 | `async_tick` example | builds, packages and runs on XH-WB3S: `hasard_time::Timer::after(500ms)` wakes from a real TIMER2 one-shot while TIMER1 increments a 1 Hz counter on the shared dispatcher (OLED/UART/LED) |
+| Async multitask (`hasard-executor-noatomic`) | validated on XH-WB3S: 2-task executor (OLED/UART + PWM fade on P7) with real `Timer::after()` wakes (`bk7238/async-noatomic` CLI template) |
 | GPIO | done: per-pin helpers for output, I2C2 on P24 (SCL, function 3) / P26 (SDA, function 2), UART2 on P0/P1, UART1 on P10/P11, LED on P6 |
 | I2C2 | done (polling): SDK `i2c2.c` state machine on the SI bit; fixed STOP after the last byte, `SMBUS_STA`/`SMBUS_ACK` handling, bus-idle wait before START; embedded-hal blocking + async traits; NACK/timeout errors |
 | UART | done (polling): UART2 writer + `fmt::Write` logs on P0/P1 (TX P0, RX P1, 115200 8N1), `enable_uart1_clocks` and `Uart1` for the P11/P10 bootloader console |

@@ -27,9 +27,10 @@ The generated directory contains:
 - `flash.sh` for boards that support scripted flashing.
 
 The templates require `hasard-bl61x-hal` up to 0.26.0, `hasard-esp32-c3-hal`
-0.26.0, `hasard-ch32` 0.21.0, `hasard-rp` 0.13.3 (and `hasard-cyw43-pio` 0.10.1
+0.26.0, `hasard-ch32` 0.21.0, `hasard-rp` 0.15.4 (and `hasard-cyw43-pio` 0.11.0
 for `pico2-w`) or `hasard-bk7238-hal` 0.5.0 (with `hasard-bk7238-pac` 0.1.0),
-depending on the chip.
+depending on the chip. BK7238 async multitask uses `hasard-executor-noatomic`
+(validated on XH-WB3S for timer wakes + OLED/UART/PWM).
 - CH32V203C8T6: `crc-test` (hardware CRC, PA15 blink PASS).
 - CH32V203C8T6: `i2c-irq-ssd1306` (async I2C driven by PFIC interrupts, shows IRQ count on OLED)
 
@@ -56,7 +57,7 @@ hasard-cli help new
 | `bl616` | `quirky`, `ld2410c`, `gc9a01`, `boot-button`, `servo`, `flame-ssd1306`, `wdg-dma-ssd1306`, `trng`, `sha256`, `aes128`, `ssd1306-counter`, `rtos-ssd1306-counter`, `rtos-hasard-smoke`, `wifi-sdk-rust` | `riscv32imafc-unknown-none-elf` | `./flash.sh` / `./build.sh` (Bouffalo Lab SDK) |
 | `pico2` | `quirky`, `sha256`, `trng`, `rng`, `hmac-sha256`, `crypto`, `otp-crypto`, `rtos-hasard-smoke` | `riscv32imac-unknown-none-elf` | `./flash.sh` (`picotool`) |
 | `pico2-w` | `quirky`, `quirky-pio` | `riscv32imac-unknown-none-elf` | `./flash.sh` (`picotool`) |
-| `bk7238` | `quirky`, `irq-tick`, `async-tick` | `thumbv5te-none-eabi` (nightly + `build-std=core`) | `./flash.sh` (`ltchiptool`) |
+| `bk7238` | `quirky`, `irq-tick`, `async-tick`, `pwm-oled`, `async-noatomic` | `thumbv5te-none-eabi` (nightly + `build-std=core`) | `./flash.sh` (`ltchiptool`) |
 | `gd32vw553` | `quirky`, `quirky-async`, `st7789v`, `iwdg-reset`, `pwm-led-fade`, `adc-temp`, `gpio-irq-button`, `rtos-hasard-smoke` | `riscv32imafc-unknown-none-elf` | `./flash.sh` (`GD_DRIVE=` copy, `OPENOCD_CFG=`, or `TYUTOOL=1` ISP) |
 
 ### BL616 quick test (hardware-validated: `ssd1306-counter`)

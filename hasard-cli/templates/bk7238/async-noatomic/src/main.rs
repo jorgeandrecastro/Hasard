@@ -135,12 +135,10 @@ pub extern "C" fn main() -> ! {
     unsafe {
         let oled_slot = (*core::ptr::addr_of_mut!(OLED_FUT)).write(oled_future(oled, uart));
         let pwm_slot = (*core::ptr::addr_of_mut!(PWM_FUT)).write(pwm_future());
-        let oled_pin: Pin<&'static mut dyn core::future::Future<Output = ()>> = Pin::new_unchecked(oled_slot);
-        let pwm_pin: Pin<&'static mut dyn core::future::Future<Output = ()>> = Pin::new_unchecked(pwm_slot);
         let exec = &*core::ptr::addr_of!(EXECUTOR);
         exec.run_with_idle(|sp: Spawner| {
-            sp.spawn_static(0, oled_pin);
-            sp.spawn_static(1, pwm_pin);
+            sp.spawn(0, oled_slot);
+            sp.spawn(1, pwm_slot);
         }, || { wdt_feed(&pac::Wdt::steal()); });
     }
 }

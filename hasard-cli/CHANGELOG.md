@@ -1,5 +1,12 @@
 # Changelog
 
+## 0.131.0 - 2027-01-02
+
+### Changed
+
+- `bk7238/async-noatomic` template bumped to `hasard-executor-noatomic 0.2.0` and uses `spawn()` API.
+- Docs updated for BK7238 async-noatomic validation/status.
+
 ## 0.130.0 - 2027-01-02
 
 ### Added
