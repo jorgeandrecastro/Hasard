@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.133.1 - 2027-01-02
+
+### Fixed
+
+- Reverted `bk7238/async-noatomic` template to the HW-validated `spawn()` form (fixes CI build error from opaque future typing).
+
 ## 0.133.0 - 2027-01-02
 
 ### Fixed
