@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.133.0 - 2027-01-02
+
+### Fixed
+
+- `bk7238/async-noatomic` template uses `hasard-executor-noatomic 0.3.1` `spawn!` macro with explicit future type (fixes opaque-future static inference).
+
 ## 0.132.0 - 2027-01-02
 
 ### Changed
