@@ -1,5 +1,11 @@
 # Changelog
 
+## Unreleased
+
+### Changed
+
+- Aligned `hasard-rp` to `0.15.4`.
+
 ## 0.10.2 - 2026-12-30
 
 ### Changed

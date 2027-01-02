@@ -86,7 +86,7 @@ Use the matching forked packages together:
 [dependencies]
 hasard-cyw43 = { version = "0.8" }
 hasard-cyw43-pio = { version = "0.10" }
-hasard-rp = { version = "0.14", features = ["rp235xa"] }
+hasard-rp = { version = "0.15", features = ["rp235xa"] }
 ```
 
 Select `rp235xb` instead for an RP2350B. The current `PioSpi::new` takes
