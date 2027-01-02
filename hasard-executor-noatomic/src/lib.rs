@@ -180,6 +180,19 @@ impl Executor {
         self.enqueue(slot);
     }
 
+    /// Spawn a task into a static slot (convenience wrapper).
+    ///
+    /// # Safety
+    /// `slot` must be unique for this executor and the future must live forever.
+    pub unsafe fn spawn<F>(&'static self, slot: usize, fut: &'static mut F)
+    where
+        F: Future<Output = ()> + 'static,
+    {
+        let fut: Pin<&'static mut (dyn Future<Output = ()> + 'static)> =
+            unsafe { Pin::new_unchecked(fut as &mut dyn Future<Output = ()>) };
+        unsafe { self.spawn_static(slot, fut) };
+    }
+
     pub fn run(&'static self, init: impl FnOnce(Spawner)) -> ! {
         self.run_with_idle(init, || {})
     }
@@ -239,6 +252,15 @@ impl Spawner {
         fut: Pin<&'static mut (dyn Future<Output = ()> + 'static)>,
     ) {
         unsafe { self.exec.spawn_static(slot, fut) };
+    }
+
+    /// # Safety
+    /// Caller must provide a unique slot and a future that lives forever.
+    pub unsafe fn spawn<F>(&self, slot: usize, fut: &'static mut F)
+    where
+        F: Future<Output = ()> + 'static,
+    {
+        unsafe { self.exec.spawn(slot, fut) };
     }
 
     pub fn executor(&self) -> &'static Executor {

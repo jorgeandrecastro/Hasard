@@ -8,7 +8,7 @@ It is intentionally small and BK7238-focused (not a generic multi-target executo
 
 ## Status
 
-- Version: `0.1.0`
+- Version: `0.2.0`
 - Hardware-validated on NiceMCU XH-WB3S (BK7238):
   - single task: `Timer::after()` wake + UART2 logs + LED
   - single task: OLED (SSD1306 over I2C2) + UART2 + LED with real timer wakes
