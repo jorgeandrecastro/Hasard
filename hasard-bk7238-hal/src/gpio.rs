@@ -147,6 +147,37 @@ impl<const N: u8> Pin<N> {
         self
     }
 
+    /// Configure pin as GPIO input (function disabled, input enabled).
+    pub fn into_input(self) -> Self {
+        // input enable + input monitor; output/function disabled.
+        write_pin_config(N, (1 << 2) | (1 << 7));
+        self
+    }
+
+    /// Configure pin as GPIO input with pull-up.
+    pub fn into_input_pullup(self) -> Self {
+        // input enable + pull enable + pull mode up + monitor.
+        write_pin_config(N, (1 << 2) | (1 << 4) | (1 << 5) | (1 << 7));
+        self
+    }
+
+    /// Configure pin as GPIO input with pull-down.
+    pub fn into_input_pulldown(self) -> Self {
+        // input enable + pull enable (pull mode 0 = down) + monitor.
+        write_pin_config(N, (1 << 2) | (1 << 5) | (1 << 7));
+        self
+    }
+
+    /// Read current input level.
+    pub fn is_high(&self) -> bool {
+        unsafe { (core::ptr::read_volatile(pin_config_ptr(N)) & 1) != 0 }
+    }
+
+    /// Read current input level.
+    pub fn is_low(&self) -> bool {
+        !self.is_high()
+    }
+
 }
 
 impl<const N: u8> ErrorType for Pin<N> {

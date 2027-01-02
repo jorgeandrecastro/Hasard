@@ -289,3 +289,20 @@ unsafe fn waker_for(exec: &'static Executor, idx: usize) -> Waker {
     let ptr = &exec.slots[idx] as *const TaskSlot as *const ();
     unsafe { Waker::from_raw(RawWaker::new(ptr, &VTABLE)) }
 }
+
+/// Store a future in a named static slot and spawn it.
+///
+/// Hides `static mut`/`MaybeUninit` boilerplate at the call site.
+/// Use a unique `$storage` identifier per spawned task.
+///
+/// `hasard_executor_noatomic::spawn!(spawner, 0, OLED_FUT, async move { ... });`
+#[macro_export]
+macro_rules! spawn {
+    ($spawner:expr, $slot:expr, $storage:ident, $fut:expr) => {{
+        static mut $storage: ::core::mem::MaybeUninit<_> = ::core::mem::MaybeUninit::uninit();
+        unsafe {
+            let __slot = (&raw mut $storage).as_mut().unwrap().write($fut);
+            $spawner.spawn($slot, __slot)
+        }
+    }};
+}
