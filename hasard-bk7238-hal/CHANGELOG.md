@@ -1,5 +1,15 @@
 # Changelog
 
+## 0.6.0 - 2027-01-02
+
+### Added
+
+- GPIO input helpers: `into_input`, `into_input_pullup`, `into_input_pulldown`, `is_high`, `is_low` (validated on BK7238 XH-WB3S with P7 input/output test).
+
+### Changed
+
+- `blink` example uses timer delay + watchdog feed (prevents bootloader watchdog reset loop).
+
 ## 0.5.0 - 2027-01-01
 
 ### Added

@@ -1,40 +1,32 @@
 #![no_std]
 #![no_main]
 
-use core::fmt::Write as _;
-
 use hasard_bk7238_hal::gpio::Pin;
 use hasard_bk7238_hal::pac;
-use hasard_bk7238_hal::uart::{enable_uart1_clocks as uart_clocks, Uart1};
+use hasard_bk7238_hal::time_driver::{init as timer_init, now_micros};
+use hasard_bk7238_hal::wdt::feed as wdt_feed;
 use panic_halt as _;
 
-fn delay_500ms() {
-    // Approximate hardware-delay loop; used only for the boot diagnosis.
-    for _ in 0..20_000_000 {
+fn delay_ms(ms: u64) {
+    let start = now_micros();
+    while now_micros().wrapping_sub(start) < ms * 1_000 {
+        wdt_feed(&unsafe { pac::Wdt::steal() });
         core::hint::spin_loop();
     }
 }
 
-#[no_mangle]
+#[unsafe(no_mangle)]
 pub extern "C" fn main() -> ! {
     let per = unsafe { pac::Peripherals::steal() };
+    wdt_feed(&per.wdt);
+    timer_init(&per.icu, &per.timer);
 
     let mut led = Pin::<6>::new().into_output(false);
-
-    let _tx = Pin::<11>::new().into_uart1_tx();
-    let _rx = Pin::<10>::new().into_uart1_rx();
-    uart_clocks(&per.icu);
-    let mut uart = Uart1::new(per.uart1, 115_200);
-    let _ = writeln!(uart, "Hasard BK7238 blink boot");
-
     let mut high = true;
     loop {
-        if high {
-            let _ = led.set_high();
-        } else {
-            let _ = led.set_low();
-        }
+        wdt_feed(&unsafe { pac::Wdt::steal() });
+        if high { led.set_high(); } else { led.set_low(); }
         high = !high;
-        delay_500ms();
+        delay_ms(500);
     }
 }
