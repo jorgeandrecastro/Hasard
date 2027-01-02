@@ -77,6 +77,85 @@ pub fn select_i2c2_pins() {
     }
 }
 
+/// GPIO interrupt trigger mode (BK72xx GPIO INTLV encoding, 2 bits/pin).
+#[derive(Clone, Copy, Debug, Eq, PartialEq)]
+#[repr(u8)]
+pub enum IrqMode {
+    LowLevel = 0,
+    HighLevel = 1,
+    RisingEdge = 2,
+    FallingEdge = 3,
+}
+
+fn gpio_regs() -> crate::pac::Gpio {
+    unsafe { crate::pac::Gpio::steal() }
+}
+
+fn irq_word(pin: u8) -> (bool, u32) {
+    (pin >= 32, 1u32 << (pin % 32))
+}
+
+fn set_irq_level(pin: u8, mode: IrqMode) {
+    let gpio = gpio_regs();
+    let shift = ((pin % 16) as u32) * 2;
+    let mask = 0x3u32 << shift;
+    let val = (mode as u32) << shift;
+    match pin {
+        0..=15 => { gpio.gpio_intlv0().modify(|r, w| unsafe { w.bits((r.bits() & !mask) | val) }); }
+        16..=31 => { gpio.gpio_intlv1().modify(|r, w| unsafe { w.bits((r.bits() & !mask) | val) }); }
+        _ => { gpio.gpio_intlv3().modify(|r, w| unsafe { w.bits((r.bits() & !mask) | val) }); }
+    }
+}
+
+/// Enable GPIO IRQ for `pin` with `mode`. Does not unmask ICU IRQ line.
+pub fn enable_irq(pin: u8, mode: IrqMode) {
+    let gpio = gpio_regs();
+    let (hi, bit) = irq_word(pin);
+    set_irq_level(pin, mode);
+    clear_irq(pin);
+    if hi {
+        gpio.gpio_inten2().modify(|r, w| unsafe { w.bits(r.bits() | bit) });
+    } else {
+        gpio.gpio_inten().modify(|r, w| unsafe { w.bits(r.bits() | bit) });
+    }
+}
+
+/// Disable GPIO IRQ for `pin`.
+pub fn disable_irq(pin: u8) {
+    let gpio = gpio_regs();
+    let (hi, bit) = irq_word(pin);
+    if hi {
+        gpio.gpio_inten2().modify(|r, w| unsafe { w.bits(r.bits() & !bit) });
+    } else {
+        gpio.gpio_inten().modify(|r, w| unsafe { w.bits(r.bits() & !bit) });
+    }
+}
+
+/// Clear pending GPIO IRQ status for `pin` (W1C).
+pub fn clear_irq(pin: u8) {
+    let gpio = gpio_regs();
+    let (hi, bit) = irq_word(pin);
+    if hi {
+        gpio.gpio_intsta2().write(|w| unsafe { w.bits(bit) });
+    } else {
+        gpio.gpio_intsta().write(|w| unsafe { w.bits(bit) });
+    }
+}
+
+/// Read GPIO IRQ pending status bit for `pin`.
+pub fn irq_pending(pin: u8) -> bool {
+    let gpio = gpio_regs();
+    let (hi, bit) = irq_word(pin);
+    let v = if hi { gpio.gpio_intsta2().read().bits() } else { gpio.gpio_intsta().read().bits() };
+    v & bit != 0
+}
+
+/// Read raw GPIO IRQ pending status registers.
+pub fn irq_pending_raw() -> (u32, u32) {
+    let gpio = gpio_regs();
+    (gpio.gpio_intsta().read().bits(), gpio.gpio_intsta2().read().bits())
+}
+
 /// A GPIO pin. The const parameter is the BK7238 pin number (P<n>).
 pub struct Pin<const N: u8>;
 

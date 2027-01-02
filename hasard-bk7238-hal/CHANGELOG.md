@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.7.0 - 2027-01-02
+
+### Added
+
+- GPIO IRQ helpers: `IrqMode`, `enable_irq`, `disable_irq`, `clear_irq`, `irq_pending` (validated on BK7238 XH-WB3S, P7 rising edge with button module).
+
 ## 0.6.0 - 2027-01-02
 
 ### Added
