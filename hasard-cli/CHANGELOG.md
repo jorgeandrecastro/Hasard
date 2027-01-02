@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.132.0 - 2027-01-02
+
+### Changed
+
+- `bk7238/async-noatomic` template uses `hasard-executor-noatomic 0.3.0` and `spawn!` macro.
+
 ## 0.131.0 - 2027-01-02
 
 ### Changed

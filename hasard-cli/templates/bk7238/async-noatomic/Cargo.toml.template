@@ -6,7 +6,7 @@ build = "build.rs"
 
 [dependencies]
 hasard-bk7238-hal = { version = "0.5.0", features = ["rt", "time-driver", "critical-section-impl"] }
-hasard-executor-noatomic = "0.2.0"
+hasard-executor-noatomic = "0.3.0"
 hasard-ssd1306 = { version = "0.8", default-features = false, features = ["time-riscv"] }
 embedded-sprites-macro = "0.2"
 hasard-ssd1306-sprites = { version = "0.2", default-features = false }
