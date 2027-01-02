@@ -1,5 +1,13 @@
 # Changelog
 
+## 0.130.0 - 2027-01-02
+
+### Added
+
+- `bk7238/async-noatomic` template: 2-task async demo on BK7238 using
+  `hasard-executor-noatomic` (`Timer::after()` wakes) with SSD1306 Quirky/counter
+  over I2C2 and PWM fade on P7 (external LED), UART2 logs.
+
 ## 0.129.0 - 2027-01-02
 
 ### Changed

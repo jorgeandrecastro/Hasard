@@ -9,7 +9,8 @@ use clap::{Args, Parser, Subcommand, ValueEnum};
 #[command(
     version,
     about,
-    after_help = "Examples:\n  hasard-cli help new\n  hasard-cli new my-project --chip pico2 --example quirky\n  hasard-cli new my-project --chip pico2-w --example quirky\n      hasard-cli new my-project --chip pico2-w --example quirky-pio\n  hasard-cli new my-project --chip bl616 --example quirky\n  hasard-cli new my-project --chip bl616 --example ld2410c\n  hasard-cli new my-project --chip bl616 --example servo\n  hasard-cli new my-project --chip bl616 --example wifi-sdk-rust\n  hasard-cli new my-project --chip gd32vw553 --example quirky\n  hasard-cli new my-project --chip bk7238 --example quirky\n  hasard-cli new my-project --chip bk7238 --example irq-tick\n  hasard-cli new my-project --chip bk7238 --example async-tick\n  hasard-cli new my-project --chip bk7238 --example pwm-oled\n  hasard-cli new my-project --chip esp32-c3 --example adc1\n  hasard-cli new my-project --chip esp32-c3 --example pwm-led-fade\n  hasard-cli new my-project --chip esp32-c3 --example gpio-irq-button\n  hasard-cli new my-project --chip esp32-c3 --example temp-sensor\n  hasard-cli new my-project --chip esp32-c3 --example rng\n  hasard-cli new my-project --chip esp32-c3 --example timer\n  hasard-cli new my-project --chip esp32-c3 --example sha256\n  hasard-cli new my-project --chip gd32vw553 --example quirky-async\n  hasard-cli new my-project --chip ch32v203c8t6 --example ssd1306\n  hasard-cli new my-project --chip ch32v203c8t6 --example aht10\n  hasard-cli new my-project --chip ch32v203c8t6 --example lm75a\n  hasard-cli new my-project --chip ch32v203c8t6 --example apds9960\n  hasard-cli new my-project --chip ch32v203c8t6 --example apds9930\n  hasard-cli new my-project --chip ch32v203c8t6 --example vl53l0x\n  hasard-cli new my-project --chip ch32v203c8t6 --example ld2410c\n  hasard-cli new my-project --chip ch32v203c8t6 --example uart-irq-ld2410c\n  hasard-cli new my-project --chip ch32v203c8t6 --example uart-dma-tx\n  hasard-cli new my-project --chip ch32v203c8t6 --example uart-dma-rx\n  hasard-cli new my-project --chip ch32v203c8t6 --example uart-dma-irq\n  hasard-cli new my-project --chip ch32v203c8t6 --example iwdg-reset\n  hasard-cli new my-project --chip ch32v203c8t6 --example crc-test\n  hasard-cli new my-project --chip ch32v203c8t6 --example tim2-capture\n  hasard-cli new my-project --chip ch32v203c8t6 --example gpio-irq-button\n  hasard-cli new my-project --chip ch32v203c8t6 --example adc1-pot\n  hasard-cli new my-project --chip ch32v203c8t6 --example spi1-loopback\n  hasard-cli new my-project --chip ch32v203c8t6 --example gc9a01-quirky\n  hasard-cli quirky"
+    after_help = "Examples:\n  hasard-cli help new\n  hasard-cli new my-project --chip pico2 --example quirky\n  hasard-cli new my-project --chip pico2-w --example quirky\n      hasard-cli new my-project --chip pico2-w --example quirky-pio\n  hasard-cli new my-project --chip bl616 --example quirky\n  hasard-cli new my-project --chip bl616 --example ld2410c\n  hasard-cli new my-project --chip bl616 --example servo\n  hasard-cli new my-project --chip bl616 --example wifi-sdk-rust\n  hasard-cli new my-project --chip gd32vw553 --example quirky\n  hasard-cli new my-project --chip bk7238 --example quirky\n  hasard-cli new my-project --chip bk7238 --example irq-tick\n  hasard-cli new my-project --chip bk7238 --example async-tick\n  hasard-cli new my-project --chip bk7238 --example pwm-oled
+  hasard-cli new my-project --chip bk7238 --example async-noatomic\n  hasard-cli new my-project --chip esp32-c3 --example adc1\n  hasard-cli new my-project --chip esp32-c3 --example pwm-led-fade\n  hasard-cli new my-project --chip esp32-c3 --example gpio-irq-button\n  hasard-cli new my-project --chip esp32-c3 --example temp-sensor\n  hasard-cli new my-project --chip esp32-c3 --example rng\n  hasard-cli new my-project --chip esp32-c3 --example timer\n  hasard-cli new my-project --chip esp32-c3 --example sha256\n  hasard-cli new my-project --chip gd32vw553 --example quirky-async\n  hasard-cli new my-project --chip ch32v203c8t6 --example ssd1306\n  hasard-cli new my-project --chip ch32v203c8t6 --example aht10\n  hasard-cli new my-project --chip ch32v203c8t6 --example lm75a\n  hasard-cli new my-project --chip ch32v203c8t6 --example apds9960\n  hasard-cli new my-project --chip ch32v203c8t6 --example apds9930\n  hasard-cli new my-project --chip ch32v203c8t6 --example vl53l0x\n  hasard-cli new my-project --chip ch32v203c8t6 --example ld2410c\n  hasard-cli new my-project --chip ch32v203c8t6 --example uart-irq-ld2410c\n  hasard-cli new my-project --chip ch32v203c8t6 --example uart-dma-tx\n  hasard-cli new my-project --chip ch32v203c8t6 --example uart-dma-rx\n  hasard-cli new my-project --chip ch32v203c8t6 --example uart-dma-irq\n  hasard-cli new my-project --chip ch32v203c8t6 --example iwdg-reset\n  hasard-cli new my-project --chip ch32v203c8t6 --example crc-test\n  hasard-cli new my-project --chip ch32v203c8t6 --example tim2-capture\n  hasard-cli new my-project --chip ch32v203c8t6 --example gpio-irq-button\n  hasard-cli new my-project --chip ch32v203c8t6 --example adc1-pot\n  hasard-cli new my-project --chip ch32v203c8t6 --example spi1-loopback\n  hasard-cli new my-project --chip ch32v203c8t6 --example gc9a01-quirky\n  hasard-cli quirky"
 )]
 struct Cli {
     #[command(subcommand)]
@@ -20,7 +21,7 @@ struct Cli {
 enum Command {
     /// Generate a new embedded project.
     #[command(
-        after_help = "Supported combinations:\n  esp32-c3:       ld2410c, ssd1306, quirky, gc9a01, adc1, pwm-led-fade, gpio-irq-button, temp-sensor, rng, timer, sha256, rtos-hasard-smoke\n  bl616:          quirky, ld2410c, gc9a01, boot-button, servo, flame-ssd1306, wdg-dma-ssd1306, trng, sha256, aes128, crypto, ssd1306-counter, rtos-ssd1306-counter, rtos-hasard-smoke, wifi-sdk-rust (WiFi/RTOS require Bouffalo Lab SDK)\n  pico2:          quirky, sha256, trng, rng, hmac-sha256, crypto, otp-crypto, low-power-idle, multicore-low-power, deep-sleep, deep-sleep-alarm, deep-sleep-resume, rtos-hasard-smoke\n  pico2-w:        quirky, quirky-pio\n  bk7238:         quirky, irq-tick, async-tick, pwm-oled\n  ch32v203c8t6:   ssd1306, aht10, lm75a, apds9960, apds9930, vl53l0x, ld2410c, uart-irq-ld2410c, uart-dma-tx, uart-dma-rx, uart-dma-irq, iwdg-reset, crc-test, tim2-capture, gpio-irq-button, adc1-pot, adc1-dma, spi1-loopback, pwm-led-fade, dma-mem2mem, spi1-dma-tx, spi1-dma-irq, spi1-dma-loopback, gc9a01-quirky\n  gd32vw553:      quirky, quirky-async, st7789v, iwdg-reset, pwm-led-fade, adc-temp, gpio-irq-button, uart-dma-rx, uart-dma-tx, uart-dma-async, rtos-hasard-smoke"
+        after_help = "Supported combinations:\n  esp32-c3:       ld2410c, ssd1306, quirky, gc9a01, adc1, pwm-led-fade, gpio-irq-button, temp-sensor, rng, timer, sha256, rtos-hasard-smoke\n  bl616:          quirky, ld2410c, gc9a01, boot-button, servo, flame-ssd1306, wdg-dma-ssd1306, trng, sha256, aes128, crypto, ssd1306-counter, rtos-ssd1306-counter, rtos-hasard-smoke, wifi-sdk-rust (WiFi/RTOS require Bouffalo Lab SDK)\n  pico2:          quirky, sha256, trng, rng, hmac-sha256, crypto, otp-crypto, low-power-idle, multicore-low-power, deep-sleep, deep-sleep-alarm, deep-sleep-resume, rtos-hasard-smoke\n  pico2-w:        quirky, quirky-pio\n  bk7238:         quirky, irq-tick, async-tick, pwm-oled, async-noatomic\n  ch32v203c8t6:   ssd1306, aht10, lm75a, apds9960, apds9930, vl53l0x, ld2410c, uart-irq-ld2410c, uart-dma-tx, uart-dma-rx, uart-dma-irq, iwdg-reset, crc-test, tim2-capture, gpio-irq-button, adc1-pot, adc1-dma, spi1-loopback, pwm-led-fade, dma-mem2mem, spi1-dma-tx, spi1-dma-irq, spi1-dma-loopback, gc9a01-quirky\n  gd32vw553:      quirky, quirky-async, st7789v, iwdg-reset, pwm-led-fade, adc-temp, gpio-irq-button, uart-dma-rx, uart-dma-tx, uart-dma-async, rtos-hasard-smoke"
     )]
     New(NewArgs),
     /// Display Quirky, the Hasard mascot.
@@ -89,6 +90,8 @@ enum Example {
     AsyncTick,
     #[value(name = "pwm-oled")]
     PwmOled,
+    #[value(name = "async-noatomic")]
+    AsyncNoatomic,
     #[value(name = "adc1-pot")]
     Adc1Pot,
     #[value(name = "adc1")]
@@ -1423,6 +1426,28 @@ fn generate_project(args: NewArgs) -> Result<(), Box<dyn Error>> {
                 ("src/main.rs", include_str!("../templates/bk7238/pwm-oled/src/main.rs")),
             ],
         ),
+        (Chip::Bk7238, Example::AsyncNoatomic) => (
+            "bk7238",
+            "async-noatomic",
+            vec![
+                (
+                    "Cargo.toml",
+                    include_str!("../templates/bk7238/async-noatomic/Cargo.toml.template"),
+                ),
+                ("README.md", include_str!("../templates/bk7238/async-noatomic/README.md")),
+                ("build.rs", include_str!("../templates/bk7238/async-noatomic/build.rs")),
+                ("bk7238.x", include_str!("../templates/bk7238/async-noatomic/bk7238.x")),
+                ("flash.sh", include_str!("../templates/bk7238/async-noatomic/flash.sh")),
+                (
+                    ".cargo/config.toml",
+                    include_str!("../templates/bk7238/async-noatomic/cargo-config.toml"),
+                ),
+                (
+                    "src/main.rs",
+                    include_str!("../templates/bk7238/async-noatomic/src/main.rs"),
+                ),
+            ],
+        ),
         (Chip::Gd32vw553, Example::Quirky) => (
             "gd32vw553",
             "quirky",
@@ -2687,6 +2712,14 @@ fn generate_project(args: NewArgs) -> Result<(), Box<dyn Error>> {
         (chip, Example::PwmOled) if !matches!(chip, Chip::Bk7238) => {
             return Err(io::Error::new(io::ErrorKind::InvalidInput, "pwm-oled is only available for bk7238").into());
         }
+        (Chip::Esp32C3, Example::AsyncNoatomic)
+        | (Chip::Pico2, Example::AsyncNoatomic)
+        | (Chip::Pico2W, Example::AsyncNoatomic)
+        | (Chip::Ch32v203c8t6, Example::AsyncNoatomic)
+        | (Chip::Bl616, Example::AsyncNoatomic)
+        | (Chip::Gd32vw553, Example::AsyncNoatomic) => {
+            return Err(io::Error::new(io::ErrorKind::InvalidInput, "async-noatomic is only available for bk7238").into());
+        }
         (Chip::Bl616, _) => {
             return Err(io::Error::new(
                 io::ErrorKind::InvalidInput,
@@ -2719,7 +2752,7 @@ fn generate_project(args: NewArgs) -> Result<(), Box<dyn Error>> {
             .into());
         }
         (Chip::Bk7238, _) => {
-            return Err(io::Error::new(io::ErrorKind::InvalidInput, "bk7238 supports only the quirky, irq-tick, async-tick and pwm-oled examples").into());
+            return Err(io::Error::new(io::ErrorKind::InvalidInput, "bk7238 supports only the quirky, irq-tick, async-tick, pwm-oled and async-noatomic examples").into());
         }
         (_, Example::Crypto) => {
             return Err(io::Error::new(
@@ -2790,6 +2823,9 @@ fn generate_project(args: NewArgs) -> Result<(), Box<dyn Error>> {
         }
         (_, Example::PwmOled) => {
             return Err(io::Error::new(io::ErrorKind::InvalidInput, "pwm-oled is only available for bk7238").into());
+        }
+        (_, Example::AsyncNoatomic) => {
+            return Err(io::Error::new(io::ErrorKind::InvalidInput, "async-noatomic is only available for bk7238").into());
         }
     };
 
@@ -2996,14 +3032,17 @@ fn generate_project(args: NewArgs) -> Result<(), Box<dyn Error>> {
         Example::Quirky | Example::QuirkyAsync | Example::QuirkyPio | Example::Gc9a01Quirky
     ) || (matches!(args.chip, Chip::Bl616) && matches!(args.example, Example::Gc9a01))
         || (matches!(args.chip, Chip::Gd32vw553) && matches!(args.example, Example::St7789v))
-        || (matches!(args.chip, Chip::Bl616) && matches!(args.example, Example::BootButton));
+        || (matches!(args.chip, Chip::Bl616) && matches!(args.example, Example::BootButton))
+        || (matches!(args.chip, Chip::Bk7238) && matches!(args.example, Example::AsyncNoatomic));
     if needs_quirky_asset {
         let assets = root.join("assets");
         fs::create_dir_all(&assets)?;
-        fs::write(
-            assets.join("quirky.png"),
-            include_bytes!("../templates/esp32-c3/quirky/assets/quirky.png"),
-        )?;
+        let bytes: &[u8] = if matches!(args.chip, Chip::Bk7238) && matches!(args.example, Example::AsyncNoatomic) {
+            include_bytes!("../templates/bk7238/async-noatomic/assets/quirky.png")
+        } else {
+            include_bytes!("../templates/esp32-c3/quirky/assets/quirky.png")
+        };
+        fs::write(assets.join("quirky.png"), bytes)?;
     }
 
     println!("Generated {} for {} / {}.", args.project_name, board_name, example_name);

@@ -1059,7 +1059,7 @@ fn generates_bk7238_quirky_project() {
         .output()
         .unwrap();
     assert!(!output.status.success());
-    assert!(String::from_utf8_lossy(&output.stderr).contains("bk7238 supports only the quirky, irq-tick, async-tick and pwm-oled examples"));
+    assert!(String::from_utf8_lossy(&output.stderr).contains("bk7238 supports only the quirky, irq-tick, async-tick, pwm-oled and async-noatomic examples"));
     assert!(!dir.join("unsupported").exists());
     fs::remove_dir_all(dir).unwrap();
 }
