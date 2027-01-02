@@ -295,11 +295,11 @@ unsafe fn waker_for(exec: &'static Executor, idx: usize) -> Waker {
 /// Hides `static mut`/`MaybeUninit` boilerplate at the call site.
 /// Use a unique `$storage` identifier per spawned task.
 ///
-/// `hasard_executor_noatomic::spawn!(spawner, 0, OLED_FUT, async move { ... });`
+/// `hasard_executor_noatomic::spawn!(spawner, 0, OLED_FUT: OledFut = oled_future(...));`
 #[macro_export]
 macro_rules! spawn {
-    ($spawner:expr, $slot:expr, $storage:ident, $fut:expr) => {{
-        static mut $storage: ::core::mem::MaybeUninit<_> = ::core::mem::MaybeUninit::uninit();
+    ($spawner:expr, $slot:expr, $storage:ident : $ty:ty = $fut:expr) => {{
+        static mut $storage: ::core::mem::MaybeUninit<$ty> = ::core::mem::MaybeUninit::uninit();
         unsafe {
             let __slot = (&raw mut $storage).as_mut().unwrap().write($fut);
             $spawner.spawn($slot, __slot)

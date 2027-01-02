@@ -134,8 +134,10 @@ pub extern "C" fn main() -> ! {
     let _ = writeln!(uart, "stage=run");
     let exec = unsafe { &*core::ptr::addr_of!(EXECUTOR) };
     exec.run_with_idle(|sp: Spawner| {
-        hasard_executor_noatomic::spawn!(sp, 0, OLED_FUT, oled_future(oled, uart));
-        hasard_executor_noatomic::spawn!(sp, 1, PWM_FUT, pwm_future());
+        type OledFut = impl core::future::Future<Output = ()>;
+        type PwmFut = impl core::future::Future<Output = ()>;
+        hasard_executor_noatomic::spawn!(sp, 0, OLED_FUT: OledFut = oled_future(oled, uart));
+        hasard_executor_noatomic::spawn!(sp, 1, PWM_FUT: PwmFut = pwm_future());
     }, || { wdt_feed(&unsafe { pac::Wdt::steal() }); });
 
 }
