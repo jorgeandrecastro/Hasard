@@ -1,22 +1,29 @@
-# hasard-executor-noatomic (experimental)
+# hasard-executor-noatomic
 
-Isolated experimental crate for bringing `hasard-executor`-style execution to
-targets without pointer atomics (e.g. BK7238 / thumbv5te).
+Minimal no-atomic async executor for **BK7238 / thumbv5te** (Hasard).
 
-Status: **not validated / not published**.
+This crate exists to run async tasks on targets where the upstream `hasard-executor`
+path is not usable because of missing native atomics / platform assumptions.
+It is intentionally small and BK7238-focused (not a generic multi-target executor).
 
-## Why separate
-- Do not break existing `hasard-executor` users/targets.
-- BK7238 needs no-atomic fallbacks for task state, run queue, timer queue/wake
-  paths and metadata; this requires careful bring-up and hardware validation.
+## Status
 
-## Current HW notes (XH-WB3S BK7238)
-- HAL PWM/time-driver/IRQ path validated separately (`hasard-bk7238-hal`).
-- A local executor smoke showed spawn/poll works, but `Timer::after().await`
-  wake integration reset-looped; root cause is incomplete no-atomic coverage.
+- Version: `0.1.0`
+- Hardware-validated on NiceMCU XH-WB3S (BK7238):
+  - single task: `Timer::after()` wake + UART2 logs + LED
+  - single task: OLED (SSD1306 over I2C2) + UART2 + LED with real timer wakes
+  - two tasks: OLED/UART task + PWM fade task (`Timer::after()` wakes)
 
-## Next steps
-1. Port minimal single-core executor with `critical-section`/`Cell` state (no core atomics).
-2. Replace/avoid atomic-dependent queue/timer integration (`cordyceps`/timer queue) or provide no-atomic backend.
-3. Validate on BK7238: blink task, then timer wake, then OLED/UART template.
-4. Only then consider API alignment with `hasard-executor` and opt-in CLI template.
+## Design
+
+- Static task slots (`MAX_TASKS`), no heap allocation.
+- No Rust atomics in executor state; queue/state uses IRQ masking.
+- Wakers enqueue tasks through the shared static executor state.
+- `run_with_idle(...)` feeds low-power/idle hook (used for WDT refresh on BK7238).
+
+## Notes
+
+- BK7238 build uses `thumbv5te-none-eabi` (Tier 3) with `-Z build-std=core`.
+- This crate currently relies on BK7238 IRQ mask/restore symbols provided by the
+  Hasard BK7238 runtime (`hasard_bk7238_irq_disable` / `hasard_bk7238_irq_restore`).
+- Scope is BK7238 bring-up/support, not a drop-in replacement for `hasard-executor`.
