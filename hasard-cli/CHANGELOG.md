@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.129.0 - 2027-01-02
+
+### Changed
+
+- Bumped Pico 2 W templates to `hasard-cyw43-pio 0.11.0` (aligned with `hasard-rp 0.15.4`).
+
 ## 0.128.0 - 2027-01-01
 
 ### Added

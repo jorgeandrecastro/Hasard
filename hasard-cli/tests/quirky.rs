@@ -755,7 +755,7 @@ fn pico_templates_use_compatible_rp_dependencies() {
         }
         if wifi {
             assert!(manifest.contains("hasard-cyw43 = \"0.8.0\""));
-            assert!(manifest.contains("hasard-cyw43-pio = \"0.10.2\""));
+            assert!(manifest.contains("hasard-cyw43-pio = \"0.11.0\""));
         }
     }
     fs::remove_dir_all(dir).unwrap();

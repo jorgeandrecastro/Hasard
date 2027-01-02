@@ -1,10 +1,10 @@
 # Changelog
 
-## Unreleased
+## 0.11.0 - 2027-01-02
 
 ### Changed
 
-- Aligned `hasard-rp` dependency to `0.15.4` (local path) so patched workspace/template builds use the current HAL.
+- Aligned `hasard-rp` dependency to `0.15.4` to avoid mixed-HAL dependency resolution in workspace/template builds.
 
 ## 0.10.2 - 2026-12-30
 

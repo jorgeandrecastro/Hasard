@@ -24,9 +24,9 @@ Version 0.9.1 requires `hasard-rp` 0.9.1 and `hasard-cyw43` 0.7.2. It
 updates `hasard-futures` to 0.1.3. The `hasard-net-async` development
 dependency moves to 0.9.2.
 
-## Version 0.10.2
+## Version 0.11.0
 
-Version 0.10.2 requires `hasard-rp` 0.15.4. Use the same HAL version throughout
+Version 0.11.0 requires `hasard-rp` 0.15.4. Use the same HAL version throughout
 the application to avoid incompatible peripheral types.
 
 ## Version 0.8.3
@@ -85,7 +85,7 @@ Use the matching forked packages together:
 ```toml
 [dependencies]
 hasard-cyw43 = { version = "0.8" }
-hasard-cyw43-pio = { version = "0.10" }
+hasard-cyw43-pio = { version = "0.11" }
 hasard-rp = { version = "0.15.4", features = ["rp235xa"] }
 ```
 

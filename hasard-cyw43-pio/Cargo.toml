@@ -1,6 +1,6 @@
 [package]
 name = "hasard-cyw43-pio"
-version = "0.10.2"
+version = "0.11.0"
 edition = "2024"
 description = "RP2350 RISC-V PIO/SPI transport for the CYW43439 async Wi-Fi driver."
 keywords = ["embedded", "cyw43", "embassy-net", "embedded-hal-async", "wifi"]
